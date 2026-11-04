@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 import unicodedata
 from datetime import timedelta
 from typing import Any
@@ -52,11 +53,43 @@ EVENTOS_GRAVADOS_CITADOS = (
     "evento_despacho_suplic",
     "evento_requerimento",
 )
+CLASSE_REVISAO_SISTEMA = "lp-revisao-sistema"
+CLASSE_REVISAO_PENDENTE = "lp-revisao-pendente"
+# Valores já vêm escapados e com classe de revisão (ou <a> de evento).
 CHAVES_HTML_DESPACHO_GEMOS = frozenset(
-    {*EVENTOS_GRAVADOS_CITADOS, "evento_cre", "evento_unidade"}
+    {
+        *EVENTOS_GRAVADOS_CITADOS,
+        "evento_cre",
+        "evento_unidade",
+        "nome_servidor",
+        "cpf",
+        "cargo",
+        "lotacao",
+        "jurisdicao_cre",
+        "funcao",
+        "codigo_funcao",
+        "municipio",
+        "carga_horaria",
+        "documento_cre",
+        "data_base_consulta",
+        "data_consulta",
+        "lotacao_secundaria",
+        "referencia_documento_cre",
+        "conclusao_cre",
+        "trecho_periodo_requerimento",
+        "ha_nao_ha",
+        "componente_curricular",
+        "ramo_confirmacao_cre",
+        "data_inicial_concedido",
+        "data_final_concedido",
+    }
 )
+EVENTO_PARA_PREENCHER = "[evento]"
 EVENTO_UNIDADE_PARA_PREENCHER = "[Nº]"
+FUNCAO_PARA_PREENCHER = "[FUNÇÃO]"
+CODIGO_FUNCAO_PARA_PREENCHER = "[CÓDIGO FUNÇÃO]"
 REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER = "Ofício nº [Nº]/[ANO]/SEDUC"
+_TOKEN_SOBRA_RE = re.compile(r"@([a-z0-9_]+)@", re.IGNORECASE)
 CONCLUSAO_CRE_PARA_PREENCHER = (
     "[não gerará contratação temporária / gerará contratação temporária / "
     "não se pronunciou de forma conclusiva]"
@@ -77,57 +110,30 @@ TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER = (
 COMPONENTE_CURRICULAR_PARA_PREENCHER = "[COMPONENTE CURRICULAR]"
 DATA_INICIAL_CONCEDIDO_PARA_PREENCHER = "[DATA_INICIAL_CONCEDIDO]"
 DATA_FINAL_CONCEDIDO_PARA_PREENCHER = "[DATA_FINAL_CONCEDIDO]"
-RAMO_VEDACAO_ELEITORAL_PARA_PREENCHER = (
-    "[recaindo o afastamento, total ou parcialmente, sobre o período de vedação, "
-    "a eventual necessidade de substituição não poderá ser suprida por contratação "
-    "temporária, de sorte que as turmas permanecerão sem professor do componente / "
-    "não recaindo o afastamento sobre o referido período, a vedação eleitoral não "
-    "incide na espécie]"
-)
-TEXTOS_RAMO_VEDACAO_ELEITORAL = {
-    "recai": (
-        "recaindo o afastamento, total ou parcialmente, sobre o período de vedação, "
-        "a eventual necessidade de substituição não poderá ser suprida por contratação "
-        "temporária, de sorte que as turmas permanecerão sem professor do componente"
-    ),
-    "nao_recai": (
-        "não recaindo o afastamento sobre o referido período, a vedação eleitoral "
-        "não incide na espécie"
-    ),
-}
-RAMO_CONFIRMACAO_CRE_PARA_PREENCHER = (
-    "[os dados ora apurados confirmam integralmente o ali consignado / "
-    "impõe-se registrar divergência, porquanto aquela Coordenação consignou a "
-    "inexistência de geração de contrato, ao passo que os registros de modulação "
-    "desta Gerência revelam [descrever o fundamento concreto da divergência: "
+COLCHETE_FUNDAMENTOS_DIVERGENCIA_CRE = (
+    "[descrever o fundamento concreto da divergência: "
     "inexistência de efetivo habilitado disponível no município; professor indicado "
     "para absorção já modulado em carga horária máxima; aulas apontadas como "
     "absorvíveis que integram componente diverso; déficit preexistente não "
-    "considerado], razão pela qual prevalece, para os fins desta análise, o quadro "
+    "considerado]"
+)
+TEXTO_RAMO_DIVERGENCIA_CRE = (
+    "impõe-se registrar divergência, porquanto aquela Coordenação consignou a "
+    "inexistência de geração de contrato, ao passo que os registros de modulação "
+    "desta Gerência revelam "
+    f"{COLCHETE_FUNDAMENTOS_DIVERGENCIA_CRE}"
+    ", razão pela qual prevalece, para os fins desta análise, o quadro "
     "extraído dos registros oficiais, sem prejuízo de eventual retificação pela "
-    "unidade de origem]"
+    "unidade de origem"
+)
+RAMO_CONFIRMACAO_CRE_PARA_PREENCHER = (
+    "[os dados ora apurados confirmam integralmente o ali consignado / "
+    f"{TEXTO_RAMO_DIVERGENCIA_CRE}]"
 )
 TEXTOS_RAMO_CONFIRMACAO_CRE = {
     "confirma": "os dados ora apurados confirmam integralmente o ali consignado",
-    "divergencia": (
-        "impõe-se registrar divergência, porquanto aquela Coordenação consignou a "
-        "inexistência de geração de contrato, ao passo que os registros de modulação "
-        "desta Gerência revelam [descrever o fundamento concreto da divergência: "
-        "inexistência de efetivo habilitado disponível no município; professor indicado "
-        "para absorção já modulado em carga horária máxima; aulas apontadas como "
-        "absorvíveis que integram componente diverso; déficit preexistente não "
-        "considerado], razão pela qual prevalece, para os fins desta análise, o quadro "
-        "extraído dos registros oficiais, sem prejuízo de eventual retificação pela "
-        "unidade de origem"
-    ),
+    "divergencia": TEXTO_RAMO_DIVERGENCIA_CRE,
 }
-RESSALVA_VEDACAO_CONCLUSAO = (
-    ", ressalvado que, por força da vedação do art. 73, inciso V, da Lei federal "
-    "nº 9.504/1997, vigente até 6 de janeiro de 2027, a contratação não poderá ser "
-    "efetivada no referido interregno, de modo que os estudantes permanecerão sem "
-    "professor do componente, com agravamento do déficit já existente de aulas no "
-    "município de {municipio}"
-)
 
 _NOMES_SECOES_EDITAVEIS = ("Endereçamento-assunto", "Corpo do Texto")
 _NOMES_SECOES_VAZIAS = (
@@ -251,43 +257,71 @@ def _jurisdicao_cre(cre: str | None) -> str:
     return f"Coordenação Regional de Educação de {curto}"
 
 
+def _html_revisao(texto: str, *, pendente: bool) -> str:
+    """Escapa o texto e envolve com a classe de revisão do preview."""
+    classe = CLASSE_REVISAO_PENDENTE if pendente else CLASSE_REVISAO_SISTEMA
+    return (
+        f'<span class="{classe}">'
+        f"{html.escape(_texto(texto), quote=True)}"
+        f"</span>"
+    )
+
+
 def _valor_token(chave: str, valor: str) -> str:
     if chave in CHAVES_HTML_DESPACHO_GEMOS:
         return valor
     return html.escape(valor, quote=True)
 
 
+def _rotulo_token_sobra(chave: str) -> str:
+    """Colchete legível a partir da chave interna (@chave@ → [chave com espaços])."""
+    return f"[{chave.replace('_', ' ')}]"
+
+
+def _substituir_tokens_sobrantes(html_template: str) -> str:
+    """Troca @chave@ restantes por colchete pendente — o usuário não vê arroba."""
+
+    def _trocar(match: re.Match[str]) -> str:
+        return _html_revisao(_rotulo_token_sobra(match.group(1)), pendente=True)
+
+    return _TOKEN_SOBRA_RE.sub(_trocar, html_template)
+
+
 def _substituir_tokens(html_template: str, valores: dict[str, str]) -> str:
     saida = html_template
     for chave in sorted(valores, key=len, reverse=True):
         saida = saida.replace(f"@{chave}@", _valor_token(chave, valores[chave]))
-    return saida
-
-
-def _aplicar_placeholder(
-    html_template: str,
-    placeholder: str,
-    valor: str | None,
-) -> str:
-    """
-    Troca o placeholder pelo valor.
-    Sem valor, o placeholder fica escapado para o contenteditable não tratar como tag.
-    """
-    texto = _texto(valor)
-    if texto:
-        return html_template.replace(placeholder, html.escape(texto, quote=True))
-    return html_template.replace(placeholder, html.escape(placeholder, quote=True))
+    return _substituir_tokens_sobrantes(saida)
 
 
 def _aplicar_manifestacao_cre(html_template: str, manifestacao_cre: str | None) -> str:
-    """Troca <INSERIR_MANIFESTAÇÃO> pelo texto opcional."""
+    """
+    Troca <INSERIR_MANIFESTAÇÃO> pelo texto opcional.
+    Com texto: preto, sem classe. Vazio: âmbar (pendente).
+    """
     texto = " ".join(_texto(manifestacao_cre).split())
-    return _aplicar_placeholder(html_template, PLACEHOLDER_MANIFESTACAO_CRE, texto or None)
+    if texto:
+        return html_template.replace(
+            PLACEHOLDER_MANIFESTACAO_CRE,
+            html.escape(texto, quote=True),
+        )
+    return html_template.replace(
+        PLACEHOLDER_MANIFESTACAO_CRE,
+        _html_revisao(PLACEHOLDER_MANIFESTACAO_CRE, pendente=True),
+    )
 
 
 def _aplicar_qtd_aulas(html_template: str, qtd_aulas: str | None) -> str:
-    """Troca <INSERIR_QTD_AULAS> pelo inteiro; sem número, o placeholder permanece."""
-    return _aplicar_placeholder(html_template, PLACEHOLDER_QTD_AULAS, qtd_aulas)
+    """Troca <INSERIR_QTD_AULAS> pelo inteiro (azul) ou deixa o placeholder âmbar."""
+    if qtd_aulas is not None and _texto(qtd_aulas) != "":
+        return html_template.replace(
+            PLACEHOLDER_QTD_AULAS,
+            _html_revisao(qtd_aulas, pendente=False),
+        )
+    return html_template.replace(
+        PLACEHOLDER_QTD_AULAS,
+        _html_revisao(PLACEHOLDER_QTD_AULAS, pendente=True),
+    )
 
 
 def _dados_servidor(vinculo_id: int | str) -> dict[str, Any]:
@@ -406,6 +440,47 @@ def _datas_concedidas(
     return inicio.strftime("%d/%m/%Y"), fim.strftime("%d/%m/%Y")
 
 
+def _fundamentos_divergencia_cre(fundamentos: Any) -> list[str]:
+    """Lista limpa dos fundamentos marcados no modal (ordem do payload)."""
+    if not isinstance(fundamentos, list):
+        return []
+    resultado: list[str] = []
+    for item in fundamentos:
+        texto = _texto(item)
+        if texto:
+            resultado.append(texto)
+    return resultado
+
+
+def _texto_ramo_confirmacao_cre(
+    confirmacao_cre: str | None,
+    fundamentos_divergencia_cre: Any = None,
+) -> str:
+    """Ramo confirma/divergência com classes de revisão; fundamentos preenchem o colchete."""
+    confirmacao = _texto(confirmacao_cre)
+    if confirmacao == "confirma":
+        return _html_revisao(TEXTOS_RAMO_CONFIRMACAO_CRE["confirma"], pendente=False)
+    if confirmacao == "divergencia":
+        base = TEXTOS_RAMO_CONFIRMACAO_CRE["divergencia"]
+        fundamentos = _fundamentos_divergencia_cre(fundamentos_divergencia_cre)
+        if fundamentos:
+            return _html_revisao(
+                base.replace(
+                    COLCHETE_FUNDAMENTOS_DIVERGENCIA_CRE,
+                    "; ".join(fundamentos),
+                    1,
+                ),
+                pendente=False,
+            )
+        antes, _, depois = base.partition(COLCHETE_FUNDAMENTOS_DIVERGENCIA_CRE)
+        return (
+            _html_revisao(antes, pendente=False)
+            + _html_revisao(COLCHETE_FUNDAMENTOS_DIVERGENCIA_CRE, pendente=True)
+            + _html_revisao(depois, pendente=False)
+        )
+    return _html_revisao(RAMO_CONFIRMACAO_CRE_PARA_PREENCHER, pendente=True)
+
+
 def _valores_professor(
     modelo: str,
     estado: dict[str, Any],
@@ -413,11 +488,10 @@ def _valores_professor(
     periodo_requerimento_informado: Any = None,
     data_inicial_periodo: Any = None,
     data_final_periodo: Any = None,
-    vedacao_eleitoral: str | None = None,
     confirmacao_cre: str | None = None,
-    municipio: str | None = None,
+    fundamentos_divergencia_cre: Any = None,
 ) -> dict[str, str]:
-    """Tokens exclusivos do HTML de professor (período, há, CRE, vedação, datas)."""
+    """Tokens exclusivos do HTML de professor (período, há, CRE, datas)."""
     ha_nao_ha = (
         "não há"
         if modelo == MODELO_DESPACHO_GEMOS_GERA_CONTRATO
@@ -428,35 +502,37 @@ def _valores_professor(
         estado.get("data_inicial_gozo"),
         estado.get("qtd_meses_concedido"),
     )
-    vedacao = _texto(vedacao_eleitoral)
-    confirmacao = _texto(confirmacao_cre)
-    ressalva = ""
-    if (
-        modelo == MODELO_DESPACHO_GEMOS_GERA_CONTRATO
-        and vedacao == "recai"
-    ):
-        ressalva = RESSALVA_VEDACAO_CONCLUSAO.format(
-            municipio=_texto(municipio) or MUNICIPIO_PARA_PREENCHER,
-        )
+    trecho_periodo = _trecho_periodo_requerimento(
+        periodo_requerimento_informado,
+        data_inicial_periodo,
+        data_final_periodo,
+    )
+    if not trecho_periodo:
+        trecho_periodo_html = ""
+    elif trecho_periodo == TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER:
+        trecho_periodo_html = _html_revisao(trecho_periodo, pendente=True)
+    else:
+        trecho_periodo_html = _html_revisao(trecho_periodo, pendente=False)
+    datas_pendentes = data_inicial == DATA_INICIAL_CONCEDIDO_PARA_PREENCHER
     return {
-        "trecho_periodo_requerimento": _trecho_periodo_requerimento(
-            periodo_requerimento_informado,
-            data_inicial_periodo,
-            data_final_periodo,
+        "trecho_periodo_requerimento": trecho_periodo_html,
+        "ha_nao_ha": _html_revisao(ha_nao_ha, pendente=False),
+        "componente_curricular": _html_revisao(
+            habilitacao or COMPONENTE_CURRICULAR_PARA_PREENCHER,
+            pendente=not bool(habilitacao),
         ),
-        "ha_nao_ha": ha_nao_ha,
-        "componente_curricular": habilitacao or COMPONENTE_CURRICULAR_PARA_PREENCHER,
-        "ramo_vedacao_eleitoral": TEXTOS_RAMO_VEDACAO_ELEITORAL.get(
-            vedacao,
-            RAMO_VEDACAO_ELEITORAL_PARA_PREENCHER,
+        "ramo_confirmacao_cre": _texto_ramo_confirmacao_cre(
+            confirmacao_cre,
+            fundamentos_divergencia_cre,
         ),
-        "ramo_confirmacao_cre": TEXTOS_RAMO_CONFIRMACAO_CRE.get(
-            confirmacao,
-            RAMO_CONFIRMACAO_CRE_PARA_PREENCHER,
+        "data_inicial_concedido": _html_revisao(
+            data_inicial,
+            pendente=datas_pendentes,
         ),
-        "data_inicial_concedido": data_inicial,
-        "data_final_concedido": data_final,
-        "ressalva_vedacao_conclusao": ressalva,
+        "data_final_concedido": _html_revisao(
+            data_final,
+            pendente=datas_pendentes,
+        ),
     }
 
 
@@ -493,13 +569,14 @@ def _link_documento_sei(numero: str) -> str:
 
 
 def _html_evento_anexo(numero: str, link: str) -> str:
-    """Âncora com LinkAcesso, ou o número escapado quando o link não responde."""
-    numero_seguro = html.escape(numero, quote=True)
+    """Âncora com LinkAcesso e classe de revisão; sem link, span azul do número."""
     if not link:
-        return numero_seguro
+        return _html_revisao(numero, pendente=False)
     href = html.escape(link, quote=True)
+    numero_seguro = html.escape(numero, quote=True)
     return (
-        f'<a href="{href}" style="text-decoration: underline;" '
+        f'<a href="{href}" class="{CLASSE_REVISAO_SISTEMA}" '
+        f'style="text-decoration: underline;" '
         f'target="_blank" rel="noopener noreferrer">{numero_seguro}</a>'
     )
 
@@ -566,29 +643,65 @@ def _valores_despacho(
     link_cre = _texto(documento_cre_link)
     if not link_cre:
         link_cre = _link_documento_sei(documento_cre)
+    municipio = _texto(dados.get("municipio"))
+    carga_horaria = _texto(dados.get("carga_horaria"))
+    funcao = _texto(dados.get("funcao"))
+    codigo_funcao = _codigo_funcao(dados.get("codigo_funcao"))
     valores = {
-        "nome_servidor": _texto(dados.get("nome")),
-        "cpf": mascarar_cpf_sigla(dados.get("cpf")),
-        "cargo": _texto(dados.get("cargo_atual")),
-        "lotacao": _texto(dados.get("lotacao")),
-        "jurisdicao_cre": _jurisdicao_cre(dados.get("cre")),
-        "funcao": _texto(dados.get("funcao")),
-        "codigo_funcao": _codigo_funcao(dados.get("codigo_funcao")),
-        "municipio": _texto(dados.get("municipio")) or MUNICIPIO_PARA_PREENCHER,
-        "carga_horaria": _texto(dados.get("carga_horaria")) or CARGA_HORARIA_PARA_PREENCHER,
-        "documento_cre": nome_cre,
+        "nome_servidor": _html_revisao(_texto(dados.get("nome")), pendente=False),
+        "cpf": _html_revisao(mascarar_cpf_sigla(dados.get("cpf")), pendente=False),
+        "cargo": _html_revisao(_texto(dados.get("cargo_atual")), pendente=False),
+        "lotacao": _html_revisao(_texto(dados.get("lotacao")), pendente=False),
+        "jurisdicao_cre": _html_revisao(
+            _jurisdicao_cre(dados.get("cre")),
+            pendente=False,
+        ),
+        "funcao": (
+            _html_revisao(funcao, pendente=False)
+            if funcao
+            else _html_revisao(FUNCAO_PARA_PREENCHER, pendente=True)
+        ),
+        "codigo_funcao": (
+            _html_revisao(codigo_funcao, pendente=False)
+            if codigo_funcao
+            else _html_revisao(CODIGO_FUNCAO_PARA_PREENCHER, pendente=True)
+        ),
+        "municipio": _html_revisao(
+            municipio or MUNICIPIO_PARA_PREENCHER,
+            pendente=not bool(municipio),
+        ),
+        "carga_horaria": _html_revisao(
+            carga_horaria or CARGA_HORARIA_PARA_PREENCHER,
+            pendente=not bool(carga_horaria),
+        ),
+        "documento_cre": _html_revisao(nome_cre, pendente=False),
         "evento_cre": _html_evento_anexo(documento_cre, link_cre),
     }
-    valores["data_base_consulta"] = DATA_BASE_CONSULTA_PARA_PREENCHER
-    valores["data_consulta"] = DATA_CONSULTA_PARA_PREENCHER
+    valores["data_base_consulta"] = _html_revisao(
+        DATA_BASE_CONSULTA_PARA_PREENCHER,
+        pendente=True,
+    )
+    valores["data_consulta"] = _html_revisao(
+        DATA_CONSULTA_PARA_PREENCHER,
+        pendente=True,
+    )
     estado_ok = estado if isinstance(estado, dict) else {}
     for chave, numero in _numeros_eventos_gravados(estado_ok).items():
         documento = _consultar_documento_gravado(processo, vinculo_id, numero)
         link = documento["link"]
         valores[chave] = _html_evento_anexo(numero, link)
         if chave == "evento_anexo_gemos" and documento["data_inclusao"]:
-            valores["data_base_consulta"] = documento["data_inclusao"]
-            valores["data_consulta"] = documento["data_inclusao"]
+            valores["data_base_consulta"] = _html_revisao(
+                documento["data_inclusao"],
+                pendente=False,
+            )
+            valores["data_consulta"] = _html_revisao(
+                documento["data_inclusao"],
+                pendente=False,
+            )
+    for chave in EVENTOS_GRAVADOS_CITADOS:
+        if chave not in valores:
+            valores[chave] = _html_revisao(EVENTO_PARA_PREENCHER, pendente=True)
     return valores
 
 
@@ -613,7 +726,7 @@ def _referencia_documento_cre(serie_nome: str, referencia: Any) -> str:
 def _evento_unidade(documento_unidade: str | None, documento_unidade_link: str | None) -> str:
     numero = _texto(documento_unidade)
     if not numero:
-        return EVENTO_UNIDADE_PARA_PREENCHER
+        return _html_revisao(EVENTO_UNIDADE_PARA_PREENCHER, pendente=True)
     link = _texto(documento_unidade_link) or _link_documento_sei(numero)
     return _html_evento_anexo(numero, link)
 
@@ -663,8 +776,8 @@ def montar_conteudo_secoes_despacho_gemos(
     periodo_requerimento_informado: Any = None,
     data_inicial_periodo: Any = None,
     data_final_periodo: Any = None,
-    vedacao_eleitoral: str | None = None,
     confirmacao_cre: str | None = None,
+    fundamentos_divergencia_cre: Any = None,
 ) -> list[dict[str, str]]:
     """
     Lê o template em Z: pelo modelo do select e pelo cargo, e devolve as quatro seções.
@@ -677,8 +790,9 @@ def montar_conteudo_secoes_despacho_gemos(
     placeholder permanece.
     <INSERIR_QTD_AULAS> entra em gera_contrato e nos dois modelos de professor,
     com o inteiro já obtido no browser (inclusive 0). Sem número, o placeholder permanece.
-    @evento_anexo_gemos@, @evento_despacho_suplic@ e @evento_requerimento@ ficam
-    literais quando o evento não está gravado ou a origem falha.
+    @evento_anexo_gemos@, @evento_despacho_suplic@ e @evento_requerimento@ viram
+    [evento] pendente quando o evento não está gravado; demais @chave@ sobras
+    viram [chave com espaços] pendente (o usuário não vê arroba).
     lotacoes_modulacao (lista de nomes da view, já obtida no browser) monta
     @lotacao_secundaria@ no modelo de professor; sem a lista, o trecho entre
     colchetes permanece para o analista.
@@ -686,9 +800,10 @@ def montar_conteudo_secoes_despacho_gemos(
     unidade_geracao_sigla do validar) monta @referencia_documento_cre@;
     documento_unidade (opcional) vira @evento_unidade@; conclusao_cre (id de
     TEXTOS_CONCLUSAO_CRE) vira @conclusao_cre@. Sem o dado, volta o texto entre colchetes.
-    periodo_requerimento_informado / datas, vedacao_eleitoral e confirmacao_cre
-    vêm do modal (só professor). Datas concedidas e componente saem de
-    data_inicial_gozo, qtd_meses_concedido e habilitacao do estado do processo.
+    periodo_requerimento_informado / datas, confirmacao_cre e
+    fundamentos_divergencia_cre vêm do modal (só professor). Datas concedidas e
+    componente saem de data_inicial_gozo, qtd_meses_concedido e habilitacao do
+    estado do processo.
     """
     modelo_escolhido = str(modelo or "").strip()
     if not modelo_despacho_gemos_valido(modelo_escolhido):
@@ -722,20 +837,51 @@ def montar_conteudo_secoes_despacho_gemos(
         documento_cre_link=documento_cre_link,
         estado=estado,
     )
-    valores["lotacao_secundaria"] = _trecho_lotacao_secundaria(
-        valores["lotacao"],
+    lotacao_principal = _texto(dados.get("lotacao"))
+    trecho_secundaria = _trecho_lotacao_secundaria(
+        lotacao_principal,
         lotacoes_modulacao,
     )
+    if not trecho_secundaria:
+        valores["lotacao_secundaria"] = ""
+    elif trecho_secundaria == TRECHO_LOTACAO_SECUNDARIA_PARA_PREENCHER:
+        valores["lotacao_secundaria"] = _html_revisao(
+            trecho_secundaria,
+            pendente=True,
+        )
+    else:
+        valores["lotacao_secundaria"] = _html_revisao(
+            trecho_secundaria,
+            pendente=False,
+        )
     if eh_professor:
-        valores["referencia_documento_cre"] = _referencia_documento_cre(
-            valores["documento_cre"],
+        # Nome da série sem HTML (valores["documento_cre"] já vem marcado).
+        nome_serie_cre = _texto(documento_cre_nome)
+        if not nome_serie_cre:
+            nome_serie_cre = _nome_serie_documento_cre(processo_txt, numero_cre)
+        referencia = _referencia_documento_cre(
+            nome_serie_cre,
             documento_cre_referencia,
         )
-        valores["evento_unidade"] = _evento_unidade(documento_unidade, documento_unidade_link)
-        valores["conclusao_cre"] = TEXTOS_CONCLUSAO_CRE.get(
-            _texto(conclusao_cre),
-            CONCLUSAO_CRE_PARA_PREENCHER,
+        valores["referencia_documento_cre"] = _html_revisao(
+            referencia,
+            pendente=referencia == REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER,
         )
+        valores["evento_unidade"] = _evento_unidade(
+            documento_unidade,
+            documento_unidade_link,
+        )
+        conclusao_escolhida = _texto(conclusao_cre)
+        if conclusao_escolhida in TEXTOS_CONCLUSAO_CRE:
+            valores["conclusao_cre"] = _html_revisao(
+                TEXTOS_CONCLUSAO_CRE[conclusao_escolhida],
+                pendente=False,
+            )
+        else:
+            valores["conclusao_cre"] = _html_revisao(
+                CONCLUSAO_CRE_PARA_PREENCHER,
+                pendente=True,
+            )
         valores.update(
             _valores_professor(
                 modelo_escolhido,
@@ -743,9 +889,8 @@ def montar_conteudo_secoes_despacho_gemos(
                 periodo_requerimento_informado=periodo_requerimento_informado,
                 data_inicial_periodo=data_inicial_periodo,
                 data_final_periodo=data_final_periodo,
-                vedacao_eleitoral=vedacao_eleitoral,
                 confirmacao_cre=confirmacao_cre,
-                municipio=valores["municipio"],
+                fundamentos_divergencia_cre=fundamentos_divergencia_cre,
             )
         )
     enderecamento = _aplicar_qtd_aulas(
