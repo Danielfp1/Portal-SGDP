@@ -591,7 +591,7 @@ def solicitacoes_unidade_page():
         mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
 
         # Busca as unidades de acordo com o nivel do usuário
-        response = buscar_unidades(nivel_acesso, mdl)
+        response = buscar_unidades(session['servidor']['id'], nivel_acesso, session['modulacao']['unidade']['mdl'], rota="consulta_solicitacoes_unidade")
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
@@ -2078,16 +2078,19 @@ def controle_permissoes_page():
     try:
         # Busca informações relevantes para a consulta 
         nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
-        mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
+        mdl = request.args.get("mdl", "vazio")
 
         # Busca as unidades de acordo com o nivel do usuário
-        response = buscar_unidades(nivel_acesso, mdl)
+        response = buscar_unidades(session['servidor']['id'], nivel_acesso, session['modulacao']['unidade']['mdl'])
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
             return redirect(url_for("sistema_de_atestados.home_page"))
         
         unidades = response["unidades"]
+
+        if mdl == "vazio":
+            mdl = response.get('mdl')
 
         # Busca os dados para alimentar o modal de autorização de cadastro via terceiros
         response = buscar_servidores_unidade(mdl)
@@ -2105,7 +2108,7 @@ def controle_permissoes_page():
         )
 
         tem_cadastradores = any(
-            servidor["nivel_acesso"] == "Usuário 2"
+            servidor["nivel"] > 1
             for servidor in servidores_unidade
         )
 

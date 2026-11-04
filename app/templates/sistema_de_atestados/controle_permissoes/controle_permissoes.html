@@ -296,28 +296,26 @@
         <div class="pp-filtro">
             <form method="GET" action="{{ url_for('sistema_de_atestados.controle_permissoes_page') }}" id="formUnidade" class="pp-filtro-group">
                 <label><i class="bi bi-geo-alt"></i> Unidade</label>
-                {% if nivel_acesso < 4 %}
-                    <input type="text" class="form-control form-control-sm" value="{{ unidade_atual }}" disabled>
-                {% else %}
-                    <div class="dropdown-box unidade-filtro">
-                        <div class="selected-item">
-                            <input type="text" value="{% for u in unidades %}{% if u.unidade_mdl|string == unidade_atual|string %}{{ u.unidade_mdl }} - {{ u.unidade_nome }}{% endif %}{% endfor %}" placeholder="Selecione a Unidade" readonly required>
-                        </div>
-                        <div class="dropdown-content">
-                            <div class="search-input">
-                                <input class="pesquisa-dropdown-box" type="text" placeholder="Pesquisar Unidade...">
-                            </div>
-                            <ul>
-                                {% for unidade in unidades %}
-                                <li class="dropdown-item {% if unidade.unidade_mdl|string == unidade_atual|string %}active{% endif %}" data-id="{{ unidade.unidade_mdl }}">
-                                {{ unidade.unidade_nome }}
-                                </li>
-                                {% endfor %}
-                            </ul>
-                            <input type="hidden" name="mdl" value="{{ unidade_atual }}" required>
-                        </div>
+                
+                <div class="dropdown-box unidade-filtro">
+                    <div class="selected-item">
+                        <input type="text" value="{% for u in unidades %}{% if u.unidade_mdl|string == unidade_atual|string %}{{ u.unidade_mdl }} - {{ u.unidade_nome }}{% endif %}{% endfor %}" placeholder="Selecione a Unidade" readonly required>
                     </div>
-                {% endif %}
+                    <div class="dropdown-content">
+                        <div class="search-input">
+                            <input class="pesquisa-dropdown-box" type="text" placeholder="Pesquisar Unidade...">
+                        </div>
+                        <ul>
+                            {% for unidade in unidades %}
+                            <li class="dropdown-item {% if unidade.unidade_mdl|string == unidade_atual|string %}active{% endif %}" data-id="{{ unidade.unidade_mdl }}">
+                            {{ unidade.unidade_nome }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        <input type="hidden" name="mdl" value="{{ unidade_atual }}" required>
+                    </div>
+                </div>
+                
             </form>
         </div>
 
