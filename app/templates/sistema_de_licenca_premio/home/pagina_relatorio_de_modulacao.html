@@ -126,6 +126,31 @@
         overflow: hidden;
     }
 
+    #lp-gemos-despacho-editor-corpo.lp-despacho-editor {
+        counter-reset: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri, sans-serif;
+        text-align: justify;
+        word-wrap: normal;
+        text-indent: 0;
+        margin: 6pt;
+        counter-increment: item-n1;
+        counter-reset: item-n2 item-n3 item-n4 romano_maiusculo letra_minuscula;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1::before {
+        content: counter(item-n1) ".";
+        display: inline-block;
+        width: 25mm;
+        font-weight: normal;
+    }
+
     .lp-despacho-editor:focus {
         outline: 0;
         border-color: #86b7fe;
@@ -133,8 +158,19 @@
     }
 
     .lp-despacho-editor a[href]:not([href=""]) {
-        color: #0563c1;
+        text-decoration: underline;
         cursor: pointer;
+    }
+
+    .lp-despacho-editor.lp-revisao-cores-ligadas .lp-revisao-sistema,
+    .lp-despacho-editor.lp-revisao-cores-ligadas a.lp-revisao-sistema {
+        color: #1e3a5f;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-revisao-cores-ligadas .lp-revisao-pendente {
+        color: #e53935;
+        font-weight: 700;
     }
 
     .lp-despacho-editor .Texto_Justificado_Recuo_Primeira_Linha {
@@ -325,32 +361,39 @@
                             </div>
                         </div>
                     </div>
-                    <div id="lp-gemos-despacho-vedacao-wrap" class="mt-3 d-none">
-                        <p class="form-label mb-1">
-                            Vedação eleitoral (art. 73, V, Lei 9.504/1997, 04/07/2026–06/01/2027)
-                            <span class="text-muted fw-normal">(opcional)</span>
-                        </p>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-vedacao" id="lp-gemos-vedacao-recai" value="recai">
-                            <label class="form-check-label" for="lp-gemos-vedacao-recai">O afastamento recai (total ou parcialmente) sobre o período de vedação</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-vedacao" id="lp-gemos-vedacao-nao-recai" value="nao_recai">
-                            <label class="form-check-label" for="lp-gemos-vedacao-nao-recai">O afastamento não recai sobre o período de vedação</label>
-                        </div>
-                    </div>
                     <div id="lp-gemos-despacho-confirmacao-cre-wrap" class="mt-3 d-none">
                         <p class="form-label mb-1">
-                            Os dados da GEMOS em relação à CRE
+                            A análise diverge do consignado pela CRE?
                             <span class="text-muted fw-normal">(opcional)</span>
                         </p>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-confirmacao-cre" id="lp-gemos-confirmacao-cre-confirma" value="confirma">
-                            <label class="form-check-label" for="lp-gemos-confirmacao-cre-confirma">Confirmam o consignado</label>
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-confirmacao-cre" id="lp-gemos-confirmacao-cre-sim" value="sim">
+                            <label class="form-check-label" for="lp-gemos-confirmacao-cre-sim">Sim</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-confirmacao-cre" id="lp-gemos-confirmacao-cre-divergencia" value="divergencia">
-                            <label class="form-check-label" for="lp-gemos-confirmacao-cre-divergencia">Divergência</label>
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-confirmacao-cre" id="lp-gemos-confirmacao-cre-nao" value="nao">
+                            <label class="form-check-label" for="lp-gemos-confirmacao-cre-nao">Não</label>
+                        </div>
+                        <div id="lp-gemos-despacho-fundamentos-cre" class="mt-2 d-none">
+                            <p class="form-label mb-1 small">
+                                Fundamento concreto da divergência
+                            </p>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-fundamento-cre" id="lp-gemos-fundamento-cre-efetivo" value="inexistência de efetivo habilitado disponível no município">
+                                <label class="form-check-label" for="lp-gemos-fundamento-cre-efetivo">inexistência de efetivo habilitado disponível no município</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-fundamento-cre" id="lp-gemos-fundamento-cre-carga" value="professor indicado para absorção já modulado em carga horária máxima">
+                                <label class="form-check-label" for="lp-gemos-fundamento-cre-carga">professor indicado para absorção já modulado em carga horária máxima</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-fundamento-cre" id="lp-gemos-fundamento-cre-componente" value="aulas apontadas como absorvíveis que integram componente diverso">
+                                <label class="form-check-label" for="lp-gemos-fundamento-cre-componente">aulas apontadas como absorvíveis que integram componente diverso</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-fundamento-cre" id="lp-gemos-fundamento-cre-deficit" value="déficit preexistente não considerado">
+                                <label class="form-check-label" for="lp-gemos-fundamento-cre-deficit">déficit preexistente não considerado</label>
+                            </div>
                         </div>
                     </div>
                     <div id="lp-gemos-despacho-conclusao-cre-wrap" class="mt-3 d-none">
@@ -407,7 +450,18 @@
                     <div id="lp-gemos-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer flex-wrap gap-2">
+                <div id="lp-gemos-rodape-cores-revisao" class="d-none me-auto">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="lp-gemos-cores-revisao" checked>
+                            <label class="form-check-label small" for="lp-gemos-cores-revisao">Cores da revisão</label>
+                        </div>
+                        <p id="lp-gemos-legenda-revisao" class="form-text small mb-0">
+                            Azul-escuro: o sistema preencheu. Âmbar-escuro: ainda falta escolher. As cores somem ao incluir no SEI.
+                        </p>
+                    </div>
+                </div>
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button id="btn-voltar-despacho-gemos" type="button" class="btn btn-sm btn-outline-secondary d-none">
                     Voltar
@@ -468,16 +522,19 @@
         var radiosPeriodoRequerimento = document.querySelectorAll('input[name="lp-gemos-despacho-periodo"]');
         var inputDataInicialPeriodo = document.getElementById('lp-gemos-despacho-data-inicial-periodo');
         var inputDataFinalPeriodo = document.getElementById('lp-gemos-despacho-data-final-periodo');
-        var wrapVedacaoEleitoral = document.getElementById('lp-gemos-despacho-vedacao-wrap');
-        var radiosVedacaoEleitoral = document.querySelectorAll('input[name="lp-gemos-despacho-vedacao"]');
         var wrapConfirmacaoCre = document.getElementById('lp-gemos-despacho-confirmacao-cre-wrap');
         var radiosConfirmacaoCre = document.querySelectorAll('input[name="lp-gemos-despacho-confirmacao-cre"]');
+        var wrapFundamentosCre = document.getElementById('lp-gemos-despacho-fundamentos-cre');
+        var checkboxesFundamentosCre = document.querySelectorAll('input[name="lp-gemos-despacho-fundamento-cre"]');
         var wrapConclusaoCre = document.getElementById('lp-gemos-despacho-conclusao-cre-wrap');
         var radiosConclusaoCre = document.querySelectorAll('input[name="lp-gemos-despacho-conclusao-cre"]');
         var wrapManifestacaoCre = document.getElementById('lp-gemos-despacho-manifestacao-wrap');
         var inputManifestacaoCre = document.getElementById('lp-gemos-despacho-manifestacao');
         var editorEnderecamento = document.getElementById('lp-gemos-despacho-editor-enderecamento');
         var editorCorpo = document.getElementById('lp-gemos-despacho-editor-corpo');
+        var toggleCoresRevisao = document.getElementById('lp-gemos-cores-revisao');
+        var legendaCoresRevisao = document.getElementById('lp-gemos-legenda-revisao');
+        var rodapeCoresRevisao = document.getElementById('lp-gemos-rodape-cores-revisao');
         var selectCitar = document.getElementById('lp-gemos-despacho-citar-select');
         var btnCitar = document.getElementById('lp-gemos-despacho-citar-inserir');
         var btnVisualizarDespacho = document.getElementById('btn-visualizar-despacho-gemos');
@@ -666,20 +723,92 @@
             if (totalAulasDespacho === null) return;
             if (!editorCorpo || !passoEditores || passoEditores.classList.contains('d-none')) return;
             if (corpoDespachoEditado) return;
-            var html = editorCorpo.innerHTML;
-            var token = '<INSERIR_QTD_AULAS>';
-            var tokenEscapado = '&lt;INSERIR_QTD_AULAS&gt;';
             var numero = String(totalAulasDespacho);
+            var token = '<INSERIR_QTD_AULAS>';
+            var alterou = false;
+            var spans = editorCorpo.querySelectorAll('.lp-revisao-pendente');
+            for (var i = 0; i < spans.length; i++) {
+                if (String(spans[i].textContent || '').trim() !== token) continue;
+                spans[i].className = 'lp-revisao-sistema';
+                spans[i].textContent = numero;
+                alterou = true;
+            }
+            if (alterou) return;
+            var html = editorCorpo.innerHTML;
+            var tokenEscapado = '&lt;INSERIR_QTD_AULAS&gt;';
+            var wrap = '<span class="lp-revisao-sistema">' + numero + '</span>';
             if (html.indexOf(tokenEscapado) !== -1) {
                 aplicandoCorpoDespacho = true;
-                editorCorpo.innerHTML = html.split(tokenEscapado).join(numero);
+                editorCorpo.innerHTML = html.split(tokenEscapado).join(wrap);
                 aplicandoCorpoDespacho = false;
                 return;
             }
             if (html.indexOf(token) === -1) return;
             aplicandoCorpoDespacho = true;
-            editorCorpo.innerHTML = html.split(token).join(numero);
+            editorCorpo.innerHTML = html.split(token).join(wrap);
             aplicandoCorpoDespacho = false;
+        }
+
+        function coresRevisaoLigadas() {
+            return !toggleCoresRevisao || toggleCoresRevisao.checked;
+        }
+
+        function aplicarEstadoCoresRevisao() {
+            var ligadas = coresRevisaoLigadas();
+            if (editorEnderecamento) {
+                editorEnderecamento.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+            }
+            if (editorCorpo) {
+                editorCorpo.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+            }
+            if (legendaCoresRevisao) {
+                legendaCoresRevisao.classList.toggle('d-none', !ligadas);
+            }
+        }
+
+        function desembrulharNoRevisao(marcado) {
+            if (!marcado || !marcado.parentNode) return;
+            if (marcado.tagName === 'A') {
+                marcado.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                return;
+            }
+            while (marcado.firstChild) {
+                marcado.parentNode.insertBefore(marcado.firstChild, marcado);
+            }
+            marcado.parentNode.removeChild(marcado);
+        }
+
+        function aoEditarTrechoRevisao(evento) {
+            if (aplicandoCorpoDespacho) return;
+            var editor = evento.currentTarget;
+            if (!editor) return;
+            if (editor === editorCorpo) corpoDespachoEditado = true;
+            var sel = window.getSelection();
+            if (!sel || !sel.anchorNode) return;
+            var no = sel.anchorNode;
+            if (no.nodeType === 3) no = no.parentElement;
+            if (!no || !no.closest) return;
+            var marcado = no.closest('.lp-revisao-sistema, .lp-revisao-pendente');
+            if (!marcado || !editor.contains(marcado)) return;
+            desembrulharNoRevisao(marcado);
+        }
+
+        function htmlSemClassesRevisao(htmlFonte) {
+            var temp = document.createElement('div');
+            temp.innerHTML = htmlFonte || '';
+            var marcados = temp.querySelectorAll('.lp-revisao-sistema, .lp-revisao-pendente');
+            for (var i = marcados.length - 1; i >= 0; i--) {
+                var el = marcados[i];
+                if (el.tagName === 'A') {
+                    el.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                    continue;
+                }
+                while (el.firstChild) {
+                    el.parentNode.insertBefore(el.firstChild, el);
+                }
+                el.parentNode.removeChild(el);
+            }
+            return temp.innerHTML;
         }
 
         function consultarTotalAulas() {
@@ -1123,20 +1252,43 @@
             }
         }
 
-        function vedacaoEleitoralSelecionada() {
-            return radioSelecionado(radiosVedacaoEleitoral);
-        }
-
-        function limparVedacaoEleitoral() {
-            limparRadios(radiosVedacaoEleitoral);
+        function escolhaConfirmacaoCre() {
+            return radioSelecionado(radiosConfirmacaoCre);
         }
 
         function confirmacaoCreSelecionada() {
-            return radioSelecionado(radiosConfirmacaoCre);
+            var escolha = escolhaConfirmacaoCre();
+            if (escolha === 'sim') return 'divergencia';
+            if (escolha === 'nao') return 'confirma';
+            return '';
+        }
+
+        function limparFundamentosCre() {
+            for (var i = 0; i < checkboxesFundamentosCre.length; i++) {
+                checkboxesFundamentosCre[i].checked = false;
+            }
+        }
+
+        function fundamentosDivergenciaSelecionados() {
+            var lista = [];
+            for (var i = 0; i < checkboxesFundamentosCre.length; i++) {
+                if (checkboxesFundamentosCre[i].checked) {
+                    lista.push(String(checkboxesFundamentosCre[i].value || '').trim());
+                }
+            }
+            return lista.filter(Boolean);
+        }
+
+        function atualizarFundamentosCre() {
+            var mostrar = escolhaConfirmacaoCre() === 'sim';
+            if (wrapFundamentosCre) wrapFundamentosCre.classList.toggle('d-none', !mostrar);
+            if (!mostrar) limparFundamentosCre();
         }
 
         function limparConfirmacaoCre() {
             limparRadios(radiosConfirmacaoCre);
+            limparFundamentosCre();
+            atualizarFundamentosCre();
         }
 
         function atualizarCamposProfessor() {
@@ -1146,10 +1298,12 @@
             }
             if (wrapDocumentoUnidade) wrapDocumentoUnidade.classList.toggle('d-none', !ehProfessor);
             if (wrapPeriodoRequerimento) wrapPeriodoRequerimento.classList.toggle('d-none', !ehProfessor);
-            if (wrapVedacaoEleitoral) wrapVedacaoEleitoral.classList.toggle('d-none', !ehProfessor);
             if (wrapConfirmacaoCre) wrapConfirmacaoCre.classList.toggle('d-none', !ehProfessor);
             if (wrapConclusaoCre) wrapConclusaoCre.classList.toggle('d-none', !ehProfessor);
-            if (ehProfessor) atualizarDatasPeriodo();
+            if (ehProfessor) {
+                atualizarDatasPeriodo();
+                atualizarFundamentosCre();
+            }
         }
 
         function abortarDetalharDocumentosCre() {
@@ -1327,6 +1481,7 @@
             if (btnVisualizarDespacho) btnVisualizarDespacho.classList.toggle('d-none', editores);
             if (btnVoltarDespacho) btnVoltarDespacho.classList.toggle('d-none', !editores);
             if (btnIncluirDespacho) btnIncluirDespacho.classList.toggle('d-none', !editores);
+            if (rodapeCoresRevisao) rodapeCoresRevisao.classList.toggle('d-none', !editores);
         }
 
         function voltarAoSelect() {
@@ -1432,7 +1587,6 @@
             prepararSelectDocumentoCre();
             prepararSelectDocumentoUnidade();
             limparPeriodoRequerimento();
-            limparVedacaoEleitoral();
             limparConfirmacaoCre();
             limparConclusaoCre();
             atualizarCamposProfessor();
@@ -1502,18 +1656,32 @@
                         var dataFinalPeriodo = inputDataFinalPeriodo
                             ? String(inputDataFinalPeriodo.value || '').trim()
                             : '';
-                        if (dataInicialPeriodo) {
-                            payloadPreview.data_inicial_periodo = dataInicialPeriodo;
+                        if (!dataInicialPeriodo || !dataFinalPeriodo) {
+                            mostrarAlertaModal(
+                                'Informe a data inicial e a data final do período do requerimento.'
+                            );
+                            atualizarBotaoVisualizar();
+                            return;
                         }
-                        if (dataFinalPeriodo) {
-                            payloadPreview.data_final_periodo = dataFinalPeriodo;
-                        }
+                        payloadPreview.data_inicial_periodo = dataInicialPeriodo;
+                        payloadPreview.data_final_periodo = dataFinalPeriodo;
                     }
                 }
-                var vedacaoEleitoral = vedacaoEleitoralSelecionada();
-                if (vedacaoEleitoral) payloadPreview.vedacao_eleitoral = vedacaoEleitoral;
-                var confirmacaoCre = confirmacaoCreSelecionada();
-                if (confirmacaoCre) payloadPreview.confirmacao_cre = confirmacaoCre;
+                var escolhaConfirmacao = escolhaConfirmacaoCre();
+                if (escolhaConfirmacao === 'sim') {
+                    var fundamentos = fundamentosDivergenciaSelecionados();
+                    if (!fundamentos.length) {
+                        mostrarAlertaModal(
+                            'Selecione ao menos um fundamento concreto da divergência.'
+                        );
+                        atualizarBotaoVisualizar();
+                        return;
+                    }
+                    payloadPreview.confirmacao_cre = 'divergencia';
+                    payloadPreview.fundamentos_divergencia_cre = fundamentos;
+                } else if (escolhaConfirmacao === 'nao') {
+                    payloadPreview.confirmacao_cre = 'confirma';
+                }
             }
             if (cargoEhProfessor(cargoAtualServidor) && totalAulasDespacho !== null) {
                 payloadPreview.qtd_aulas = totalAulasDespacho;
@@ -1562,6 +1730,8 @@
                         corpoDespachoEditado = false;
                     }
                     if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+                    if (toggleCoresRevisao) toggleCoresRevisao.checked = true;
+                    aplicarEstadoCoresRevisao();
                     mostrarPassoDespacho('editores');
                     substituirTokenAulasNoCorpo();
                 })
@@ -1645,8 +1815,14 @@
                     processo: processo,
                     modelo: modelo,
                     conteudo_secoes: [
-                        { Nome: 'Endereçamento-assunto', Conteudo: editorEnderecamento.innerHTML },
-                        { Nome: 'Corpo do Texto', Conteudo: editorCorpo.innerHTML },
+                        {
+                            Nome: 'Endereçamento-assunto',
+                            Conteudo: htmlSemClassesRevisao(editorEnderecamento.innerHTML)
+                        },
+                        {
+                            Nome: 'Corpo do Texto',
+                            Conteudo: htmlSemClassesRevisao(editorCorpo.innerHTML)
+                        },
                         { Nome: 'Data do Documento', Conteudo: '' },
                         { Nome: 'Nome e cargo/função do servidor', Conteudo: '' }
                     ]
@@ -1817,6 +1993,10 @@
             radiosPeriodoRequerimento[iPeriodo].addEventListener('change', atualizarDatasPeriodo);
         }
 
+        for (var iConfirmacao = 0; iConfirmacao < radiosConfirmacaoCre.length; iConfirmacao++) {
+            radiosConfirmacaoCre[iConfirmacao].addEventListener('change', atualizarFundamentosCre);
+        }
+
         if (btnVisualizarDespacho) {
             btnVisualizarDespacho.addEventListener('click', visualizarDespacho);
         }
@@ -1833,11 +2013,16 @@
             btnIncluirDespacho.addEventListener('click', incluirDespacho);
         }
 
+        if (toggleCoresRevisao) {
+            toggleCoresRevisao.addEventListener('change', aplicarEstadoCoresRevisao);
+        }
+
         if (editorEnderecamento) {
             editorEnderecamento.addEventListener('focusin', function() {
                 editorDespachoFocado = editorEnderecamento;
             });
             editorEnderecamento.addEventListener('click', abrirLinkEditor);
+            editorEnderecamento.addEventListener('input', aoEditarTrechoRevisao);
         }
 
         if (editorCorpo) {
@@ -1845,10 +2030,7 @@
                 editorDespachoFocado = editorCorpo;
             });
             editorCorpo.addEventListener('click', abrirLinkEditor);
-            editorCorpo.addEventListener('input', function() {
-                if (aplicandoCorpoDespacho) return;
-                corpoDespachoEditado = true;
-            });
+            editorCorpo.addEventListener('input', aoEditarTrechoRevisao);
         }
 
         if (modalDespacho) {
@@ -1859,7 +2041,6 @@
                 prepararSelectDocumentoCre();
                 prepararSelectDocumentoUnidade();
                 limparPeriodoRequerimento();
-                limparVedacaoEleitoral();
                 limparConfirmacaoCre();
                 limparConclusaoCre();
                 if (inputManifestacaoCre) inputManifestacaoCre.value = '';

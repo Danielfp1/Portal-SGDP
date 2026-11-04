@@ -1474,8 +1474,8 @@ def preview_despacho_gemos():
             periodo_requerimento_informado=payload.get("periodo_requerimento_informado"),
             data_inicial_periodo=str(payload.get("data_inicial_periodo") or "").strip() or None,
             data_final_periodo=str(payload.get("data_final_periodo") or "").strip() or None,
-            vedacao_eleitoral=str(payload.get("vedacao_eleitoral") or "").strip() or None,
             confirmacao_cre=str(payload.get("confirmacao_cre") or "").strip() or None,
+            fundamentos_divergencia_cre=payload.get("fundamentos_divergencia_cre"),
         )
     except MontagemDespachoGemosError as error:
         flash(str(error), "error")
