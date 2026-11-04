@@ -68,7 +68,7 @@ def automate_RHnet(processo, cpf_number, vinculo, tipo_aposentadoria, portaria, 
     try:
         if not realizar_login_rhn(driver):
             logging.error("Login to RHnet failed.")
-            return None, None, None, None, None
+            return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
         
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
         

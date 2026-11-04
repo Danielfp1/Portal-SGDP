@@ -34,6 +34,7 @@ from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
     Mensais_geral,
     Lista_aperfeicoamentos,
     Lista_titulacoes,
+    Contratos_convenios,
     Servidor,
     Chefia,
     Efetivo_exercicio
@@ -42,6 +43,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
+    buscar_afastamentos_servidor_service
     # gerar_relatorio_calculo_pdf_service,
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
@@ -1136,7 +1138,7 @@ def gerar_portaria_progressao():
         nro_processo = form_data.get("nro_processo")
         id_unidade = form_data.get("id_unidade")
         numero_portaria = form_data.get("numero_portaria")
-        dt_implementacao = form_data.get("dt_implementacao", None)
+        dt_implementacao = form_data.get("dt_implementacao")
 
         response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, dt_implementacao=dt_implementacao)
         flash(response.get("message"), response.get("status"))
@@ -1179,6 +1181,7 @@ def inserir_manual():
     form_inserir_manual_titulacoes = Lista_titulacoes()
     form_inserir_manual_mensais_geral = Mensais_geral()
     form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
+    form_inserir_manual_contratos_convenios = Contratos_convenios()
     form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
     form_efetivo_exercicio = Efetivo_exercicio()
 
@@ -1186,15 +1189,31 @@ def inserir_manual():
         coletar_quantias = True
 
     elif request.method == "POST":
-        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas}
+        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas, "qtd_agente_contratacao": form_inserir_manual_contratos_convenios, "qtd_gestor_fiscal": form_inserir_manual_contratos_convenios}
 
         for k, v in form_quantia_acelerador.data.items():
             if not v:
                 continue
 
-            for ui in range(v):
-                form_subtipo = getattr(mapping_quantias[k], k)
-                form_subtipo.append_entry()
+            if k not in ("qtd_agente_contratacao", "qtd_gestor_fiscal"):
+                for ui in range(v):
+                    form_subtipo = getattr(mapping_quantias[k], k)
+                    form_subtipo.append_entry({"dt_fim": ""})
+            else:
+                v.pop(0)
+                if not v:
+                    continue
+
+                for qtd_processos in v:
+                    form_subtipo = getattr(mapping_quantias[k], k.replace("qtd_", ""))
+                    form_subtipo.append_entry({"qt_processos": qtd_processos})
+                for entry in form_subtipo.entries:
+                    qt_processos = entry.data.get("qt_processos")
+                    if not qt_processos:
+                        continue
+
+                    for ui in range(qt_processos):
+                        getattr(entry, "processos_atuados").append_entry()
 
         coletar_quantias = False
 
@@ -1205,6 +1224,7 @@ def inserir_manual():
                         titulacoes=form_inserir_manual_titulacoes,
                         mensais_geral=form_inserir_manual_mensais_geral,
                         atuacoes_unicas=form_inserir_manual_atuacoes_unicas,
+                        contratos_convenios=form_inserir_manual_contratos_convenios,
                         servidor=form_servidor,
                         chefia=form_chefia,
                         efetivo_exercicio=form_efetivo_exercicio
@@ -1222,9 +1242,10 @@ def salvar_progressao_manual():
         form_inserir_manual_mensais_geral = Mensais_geral()
         form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
         form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
+        form_inserir_manual_contratos_convenios = Contratos_convenios()
         form_efetivo_exercicio = Efetivo_exercicio()
 
-        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data)
+        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data, form_inserir_manual_contratos_convenios=form_inserir_manual_contratos_convenios.data)
 
         if response.get("status") == "success":
             flash(response.get("message"), "success")
@@ -1281,6 +1302,28 @@ def update_status_solicitacao():
 
     # Envia para o banco
     response = update_progressao_status_service(id_solicitacao=id_solicitacao, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_afastamentos_servidor", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_afastamentos_servidor():
+    """
+    Endpoint que fica por conta de buscar os afastamentos do servidor
+    """
+    # Busca os dados vindo da requisição
+    dt_inicio_pontos = request.args.get("dt_inicio_pontos")
+    vinculo_servidor = request.args.get("vinculo_servidor")
+    id_vinculo_servidor = request.args.get("id_vinculo_servidor")
+
+    if not dt_inicio_pontos or (not vinculo_servidor and not id_vinculo_servidor):
+        return {"status": "error", "message": "Dados para a consulta não enviados ou inválidos. Consulta não realizada."}, 400
+
+    response = buscar_afastamentos_servidor_service(dt_inicio_pontos=dt_inicio_pontos, vinculo_servidor=vinculo_servidor, vinculo_id=id_vinculo_servidor)
+
     if response.get("status") == "success":
         return response, 200
     return response, 500

@@ -1,0 +1,224 @@
+<script>
+    // ==========================================
+    // FUNÇÃO PARA LANÇAR RUBRICAS NO RHNET
+    // ==========================================
+    async function lancar_devolucao(filtroRubrica = null) {
+        const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
+
+        if (checkboxes.length === 0) {
+            alert('Selecione pelo menos um registro para lançar no RHNet.');
+            return;
+        }
+
+        if (typeof getCredentials === 'function') {
+            if (!await getCredentials('Expresso')) {
+                return;
+            }
+        }
+
+        const dadosSelecionados = [];
+
+        checkboxes.forEach(cb => {
+            const linha = cb.closest('tr');
+
+            let jornadasCompletasParsed = {};
+            try {
+                jornadasCompletasParsed = JSON.parse(linha.dataset.jornadas_completas || '{}');
+            } catch (e) {
+                console.error("Erro ao converter jornadas completas:", e);
+            }
+
+            let atestadosParsed = [];
+            try {
+                atestadosParsed = JSON.parse(linha.dataset.atestados || '[]');
+            } catch (e) {
+                console.error("Erro ao converter atestados:", e);
+            }
+
+            const jornadasCompletas = {};
+
+            linha.querySelectorAll('.container-mes-row').forEach(containerMes => {
+                const mesAno = containerMes.dataset.mes_ano;
+                const inputJornada = containerMes.querySelector('.input-jornadas');
+                const numJornadas = inputJornada ? (parseFloat(inputJornada.value) || 0) : 0;
+
+                const rubricasDoMes = {};
+
+                containerMes.querySelectorAll('.bloco-rubrica').forEach(bloco => {
+                    const nomeRubrica = bloco.dataset.nome_rubrica;
+                    const statusLancamento = bloco.dataset.status_lancamento;
+                                
+                    // 1. Ignora se houver filtro por botão específico de rubrica
+                    if (filtroRubrica && nomeRubrica !== filtroRubrica) {
+                        return;
+                    }
+                
+                    // 2. EVITA REENVIO: Ignora rubricas que já foram lançadas com sucesso
+                    if (['sucesso', 'sucesso_lancamento', 'lancado'].includes(statusLancamento)) {
+                        return;
+                    }
+                
+                    const inputTotal = bloco.querySelector('.input-valor-total');
+                    const inputDiario = bloco.querySelector('.input-valor-diario');
+                    const inputDevolucao = bloco.querySelector('.input-devolucao');
+                
+                    const valorRubrica = parseFloat(inputTotal ? inputTotal.value : 0) || 0;
+                    const valorDiario = parseFloat(inputDiario ? inputDiario.value : 0) || 0;
+                    const valorDevolucao = parseFloat(inputDevolucao ? inputDevolucao.value : 0) || 0;
+                
+                    rubricasDoMes[nomeRubrica] = {
+                        valor_rubrica: valorRubrica,
+                        valor_diario: valorDiario,
+                        devolucao: valorDevolucao
+                    };
+                });
+
+                if (Object.keys(rubricasDoMes).length > 0) {
+                    const dadosOriginaisMes = jornadasCompletasParsed[mesAno] || {};
+
+                    jornadasCompletas[mesAno] = {
+                        devolucao_id: dadosOriginaisMes.devolucao_id || null,
+                        numero_de_jornadas_completas: numJornadas,
+                        rubricas: rubricasDoMes
+                    };
+                }
+            });
+
+            if (Object.keys(jornadasCompletas).length > 0) {
+                dadosSelecionados.push({
+                    servidor_id: linha.dataset.servidor_id,
+                    servidor_nome: linha.dataset.servidor_nome,
+                    cpf: linha.dataset.cpf,
+                    vinculo_id: linha.dataset.vinculo_id,
+                    vinculo_num: linha.dataset.vinculo_num,
+                    carga_horaria: linha.dataset.carga_horaria,
+                    jornadas_completas: jornadasCompletas,
+                    atestados: atestadosParsed
+                });
+            }
+        });
+
+        if (dadosSelecionados.length === 0) {
+            alert(`Nenhuma rubrica "${filtroRubrica || ''}" encontrada nas linhas selecionadas.`);
+            return;
+        }
+
+        const mensAviso = filtroRubrica 
+            ? `Deseja realmente lançar a rubrica "${filtroRubrica}" para ${dadosSelecionados.length} vínculo(s) selecionado(s)?`
+            : `Deseja realmente lançar TODAS as rubricas para ${dadosSelecionados.length} vínculo(s) selecionado(s)?`;
+
+        if (!confirm(mensAviso)) {
+            return;
+        }
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+
+            const response = await fetch("{{ url_for('sistema_de_atestados.lancar_devolucao') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ devolucoes: dadosSelecionados })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                alert(data.message || 'Rubricas lançadas com sucesso!');
+                window.location.reload();
+            } else if (data.status === 'portal') {
+                window.location.reload();
+            } else {
+                alert(data.message || 'Ocorreu um erro ao processar o lançamento.');
+            } 
+
+        } catch (error) {
+            console.error('Erro ao enviar para o RHNet:', error);
+            alert('Falha na comunicação com o servidor.');
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Controle de seleção de checkboxes
+        const checkTodos = document.getElementById('check-todos');
+        const checkboxes = document.querySelectorAll('.check-solicitacao');
+        const contadores = document.querySelectorAll('.contador-selecionados');
+        const tbody = document.querySelector('#tabela-rubricas tbody');
+
+        function atualizarContador() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
+            contadores.forEach(c => c.textContent = selecionados);
+        }
+
+        if (checkTodos) {
+            checkTodos.addEventListener('change', function () {
+                const linhasVisiveis = Array.from(tbody.querySelectorAll('tr'))
+                    .filter(tr => tr.style.display !== 'none');
+            
+                linhasVisiveis.forEach(tr => {
+                    const cb = tr.querySelector('.check-solicitacao');
+                    if (cb) cb.checked = checkTodos.checked;
+                });
+                atualizarContador();
+            });
+        }
+
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', function () {
+                atualizarContador();
+                if (!this.checked && checkTodos) {
+                    checkTodos.checked = false;
+                }
+            });
+        });
+
+        // Ordenação de tabelas
+        const headers = document.querySelectorAll('table th.sortable');
+        headers.forEach(header => {
+            header.addEventListener('click', () => {
+                const table = header.closest('table');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                const cellIndex = Array.from(header.parentNode.children).indexOf(header);
+                const isAscending = header.dataset.order === 'asc';
+                const direction = isAscending ? -1 : 1;
+
+                table.querySelectorAll('th.sortable').forEach(h => {
+                    h.dataset.order = '';
+                    const icon = h.querySelector('.sort-icon');
+                    if (icon) icon.innerHTML = '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
+                });
+
+                header.dataset.order = isAscending ? 'desc' : 'asc';
+                const currentIcon = header.querySelector('.sort-icon');
+                if (currentIcon) {
+                    currentIcon.innerHTML = isAscending 
+                        ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>' 
+                        : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
+                }
+
+                rows.sort((rowA, rowB) => {
+                    const cellA = rowA.children[cellIndex] ? rowA.children[cellIndex].innerText.trim() : '';
+                    const cellB = rowB.children[cellIndex] ? rowB.children[cellIndex].innerText.trim() : '';
+                    return cellA.localeCompare(cellB, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
+                });
+
+                tbody.append(...rows);
+            });
+        });
+
+        // Paginação
+        const selectItensPorPagina = document.getElementById('itens-por-pagina');
+        if (selectItensPorPagina) {
+            selectItensPorPagina.addEventListener('change', function () {
+                const perPage = this.value;
+                const url = new URL(window.location.href);
+                url.searchParams.set('per_page', perPage);
+                url.searchParams.set('page', '1'); // Retorna para a primeira página ao alterar o limite
+                window.location.href = url.toString();
+            });
+        }
+    });
+</script>

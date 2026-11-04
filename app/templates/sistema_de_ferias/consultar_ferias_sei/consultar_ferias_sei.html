@@ -18,7 +18,7 @@
   </header>
 
  
-  <form class="toolbar" method="GET" action="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page') }}">
+  <form class="toolbar toolbar--com-rotulo" method="GET" action="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page') }}">
     <!-- A busca e os filtros mantêm a ordem escolhida no cabeçalho e voltam à página 1 -->
     <input type="hidden" name="ordenar" value="{{ ordenar }}">
     <input type="hidden" name="direcao" value="{{ direcao }}">
@@ -43,14 +43,30 @@
     </div>
 
     <div class="toolbar-actions">
-      <div class="select-wrap">
-        <label for="filtroAno" class="sr-only">Período aquisitivo</label>
-        <select id="filtroAno" name="ano" onchange="this.form.submit()">
-          <option value="">Todos os períodos</option>
-          {% for a in anos %}
-            <option value="{{ a }}" {% if ano == a | string %}selected{% endif %}>{{ a }}</option>
-          {% endfor %}
-        </select>
+      <!-- O ano e o mês são os de início do período aquisitivo; o mês sem o ano vale para todos os anos -->
+      <div class="filtro-grupo" role="group" aria-labelledby="rotuloPeriodoAquisitivo">
+        <span id="rotuloPeriodoAquisitivo" class="filtro-grupo__rotulo">Período aquisitivo:</span>
+        <div class="filtro-grupo__selects">
+          <div class="select-wrap">
+            <label for="filtroAno" class="sr-only">Ano</label>
+            <select id="filtroAno" name="ano" onchange="this.form.submit()">
+              <option value="">Todos os anos</option>
+              {% for a in anos %}
+                <option value="{{ a }}" {% if ano == a | string %}selected{% endif %}>{{ a }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="select-wrap">
+            <label for="filtroMes" class="sr-only">Mês</label>
+            <select id="filtroMes" name="mes" onchange="this.form.submit()">
+              <option value="">Todos os meses</option>
+              {% for nome_mes in ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'] %}
+                <option value="{{ loop.index }}" {% if mes == loop.index | string %}selected{% endif %}>{{ nome_mes }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
       </div>
 
       <!-- O status filtrado é o do período, o mesmo que aparece no badge da linha -->
@@ -80,6 +96,7 @@
           {{ th_ordenavel('inicio_aquisitivo', 'Início Aquisitivo', ordenar=ordenar, direcao=direcao) }}
           {{ th_ordenavel('fim_aquisitivo', 'Fim Aquisitivo', ordenar=ordenar, direcao=direcao) }}
           {{ th_ordenavel('status', 'status', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('atualizado_em', 'Atualizado em', ordenar=ordenar, direcao=direcao) }}
           <th>ações</th>
         </tr>
       </thead>
@@ -109,6 +126,8 @@
           <td class="cell-status">
             <span class="badge {{ registro.status | lower }}">{{ registro.status }}</span>
           </td>
+          {# A última mudança entre as parcelas do período, sem os segundos; o período só do RHNet não tem #}
+          <td class="cell-data">{{ registro.atualizado_em[:16] if registro.atualizado_em else '—' }}</td>
 
             <td>
               <div class="actions-cell">
@@ -143,7 +162,7 @@
           </tr>
 
           <tr class="parcelas-detalhe" hidden>
-            <td colspan="9">
+            <td colspan="10">
               <div class="parcelas-grid">
                 {% for p in parcelas %}
                   {% set status_parcela = p.status or 'Pendente' %}
@@ -192,20 +211,20 @@
           </tr>
         {% else %}
           <tr>
-            <td colspan="9" class="empty-row">Nenhum registro encontrado para esta busca.</td>
+            <td colspan="10" class="empty-row">Nenhum registro encontrado para esta busca.</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <!-- Paginação: os links carregam query, ano, status e a ordem adiante, senão o filtro
+  <!-- Paginação: os links carregam query, ano, mês, status e a ordem adiante, senão o filtro
        se perderia ao virar de página. -->
   {% set total_paginas = pages if pages and pages > 0 else 1 %}
   <nav class="paginacao" aria-label="Navegação entre páginas">
     {% if page > 1 %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, ordenar=ordenar, direcao=direcao, page=page - 1) }}">&laquo; Anterior</a>
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, mes=mes, status=status, ordenar=ordenar, direcao=direcao, page=page - 1) }}">&laquo; Anterior</a>
     {% else %}
       <span class="paginacao-link is-desativado">&laquo; Anterior</span>
     {% endif %}
@@ -217,7 +236,7 @@
 
     {% if page < total_paginas %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, ordenar=ordenar, direcao=direcao, page=page + 1) }}">Próxima &raquo;</a>
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, mes=mes, status=status, ordenar=ordenar, direcao=direcao, page=page + 1) }}">Próxima &raquo;</a>
     {% else %}
       <span class="paginacao-link is-desativado">Próxima &raquo;</span>
     {% endif %}

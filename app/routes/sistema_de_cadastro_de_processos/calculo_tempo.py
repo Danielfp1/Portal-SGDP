@@ -37,6 +37,7 @@ calculo_tempo_blueprint = Blueprint(
 
 @calculo_tempo_blueprint.route("/calculo_tempo/<processo>/<int:vinculo_id>")
 @login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_calculo_tempo(processo, vinculo_id):
     servidor = {}
     hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
@@ -65,8 +66,7 @@ def portal_calculo_tempo(processo, vinculo_id):
             else:
                 print(f"Erro na rota portal: resposta {response.status_code}")
         except Exception as e:
-            print(f"Erro na rota portal: {e}")
-            traceback.print_exc()
+            logging.error(f"Erro em portal_calculo_tempo: {e}\n{traceback.format_exc()}")
 
     return render_template(
         "sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
@@ -81,6 +81,7 @@ def portal_calculo_tempo(processo, vinculo_id):
 
 @calculo_tempo_blueprint.route("/salvar_historico", methods=["POST"])
 @login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def salvar_historico_portal():
     try:
         dados = request.get_json()
@@ -91,10 +92,12 @@ def salvar_historico_portal():
         )
         return jsonify(response.json()), response.status_code
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.error(f"Erro em salvar_historico_portal: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @calculo_tempo_blueprint.route("/get_evolucao_funcional", methods=["POST"])
 @login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_evolucao_funcional():
     try:
         data = request.get_json() or {}
@@ -106,10 +109,12 @@ def portal_get_evolucao_funcional():
         )
         return jsonify(response.json()), response.status_code
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.error(f"Erro em portal_get_evolucao_funcional: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @calculo_tempo_blueprint.route("/get_dados_calculo_tempo", methods=["POST"])
 @login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def get_dados_calculo_tempo_portal():
     try:
         dados = request.get_json()
@@ -119,10 +124,12 @@ def get_dados_calculo_tempo_portal():
         )
         return jsonify(response.json()), response.status_code
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.error(f"Erro em get_dados_calculo_tempo_portal: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @calculo_tempo_blueprint.route("/historico_funcional/<processo>/<int:vinculo_id>")
 @login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def historico_funcional(processo, vinculo_id):
     servidor = {}
     historico_salvo = {}
@@ -146,8 +153,7 @@ def historico_funcional(processo, vinculo_id):
                 else:
                     historico_salvo = historico or {}
         except Exception as e:
-            print(f"Erro na rota historico_funcional: {e}")
-            traceback.print_exc()
+            logging.error(f"Erro em historico_funcional: {e}\n{traceback.format_exc()}")
 
     return render_template(
         "sistema_de_cadastro_de_processos/historico_funcional/historico_funcional.html",

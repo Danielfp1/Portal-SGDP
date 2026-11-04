@@ -312,8 +312,8 @@ def cadastrar_ferias_service(dados, usuario_id):
 # Consulta e edição de férias
 # =================================================================================================================================================================
 
-def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status="", ordenar="", direcao=""):
-    """Férias cadastradas, com a busca, os filtros de ano e de status, a ordem e a paginação resolvidos pela API."""
+def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", mes="", status="", ordenar="", direcao=""):
+    """Férias cadastradas, com a busca, os filtros de ano, de mês e de status, a ordem e a paginação resolvidos pela API."""
 
     try:
         response = requests_session.get(
@@ -323,6 +323,7 @@ def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", st
                 "page_size": page_size,
                 "query": query,
                 "ano": ano,
+                "mes": mes,
                 "status": status,
                 "ordenar": ordenar,
                 "direcao": direcao,

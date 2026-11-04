@@ -11,11 +11,16 @@
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
 
+    .card, .table-responsive {
+        overflow: visible !important;
+    }
+
     /* Configuração do container do tooltip */
     .tooltip-chefia,
     .tooltip-lotacao,
     .tooltip-superior {
         cursor: pointer;
+        position: relative;
     }
 
     /* Cria o balão oculto usando o conteúdo do data-tooltip */
@@ -32,12 +37,14 @@
         padding: 6px 10px;
         border-radius: 4px;
         font-size: 12px;
-        white-space: nowrap;
-        /* Garante que o nome fique em uma linha */
+        white-space: normal;
+        width: max-content;
+        max-width: 200px;
+        word-wrap: break-word;
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s ease-in-out;
-        z-index: 10;
+        z-index: 9999;
         box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
     }
 
@@ -56,7 +63,7 @@
         border-color: #333 transparent transparent transparent;
         opacity: 0;
         transition: opacity 0.2s ease-in-out;
-        z-index: 11;
+        z-index: 10000;
     }
 
     /* Mostra o balão e a seta no HOVER */
@@ -138,8 +145,8 @@
                 <tbody>
                     {% for linha in linhas_encaminhamentos %}
                     <tr>
-                        <td style="width: 30%; position: relative; padding-left: 40px;" class="align-middle text-left py-0 tooltip-lotacao" data-tooltip="{{ linha.unidade_lotacao_nome }}">{{ linha.unidade_lotacao_mdl }} - {{
-                            linha.unidade_lotacao_nome }}
+                        <td style="width: 30%; position: relative; padding-left: 40px;" class="align-middle text-left py-0">
+                            <span class="tooltip-lotacao" data-tooltip="{{ linha.unidade_lotacao_nome }}">{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}</span>
                         </td>
                         <td style="width: 30%; position: relative; padding-left: 20px;" class="align-middle text-left py-2">
                             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -150,11 +157,13 @@
                                 {% endfor %}
                             </div>
                         </td>
-                        <td style="width: 30%; position: relative; padding-left: 50px;" class="align-middle text-left py-0 tooltip-superior" data-tooltip="{{ linha.unidade_superior_nome }}">
-                            {% if linha.unidade_superior_mdl %}
-                            {{ linha.unidade_superior_mdl }} -
-                            {% endif %}
-                            {{ linha.unidade_superior_nome }}
+                        <td style="width: 30%; position: relative; padding-left: 50px;" class="align-middle text-left py-0">
+                            <span class="tooltip-superior" data-tooltip="{{ linha.unidade_superior_nome }}">
+                                {% if linha.unidade_superior_mdl %}
+                                    {{ linha.unidade_superior_mdl }} -
+                                {% endif %}
+                                    {{ linha.unidade_superior_nome }}
+                            </span>
                         </td>
                         <td class="text-center align-middle text-nowrap py-0" style="padding: 8px !important;">
                             <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento" href="{{ url_for('sistema_de_atestados.editar_encaminhamento_page', encaminhamento_id=linha.id, nivel_analise=linha.nivel_analise, unidade_lotacao_editada=linha.unidade_lotacao_mdl, vinculo_chefia_editado=linha.vinculo_chefia_id, vinculo_servidor_nome=linha.vinculo_servidor_nome, unidade_responsavel=linha.unidade_responsavel, unidade_superior_editada=linha.unidade_superior_mdl) }}" method="GET">

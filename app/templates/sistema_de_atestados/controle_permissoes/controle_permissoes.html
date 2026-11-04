@@ -177,6 +177,114 @@
         .permissoes-page .btn-remover {
             border-radius: 8px;
         }
+
+        .dropdown-box {
+            display: inline-block;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: var(--bs-body-color);
+            background-color: var(--bs-body-bg);
+            border-radius: var(--bs-border-radius);
+            transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+            position: relative;
+        }
+        
+        .dropdown-box .selected-item {
+            position: relative;
+            cursor: pointer;
+            width: 100%;
+        }
+        
+        .dropdown-box .selected-item input {
+            width: 100%;
+            padding: .5rem 2.25rem .5rem .75rem;
+            box-sizing: border-box;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right .75rem center;
+            background-size: 16px 12px;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        
+        .dropdown-box .selected-item input:focus {
+            outline: none;
+        }
+        
+        .dropdown-box.active .selected-item input {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 11 6-6 6 6'/%3e%3c/svg%3e");
+        }
+        
+        .dropdown-box .dropdown-content {
+            box-shadow: var(--bs-box-shadow-lg) !important;
+            position: absolute;
+            left: 0;
+            right: 0;
+            width: 100%;
+            box-sizing: border-box;
+            z-index: 1050;
+            max-height: 280px;
+            overflow: auto;
+            display: none;
+            background-color: #ffffff;
+        }
+        
+        .dropdown-box.active .dropdown-content {
+            display: block;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            margin-top: 2px;
+        }
+        
+        .dropdown-box .dropdown-content ul {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 0;
+            color: #212529;
+        }
+        
+        .dropdown-box .dropdown-content ul li {
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        
+        .dropdown-box .dropdown-content ul li.hide {
+            display: none;
+        }
+        
+        .dropdown-box .dropdown-content ul li:hover,
+        .dropdown-box .dropdown-content ul li.teclado-foco,
+        .dropdown-box .dropdown-content ul li.active {
+            background-color: #f1f3f5;
+            color: #0d6efd;
+        }
+        
+        .dropdown-box.unidade-filtro {
+            width: 900px;
+            max-width: 100%;
+        }
+        
+        .pesquisa-dropdown-box {
+            padding-left: 10px;
+            width: 880px;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+        
+        .pesquisa-dropdown-box:focus {
+            width: 880px;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
     </style>
 
     <h2 class="text-center fw-bold my-3">
@@ -187,13 +295,29 @@
         
         <div class="pp-filtro">
             <form method="GET" action="{{ url_for('sistema_de_atestados.controle_permissoes_page') }}" id="formUnidade" class="pp-filtro-group">
-                <label for="unidadeSelect"><i class="bi bi-geo-alt"></i> Unidade</label>
-                <input type="text" id="codigoUnidade" class="form-control form-control-sm" value="{{ unidade_atual }}" onchange="document.getElementById('unidadeSelect').value = this.value; document.getElementById('formUnidade').submit()">
-                <select name="mdl" id="unidadeSelect" class="form-select form-select-sm" onchange="document.getElementById('formUnidade').submit()">
-                    {% for unidade in unidades %}
-                    <option value="{{ unidade.unidade_mdl }}" {% if unidade.unidade_mdl == unidade_atual %}selected{% endif %}>{{ unidade.unidade_nome }}</option>
-                    {% endfor %}
-                </select>
+                <label><i class="bi bi-geo-alt"></i> Unidade</label>
+                {% if nivel_acesso < 4 %}
+                    <input type="text" class="form-control form-control-sm" value="{{ unidade_atual }}" disabled>
+                {% else %}
+                    <div class="dropdown-box unidade-filtro">
+                        <div class="selected-item">
+                            <input type="text" value="{% for u in unidades %}{% if u.unidade_mdl|string == unidade_atual|string %}{{ u.unidade_mdl }} - {{ u.unidade_nome }}{% endif %}{% endfor %}" placeholder="Selecione a Unidade" readonly required>
+                        </div>
+                        <div class="dropdown-content">
+                            <div class="search-input">
+                                <input class="pesquisa-dropdown-box" type="text" placeholder="Pesquisar Unidade...">
+                            </div>
+                            <ul>
+                                {% for unidade in unidades %}
+                                <li class="dropdown-item {% if unidade.unidade_mdl|string == unidade_atual|string %}active{% endif %}" data-id="{{ unidade.unidade_mdl }}">
+                                {{ unidade.unidade_nome }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            <input type="hidden" name="mdl" value="{{ unidade_atual }}" required>
+                        </div>
+                    </div>
+                {% endif %}
             </form>
         </div>
 
@@ -233,7 +357,7 @@
                                         <td class="text-center">{{ servidor.data_solicitacao }}</td>
                                         <td class="text-center">{{ servidor.data_autorizacao }}</td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-outline-danger btn-remover" data-bs-toggle="modal" data-bs-target="#modalConfirmarExclusao" onclick="abrirAutorizacaoCadastroTerceiro({{ servidor.servidor_id }}, '{{ servidor.nome }}', 'desautorizar')" title="Remover autorização">
+                                            <button type="button" class="btn btn-sm btn-outline-danger btn-remover" data-bs-toggle="modal" data-bs-target="#modalConfirmarExclusao" onclick="abrirAutorizacaoCadastroTerceiro('{{ servidor.servidor_id }}', '{{ servidor.nome }}', 'desautorizar')" title="Remover autorização">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </td>
@@ -259,6 +383,7 @@
                             {% endif %}
                         {% endfor %}
                     </select>
+                    <input hidden value="{{ unidade_atual }}" name="mdl">
                     <button type="submit" class="btn btn-sm btn-pp-add">
                         <i class="bi bi-plus-lg"></i>
                     </button>
@@ -283,14 +408,16 @@
                             </tr>
                         {% else %}
                             {% for servidor in servidores %}
-                                {% if servidor.nivel_acesso == "Usuário 2" %}
+                                {% if servidor.nivel_acesso != "-" and servidor.nivel > 1 %}
                                     <tr>
                                         <td>{{ servidor.nome }}</td>
                                         <td>{{ servidor.cpf }}</td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-outline-danger btn-remover" data-bs-toggle="modal" data-bs-target="#modalConfirmarExclusao" onclick="abrirAutorizacaoCadastroTerceiro({{ servidor.servidor_id }}, '{{ servidor.nome }}', 'cadastradores')" title="Remover cadastrador">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
+                                            {% if servidor.nivel == 2 %}
+                                                <button type="button" class="btn btn-sm btn-outline-danger btn-remover" data-bs-toggle="modal" data-bs-target="#modalConfirmarExclusao" onclick="abrirAutorizacaoCadastroTerceiro('{{ servidor.servidor_id }}', '{{ servidor.nome }}', 'cadastradores')" title="Remover cadastrador">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            {% endif %}
                                         </td>
                                     </tr>
                                 {% endif %}
@@ -303,6 +430,101 @@
 
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        window.addEventListener("click", windowClickEvent => {
+            const target = windowClickEvent.target;
+            const clickedHeader = target.closest(".selected-item");
+
+            if (clickedHeader) {
+                const currentDropdown = clickedHeader.closest(".dropdown-box");
+
+                if (currentDropdown) {
+                    const isActive = currentDropdown.classList.contains("active");
+                    fecharTodosDropdowns();
+
+                    if (!isActive) {
+                        currentDropdown.classList.add("active");
+                        const searchInput = currentDropdown.querySelector(".search-input input");
+                        if (searchInput) {
+                            setTimeout(() => searchInput.focus(), 50);
+                        }
+                    }
+                }
+            } else if (!target.closest(".dropdown-content")) {
+                fecharTodosDropdowns();
+            }
+        });
+
+        function fecharTodosDropdowns() {
+            document.querySelectorAll(".dropdown-box.active").forEach(dropdown => {
+                dropdown.querySelectorAll(".dropdown-item.teclado-foco").forEach(item => item.classList.remove("teclado-foco"));
+                dropdown.classList.remove("active");
+            });
+        }
+
+        function selecionarItem(dropdownItem, dropdownBox, selectedItemInput, inputHidden) {
+            const todosItens = dropdownBox.querySelectorAll(".dropdown-item");
+            todosItens.forEach(innerDropdownItem => innerDropdownItem.classList.remove("active"));
+
+            dropdownItem.classList.add("active");
+
+            const idSelecionado = dropdownItem.getAttribute('data-id');
+            const textoSelecionado = dropdownItem.textContent.trim();
+
+            if (selectedItemInput) {
+                selectedItemInput.value = textoSelecionado;
+            }
+
+            if (inputHidden) {
+                inputHidden.value = idSelecionado;
+            }
+
+            fecharTodosDropdowns();
+
+            if (dropdownBox.classList.contains("unidade-filtro")) {
+                const form = document.getElementById("formUnidade");
+                if (form) {
+                    form.submit();
+                }
+            }
+        }
+
+        document.querySelectorAll(".dropdown-box").forEach(dropdown => {
+            const searchInput = dropdown.querySelector(".search-input input");
+            const selectedItemInput = dropdown.querySelector(".selected-item input");
+            const inputHidden = dropdown.querySelector("input[type='hidden']");
+
+            if (searchInput) {
+                let cacheItens = dropdown.querySelectorAll(".dropdown-item");
+
+                searchInput.addEventListener("keyup", (e) => {
+                    if (['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(e.key)) return;
+                    const filter = searchInput.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                    cacheItens.forEach(dropdownItem => {
+                        const itemText = dropdownItem.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                        if (itemText.includes(filter)) {
+                            dropdownItem.classList.remove("hide");
+                        } else {
+                            dropdownItem.classList.add("hide");
+                        }
+                    });
+                });
+            }
+
+            const dropdownItems = dropdown.querySelectorAll(".dropdown-item");
+            dropdownItems.forEach(item => {
+                item.addEventListener("click", (e) => {
+                    selecionarItem(item, dropdown, selectedItemInput, inputHidden);
+                    e.stopPropagation();
+                });
+            });
+        });
+    });
+</script>
+
 {% endblock %}
 
 {% include 'sistema_de_atestados/controle_permissoes/_modal_confirmacao_exclusao/_modal_confirmacao_exclusao.html' %}

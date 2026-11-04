@@ -26,6 +26,23 @@ outline-offset: 2px;
 tbody tr.is-selecionada,
 tbody tr.is-selecionada:hover{ background: var(--accent-soft); }
 
+/* Painel mais largo que o das outras telas de férias, para as 12 colunas caberem.
+   Numa janela estreita demais, o painel cresce com a tabela e a página rola de lado */
+.container{ max-width: min(1720px, 96vw); }
+.panel{ max-width: 1720px; min-width: min-content; }
+
+/* Sem a rolagem lateral do design system: dentro dela o cabeçalho não acompanharia a rolagem da página */
+.table-wrap{ overflow: visible; }
+
+/* Nomes das colunas presos logo abaixo da toolbar do bloco, cuja altura o script põe em --altura-toolbar.
+   A linha de baixo vem do box-shadow, porque com border-collapse a borda não acompanha o sticky */
+thead th{
+position: sticky;
+top: var(--altura-toolbar, 0px);
+z-index: 1;
+box-shadow: inset 0 -1px 0 var(--border);
+}
+
 /* Status e etapas quebram linha, como no esboço, para caber em telas de 1366px */
 .cell-status .badge{ white-space: normal; line-height: 1.3; }
 
@@ -43,8 +60,15 @@ font-size: 13px;
 .etapa--aviso{ color: var(--amber-text); display: block; }
 .etapa-vazia{ color: var(--text-muted); }
 
-/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda */
-.toolbar--bloco{ justify-content: flex-start; }
+/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda.
+   Fica presa no topo na rolagem, como a barra de ações no rodapé */
+.toolbar--bloco{
+justify-content: flex-start;
+position: sticky;
+top: 0;
+z-index: 1;
+background: var(--surface);
+}
 
 .toolbar-rotulo{
 font-size: 13px;
