@@ -1,0 +1,133 @@
+{% extends 'base/template/template.html' %}
+
+{% block head %}
+<style>
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    main.container-fluid {
+        overflow-x: hidden;
+    }
+
+    .lp-auto-outer {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        box-sizing: border-box;
+        font-size: 0.875rem;
+    }
+
+    .lp-auto-outer h2 {
+        font-size: 1.35em;
+        font-weight: 600;
+    }
+
+    .lp-auto-layout {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 7.5rem);
+        max-height: calc(100vh - 4.5rem);
+        width: min(2000px, 100%);
+        margin-left: auto;
+        margin-right: auto;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .lp-auto-inner {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    @media (min-width: 992px) {
+        .lp-auto-inner {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-auto-table-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .lp-auto-footer-bar {
+        flex: 0 0 auto;
+        background: var(--bs-body-bg, #fff);
+        border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        padding: 0.6rem 1rem 0.75rem;
+    }
+
+    .lp-auto-table-card {
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+
+    #lp-auto-tabela {
+        table-layout: fixed;
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    #lp-auto-tabela th,
+    #lp-auto-tabela td {
+        vertical-align: middle;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    #lp-auto-tabela tbody tr {
+        height: 58px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="lp-auto-outer">
+    <div class="lp-auto-layout">
+        <div class="lp-auto-inner">
+
+            <h2 class="text-center my-3">Automações SGDP</h2>
+
+            <div class="lp-auto-table-scroll">
+                <div class="table-responsive lp-auto-table-card">
+                    <table class="table table-striped align-middle lh-base" id="lp-auto-tabela">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col">Posição</th>
+                                <th class="text-center" scope="col">Data início</th>
+                                <th class="text-center" scope="col">Interessados</th>
+                                <th class="text-center" scope="col">CPF</th>
+                                <th class="text-center" scope="col">Assunto</th>
+                                <th class="text-center" scope="col">Observação</th>
+                                <th class="text-center" scope="col">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lp-auto-tbody">
+                            <tr>
+                                <td class="text-center text-muted" colspan="9">Nenhum processo encontrado.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="lp-auto-footer-bar d-flex flex-wrap align-items-center justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-auto-btn-1">Botão 1</button>
+                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2">Botão 2</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

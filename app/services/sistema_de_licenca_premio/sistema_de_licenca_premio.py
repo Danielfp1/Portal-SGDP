@@ -1380,3 +1380,9 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
     )
     return dados
 
+def buscar_registros_automaçoes():
+    """
+    Busca os registros que aguardam a automação 
+    """
+
+    return ""
