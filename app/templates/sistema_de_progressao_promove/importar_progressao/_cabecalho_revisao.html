@@ -1,0 +1,37 @@
+{# Cabeçalho da revisão da importação: processo, avisos da extração, status inicial e botões de adicionar itens #}
+<input type="hidden" name="token_importacao" value="{{ importacao.token }}">
+
+<div class="d-flex align-items-center justify-content-between mt-3">
+    <h4 class="mb-0"><b>Importação do processo {{ importacao.processo }}</b></h4>
+    <a href="{{ url_for('sistema_de_progressao_promove.importar_progressao', token=importacao.token) }}" class="btn btn-sm btn-outline-secondary">Voltar à seleção de documentos</a>
+</div>
+
+{% if importacao.avisos %}
+    <div class="alert alert-warning mt-3 mb-0" role="alert">
+        <p class="mb-2"><b>Confira os pontos abaixo antes de salvar ({{ importacao.avisos | length }}):</b></p>
+        <ul class="mb-0 small">
+            {% for aviso in importacao.avisos %}
+                <li>{{ aviso }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<div class="d-flex flex-wrap align-items-end gap-3 mt-3 p-3 rounded" style="background-color: antiquewhite;">
+    <div>
+        <label for="status_importacao" class="form-label mb-1">Status inicial da solicitação</label>
+        <select id="status_importacao" name="status_importacao" class="form-select">
+            {% for status in importacao.status_opcoes %}
+                <option value="{{ status }}" {% if status == importacao.status %}selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="flex-grow-1">
+        <p class="mb-1">Adicionar item</p>
+        <div class="d-flex flex-wrap gap-2">
+            {% for lista, rotulo in importacao.listas.items() %}
+                <button type="submit" name="acao" value="adicionar:{{ lista }}" class="btn btn-sm btn-outline-success btn-acao-importacao">+ {{ rotulo }}</button>
+            {% endfor %}
+        </div>
+    </div>
+</div>

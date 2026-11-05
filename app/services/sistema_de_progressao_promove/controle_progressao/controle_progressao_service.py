@@ -911,7 +911,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
 
     try:
         for acelerador in aceleradores:
-            response = executar_com_tentativas(incluir_documento_documentacao_sei_service, id_solicitacao=id_solicitacao, nro_processo=nro_processo, tipo_documento=TIPOS_DOCUMENTO_COMISSAO[acelerador], identificacao_servidor=identificacao_servidor, identificacao_chefia=identificacao_chefia, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, identificacao_comissao=membros)
+            response = executar_com_tentativas(incluir_documento_documentacao_sei_service, id_solicitacao=id_solicitacao, nro_processo=nro_processo, tipo_documento=TIPOS_DOCUMENTO_COMISSAO[acelerador], identificacao_servidor=identificacao_servidor, identificacao_chefia=identificacao_chefia, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, identificacao_comissao=membros, comissao=True)
             documento_formatado = response["data"].get("DocumentoFormatado")
             documentos_incluidos_sei.append((acelerador, documento_formatado))
 
@@ -1318,7 +1318,7 @@ def ajustar_dt_fim_com_dt_validacoes(aceleradores: list, data_ajustada: str):
 
         for ui, acel in enumerate(aceleradores):
             if acel.get("dt_fim").casefold() == "Em curso".casefold():
-                aceleradores[ui]["dt_fim_calculo"] = data_ajustada
+                aceleradores[ui]["dt_fim_calc"] = data_ajustada
 
     except Exception as e:
         logging.error("Service error: ajustar_dt_fim_com_dt_validacoes. Erro: %s", e)
@@ -1518,7 +1518,7 @@ def incluir_anexo_documentacao_sei_service(id_procedimento: int, id_progressao: 
         return {"status": "success", "message": "Anexo incluso ao processo com sucesso!", "data": data}
 
 
-def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int, identificacao_comissao: list = None):
+def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int, identificacao_comissao: list = None, comissao=False):
     try:
         payload = {
             "id_progressao": id_solicitacao,
@@ -1528,7 +1528,7 @@ def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo
             "nivel_acesso_id": nivel_acesso_id,
             "vinculo_servidor": vinculo_servidor,
             "tipo_documento": tipo_documento,
-            "comissao": True
+            "comissao": comissao
         }
 
         # Os membros da comissão só são enviados na geração dos documentos da comissão

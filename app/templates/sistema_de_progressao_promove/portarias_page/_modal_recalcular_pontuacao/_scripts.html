@@ -1,0 +1,279 @@
+<script>
+    // Afastamentos exibidos na tabela do modal: { dados: {...afastamento}, origem: "Registrado" | "Novo" }
+    let afastamentosRecalcularPontuacao = [];
+
+    const modalRecalcularPontuacao = document.getElementById("modalRecalcularPontuacao");
+    const tbodyAfastamentosRecalcularPontuacao = document.querySelector("#tabelaAfastamentosRecalcularPontuacao tbody");
+
+    /**
+     * Converte uma data "DD/MM/YYYY", "DD-MM-YYYY" ou "YYYY-MM-DD" para "YYYY-MM-DD"
+     */
+    function converterDataIsoRecalculo(data) {
+        if (!data) return "";
+        data = String(data).trim().replaceAll("/", "-").slice(0, 10);
+        const partes = data.split("-");
+        if (partes.length !== 3) return "";
+        return partes[0].length === 4 ? data : `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+
+    /**
+     * Converte uma data "YYYY-MM-DD" para "DD/MM/YYYY"
+     */
+    function formatarDataBrRecalculo(data) {
+        const iso = converterDataIsoRecalculo(data);
+        if (!iso) return "-";
+        const [ano, mes, dia] = iso.split("-");
+        return `${dia}/${mes}/${ano}`;
+    }
+
+    /**
+     * Converte uma data "YYYY-MM-DD" para milissegundos em UTC (evita erros de horário de verão)
+     */
+    function dataIsoParaUtcRecalculo(data) {
+        const [ano, mes, dia] = data.split("-").map(Number);
+        return Date.UTC(ano, mes - 1, dia);
+    }
+
+    /**
+     * Calcula o total de dias (inclusivo) entre duas datas "YYYY-MM-DD"
+     */
+    function calcularTotalDiasRecalculo(dtInicio, dtFim) {
+        return Math.floor((dataIsoParaUtcRecalculo(dtFim) - dataIsoParaUtcRecalculo(dtInicio)) / 86400000) + 1;
+    }
+
+    /**
+     * Calcula a data de fim "YYYY-MM-DD" a partir da data de início e do total de dias (inclusivo)
+     */
+    function calcularDataFimRecalculo(dtInicio, totalDias) {
+        return new Date(dataIsoParaUtcRecalculo(dtInicio) + (totalDias - 1) * 86400000).toISOString().slice(0, 10);
+    }
+
+    /**
+     * Limpa os campos de cadastro de afastamento
+     */
+    function limparCamposAfastamentoRecalculo() {
+        document.getElementById("dataInicioAfastamento").value = "";
+        document.getElementById("dataFimAfastamento").value = "";
+        document.getElementById("totalDiasAfastamento").value = "";
+        document.getElementById("tipoAfastamento").value = "";
+    }
+
+    /**
+     * Reseta o modal para o estado inicial
+     */
+    function resetarModalRecalcularPontuacao() {
+        afastamentosRecalcularPontuacao = [];
+        document.getElementById("form_recalcular_pontuacao").reset();
+        document.getElementById("processo_recalcular_pontuacao").value = "";
+        document.getElementById("status_recalcular_pontuacao").value = "";
+        document.getElementById("pontuacaoRecalcularPontuacao").textContent = "0 pts";
+        document.getElementById("btnRecalcularPontuacao").disabled = true;
+        limparCamposAfastamentoRecalculo();
+        tbodyAfastamentosRecalcularPontuacao.innerHTML = "";
+    }
+
+    /**
+     * Exibe uma linha única na tabela de afastamentos (carregamento, vazio etc.)
+     */
+    function exibirLinhaUnicaAfastamentosRecalculo(conteudo) {
+        tbodyAfastamentosRecalcularPontuacao.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">${conteudo}</td></tr>`;
+    }
+
+    /**
+     * Renderiza a tabela de afastamentos a partir da lista em memória
+     */
+    function renderizarTabelaAfastamentosRecalculo() {
+        if (!afastamentosRecalcularPontuacao.length) {
+            exibirLinhaUnicaAfastamentosRecalculo("Nenhum afastamento cadastrado para a progressão.");
+            return;
+        }
+
+        tbodyAfastamentosRecalcularPontuacao.innerHTML = "";
+        afastamentosRecalcularPontuacao.forEach((afastamento, index) => {
+            const linha = document.createElement("tr");
+            const corSituacao = afastamento.origem === "Novo" ? "bg-success" : "bg-secondary";
+
+            [
+                formatarDataBrRecalculo(afastamento.dados.dt_inicio),
+                formatarDataBrRecalculo(afastamento.dados.dt_fim),
+                afastamento.dados.total_dias ?? "-",
+                afastamento.dados.tipo_afastamento ?? "-"
+            ].forEach((valor, coluna) => {
+                const celula = document.createElement("td");
+                celula.className = coluna === 3 ? "align-middle" : "text-center align-middle text-nowrap";
+                celula.textContent = valor;
+                linha.appendChild(celula);
+            });
+
+            const celulaSituacao = document.createElement("td");
+            celulaSituacao.className = "text-center align-middle";
+            celulaSituacao.innerHTML = `<span class="badge ${corSituacao}">${afastamento.origem}</span>`;
+            linha.appendChild(celulaSituacao);
+
+            const celulaAcoes = document.createElement("td");
+            celulaAcoes.className = "text-center align-middle";
+            celulaAcoes.innerHTML = `
+                <button type="button" class="btn btn-sm btn-outline-danger" data-index="${index}" title="Remover afastamento">
+                    <i class="bi bi-trash"></i>
+                </button>`;
+            linha.appendChild(celulaAcoes);
+
+            tbodyAfastamentosRecalcularPontuacao.appendChild(linha);
+        });
+    }
+
+    /**
+     * Abre o modal de recálculo e busca os dados do servidor e os afastamentos da solicitação
+     */
+    async function abrirModalRecalcularPontuacao(nro_processo, status) {
+        resetarModalRecalcularPontuacao();
+        document.getElementById("processo_recalcular_pontuacao").value = nro_processo;
+        document.getElementById("status_recalcular_pontuacao").value = status;
+        exibirLinhaUnicaAfastamentosRecalculo(`<span class="spinner-border spinner-border-sm me-2"></span>Carregando afastamentos...`);
+
+        let data = {};
+        try {
+            const params = new URLSearchParams({ nro_processo: nro_processo, status: status });
+            const response = await fetch(`/sistema_de_progressao_promove/buscar_dados_recalculo?${params}`);
+            data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                throw new Error(data["message"]);
+            }
+
+            const dados = data["data"];
+            document.getElementById("nomeRecalcularPontuacao").value = dados["nome"] ?? "";
+            document.getElementById("cpfRecalcularPontuacao").value = dados["cpf"] ?? "";
+            document.getElementById("vinculoRecalcularPontuacao").value = dados["vinculo"] ?? "";
+            document.getElementById("pontuacaoRecalcularPontuacao").textContent = `${dados["pontos"] ?? 0} pts`;
+
+            afastamentosRecalcularPontuacao = (dados["afastamentos"] || []).map(afastamento => {
+                const dtInicio = converterDataIsoRecalculo(afastamento.dt_inicio);
+                const dtFim = converterDataIsoRecalculo(afastamento.dt_fim);
+                const totalDias = afastamento.total_dias || (dtInicio && dtFim ? calcularTotalDiasRecalculo(dtInicio, dtFim) : "");
+                return { dados: { ...afastamento, total_dias: totalDias }, origem: "Registrado" };
+            });
+
+            renderizarTabelaAfastamentosRecalculo();
+            document.getElementById("btnRecalcularPontuacao").disabled = false;
+
+        } catch (err) {
+            bootstrap.Modal.getOrCreateInstance(modalRecalcularPontuacao).hide();
+            modalAviso("error", "Erro", data["message"] || `Não foi possível buscar os dados da solicitação do processo nro. "${nro_processo}", tente novamente.`);
+            console.error(err);
+        }
+    }
+
+    // Inclui um novo afastamento na tabela
+    document.getElementById("btnIncluirAfastamento").addEventListener("click", () => {
+        const dtInicio = document.getElementById("dataInicioAfastamento").value;
+        let dtFim = document.getElementById("dataFimAfastamento").value;
+        let totalDias = parseInt(document.getElementById("totalDiasAfastamento").value, 10);
+        const tipoAfastamento = document.getElementById("tipoAfastamento").value;
+
+        if (!dtInicio || !tipoAfastamento) {
+            modalAviso("error", "Erro", "Preencha a data de início e o tipo do afastamento.");
+            return;
+        }
+
+        if (dtFim) {
+            // Com a data de fim preenchida, o total de dias é sempre calculado a partir das datas
+            if (dtFim < dtInicio) {
+                modalAviso("error", "Erro", "A data de fim não pode ser anterior à data de início.");
+                return;
+            }
+            totalDias = calcularTotalDiasRecalculo(dtInicio, dtFim);
+        } else {
+            // Faltas: apenas a data de início e o total de dias; a data de fim é necessária para o cálculo
+            if (!totalDias || totalDias < 1) {
+                modalAviso("error", "Erro", "Preencha a data de fim ou o total de dias do afastamento.");
+                return;
+            }
+            dtFim = calcularDataFimRecalculo(dtInicio, totalDias);
+        }
+
+        afastamentosRecalcularPontuacao.push({
+            dados: {
+                dt_inicio: dtInicio,
+                dt_fim: dtFim,
+                total_dias: String(totalDias),
+                tipo_afastamento: tipoAfastamento,
+                situacao: "Incluso"
+            },
+            origem: "Novo"
+        });
+
+        limparCamposAfastamentoRecalculo();
+        renderizarTabelaAfastamentosRecalculo();
+    });
+
+    // Remove um afastamento da tabela
+    tbodyAfastamentosRecalcularPontuacao.addEventListener("click", (e) => {
+        const botao = e.target.closest("button[data-index]");
+        if (!botao) return;
+
+        afastamentosRecalcularPontuacao.splice(Number(botao.dataset.index), 1);
+        renderizarTabelaAfastamentosRecalculo();
+    });
+
+    // Envia os afastamentos e recalcula a pontuação da solicitação
+    document.getElementById("form_recalcular_pontuacao").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const nro_processo = document.getElementById("processo_recalcular_pontuacao").value;
+        const status = document.getElementById("status_recalcular_pontuacao").value;
+        const btnRecalcular = document.getElementById("btnRecalcularPontuacao");
+        const textoBtnRecalcular = btnRecalcular.innerHTML;
+
+        btnRecalcular.disabled = true;
+        btnRecalcular.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>RECALCULANDO...`;
+
+        let data = {};
+        try {
+            const response = await fetch('/sistema_de_progressao_promove/calcular_pontuacao_validados', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    nro_processo: nro_processo,
+                    status: status,
+                    afastamentos: afastamentosRecalcularPontuacao.map(afastamento => ({
+                        ...afastamento.dados,
+                        dt_inicio: converterDataIsoRecalculo(afastamento.dados.dt_inicio),
+                        dt_fim: converterDataIsoRecalculo(afastamento.dados.dt_fim)
+                    }))
+                })
+            });
+
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+            data = await response.json();
+            bootstrap.Modal.getOrCreateInstance(modalRecalcularPontuacao).hide();
+
+            if (!response.ok || data["status"] !== "success") {
+                // Requisitos mínimos não atingidos: a solicitação só pode ser indeferida
+                if (data["status"] === "Error") {
+                    document.getElementById(`td-recalcular-${nro_processo}-${status}`).hidden = true;
+                    document.getElementById(`td-incluir-${nro_processo}-${status}`).hidden = true;
+                    document.getElementById(`td-indeferir-${nro_processo}-${status}`).hidden = false;
+                }
+
+                modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}", tente novamente.`);
+                return;
+            }
+
+            // Recarrega a página ao fechar o aviso para atualizar a tabela de solicitações
+            document.getElementById("modalAviso").addEventListener("hidden.bs.modal", () => window.location.reload(), { once: true });
+            modalAviso("success", "Sucesso", data["message"]);
+
+        } catch (err) {
+            bootstrap.Modal.getOrCreateInstance(modalRecalcularPontuacao).hide();
+            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}", tente novamente.`);
+            console.error(err);
+        } finally {
+            btnRecalcular.disabled = false;
+            btnRecalcular.innerHTML = textoBtnRecalcular;
+        }
+    });
+
+    // Limpa o modal ao fechar, para não manter dados de outro servidor
+    modalRecalcularPontuacao.addEventListener("hidden.bs.modal", resetarModalRecalcularPontuacao);
+</script>

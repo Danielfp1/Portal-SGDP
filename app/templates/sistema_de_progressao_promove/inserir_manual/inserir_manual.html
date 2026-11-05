@@ -1,5 +1,7 @@
 {% extends 'base/template/template.html' %}
 
+{% from 'sistema_de_progressao_promove/importar_progressao/_macros.html' import botao_remover %}
+
 {% block head %}
     <title>Inserir manual</title>
 
@@ -137,8 +139,13 @@
 
     {% else %}
 
-        <form class="d-flex flex-column" action="{{ url_for('sistema_de_progressao_promove.salvar_progressao_manual') }}" method="post">
+        <form class="d-flex flex-column" id="form-inserir-manual" action="{{ acao_formulario or url_for('sistema_de_progressao_promove.salvar_progressao_manual') }}" method="post">
             <div class="d-flex flex-column overflow-auto mb-3", style="max-height: 75vh;">
+                {# Avisos, status e botões de adicionar itens da importação a partir do SEI #}
+                {% if importacao is defined %}
+                    {% include 'sistema_de_progressao_promove/importar_progressao/_cabecalho_revisao.html' %}
+                {% endif %}
+
                 {# Dados do servidor #}
                 {{ servidor.hidden_tag() }}
                 <h4 class="mt-3"><b>Servidor</b></h4>
@@ -179,6 +186,8 @@
                         <tr>
                             <td><p class="ps-3 mb-0">{{ servidor["unidade_lotacao"]["label"] }}</p></td>
                             <td colspan="3">{{ servidor["unidade_lotacao"](class="form-control") }}</td>
+                            <td><p class="ps-3 mb-0">{{ servidor["nivel_atual"]["label"] }}</p></td>
+                            <td>{{ servidor["nivel_atual"](class="form-control text-uppercase", maxlength=1) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -231,7 +240,7 @@
                                 <tr style="background-color: antiquewhite;">
                                     <td class="text-center">{{ efetivo_exercicio["dt_inicio_pontos"](class="form-control text-center") }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["dt_fim_pontos"](class="form-control text-center") }}</td>
-                                    <td colspan="3" class="text-center">{{ efetivo_exercicio["processo"](class="form-control text-center") }}</td>
+                                    <td colspan="3" class="text-center">{{ efetivo_exercicio["processo"](class="form-control text-center", readonly=importacao is defined) }}</td>
                                 </tr>
                                 <tr>
                                     <td>&nbsp;</td>
@@ -259,6 +268,18 @@
                                     {{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["id"]() }}
                                     {{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["situacao"]() }}
                                 </tr>
+                                {% for afastamento in efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"].entries[1:] %}
+                                    <tr class="afastamento-row" style="background-color: antiquewhite;">
+                                        <td>{{ afastamento["dt_inicio"](class="form-control text-center bg-light", readonly=True) }}</td>
+                                        <td>{{ afastamento["dt_fim"](class="form-control text-center bg-light", readonly=True) }}</td>
+                                        <td>{{ afastamento["total_dias"](class="form-control text-center bg-light", readonly=True) }}</td>
+                                        <td>{{ afastamento["tipo_afastamento"](class="form-control bg-light") }}</td>
+                                        <td class="text-center"><button type="button" style="width: 42px;" class="justify-content-center btn btn-danger border-0 d-flex btn-remover-afastamento"><b>-</b></button></td>
+
+                                        {{ afastamento["id"]() }}
+                                        {{ afastamento["situacao"]() }}
+                                    </tr>
+                                {% endfor %}
                             </tbody>
                         </table>
                     </div>
@@ -281,6 +302,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in aperfeicoamentos["aperfeicoamentos"] %}
+{% if importacao is defined %}{{ botao_remover("aperfeicoamentos", loop.index0) }}{% endif %}
                                     <tr style="background-color:antiquewhite">
                                         <td class="text-center">{{ item["tipo_capacitacao"]["label"] }}</td>
                                         <td class="text-center">{{ item["modalidade"]["label"] }}</td>
@@ -360,6 +382,7 @@
                                 </colgroup>
                                 <tbody>
                                     {% for item in titulacoes["titulacoes"] %}
+{% if importacao is defined %}{{ botao_remover("titulacoes", loop.index0) }}{% endif %}
                                         <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo_titulacao"]["label"] }}</td>
                                             <td class="text-center">{{ item["nome_titulo"]["label"] }}</td>
@@ -685,6 +708,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in atuacoes_unicas["publicacoes_issn"] %}
+{% if importacao is defined %}{{ botao_remover("publicacoes_issn", loop.index0) }}{% endif %}
                                     <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["faixa"]["label"] }}</td>
                                         <td class="text-center">{{ item["titulo"]["label"] }}</td>
@@ -779,6 +803,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in atuacoes_unicas["publicacoes_isbn"] %}
+{% if importacao is defined %}{{ botao_remover("publicacoes_isbn", loop.index0) }}{% endif %}
                                     <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["faixa"]["label"] }}</td>
                                         <td class="text-center">{{ item["titulo"]["label"] }}</td>
@@ -872,6 +897,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in atuacoes_unicas["publicacoes_eventos"] %}
+{% if importacao is defined %}{{ botao_remover("publicacoes_eventos", loop.index0) }}{% endif %}
                                     <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["faixa"]["label"] }}</td>
                                         <td class="text-center">{{ item["titulo"]["label"] }}</td>
@@ -965,6 +991,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in atuacoes_unicas["publicacoes_patente_cultivar"] %}
+{% if importacao is defined %}{{ botao_remover("publicacoes_patente_cultivar", loop.index0) }}{% endif %}
                                     <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["faixa"]["label"] }}</td>
                                         <td class="text-center">{{ item["descricao"]["label"] }}</td>
@@ -1058,6 +1085,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in atuacoes_unicas["estagio_pos_doutoral"] %}
+{% if importacao is defined %}{{ botao_remover("estagio_pos_doutoral", loop.index0) }}{% endif %}
                                     <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["faixa"]["label"] }}</td>
                                         <td class="text-center">{{ item["titulo"]["label"] }}</td>
@@ -1165,6 +1193,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in mensais_geral["cargo_em_comissao"] %}
+{% if importacao is defined %}{{ botao_remover("cargo_em_comissao", loop.index0) }}{% endif %}
                                     <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["simbolo"]["label"] }}</td>
                                         <td colspan="2" class="text-center">{{ item["portaria"]["label"] }}</td>
@@ -1242,6 +1271,7 @@
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["fcs_grats"] %}
+{% if importacao is defined %}{{ botao_remover("fcs_grats", loop.index0) }}{% endif %}
                                         <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo"]["label"] }}</td>
                                             <td class="text-center">{{ item["valor"]["label"] }}</td>
@@ -1323,6 +1353,7 @@
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["funcao_designada"] %}
+{% if importacao is defined %}{{ botao_remover("funcao_designada", loop.index0) }}{% endif %}
                                         <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["valor"]["label"] }}</td>
                                             <td colspan="2" class="text-center">{{ item["portaria"]["label"] }}</td>
@@ -1401,6 +1432,7 @@
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["prioritarias"] %}
+{% if importacao is defined %}{{ botao_remover("prioritarias", loop.index0) }}{% endif %}
                                         <tr style="background-color: antiquewhite;"> 
                                             <td class="text-center">{{ item["portaria"]["label"] }}</td>
                                             <td colspan="2" class="text-center">{{ item["descricao"]["label"] }}</td>
@@ -1479,6 +1511,7 @@
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["conselhos_comites"] %}
+{% if importacao is defined %}{{ botao_remover("conselhos_comites", loop.index0) }}{% endif %}
                                         <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo"]["label"] }}</td>
                                             <td class="text-center">{{ item["objeto"]["label"] }}</td>
@@ -1548,7 +1581,7 @@
                 </div>
             </div>
             <div class="d-flex justify-content-center">
-                <button class="mt-3 btn btn-primary border-0 bg-custom-green-1 w-25">Confirmar</button>
+                <button class="mt-3 btn btn-primary border-0 bg-custom-green-1 w-25" {% if importacao is defined %}type="submit" name="acao" value="salvar"{% endif %}>Confirmar</button>
             </div>
         </form>
 
@@ -1556,4 +1589,7 @@
 
     {# Scripts #}
     {% include 'sistema_de_progressao_promove/inserir_manual/_scripts.html' %}
+    {% if importacao is defined %}
+        {% include 'sistema_de_progressao_promove/importar_progressao/_scripts_revisao.html' %}
+    {% endif %}
 {% endblock %}

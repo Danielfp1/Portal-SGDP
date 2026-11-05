@@ -1,0 +1,109 @@
+{% extends 'base/template/template.html' %}
+
+{% block head %}
+    <title>Importar progressão</title>
+{% endblock %}
+
+{# Conteúdo da página #}
+{% block content %}
+
+    {# Passo 1: informar o processo e ler os documentos PROMOVE no SEI #}
+    <div class="mx-auto mt-4" style="max-width: 900px;">
+        <h4><b>Importar progressão do SEI</b></h4>
+        <p class="text-muted small">
+            Informe o número do processo. Os documentos "PROMOVE" da árvore serão lidos no SEI com as suas credenciais,
+            na unidade da CSEF, para você escolher quais importar.
+        </p>
+
+        <form id="form-ler-documentos" class="d-flex gap-2 align-items-end">
+            <div class="flex-grow-1">
+                <label for="processo" class="form-label mb-1">Número do processo</label>
+                <input type="text" id="processo" name="processo" class="form-control" value="{{ processo }}" placeholder="Ex.: 202600006090689" required>
+            </div>
+            <button type="submit" class="btn bg-custom-green-1 text-white">Ler documentos</button>
+        </form>
+
+        <div id="progresso-leitura" class="alert alert-info mt-3 d-none" role="status">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            <span id="progresso-leitura-mensagem">Iniciando...</span>
+        </div>
+    </div>
+
+    {# Passo 2: escolher os documentos de cada acelerador #}
+    {% if documentos %}
+        <form class="mx-auto mt-4 mb-4" style="max-width: 900px;" action="{{ url_for('sistema_de_progressao_promove.extrair_importacao') }}" method="post" id="form-escolher-documentos">
+            <input type="hidden" name="token" value="{{ token }}">
+
+            <h5><b>Documentos do processo {{ processo }}</b></h5>
+            <p class="text-muted small mb-3">
+                Escolha, em cada acelerador, o documento de cada papel que pertence à solicitação que será importada.
+                O mais recente já vem marcado. Marque "Não importar" para ignorar documentos de solicitações anteriores.
+            </p>
+
+            {% for acelerador in documentos.aceleradores %}
+                {% set indice_acelerador = loop.index %}
+                <div class="mb-3 p-3 rounded" style="background-color: antiquewhite;">
+                    <p class="mb-2">
+                        <b>{{ acelerador.tipo }}</b>
+                        {% if not acelerador.mapeado %}
+                            <span class="badge text-bg-warning ms-2">Não importado automaticamente: preencha os itens na revisão</span>
+                        {% endif %}
+                    </p>
+                    <div class="d-flex flex-wrap gap-4">
+                        {% for grupo in acelerador.papeis %}
+                            {% set nome_campo = "escolha-" ~ indice_acelerador ~ "-" ~ grupo.papel %}
+                            <div>
+                                <p class="mb-1 small">
+                                    <b>{{ "Comissão" if grupo.papel == "Comissao" else grupo.papel }}</b>
+                                    {% if grupo.principal %}<span class="text-muted">(documento principal)</span>{% endif %}
+                                </p>
+                                {% for documento in grupo.documentos %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="{{ nome_campo }}" id="{{ nome_campo }}-{{ documento.evento }}" value="{{ documento.evento }}" {% if loop.first %}checked{% endif %}>
+                                        <label class="form-check-label small" for="{{ nome_campo }}-{{ documento.evento }}">
+                                            Evento {{ documento.evento }}
+                                            {% if documento.dt_assinatura %}
+                                                · assinado em {{ documento.dt_assinatura[8:10] }}/{{ documento.dt_assinatura[5:7] }}/{{ documento.dt_assinatura[0:4] }}
+                                            {% else %}
+                                                · <span class="text-danger">sem assinatura</span>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="{{ nome_campo }}" id="{{ nome_campo }}-nenhum" value="">
+                                    <label class="form-check-label small text-muted" for="{{ nome_campo }}-nenhum">Não importar</label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            {% if documentos.nao_reconhecidos %}
+                <div class="alert alert-secondary small" role="alert">
+                    <p class="mb-1"><b>Documentos PROMOVE não reconhecidos (não serão importados):</b></p>
+                    <ul class="mb-0">
+                        {% for documento in documentos.nao_reconhecidos %}
+                            <li>{{ documento.nome }} ({{ documento.evento }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div class="text-center">
+                <button type="submit" class="btn bg-custom-green-1 text-white px-5">Extrair dados</button>
+            </div>
+        </form>
+    {% endif %}
+
+    {# Botão de voltar #}
+    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}"
+    class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+
+    {# Scripts #}
+    {% include 'sistema_de_progressao_promove/importar_progressao/_scripts.html' %}
+{% endblock %}

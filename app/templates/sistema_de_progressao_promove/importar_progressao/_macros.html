@@ -1,0 +1,11 @@
+{#
+    Botão que remove um item de uma lista na revisão da importação.
+    O formulário é reenviado com acao="remover:<lista>:<índice>" e a página é recarregada sem o item.
+#}
+{% macro botao_remover(lista, indice) %}
+    <tr>
+        <td colspan="6" class="text-end pt-3">
+            <button type="submit" name="acao" value="remover:{{ lista }}:{{ indice }}" class="btn btn-sm btn-outline-danger btn-acao-importacao">Remover item {{ indice + 1 }}</button>
+        </td>
+    </tr>
+{% endmacro %}

@@ -1,0 +1,162 @@
+<style>
+    .card-blue-dark {
+        background-color: var(--cp-blue-dark);
+    }
+</style>
+
+{# Tipos de afastamento (ref: AFASTAMENTOS em app/forms/sistema_de_progressao_promove/_campos_calcular_progressao_page.py) #}
+{% set tipos_afastamento = [
+    "Período de licença para tratar de interesses particulares",
+    "Licença para tratamento de saúde (Superior a 180 dias no ciclo de evolução)",
+    "Licença por doença em pessoa da família",
+    "Participação em competição esportiva",
+    "Licença para o desempenho de mandato classista",
+    "Exercício de mandato eletivo federal, estadual, distrital ou municipal",
+    "Afastamento para participação em programa de treinamento regularmente instituído ou de pós-gradução stricto sensu",
+    "Período em exercício em outros cargos efetivos, empregos públicos ou funções temporárias ocupados anteriormente ao provimento no cargo atual",
+    "Período em exercício em cargos comissionados não concomitantes com o cargo efetivo",
+    "Período anterior ao ato de enquadramento na carreira atual ou de aproveitamento em novo cargo",
+    "Afastamento por doença de notificação compulsória (Superior a 180 dias no ciclo de evolução)",
+    "Período cedido para órgão ou entidade que não integra o Poder Executivo estadual",
+    "Período de cessão",
+    "Desempenho de mandato diretivo em empresa pública e em sociedade de economia mista",
+    "Período de inabilitação funcional no cumprimento de penalidade por transgressão disciplinar",
+    "Período de falta injustificada",
+    "Período de indicação de substituto (considerado apenas para as assunções de responsabilidades)"
+] %}
+
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalRecalcularPontuacao" tabindex="-1" aria-labelledby="tituloModalRecalcularPontuacao" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen-xl-down modal-xl">
+        <div class="modal-content">
+            <div class="modal-header text-white card-blue-dark py-3 gap-3">
+                <div class="d-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-10" style="width: 48px; height: 48px;">
+                    <i class="bi bi-calculator-fill"></i>
+                </div>
+
+                <div>
+                    <h4 class="fw-bold mb-0" id="tituloModalRecalcularPontuacao">Recalcular Pontuação</h4>
+                    <small class="text-white-50">Revise os afastamentos do servidor e cadastre novos, se necessário</small>
+                </div>
+
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body" style="background-color: var(--cp-bg-soft);">
+                <form class="mt-2 mb-2 px-3" id="form_recalcular_pontuacao" method="POST">
+                    <input type="text" class="form-control" id="processo_recalcular_pontuacao" name="processo_recalcular_pontuacao" hidden readonly>
+                    <input type="text" class="form-control" id="status_recalcular_pontuacao" name="status_recalcular_pontuacao" hidden readonly>
+
+                    {# =============== Dados do servidor =============== #}
+                    <div class="bg-white rounded-3 shadow-sm p-4 mb-4 border-start border-4" style="border-color: var(--cp-blue-dark) !important;">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h5 class="fw-bold mb-0">
+                                <i class="bi bi-person-badge me-2"></i>
+                                Dados do Servidor
+                            </h5>
+                            <span class="badge card-blue-dark fs-6 px-3 py-2 rounded-pill" id="pontuacaoRecalcularPontuacao">
+                                0 pts
+                            </span>
+                        </div>
+
+                        <div class="row g-2 mt-2">
+                            <div class="col-lg-6">
+                                <label for="nomeRecalcularPontuacao" class="form-label fw-semibold small text-uppercase text-muted">Nome</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control" id="nomeRecalcularPontuacao" name="nomeRecalcularPontuacao" readonly>
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="cpfRecalcularPontuacao" class="form-label fw-semibold small text-uppercase text-muted">CPF</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
+                                    <input type="text" class="form-control" id="cpfRecalcularPontuacao" name="cpfRecalcularPontuacao" readonly>
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="vinculoRecalcularPontuacao" class="form-label fw-semibold small text-uppercase text-muted">Vínculo</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person-badge-fill"></i></span>
+                                    <input type="text" class="form-control" id="vinculoRecalcularPontuacao" name="vinculoRecalcularPontuacao" readonly>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# =============== Cadastro de novo afastamento =============== #}
+                    <div class="mt-5 mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-plus-square-fill me-2"></i>
+                            Cadastrar Afastamento
+                        </h5>
+                        <small class="text-muted">Para faltas, preencha apenas a data de início e o total de dias.</small>
+                    </div>
+                    <div class="bg-white rounded-3 shadow-sm p-3 mb-4">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-lg-2">
+                                <label for="dataInicioAfastamento" class="form-label fw-semibold small text-uppercase text-muted">Data de Início</label>
+                                <input type="date" class="form-control" id="dataInicioAfastamento" name="dataInicioAfastamento">
+                            </div>
+                            <div class="col-lg-2">
+                                <label for="dataFimAfastamento" class="form-label fw-semibold small text-uppercase text-muted">Data de Fim</label>
+                                <input type="date" class="form-control" id="dataFimAfastamento" name="dataFimAfastamento">
+                            </div>
+                            <div class="col-lg-2">
+                                <label for="totalDiasAfastamento" class="form-label fw-semibold small text-uppercase text-muted">Total de Dias</label>
+                                <input type="number" min="1" class="form-control" id="totalDiasAfastamento" name="totalDiasAfastamento">
+                            </div>
+                            <div class="col-lg-4">
+                                <label for="tipoAfastamento" class="form-label fw-semibold small text-uppercase text-muted">Tipo do Afastamento</label>
+                                <select class="form-select" id="tipoAfastamento" name="tipoAfastamento">
+                                    <option value="" selected disabled>Selecione...</option>
+                                    {% for tipo in tipos_afastamento %}
+                                        <option value="{{ tipo }}">{{ tipo }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-lg-2">
+                                <button type="button" class="btn btn-primary w-100" id="btnIncluirAfastamento" style="background-color: var(--cp-blue-dark); border-color: var(--cp-blue-dark);">
+                                    <i class="bi bi-plus-lg me-1"></i>
+                                    Incluir
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# =============== Afastamentos cadastrados =============== #}
+                    <div class="mt-5 mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-calendar-x-fill me-2"></i>
+                            Afastamentos Não Considerados como Efetivo Exercício
+                        </h5>
+                    </div>
+                    <div class="table-responsive" style="max-height: 450px;">
+                        <table class="table table-striped table-bordered table-sm small mb-0" id="tabelaAfastamentosRecalcularPontuacao">
+                            <thead>
+                                <tr>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">Data de Início</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">Data de Fim</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">Total de Dias</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">Tipo do Afastamento</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">Situação</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">Ações</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
+                        <button type="submit" id="btnRecalcularPontuacao" class="btn btn-success mt-3">RECALCULAR</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Script do modal #}
+{% include 'sistema_de_progressao_promove/portarias_page/_modal_recalcular_pontuacao/_scripts.html' %}
