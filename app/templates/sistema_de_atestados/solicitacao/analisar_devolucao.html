@@ -7,11 +7,6 @@
         max-width: 95%;
     }
 
-    /* Garante que o corpo da página tenha espaço livre na parte inferior para o painel fixo */
-    body {
-        margin-bottom: 110px !important;
-    }
-
     .table tbody tr.linha-zebra td {
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
@@ -84,7 +79,7 @@
         width: 100% !important;
         background-color: transparent !important; /* Deixa o fundo transparente para focar apenas no bloco interno */
         z-index: 9999 !important;
-        padding: 0.5rem 0 1rem 0 !important; /* Espaçamento da borda inferior da tela */
+        padding: 0.5rem 0 1.5rem 0 !important; /* Espaçamento da borda inferior da tela */
     }
 
     .tooltip-cargo,
@@ -139,6 +134,12 @@
     .tooltip-lotacao:hover::after,
     .tooltip-lotacao:hover::before {
         opacity: 1;
+    }
+
+    #btn-voltar {
+        margin-bottom: 90px !important;
+        position: relative;
+        z-index: 10;
     }
 </style>
 
