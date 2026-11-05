@@ -49,7 +49,7 @@ def buscar_encaminhamento():
             "message": "Erro ao buscar encaminhamentos"
         }
     
-def buscar_unidades(nivel_acesso = None, mdl = None):
+def buscar_unidades(servidor_id, nivel_acesso = None, mdl = None, rota = None):
     """
     Busca unidades.
     """
@@ -57,7 +57,7 @@ def buscar_unidades(nivel_acesso = None, mdl = None):
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_unidades',
-            json={'nivel_acesso': nivel_acesso, 'mdl': mdl},
+            json={'servidor_id': servidor_id, 'nivel_acesso': nivel_acesso, 'mdl': mdl, 'rota': rota},
             headers={'Content-Type': 'application/json'}
         )
 
