@@ -39,7 +39,7 @@ class ProcessosPGE(db.Model):
     processo:                       Mapped[int] = mapped_column(String(255)) # Número do processo.
     autos_judiciais:                Mapped[Optional[int]] = mapped_column(String(1000)) # Data de autuação do processo.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
-    usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
+    usuario_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação a respeito do registro
     periodo:                        Mapped[Optional[str]] = mapped_column(String(255)) # Período de Análise
     evento_oficio:                  Mapped[Optional[int]] = mapped_column(String(15)) # Número de evento gerado via serviço API SEI.
