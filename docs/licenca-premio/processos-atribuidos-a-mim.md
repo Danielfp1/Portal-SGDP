@@ -1,12 +1,12 @@
 ﻿# Licença Prêmio — Processos Atribuídos a Mim
 
-**Data:** 21/09/2026 (coluna Ação via `acoes[]`; status 5 = ficha de análise; status 7 e 8 = sequência SUPLIC)  
+**Data:** 21/09/2026 (coluna Ação via `acoes[]`; status 3 e 7 = Despacho de Indeferição; status 5 = ficha; status 8 = sequência SUPLIC)  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
 A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11); o caller vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-**Analisar** (status 1 ou 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
+**Analisar** (status 1 ou 5), **Despacho de Indeferição** (status 3 e 1ª ação do 7), **Gerar despacho concessório** (status 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** na página Análise continua no status 1 (e 8). A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
 
 ## Acesso
 
@@ -190,6 +190,24 @@ Status 1 (SUPLIC 2 e 3, ou 11):
 | `analisar` | sem `evento_despacho_suplic` (com ou sem `vinculo_id`) | **Analisar** |
 | `assinar_despacho` | com evento e documento **não** assinado (ou falha na consulta SEI) | **Assinar despacho** |
 | `encaminhar` | com evento e documento **assinado** | **Encaminhar** |
+
+Status 3 (SUPLIC 2 e 3, ou 11):
+
+| `id` | Condição | Botão |
+|------|----------|-------|
+| `despacho_indeferido` | sempre | **Despacho de Indeferição** |
+
+Classe CSS: `btn-despacho-indeferido`. Clique nesta entrega: `alert("INDEFERIDO")` (stub).
+
+Status 7 (SUPLIC 2 e 3, ou 11):
+
+| `id` | Condição | Botão |
+|------|----------|-------|
+| `despacho_indeferido` | sem `evento_despacho_indeferido` | **Despacho de Indeferição** |
+| `assinar_despacho` | com evento e documento **não** assinado | **Assinar despacho** |
+| `encaminhar` | com evento e documento **assinado** | **Encaminhar** |
+
+Classe CSS da 1ª ação: `btn-despacho-indeferido`. Clique nesta entrega: `alert("INDEFERIDO")` (stub). Assinar e Encaminhar seguem iguais.
 
 Status 5 (SUPLIC 2 e 3, ou 11):
 
@@ -427,7 +445,7 @@ Outros `status_id` receberão botões em entregas futuras.
 6. Entrar com Desenvolvedor sem processos — mensagem *"Nenhum processo atribuído a você."*
 7. Network: Portal → `/api/sistema_de_licenca_premio/get_link_processo` (não `/api/sei_api` no browser).
 8. Em **Atribuir Processo**, o clique no número do processo comporta-se igual (abre SEI).
-9. Processo com status **Análise SUPLIC** (`status_id = 1`) sem despacho: coluna Ação mostra **Analisar** (com ou sem vínculo); status **Ficha de análise** (`status_id = 5`) com vínculo e sem ficha no SEI mostra **Analisar**; status **Indeferido** (`7`) sem `evento_despacho_indeferido` mostra **Elaborar despacho**; status **Despacho Concessório** (`8`) sem `evento_despacho_concessorio` mostra **Gerar despacho concessório**; demais status mostram `—`. Perfil não-SUPLIC: `—` nos status 7 e 8.
+9. Processo com status **Análise SUPLIC** (`status_id = 1`) sem despacho: coluna Ação mostra **Analisar** (com ou sem vínculo); status **Ficha de análise** (`status_id = 5`) com vínculo e sem ficha no SEI mostra **Analisar**; status **Consta PAD** (`3`) mostra **Despacho de Indeferição**; status **Indeferido** (`7`) sem `evento_despacho_indeferido` mostra **Despacho de Indeferição**; status **Despacho Concessório** (`8`) sem `evento_despacho_concessorio` mostra **Gerar despacho concessório**; demais status mostram `—`. Clique em **Despacho de Indeferição** (3 ou 7): `alert("INDEFERIDO")`. Perfil não-SUPLIC: `—` nos status 3, 7 e 8.
 10. Clicar **Analisar** (status 1) abre a página Análise; com vínculo na row, as tabelas já carregam. Sem Dados do Processo/Movimentações. **Recalcular** atualiza quinquênios e LPs daquele vínculo. **Elaborar despacho** abre o modal **Despacho**. Com `evento_requerimento` no JSON, só o link; senão, select ou **Informar número…**. **Não** há campo Documento da CRE.
 11. Escolher (ou informar) o documento de requerimento → **Incluir no SEI** → flash success com **link clicável** para o documento e volta à listagem; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic` e **sem** `evento_cre`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
 12. No SEI: documento na árvore como **Despacho** (série 291), placeholders corretos no Endereçamento e `@nome_analista@` com o nome do analista logado.

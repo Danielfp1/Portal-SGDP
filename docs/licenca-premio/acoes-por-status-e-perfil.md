@@ -20,11 +20,11 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 |-----------|--------|-------------|--------------------|---------------|
 | 1 | Análise SUPLIC | SUPLIC 2 e 3 | Analisar → Recalcular (página) → Elaborar despacho → Assinar despacho → Encaminhar | sim |
 | 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
-| 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
+| 3 | Consta PAD | SUPLIC 2 e 3 | Despacho de Indeferição | sim (stub: `alert`) |
 | 4 | Análise GEMOS | GEMOS 8 | Analisar (PDF) → Gerar despacho → Assinar → Encaminhar | Analisar abre a tela; Gerar despacho e Encaminhar só avisam |
 | 5 | Ficha de análise | SUPLIC | Análise (ficha + Emitir PDF + Enviar ao SEI) | sim |
 | 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
-| 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
+| 7 | Indeferido | SUPLIC 2 e 3 | Despacho de Indeferição → Assinar despacho → Encaminhar SUCA | sim (1ª ação stub: `alert`) |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → pedir eventos faltantes → Gerar despacho concessório → Assinar → Encaminhar SGDP | sim |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
 | 11 | Finalizado | — | sem ação | — |
@@ -52,6 +52,7 @@ IDs estáveis (JS e rotas POST usam o `id`; o rótulo é só UI):
 - `encaminhar`
 - `gerar_ficha`
 - `gerar_relatorio_de_modulacao`
+- `despacho_indeferido`
 
 Campos já existentes na row (`evento_despacho_suplic`, `evento_para_assinar`, `despacho_assinado`, `link_documento`) permanecem para o handler. **Assinar despacho** usa `evento_para_assinar` se vier; senão `evento_despacho_suplic`.
 
@@ -101,17 +102,27 @@ Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`
 
 **Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-final.md](analise-final.md).
 
+## Status 3 (implementado — stub)
+
+SUPLIC (2, 3) ou Desenvolvedor (11):
+
+| Condição | `id` | Rótulo |
+|----------|------|--------|
+| sempre | `despacho_indeferido` | Despacho de Indeferição |
+
+Classe CSS: `btn-despacho-indeferido`. Clique nesta entrega: `alert("INDEFERIDO")` (sem modal/SEI). Sequência Assinar/Encaminhar no status 3 fica fora.
+
 ## Status 7 (implementado)
 
 SUPLIC (2, 3) ou Desenvolvedor (11):
 
 | Condição | `id` | Rótulo |
 |----------|------|--------|
-| sem `evento_despacho_indeferido` (com ou sem `vinculo_id`) | `analisar` | Elaborar despacho |
+| sem `evento_despacho_indeferido` (com ou sem `vinculo_id`) | `despacho_indeferido` | Despacho de Indeferição |
 | com evento e documento **não** assinado | `assinar_despacho` | Assinar despacho |
 | com evento e documento **assinado** | `encaminhar` | Encaminhar |
 
-Clique em **Elaborar despacho** abre a [página Análise](ficha-de-analise.md). Sem vínculo, a página pede o servidor. Encaminhar: SUPLIC `12479` → SUCA `6627`; `status_id` → 11 (Finalizado). CRE por processo fica fora desta entrega.
+Classe CSS da 1ª ação: `btn-despacho-indeferido`. Clique nesta entrega: `alert("INDEFERIDO")` (stub; fluxo real fica para depois). Assinar e Encaminhar seguem iguais. Encaminhar: SUPLIC `12479` → SUCA `6627`; `status_id` → 11 (Finalizado). CRE por processo fica fora desta entrega.
 
 ## Status 8 (implementado)
 

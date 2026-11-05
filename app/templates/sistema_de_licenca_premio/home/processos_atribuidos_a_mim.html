@@ -893,6 +893,12 @@
                 return;
             }
 
+            var btnDespachoIndeferido = ev.target.closest('.btn-despacho-indeferido');
+            if (btnDespachoIndeferido && tbody.contains(btnDespachoIndeferido)) {
+                alert('INDEFERIDO');
+                return;
+            }
+
             var btnFicha = ev.target.closest('.lp-btn-gerar-ficha, .lp-btn-analisar');
             if (btnFicha && tbody.contains(btnFicha)) {
                 abrirFichaAnalise(
@@ -993,7 +999,8 @@
                 assinar_despacho: { classe: 'lp-btn-assinar' },
                 encaminhar: { classe: 'lp-btn-encaminhar' },
                 gerar_ficha: { classe: 'lp-btn-gerar-ficha' },
-                gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' }
+                gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' },
+                despacho_indeferido: { classe: 'btn-despacho-indeferido' }
             };
             var meta = acao && acao.id ? mapa[acao.id] : null;
             if (!meta) {
