@@ -118,7 +118,8 @@
                                 </th>
                                 <th class="text-center" scope="col">ID</th>
                                 <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">CPF</th>
+                                <th class="text-center" scope="col">Servidor</th>
+                                <th class="text-center" scope="col">Cargo</th>
                                 <th class="text-center" scope="col">Status</th>
                                 <th class="text-center" scope="col">Início Gozo</th>
                                 <th class="text-center" scope="col">Qtd Concedido</th>
@@ -134,7 +135,8 @@
                                 </td>
                                 <td class="text-center">{{ processo.id }}</td>
                                 <td class="text-center">{{ processo.processo }}</td>
-                                <td class="text-center">{{ processo.cpf or '—' }}</td>
+                                <td class="text-center">{{ processo.cpf }} - {{ processo.nome }}</td>
+                                <td class="text-center">{{ processo.vinculo }} - {{ processo.cargo }}</td>
                                 <td class="text-center">{{ processo.status or processo.status_id }}</td>
                                 <td class="text-center">{{ processo.data_inicio }}</td>
                                 <td class="text-center">{{ processo.qtd_meses_concedidos }}</td>
