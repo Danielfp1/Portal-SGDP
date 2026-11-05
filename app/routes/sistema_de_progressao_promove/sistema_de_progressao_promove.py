@@ -4,29 +4,17 @@
 
 # Imports padrões
 import os
-import base64
 import logging
-from datetime import date, datetime
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file, session, current_app
+from flask import Blueprint, flash, redirect, request, render_template, url_for, send_file, session
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.sei_API_utils import requisicao_consultar_documento
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
-from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
-    Buscar_servidor,
-    Docs_aperfeicoamento_servidor,
-    Docs_titulacao_geral,
-    Docs_assuncoes_unicas,
-    Docs_assuncoes_mensais_agente_gestor,
-    Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
-    Docs_dados_servidor_chefia
-)
 from ...forms.sistema_de_progressao_promove.portarias_page import Portaria_progressao, Anexar_portaria
 from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
     Quantia_acelerador,
@@ -48,7 +36,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_dados_pessoais_service,
-    buscar_lista_solicitados_service,
+    # buscar_lista_solicitados_service,
     buscar_progressoes_solicitadas,
     editar_aperfeicoamentos_service,
     editar_atuacoes_mensais_geral_service,
@@ -1153,8 +1141,10 @@ def indeferir_solicitacao():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
 def gerar_relatorio_calculo_pdf():
+    nro_processo = ""
+    id_solicitacao = 0
 
-    response = gerar_relatorio_progressao_pdf_service()
+    response = gerar_relatorio_progressao_pdf_service(nro_processo=nro_processo, id_solicitacao=id_solicitacao)
 
     return send_file(
         response,          # Transforma os bytes da variável em um arquivo virtual

@@ -1156,7 +1156,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int, status: str, a
 
     except Exception as e:
         logging.error("Erro Service: calcular_pontuacao_validados_service. Erro: %s", e)
-        return {"status": "error", "message": "Erro no recalculo da pontuação do processo requisitado.", "data": "error"}
+        return {"status": "error", "message": "Erro no recalculo da pontuação. Pontuação não atualizada.", "data": "error"}
     else:
         try:
             response = salvar_nova_pontuacao_aceleradores(id_solicitacao=id_solicitacao, logs=logs)
@@ -1246,6 +1246,7 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: 
         dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
         dados_calculo["dt_fim_pontos"] = dt_fim_ajustada
         dados_calculo["dt_enquadramento"] = servidor_efetivo_exercicio.get("dt_enquadramento")
+        dados_calculo["pontos_excedentes"] = servidor_efetivo_exercicio.get("pontos_excedentes", 0)
 
         acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
         acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
@@ -1686,7 +1687,7 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
         continuar = True
         pagina = 1
         while continuar:
-            response = buscar_progressoes_solicitadas(query="", status="INCLUSO PORTARIA", page=pagina)
+            response = buscar_progressoes_solicitadas(query="", status="AGUARDANDO DESPACHO", page=pagina)
             if response.get("status") != "success":
                 raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
 
