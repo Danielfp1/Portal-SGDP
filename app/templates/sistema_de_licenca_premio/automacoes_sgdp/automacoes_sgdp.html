@@ -113,24 +113,36 @@
                                 <th class="text-center py-3" style="width: 4%;">
                                     <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
                                 </th>
+                                <th class="text-center" scope="col">ID</th>
                                 <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">Status</th>
-                                <th class="text-center" scope="col">Posição</th>
-                                <th class="text-center" scope="col">Data início</th>
-                                <th class="text-center" scope="col">Interessados</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Assunto</th>
-                                <th class="text-center" scope="col">Observação</th>
-                                <th class="text-center" scope="col">Ação</th>
+                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col">Início Gozo</th>
+                                <th class="text-center" scope="col">Qtd Concedido</th>
+                                <th class="text-center" scope="col">Resposta RhNet</th>
+                                <th class="text-center" scope="col">Resposta SEI</th>
                             </tr>
                         </thead>
                         <tbody id="lp-auto-tbody">
+                            {% for processo in processos %}
                             <tr>
-                                <td class="text-center text-muted" colspan="10">Nenhum processo encontrado.</td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input check-solicitacao" value="{{ processo.id }}">
+                                </td>
+                                <td class="text-center">{{ processo.id }}</td>
+                                <td class="text-center">{{ processo.processo }}</td>
+                                <td class="text-center">{{ processo.cpf or '—' }}</td>
+                                <td class="text-center">{{ processo.status or processo.status_id }}</td>
+                                <td class="text-center">{{ processo.data_inicio }}</td>
+                                <td class="text-center">{{ processo.qtd_meses_concedidos }}</td>
+                                <td class="text-center">{{ processo.resposta_rhnet or '—' }}</td>
+                                <td class="text-center">{{ processo.resposta_sei or '—' }}</td>
                             </tr>
-                            <td class="text-center">
-                                <input type="checkbox" class="form-check-input check-solicitacao" value="...">
-                            </td>
+                            {% else %}
+                            <tr>
+                                <td class="text-center text-muted" colspan="9">Nenhum processo encontrado.</td>
+                            </tr>
+                            {% endfor %}
                         </tbody>
                     </table>
                 </div>

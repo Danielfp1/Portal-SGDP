@@ -5,6 +5,8 @@
 # Imports de terceiros
 from io import BytesIO
 import base64
+from app.config.requests import requests_session
+import os
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup
@@ -1878,5 +1880,11 @@ def automacoes_page():
     """
     Renderiza a página de automações 
     """
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/processos_automacao', headers={"Content-Type": "application/json"})
+    response  = response.json()
+    if response["status"] != "success":
+        return redirect(url_for('sistema_de_licenca_premio_blueprint.home', **request.args))
 
-    return render_template("sistema_de_licenca_premio/automacoes_sgdp/automacoes_sgdp.html")
+    processos = response["processos"]
+
+    return render_template("sistema_de_licenca_premio/automacoes_sgdp/automacoes_sgdp.html", processos=processos)
