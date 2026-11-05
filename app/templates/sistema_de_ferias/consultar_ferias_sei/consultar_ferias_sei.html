@@ -24,16 +24,9 @@
     <input type="hidden" name="direcao" value="{{ direcao }}">
 
     <div class="search-wrap">
-
-      <input type="text" name="username" tabindex="-1" aria-hidden="true"
-             autocomplete="username" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;">
-      <input type="password" name="password" tabindex="-1" aria-hidden="true"
-             autocomplete="new-password" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;">
       <input type="search" id="searchInput" name="query" value="{{ query or '' }}"
              placeholder="Buscar por processo, servidor ou CPF"
-             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-             data-lpignore="true" data-form-type="other" data-1p-ignore
-             readonly>
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button class="search-btn" type="submit" aria-label="Buscar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7"></circle>
