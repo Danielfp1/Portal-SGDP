@@ -454,7 +454,8 @@ def _executar_concessao(solicitacao, automacoes):
         if solicitacao.get("tipo_servidor") == "temporario":
             lei = 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'
 
-        elif solicitacao.get("tipo_servidor") == "comissionado":
+        # O celetista (Emprego Público) cita a mesma lei do comissionado.
+        elif solicitacao.get("tipo_servidor") in ("comissionado", "celetista"):
             lei = "art. 128, da Lei n.º 20.756, de 28 de janeiro de 2020"
 
         elif solicitacao.get("tipo_servidor") == "efetivo":
