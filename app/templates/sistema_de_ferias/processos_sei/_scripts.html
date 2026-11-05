@@ -293,7 +293,8 @@ async function buscarServidorPorCpfCadastro() {
 
     vinculosCadastro = [];
     limparLista('cadastroVinculosResultado');
-    // As lançadas na tela são do servidor da busca anterior
+    // Os dados e as lançadas na tela são do servidor da busca anterior
+    ['inputNome', 'inputVinculo', 'inputLotacao', 'inputCargo', 'paInicio', 'paFim'].forEach((id) => definirValor(id, ''));
     descartarParcelasLancadas();
 
     const achado = await buscarVinculosPorCpf(
@@ -493,6 +494,12 @@ document.addEventListener('DOMContentLoaded', () => {
     aoClicar('btnCriarProcesso', () => alternarOverlay('modalCriarProcessoOverlay', true));
     aoClicar('btnVerificarVinculos', verificarVinculosCpf);
     ligarCampoCpf('inputCpfCriarProcesso', verificarVinculosCpf);
+
+    // CPF editado depois da busca: os vínculos listados são de outro servidor, e o CRIAR trava até a nova busca
+    el('inputCpfCriarProcesso')?.addEventListener('input', () => {
+        limparLista('criarProcessoResultado');
+        reiniciarSelecaoCriarProcesso();
+    });
 
     aoClicar('criarProcessoResultado', (e) => {
         const item = e.target.closest('.cp-item');

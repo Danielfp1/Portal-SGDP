@@ -21,6 +21,28 @@
             font-weight: 700;
         }
 
+        /* ----- Botão de navegação para Cadastro ----- */
+        .permissoes-page .btn-nav-terceiros {
+            background-color: var(--pp-header-bg);
+            color: #ffffff;
+            border-radius: 8px;
+            font-weight: 600;
+            padding: 0.55rem 1.25rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .permissoes-page .btn-nav-terceiros:hover {
+            background-color: var(--pp-header-bg-dark);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        }
+
         /* ----- Filtro de unidade ----- */
         .permissoes-page .pp-filtro {
             display: flex;
@@ -288,11 +310,17 @@
     </style>
 
     <h2 class="text-center fw-bold my-3">
-        <span class="text-primary-emphasis">CONTROLE DE PERMISSÕES</span>
+        <span class="text-primary-emphasis">DELEGAÇÃO DE CADASTRO DE ATESTADOS PARA TERCEIROS</span>
     </h2>
 
     <div class="container-fluid mt-4 permissoes-page">
         
+        <div class="d-flex justify-content-end mb-3">
+            <a href="{{ url_for('sistema_de_atestados.solicitacoes_unidade_page', mdl=unidade_atual) }}" class="btn-nav-terceiros">
+                <i class="bi bi-box-arrow-up-right"></i> Cadastrar Atestados
+            </a>
+        </div>
+
         <div class="pp-filtro">
             <form method="GET" action="{{ url_for('sistema_de_atestados.controle_permissoes_page') }}" id="formUnidade" class="pp-filtro-group">
                 <label><i class="bi bi-geo-alt"></i> Unidade</label>
@@ -315,7 +343,7 @@
                         <input type="hidden" name="mdl" value="{{ unidade_atual }}" required>
                     </div>
                 </div>
-                
+
             </form>
         </div>
 

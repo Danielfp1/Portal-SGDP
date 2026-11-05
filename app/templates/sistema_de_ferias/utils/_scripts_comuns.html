@@ -166,19 +166,4 @@ async function abrirProcessoNoSei(processo, botao) {
 
     window.open(resultado.data.link, '_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600');
 }
-
-/* ===========================================================================
- *  5. Inicialização
- * ========================================================================= */
-
-document.addEventListener('DOMContentLoaded', () => {
-    // Alguns navegadores ignoram autocomplete="off" e preenchem o campo de busca com
-    // credenciais salvas. O input nasce readonly e só vira editável no primeiro foco.
-    const busca = el('searchInput');
-    if (busca) {
-        const tornarEditavel = () => busca.removeAttribute('readonly');
-        busca.addEventListener('focus', tornarEditavel);
-        busca.addEventListener('pointerdown', tornarEditavel);
-    }
-});
 </script>
