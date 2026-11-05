@@ -1,0 +1,36 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const checkTodos = document.getElementById('check-todos');
+        const contadores = document.querySelectorAll('.contador-selecionados');
+        const tbody = document.getElementById('lp-auto-tbody');
+
+        function atualizarContador() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
+            contadores.forEach(c => c.textContent = selecionados);
+        }
+
+        // Lida com o clique no checkbox do topo (Selecionar Todos)
+        if (checkTodos) {
+            checkTodos.addEventListener('change', function () {
+                const checkboxesTabela = document.querySelectorAll('.check-solicitacao');
+                checkboxesTabela.forEach(cb => {
+                    cb.checked = checkTodos.checked;
+                });
+                atualizarContador();
+            });
+        }
+
+        // Usando delegação de eventos no tbody (ideal se suas linhas forem inseridas via JS/Ajax)
+        if (tbody) {
+            tbody.addEventListener('change', function(e) {
+                if (e.target && e.target.classList.contains('check-solicitacao')) {
+                    atualizarContador();
+                    // Desmarca o "Selecionar todos" se algum checkbox for desmarcado
+                    if (!e.target.checked && checkTodos) {
+                        checkTodos.checked = false;
+                    }
+                }
+            });
+        }
+    });
+</script>
