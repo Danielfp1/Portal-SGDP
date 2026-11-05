@@ -6,10 +6,6 @@
         scrollbar-gutter: stable;
     }
 
-    body {
-        padding-bottom: 100px;
-    }
-
     main.container-fluid {
         overflow-x: hidden;
     }
@@ -35,6 +31,7 @@
         width: min(2000px, 100%);
         margin-left: auto;
         margin-right: auto;
+        margin-bottom: 100px;
         min-width: 0;
         box-sizing: border-box;
     }
@@ -92,7 +89,13 @@
         width: 100% !important;
         background-color: transparent !important;
         z-index: 9999 !important;
-        padding: 0.5rem 0 1rem 0 !important;
+        padding: 0.5rem 0 1.5rem 0 !important;
+    }
+
+    #btn-voltar {
+        margin-bottom: 90px !important;
+        position: relative;
+        z-index: 10;
     }
 </style>
 {% endblock %}
