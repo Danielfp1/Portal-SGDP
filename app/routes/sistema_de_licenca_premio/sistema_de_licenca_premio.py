@@ -96,6 +96,8 @@ from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     usuario_id_da_sessao,
 )
 
+from app.services.sistema_de_licenca_premio.incluir_licenca_premio_rhnet import incluir_licenca_premio_rhnet
+
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -2024,6 +2026,23 @@ def automacoes_page():
 
         if acao == "DESPACHO":
             pass
+
+        elif acao == "RHNET":
+            processos = dados.get("processos", [])
+            
+            if not processos:
+                return jsonify({"status": "error", "message": "Nenhum dado enviado para lançamento no RHNet."}), 400
+                
+            try:
+
+                num_sucessos = incluir_licenca_premio_rhnet(processos)
+                return jsonify({
+                    "status": "success", 
+                    "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
+                })
+            
+            except Exception as e:
+                return jsonify({"status": "error", "message": f"Erro ao lançar no RHNet: {str(e)}"}), 500
 
         return jsonify({"status": "success"})
 

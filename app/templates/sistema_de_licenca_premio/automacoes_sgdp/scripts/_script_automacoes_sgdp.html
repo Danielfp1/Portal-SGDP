@@ -34,17 +34,22 @@
         }
 
         async function rodarAutomacao(acao) {
-            const ids = pegarIdsSelecionados();
+            const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
             
-            if (ids.length === 0) {
+            if (checkboxes.length === 0) {
                 modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
-                return 
+                return;
             }
+            
+            const ids = Array.from(checkboxes).map(cb => Number(cb.value));
+            const processos = Array.from(checkboxes).map(cb => JSON.parse(cb.dataset.processo));
             
             if (acao === "RHNET"){
-                temCredenciais = await getCredentials('SEI')
+                let temCredenciais = await getCredentials('SEI')
                 if(!temCredenciais) return;
             }
+
+            let data;
 
             try{
                 travarPagina()
@@ -52,10 +57,10 @@
                 const resposta = await fetch('/sistema_de_licenca_premio/automacoes', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: ids, acao: acao }),
+                    body: JSON.stringify({ ids: ids, acao: acao, processos: processos }),
                 });
                 
-                const dados = await resposta.json();
+                data = await resposta.json();
             }
             catch(error){
                 modalAviso("error", "Erro", error || "Ocorreu um erro inesperado")
