@@ -145,7 +145,7 @@
                             </tr>
                             {% else %}
                             <tr>
-                                <td class="text-center text-muted" colspan="9">Nenhum processo encontrado.</td>
+                                <td class="text-center text-muted" colspan="10">Nenhum processo encontrado.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -168,7 +168,7 @@
                             </span>
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-auto-btn-1" disabled>RHNET</button>
-                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2" disabled>DESPACHO</button>
+                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2" onclick="gerarDespachos()" disabled>DESPACHO</button>
                             </div>
                         </div>
 

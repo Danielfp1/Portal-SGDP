@@ -1874,13 +1874,24 @@ def debug_sandbox_erro_json():
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401
 
-@sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET"])
+@sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Administrador")
 def automacoes_page():
     """
     Renderiza a página de automações 
     """
+    if request.method == "POST":
+        dados = request.json
+
+        acao = dados["acao"]
+        ids = dados["ids"]
+
+        if acao == "DESPACHO":
+            pass
+
+        return jsonify({"status": "success"})
+
     response = buscar_registros_automaçoes()
 
     if response["status"] != "success":
