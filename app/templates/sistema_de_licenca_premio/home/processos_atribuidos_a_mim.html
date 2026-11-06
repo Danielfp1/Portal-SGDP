@@ -324,8 +324,8 @@
                         <tbody id="lp-meus-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(9) %}
-                                <td>
+                                {% for j in range(10) %}
+                                <td {% if loop.index0 == 0 %} hidden {% endif %}>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder col-10"></span>
                                     </span>
@@ -366,6 +366,7 @@
 
 <template id="tpl-lp-meus-linha">
     <tr>
+        <td hidden></td>
         <td class="text-center"></td>
         <td class="text-center"></td>
         <td class="text-center lp-cell-posicao"></td>
@@ -535,6 +536,87 @@
                 <button type="button" class="btn btn-secondary" id="btn-documento-orfao-voltar">Voltar</button>
                 <button type="button" class="btn btn-outline-secondary" id="btn-documento-orfao-incluir-outro-2">Incluir outro</button>
                 <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-documento-orfao-confirmar" disabled>Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="lp-analise-modal-despacho" tabindex="-1" aria-labelledby="lp-analise-modal-despacho-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-xl">
+        <div class="modal-content">
+            <div class="modal-header align-items-start">
+                <div class="me-auto">
+                    <h5 class="modal-title fs-6 mb-0" id="lp-analise-modal-despacho-label">Despacho</h5>
+                    <p class="mb-0 mt-1 small">
+                        <span class="text-muted me-1">Processo:</span>
+                        <button type="button" id="btn-nro_processo-modal-indeferido" class="lp-processo-abrir-sei" title="Abrir processo no SEI" data-processo=""></button>
+                    </p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-analise-despacho-passo-campos">
+                    <div class="mb-3">
+                        <label for="lp-analise-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
+                        <select id="lp-selecionar-modelo-indeferimento" class="form-select form-select-sm" aria-label="Modelo do despacho">
+                            <option value=0>Selecione um modelo</option>
+                            <option value=1>modelo 1</option>
+                        </select>
+                    </div>
+                    <div class="row g-3 mb-1 align-items-start">
+                        <div class="col-md-7">
+                            <div class="mb-0 d-none" id="lp-analise-despacho-requerimento-gravado">
+                                <p class="form-label mb-1">Documento de requerimento</p>
+                                <p id="lp-analise-despacho-requerimento-link" class="mb-0 small"></p>
+                            </div>
+                        </div>
+                        <div class="col-md-5 d-none" id="lp-analise-despacho-ajuda-wrap">
+                            <div class="lp-despacho-ajuda-evento">
+                                <p class="form-label mb-1 small fw-semibold">Como copiar no SEI</p>
+                                <p class="small text-muted mb-2">
+                                    Número entre parênteses na árvore
+                                    (ex.: <em>Licença Prêmio (91384145)</em> → <strong>91384145</strong>).
+                                </p>
+                                <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/copiar_num_evento.gif') }}" alt="Demonstração: selecionar o número do documento entre parênteses na árvore de documentos do SEI" class="img-fluid rounded border lp-despacho-ajuda-evento-gif" loading="lazy">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="lp-analise-despacho-passo-preview" class="d-none">
+                    <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
+                    <div id="lp-analise-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
+                    <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
+                        <div class="flex-grow-1" style="min-width: 12rem;">
+                            <label for="lp-analise-despacho-citar-select" class="form-label mb-1 small fw-semibold">Citar documento</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/icone-sei.png') }}" alt="SEI" class="lp-citar-documento-icone-sei">
+                                <select id="lp-analise-despacho-citar-select" class="form-select form-select-sm">
+                                    <option value="">Nenhum evento para citar</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button id="ise-despacho-citar-inserir" type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                            Inserir
+                        </button>
+                    </div>
+                    <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
+                    <div id="lp-analise-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button id="lp-analise-despacho-voltar" type="button" class="btn btn-sm btn-outline-secondary d-none">
+                    Voltar
+                </button>
+                <button id="lp-analise-despacho-visualizar" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Visualizar
+                </button>
+                <p id="nro_processo_inserir_sei" hidden></p>
+                <p id="interessado_inserir_sei" hidden></p>
+                <button id="inserir-documento-indeferimento" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="btn_inserir_sei()" hidden disabled>
+                    Incluir no SEI
+                </button>
             </div>
         </div>
     </div>
@@ -895,7 +977,25 @@
 
             var btnDespachoIndeferido = ev.target.closest('.btn-despacho-indeferido');
             if (btnDespachoIndeferido && tbody.contains(btnDespachoIndeferido)) {
-                alert('INDEFERIDO');
+                const tr_clicked = ev.target.closest("tr");
+                const tds = tr_clicked.querySelectorAll('td');
+                const nro_processo = tds[0].textContent;
+                const interessado = tds[5].textContent;
+
+                const btn_nro_processo = document.getElementById("btn-nro_processo-modal-indeferido");
+                const element_nro_processo = document.getElementById("nro_processo_inserir_sei");
+                const element_interessado = document.getElementById("interessado_inserir_sei");
+                btn_nro_processo.textContent = nro_processo;
+                element_nro_processo.textContent = nro_processo;
+                element_interessado.textContent = interessado;
+
+                const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
+                element_modelo.value = 0;
+
+                const modalDespacho = document.getElementById('lp-analise-modal-despacho');
+                const modal_despacho = bootstrap.Modal.getOrCreateInstance(modalDespacho);
+
+                modal_despacho.show();
                 return;
             }
 
@@ -2575,6 +2675,7 @@
                 var tds = tr.querySelectorAll('td');
 
                 var procRaw = r.processo != null ? String(r.processo) : '';
+                tds[0].textContent = procRaw
                 if (procRaw) {
                     var btnProc = document.createElement('button');
                     btnProc.type = 'button';
@@ -2586,22 +2687,22 @@
                     ico.className = 'bi bi-box-arrow-up-right';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[0].appendChild(btnProc);
+                    tds[1].appendChild(btnProc);
                 } else {
-                    tds[0].textContent = '—';
+                    tds[1].textContent = '—';
                 }
 
-                tds[1].textContent = r.status != null ? String(r.status) : '';
+                tds[2].textContent = r.status != null ? String(r.status) : '';
 
-                pintarNumeroPosicao(tds[2], r.posicao_rank, r.criterios_posicao);
+                pintarNumeroPosicao(tds[3], r.posicao_rank, r.criterios_posicao);
 
                 tds[3].textContent = formatarData(r.data_inicio);
-                preencherInteressados(tds[4], r.interessados != null ? String(r.interessados).trim() : '');
-                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
-                tds[6].textContent = r.assunto != null ? String(r.assunto) : '';
-                tds[7].textContent = r.observacao != null ? String(r.observacao) : '';
+                preencherInteressados(tds[5], r.interessados != null ? String(r.interessados).trim() : '');
+                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[7].textContent = r.assunto != null ? String(r.assunto) : '';
+                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                montarAcoes(tds[8], r);
+                montarAcoes(tds[9], r);
 
                 tbody.appendChild(tr);
             });
@@ -2829,6 +2930,61 @@
 
         recarregar();
     })();
+
+    const select_selecionar_model_indeferimento = document.getElementById("lp-selecionar-modelo-indeferimento");
+    select_selecionar_model_indeferimento.addEventListener("change", (event) => {
+        const modelo_selecionado = event.target.value;
+        const btn_incluir_sei = document.getElementById("inserir-documento-indeferimento");
+
+        if (modelo_selecionado !== "0") {
+            btn_incluir_sei.hidden = false;
+            btn_incluir_sei.disabled = false;
+        }
+        else {
+            btn_incluir_sei.hidden = true;
+            btn_incluir_sei.disabled = true;
+        }
+    })
+
+    async function btn_inserir_sei() {
+        try {
+            travarPagina();
+
+            const element_nro_processo = document.getElementById("nro_processo_inserir_sei");
+            const nro_processo = element_nro_processo.textContent.trim();
+            const element_interessado = document.getElementById("interessado_inserir_sei");
+            const interessado = element_interessado.textContent.trim();
+            const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
+            const modelo = element_modelo.value;
+
+            const response = await fetch("/sistema_de_licenca_premio/inserir_sei_documento_indeferido", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    nro_processo: nro_processo,
+                    modelo: modelo,
+                    interessado: interessado
+                })
+            });
+
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+                return;
+            }
+
+        }
+        catch (err) {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+            console.error(err);
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
 </script>
 
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}

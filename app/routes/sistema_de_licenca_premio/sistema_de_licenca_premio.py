@@ -72,6 +72,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     consulta_processo_lp_service,
     historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
+    inserir_sei_documento_indeferido_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -1870,3 +1871,24 @@ def debug_sandbox_erro_json():
 
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401
+
+
+@sistema_de_licenca_premio_blueprint.route("/inserir_sei_documento_indeferido", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def inserir_sei_documento_indeferido():
+    if request.method == "POST":
+        request_json = request.get_json()
+        nro_processo = request_json.get("nro_processo")
+        modelo = request_json.get("modelo")
+        interessado = request_json.get("interessado")
+
+        if not nro_processo or not modelo or not interessado:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado)
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+    else:
+        return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405

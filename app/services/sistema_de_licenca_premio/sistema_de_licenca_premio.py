@@ -35,7 +35,12 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
+from ...utils.sei_API_utils import requisicao_incluir_despacho
 
+################################################################################################################################################################################################
+# Globais
+################################################################################################################################################################################################
+UNIDADE_SUPLIC = 12479
 
 ################################################################################################################################################################################################
 # Serviços
@@ -1308,3 +1313,22 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
     )
     return dados
 
+def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: int | str, interessado: str):
+    try:
+        nro_processo = int(nro_processo)
+        modelo = int(modelo)
+        
+        # To-do: Modelo HTML do Despacho para a inclusão no SEI
+            # Talvez precise de mais dados na requisição, a depender do modelo
+        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto="Solicitação de Licença-prêmio.", corpoTexto=html, assinatura="")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
+        else:
+            despacho_gerado = True
+
+    except Exception as e:
+        logging.error("Service error: inserir_sei_documento_indeferido_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": "To-do"}
