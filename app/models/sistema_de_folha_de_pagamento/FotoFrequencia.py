@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import CHAR, String, Uuid, CheckConstraint, Index, UniqueConstraint, text
-from sqlalchemy.dialects.mssql import DATETIME2, VARBINARY
+from sqlalchemy.dialects.mssql import DATETIME2, VARCHAR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.config.db import db
@@ -12,9 +12,10 @@ from app.config.db import db
 
 class FotoFrequencia(db.Model):
     # Foto de rosto (DADO BIOMÉTRICO — LGPD). Gravada uma única vez por sha256 pelo publicador externo; vários alertas a referenciam.
-    # O conteúdo só é entregue por endpoint autenticado + auditado (ver README/sistema_de_folha_de_pagamento/analise_frequencia.md)
-    # e só é lido por services/api/sistema_de_folha_de_pagamento/analise_frequencia/fotos.py (ler_bytes_foto).
-    # VARBINARY(None) = VARBINARY(MAX) no SQL Server. O LargeBinary genérico do SQLAlchemy vira IMAGE (tipo obsoleto) no mssql.
+    # O conteúdo fica em BASE64 (texto ASCII) em VARCHAR(MAX) — nunca NVARCHAR. Só é entregue por endpoint autenticado + auditado
+    # (ver README/sistema_de_folha_de_pagamento/analise_frequencia.md) e só é lido/validado por
+    # services/api/sistema_de_folha_de_pagamento/analise_frequencia/fotos.py (ler_bytes_foto).
+    # VARCHAR(None) = VARCHAR(MAX) no SQL Server (tipo mssql explícito, para não depender do padrão do dialeto).
     __tablename__ = "SGDP_SISTEMA_FOLHA_PAGAMENTO_FREQUENCIA_FOTOS"
     __table_args__ = (
         UniqueConstraint("sha256", name="UQ_FOLHA_FREQUENCIA_FOTOS_SHA256"),
@@ -25,19 +26,19 @@ class FotoFrequencia(db.Model):
 
     # Define as colunas da tabela
     id:                     Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4, server_default=text("NEWID()"))  # Identificador opaco (o publicador pode informar o próprio GUID)
-    sha256:                 Mapped[str] = mapped_column(CHAR(64))  # Hash hex minúsculo do conteúdo (deduplicação: a mesma foto é gravada uma só vez)
-    # deferred=True: o binário NUNCA é carregado em consultas comuns; só quando acessado explicitamente (fotos.ler_bytes_foto)
-    conteudo:               Mapped[bytes] = mapped_column(VARBINARY(None), deferred=True)  # Bytes da imagem (VARBINARY(MAX))
-    mime_type:              Mapped[str] = mapped_column(String(50))  # Ex.: image/jpeg
-    largura:                Mapped[Optional[int]] = mapped_column()  # Largura em pixels
-    altura:                 Mapped[Optional[int]] = mapped_column()  # Altura em pixels
-    tamanho_bytes:          Mapped[int] = mapped_column()  # Tamanho do conteúdo em bytes
+    sha256:                 Mapped[str] = mapped_column(CHAR(64))  # SHA-256 (hex minúsculo) dos BYTES ORIGINAIS da imagem — não do texto base64 (deduplicação: a mesma foto é gravada uma só vez)
+    # deferred=True: o conteúdo NUNCA é carregado em consultas comuns; só quando acessado explicitamente (fotos.ler_bytes_foto)
+    conteudo:               Mapped[str] = mapped_column(VARCHAR(None), deferred=True)  # base64 puro, sem prefixo data:; mime em mime_type (VARCHAR(MAX), ASCII)
+    mime_type:              Mapped[str] = mapped_column(String(50))  # Tipo da imagem original, ex.: image/jpeg (o conteúdo não leva prefixo data:)
+    largura:                Mapped[Optional[int]] = mapped_column()  # Largura em pixels da imagem original
+    altura:                 Mapped[Optional[int]] = mapped_column()  # Altura em pixels da imagem original
+    tamanho_bytes:          Mapped[int] = mapped_column()  # Tamanho em BYTES ORIGINAIS da imagem (antes do base64; o texto armazenado é ~33% maior)
     criado_em:              Mapped[datetime] = mapped_column(DATETIME2, default=datetime.now, server_default=text("GETDATE()"))  # Data e hora da criação do registro
     expira_em:              Mapped[datetime] = mapped_column(DATETIME2)  # Fim da retenção: depois disso a foto não é servida e pode ser eliminada
 
     def to_dict(self) -> dict:
         """
-        Converte a foto em dicionário serializável SEM o conteúdo (evita vazar o binário em JSON/log).
+        Converte a foto em dicionário serializável SEM o conteúdo (evita vazar a imagem em JSON/log).
         Lista explícita de campos de propósito: não usa a implementação genérica da base, que varre todas as colunas.
         """
 
