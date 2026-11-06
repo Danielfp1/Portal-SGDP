@@ -614,7 +614,7 @@
                 </button>
                 <p id="nro_processo_inserir_sei" hidden></p>
                 <p id="interessado_inserir_sei" hidden></p>
-                <button id="inserir-documento-indeferimento" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="btn_inserir_sei()" hidden disabled>
+                <button id="inserir-documento-indeferimento" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="btn_inserir_sei()" disabled>
                     Incluir no SEI
                 </button>
             </div>
@@ -990,7 +990,9 @@
                 element_interessado.textContent = interessado;
 
                 const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
+                const element_btn_inserir_sei = document.getElementById("inserir-documento-indeferimento");
                 element_modelo.value = 0;
+                element_btn_inserir_sei.disabled = true;
 
                 const modalDespacho = document.getElementById('lp-analise-modal-despacho');
                 const modal_despacho = bootstrap.Modal.getOrCreateInstance(modalDespacho);
@@ -2937,11 +2939,9 @@
         const btn_incluir_sei = document.getElementById("inserir-documento-indeferimento");
 
         if (modelo_selecionado !== "0") {
-            btn_incluir_sei.hidden = false;
             btn_incluir_sei.disabled = false;
         }
         else {
-            btn_incluir_sei.hidden = true;
             btn_incluir_sei.disabled = true;
         }
     })
