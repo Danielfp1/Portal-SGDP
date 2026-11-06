@@ -472,6 +472,12 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
     from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
     from app.models.base.CodigoOcorrencia import CodigoOcorrencia
+    from app.models.sistema_de_folha_de_pagamento.EsquemaVersaoFrequencia import EsquemaVersaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.ExecucaoFrequencia import ExecucaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.FotoFrequencia import FotoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
+    from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
