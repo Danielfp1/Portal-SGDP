@@ -28,6 +28,55 @@
             btn2.disabled = !todosTemStatus('10')
         }
 
+        function pegarIdsSelecionados() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked');
+            return Array.from(selecionados).map(checkbox => Number(checkbox.value));
+        }
+
+        async function rodarAutomacao(acao) {
+            const ids = pegarIdsSelecionados();
+            
+            if (ids.length === 0) {
+                modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
+                return 
+            }
+            
+            if (acao === "RHNET"){
+                temCredenciais = await getCredentials('SEI')
+                if(!temCredenciais) return;
+            }
+
+            try{
+                travarPagina()
+                
+                const resposta = await fetch('/sistema_de_licenca_premio/automacoes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: ids, acao: acao }),
+                });
+                
+                const dados = await resposta.json();
+            }
+            catch(error){
+                modalAviso("error", "Erro", error || "Ocorreu um erro inesperado")
+            }finally{
+                destravarPagina()
+                // Mostra a mensagem de retorno e recarrega a página
+                if(data && data['status'] == "success") {
+                    modalAviso(data['status'], "Sucesso", data['message'])
+                }else {
+                    modalAviso(data['status'] || "error", "Erro", data['message'] || "Ocorreu um erro inesperado")
+                }
+
+                document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                    location.reload() // Recarrega a página assim que o modal fecha
+                });
+            }
+        }
+
+        btn1.addEventListener('click', () => rodarAutomacao("RHNET"));
+        btn2.addEventListener('click', () => rodarAutomacao("DESPACHO"));
+
         // Lida com o clique no checkbox do topo (Selecionar Todos)
         if (checkTodos) {
             checkTodos.addEventListener('change', function () {
@@ -52,4 +101,5 @@
             });
         }
     });
+    
 </script>
