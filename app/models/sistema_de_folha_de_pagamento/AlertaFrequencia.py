@@ -29,7 +29,6 @@ class AlertaFrequencia(db.Model):
         CheckConstraint("cpf NOT LIKE '%[^0-9]%' AND LEN(cpf) = 11", name="CK_FOLHA_FREQUENCIA_ALERTAS_CPF"),
         CheckConstraint("cpf_relacionado IS NULL OR (cpf_relacionado NOT LIKE '%[^0-9]%' AND LEN(cpf_relacionado) = 11)", name="CK_FOLHA_FREQUENCIA_ALERTAS_CPF_REL"),
         CheckConstraint("semelhanca IS NULL OR (semelhanca >= 0 AND semelhanca <= 1)", name="CK_FOLHA_FREQUENCIA_ALERTAS_SEMELHANCA"),
-        CheckConstraint("detalhes IS NULL OR ISJSON(detalhes) = 1", name="CK_FOLHA_FREQUENCIA_ALERTAS_DETALHES"),
         Index("IX_FOLHA_FREQUENCIA_ALERTAS_STATUS_NIVEL", "status_triagem", "nivel"),
         Index("IX_FOLHA_FREQUENCIA_ALERTAS_CPF", "cpf"),
         Index("IX_FOLHA_FREQUENCIA_ALERTAS_BATIDA", "data_hora_batida"),
