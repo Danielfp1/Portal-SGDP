@@ -131,7 +131,7 @@
                             {% for processo in processos %}
                             <tr>
                                 <td class="text-center">
-                                    <input type="checkbox" class="form-check-input check-solicitacao" value="{{ processo.id }}">
+                                    <input type="checkbox" class="form-check-input check-solicitacao" value="{{ processo.id }}" data-status="{{ processo.status_id }}">
                                 </td>
                                 <td class="text-center">{{ processo.id }}</td>
                                 <td class="text-center">{{ processo.processo }}</td>
@@ -167,8 +167,8 @@
                                 Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
                             </span>
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-auto-btn-1">Botão 1</button>
-                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2">Botão 2</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-auto-btn-1" disabled>RHNET</button>
+                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2" disabled>DESPACHO</button>
                             </div>
                         </div>
 

@@ -1312,5 +1312,11 @@ def buscar_registros_automaçoes():
     """
     Busca os registros que aguardam a automação 
     """
+    try:
+        
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/processos_automacao', headers={"Content-Type": "application/json"})
+        return response.json()
 
-    return ""
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possível buscar os registros da página de automações. - Erro no portal: {str(e)}"}
+    
