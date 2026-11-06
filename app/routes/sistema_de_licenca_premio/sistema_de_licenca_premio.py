@@ -5,6 +5,8 @@
 # Imports de terceiros
 from io import BytesIO
 import base64
+from app.config.requests import requests_session
+import os
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup
@@ -72,6 +74,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     consulta_processo_lp_service,
     historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
+    buscar_registros_automaçoes,
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -1871,12 +1874,18 @@ def debug_sandbox_erro_json():
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401
 
-@sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET", "POST"])
+@sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Administrador")
 def automacoes_page():
     """
     Renderiza a página de automações 
     """
+    response = buscar_registros_automaçoes()
 
-    return render_template("sistema_de_licenca_premio/automacoes_sgdp/automacoes_sgdp.html")
+    if response["status"] != "success":
+        return redirect(url_for('sistema_de_licenca_premio_blueprint.home', **request.args))
+
+    processos = response["processos"]
+
+    return render_template("sistema_de_licenca_premio/automacoes_sgdp/automacoes_sgdp.html", processos=processos)
