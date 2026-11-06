@@ -1360,7 +1360,7 @@ def inlcuir_despachos_e_prints(ids: list):
                         raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
 
             # Inserir o documento
-            
+
             # Encaminhar o processo
 
         except Exception as e:
@@ -1384,8 +1384,8 @@ def atualizar_registro(id: str, processo: str, resposta_comunicado: str):
             return False
         
         # Registra o log
-        if "sucesso" in resposta_comunicado:
-            registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
+        # if "sucesso" in resposta_comunicado:
+            # registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
 
         return True
             
