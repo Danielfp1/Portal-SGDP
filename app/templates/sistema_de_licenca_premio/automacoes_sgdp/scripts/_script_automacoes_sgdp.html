@@ -3,10 +3,29 @@
         const checkTodos = document.getElementById('check-todos');
         const contadores = document.querySelectorAll('.contador-selecionados');
         const tbody = document.getElementById('lp-auto-tbody');
+        const btn1 = document.getElementById("lp-auto-btn-1");
+        const btn2 = document.getElementById("lp-auto-btn-2");
 
         function atualizarContador() {
             const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
             contadores.forEach(c => c.textContent = selecionados);
+            atualizarBotoes();
+        }
+
+        function todosTemStatus(status) {
+            const marcados = document.querySelectorAll('.check-solicitacao:checked');
+
+            if(marcados.length === 0) return false;
+
+            for (const checkbox of marcados) {
+                if (checkbox.dataset.status !== status) return false;
+            }
+            return true;
+        }
+
+        function atualizarBotoes(){
+            btn1.disabled = !todosTemStatus('9')
+            btn2.disabled = !todosTemStatus('10')
         }
 
         // Lida com o clique no checkbox do topo (Selecionar Todos)
