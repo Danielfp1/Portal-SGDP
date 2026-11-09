@@ -2023,9 +2023,9 @@ def automacoes_page():
         dados = request.json
 
         acao = dados["acao"]
-        ids = dados["ids"]
 
         if acao == "DESPACHO":
+            ids = dados["ids"]
             inlcuir_despachos_e_prints(ids)
 
         elif acao == "RHNET":
@@ -2036,7 +2036,7 @@ def automacoes_page():
                 
             # try:
 
-            #     num_sucessos = incluir_licenca_premio_rhnet(processos)
+                num_sucessos = incluir_licenca_premio_rhnet(processos)
             #     return jsonify({
             #         "status": "success", 
             #         "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
@@ -2050,7 +2050,7 @@ def automacoes_page():
     response = buscar_registros_automaçoes()
 
     if response["status"] != "success":
-        return redirect(url_for('sistema_de_licenca_premio_blueprint.home', **request.args))
+        return redirect(url_for('sistema_de_licenca_premio_blueprint.home_page', **request.args))
 
     processos = response["processos"]
 

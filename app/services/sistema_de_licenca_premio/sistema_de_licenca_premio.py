@@ -6,10 +6,12 @@
 from datetime import datetime, timedelta
 import logging
 import os
+import shutil
 import time
 from typing import Any, Dict, List, Optional
 from urllib import response
 from pathlib import Path
+from dateutil.relativedelta import relativedelta
 
 # Imports de tercejsonify, iros
 from flask import jsonify, session
@@ -1410,41 +1412,77 @@ def inlcuir_despachos_e_prints(ids: list):
 
     for processo in data["dados_processos"]:
         try:
-            if not processo["rhnet"]["resultado"] == "sucesso" or processo["conclusivo"]["resultado"] == "sucesso":
+            if not processo["eventos_json"]["rhnet"]["resultado"] == "sucesso" or processo["eventos_json"]["conclusivo"]["resultado"] == "sucesso":
                 continue
 
             numero_processo = processo["processo"]
-            
-            # Inserir os prints
-            pasta = caminho_base / numero_processo
-            for index, arquivo in enumerate(pasta.iterdir()):
-                if arquivo.is_file():
-                    nome_arvore = f"Anexo Inclusão RH {index}"
-                    resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", numero_processo, '14184', arquivo.name, nome_arvore, str(arquivo))
+            prints = processo["eventos_json"]["rhnet"]["prints"]
 
-                    resposta_anexo_data = resposta_anexo.json()
-                    status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
-                    
-                    # Se não der certo
-                    if status_incluir_anexo not in ["success", "sucesso"]:
-                        mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
-                        atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
-                        raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
+            # Inserir os prints
+            # pasta = caminho_base / numero_processo
+            for index, p in enumerate(prints):
+                
+                # Verifica se o print já foi inserido no SEI
+                evento = p.get("evento")
+                if evento:
+                    continue
+
+                # Separa os valores mais importantes
+                caminho = p["caminho"]
+                nome_arvore = f"Anexo Inclusão RH {index + 1}"
+                nome_arquivo = pegar_nome_arquivo(caminho)
+
+                # Inclui o print
+                resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", numero_processo, '14184', nome_arquivo, nome_arvore, caminho)
+
+                resposta_anexo_data = resposta_anexo.json()
+                status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
+                
+                # Verifica se deu certo
+                if status_incluir_anexo not in ["success", "sucesso"]:
+                    mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
+                    processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = mensagem_erro
+                    raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
+
+                processo["eventos_json"]["rhnet"]["prints"][index]["evento"] = resposta_anexo_data["data"]["DocumentoFormatado"]             
+                atualizar_registro(processo["id"], processo["eventos_json"])
+
+            # Exclui a pasta dos prints após todos terem sido inseridos no SEI
+            pasta = caminho_base / numero_processo
+            if pasta.exists():
+                shutil.rmtree(pasta)
 
             # Inserir o documento
+            # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html", "r", encoding="utf-8") as f:
+                corpoTexto = f.read()
+
+            # Tira as quebras de linha (\n) da string
+            corpoTextoProcessado = corpoTexto.replace("\n", "")
+            
+            # Substitui os placeholders
+            corpoTextoProcessado = corpoTexto.replace("@nome_servidor@", processo['nome'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@cargp@", processo['cargo'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", processo['vinculo'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@lotacao@", processo['lotacao'])
+
+            # Gera a string de datas de gozo
+            datas_gozo = gerar_datas_de_gozo(processo["qtd_meses_concedido"], processo["data_inicial_gozo"])
 
             # Encaminhar o processo
+            
 
         except Exception as e:
-            return ""
+            atualizar_registro(processo['id'], processo["eventos_json"])
+            continue
 
-def atualizar_registro(id: str, processo: str, resposta_comunicado: str):
+def atualizar_registro(id: str, evento_json: str):
     try:
         # Faz a requisição para a API informando a resposta da automação
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
-            "resposta_sei": resposta_comunicado,
-            "automacao": "comunicado"
+            "eventos_json": evento_json
         })
 
         # Pega a resposta da requisição
@@ -1455,11 +1493,46 @@ def atualizar_registro(id: str, processo: str, resposta_comunicado: str):
             logging.error(f'{data["message"]} - {data["traceback"]}')
             return False
         
-        # Registra o log
-        # if "sucesso" in resposta_comunicado:
-            # registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
-
         return True
             
     except Exception as e:
         return False
+
+def pegar_nome_arquivo(caminho: str):
+    """
+    Função que devolve somente o nome do arquivo com base em um caminho informado.
+    """
+
+    arquivo = Path(caminho)
+
+    if not arquivo.exists():
+        raise Exception("Não foi possível encontrar o arquivo do print.")
+
+    return arquivo.name
+
+def gerar_datas_de_gozo(qtd_meses: int, data_inicio):
+    """
+    De acordo com a qtd de meses informado é devolvido uma string com intervalos de 3 em 3 meses apartir da data inicial
+    """
+    data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+
+    # Monta a lista com a duração (em meses) de cada período: blocos de 3 e, se houver, o restante
+    duracoes = [3] * (qtd_meses // 3)
+    if qtd_meses % 3:
+        duracoes.append(qtd_meses % 3)
+
+    # Gera cada período no formato "dd/mm/aaaa a dd/mm/aaaa"
+    periodos = []
+    for meses in duracoes:
+        data_fim = data_inicio + relativedelta(months=meses)
+        periodos.append(f"{data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}")
+        data_inicio = data_fim
+
+    if not periodos:
+        return ""
+
+    # Junta os períodos: "de X a Y, de Z a W e de K a L"
+    if len(periodos) == 1:
+        return f"de {periodos[0]}"
+
+    return "de " + ", de ".join(periodos[:-1]) + f" e de {periodos[-1]}"
