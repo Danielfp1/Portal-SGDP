@@ -1320,7 +1320,7 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: in
         
         # To-do: Modelo HTML do Despacho para a inclusão no SEI
             # Talvez precise de mais dados na requisição, a depender do modelo
-        response = requisicao_incluir_despacho(idUnidade=15916, processo=nro_processo, nome=interessado, assunto="Solicitação de Licença-prêmio.", corpoTexto="", assinatura="")
+        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto="Solicitação de Licença-prêmio.", corpoTexto="", assinatura="")
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
