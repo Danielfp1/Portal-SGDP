@@ -35,8 +35,8 @@ MODELO_DESPACHO_GEMOS_GERA_CONTRATO = "gera_contrato"
 MODELO_DESPACHO_GEMOS_NAO_GERA_CONTRATO = "nao_gera_contrato"
 
 ARQUIVOS_TEMPLATE_DESPACHO_GEMOS = {
-    MODELO_DESPACHO_GEMOS_GERA_CONTRATO: "despacho_gemos_gera_contrato.html",
-    MODELO_DESPACHO_GEMOS_NAO_GERA_CONTRATO: "despacho_gemos_nao_gera_contrato.html",
+    MODELO_DESPACHO_GEMOS_GERA_CONTRATO: "despacho_gemos_administrativo_compromete.html",
+    MODELO_DESPACHO_GEMOS_NAO_GERA_CONTRATO: "despacho_gemos_administrativo_nao_compromete.html",
 }
 
 ARQUIVOS_TEMPLATE_DESPACHO_GEMOS_PROFESSOR = {
