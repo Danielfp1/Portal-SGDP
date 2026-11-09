@@ -35,7 +35,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from ...utils.sei_API_utils import requisicao_incluir_despacho
+from ...utils.sei_API_utils import requisicao_incluir_despacho, requisicao_enviar_processo
 
 ################################################################################################################################################################################################
 # Globais
@@ -1320,15 +1320,97 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: in
         
         # To-do: Modelo HTML do Despacho para a inclusão no SEI
             # Talvez precise de mais dados na requisição, a depender do modelo
-        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto="Solicitação de Licença-prêmio.", corpoTexto=html, assinatura="")
+        response = requisicao_incluir_despacho(idUnidade=15916, processo=nro_processo, nome=interessado, assunto="Solicitação de Licença-prêmio.", corpoTexto="", assinatura="")
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
-        else:
-            despacho_gerado = True
+        data = response.get("data")
+        evento_despacho_indeferido = int(data.get("DocumentoFormatado"))
+
+        # Atualiza os eventos com o evento do despacho de indeferimento
+        response = update_eventos_json_processos_service(nro_processo=nro_processo, evento_despacho_indeferido=evento_despacho_indeferido)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar os dados dos eventos do JSON do requerimento.")
+
+        # Encaminha o processo de volta para a regional, mantendo o processo aberto na SUPLIC
+        response = read_id_unidade_retornar_processo_service(nro_processo=nro_processo)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível ler o vínculo de qual servidor o requerimento encontra-se atrelado.")
+        id_unidade = response.get("data").get("mdl")
+
+        response = requisicao_enviar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo, unidadesDestino=[str(id_unidade)], SinManterAbertoUnidade="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
+
+        # Atualiza o status do requerimento como concluído
+        response = update_status_requerimento_service(nro_processo=nro_processo, status_requerimento=12)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o status do requerimento como concluído (indeferido).")
 
     except Exception as e:
         logging.error("Service error: inserir_sei_documento_indeferido_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": "To-do"}
+
+
+def update_eventos_json_processos_service(nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
+    try:
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_eventos_json_processos",
+                                        json={
+                                            "nro_processo": nro_processo,
+                                            "evento_requerimento": evento_requerimento,
+                                            "evento_despacho_suplic": evento_despacho_suplic,
+                                            "evento_certidao_corset": evento_certidao_corset,
+                                            "evento_despacho_gemos": evento_despacho_gemos,
+                                            "evento_anexo_gemos": evento_anexo_gemos,
+                                            "evento_ficha_analise": evento_ficha_analise,
+                                            "evento_despacho_concessorio": evento_despacho_concessorio,
+                                            "evento_despacho_indeferido": evento_despacho_indeferido,
+                                            "evento_prints": evento_prints
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def update_status_requerimento_service(nro_processo: int, status_requerimento: int) -> dict:
+    try:
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_status_requerimento",
+                                        json={
+                                            "nro_processo": nro_processo,
+                                            "status_requerimento": status_requerimento
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def read_id_unidade_retornar_processo_service(nro_processo: int) -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_id_unidade_retornar_processo",
+                                        params={
+                                            "nro_processo": nro_processo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
