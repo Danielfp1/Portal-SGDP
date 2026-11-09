@@ -309,14 +309,6 @@
             <div class="modal-body">
                 <div id="alerta-modal-despacho-gemos" class="alert alert-danger d-none" role="alert"></div>
                 <div id="lp-gemos-despacho-passo-modelo">
-                    <div class="mb-3">
-                        <label for="lp-gemos-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
-                        <select id="lp-gemos-despacho-select-modelo" class="form-select form-select-sm" aria-label="Modelo do despacho">
-                            <option value="">Selecione o modelo</option>
-                            <option value="gera_contrato">Gera contrato</option>
-                            <option value="nao_gera_contrato">Não gera contrato</option>
-                        </select>
-                    </div>
                     <div class="mb-0">
                         <label id="lp-gemos-despacho-label-cre" for="lp-gemos-despacho-select-cre" class="form-label mb-1">Documento da CRE/Unidade</label>
                         <select id="lp-gemos-despacho-select-cre" class="form-select form-select-sm" aria-label="Documento da CRE/Unidade">
@@ -326,9 +318,9 @@
                         <div id="lp-gemos-despacho-feedback-cre" class="form-text small d-none"></div>
                         <div id="lp-gemos-despacho-lista-aviso" class="form-text small text-muted mt-2 d-none"></div>
                     </div>
-                    <div id="lp-gemos-despacho-unidade-wrap" class="mt-3 d-none">
+                    <div class="mt-3">
                         <label for="lp-gemos-despacho-select-unidade" class="form-label mb-1">
-                            Documento da Unidade
+                            <span id="lp-gemos-despacho-label-unidade">Documento da Unidade</span>
                             <span class="text-muted fw-normal">(opcional)</span>
                         </label>
                         <select id="lp-gemos-despacho-select-unidade" class="form-select form-select-sm" aria-label="Documento da Unidade">
@@ -337,7 +329,7 @@
                         <input id="lp-gemos-despacho-evento-unidade" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
                         <div id="lp-gemos-despacho-feedback-unidade" class="form-text small d-none"></div>
                     </div>
-                    <div id="lp-gemos-despacho-periodo-wrap" class="mt-3 d-none">
+                    <div class="mt-3">
                         <p class="form-label mb-1">
                             O requerimento informou o período de gozo?
                             <span class="text-muted fw-normal">(opcional)</span>
@@ -414,18 +406,51 @@
                             <label class="form-check-label" for="lp-gemos-conclusao-cre-nao-se-pronunciou">não se pronunciou de forma conclusiva</label>
                         </div>
                     </div>
-                    <div id="lp-gemos-despacho-manifestacao-wrap" class="mt-3 d-none">
-                        <label for="lp-gemos-despacho-manifestacao" class="form-label mb-1">
-                            Manifestação da CRE
+                    <div id="lp-gemos-despacho-deficit-wrap" class="mt-3 d-none">
+                        <p class="form-label mb-1">
+                            Déficit no componente curricular
                             <span class="text-muted fw-normal">(opcional)</span>
-                        </label>
-                        <textarea
-                            id="lp-gemos-despacho-manifestacao"
-                            class="form-control form-control-sm"
-                            rows="3"
-                            maxlength="4000"
-                            placeholder="Texto da manifestação da CRE"
-                        ></textarea>
+                        </p>
+                        <div class="row g-2">
+                            <div class="col-sm-4">
+                                <label for="lp-gemos-despacho-deficit-municipio" class="form-label mb-1 small">Déficit no município (aulas)</label>
+                                <input id="lp-gemos-despacho-deficit-municipio" type="number" min="0" step="1" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-sm-4">
+                                <label for="lp-gemos-despacho-contratos-temporarios" class="form-label mb-1 small">Contratos temporários</label>
+                                <input id="lp-gemos-despacho-contratos-temporarios" type="number" min="0" step="1" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-sm-4">
+                                <label for="lp-gemos-despacho-deficit-cre" class="form-label mb-1 small">Déficit na CRE (aulas)</label>
+                                <input id="lp-gemos-despacho-deficit-cre" type="number" min="0" step="1" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label for="lp-gemos-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
+                        <select id="lp-gemos-despacho-select-modelo" class="form-select form-select-sm" aria-label="Modelo do despacho">
+                            <option value="">Selecione o modelo</option>
+                            <option value="gera_contrato">Gera contrato</option>
+                            <option value="nao_gera_contrato">Não gera contrato</option>
+                        </select>
+                    </div>
+                    <div id="lp-gemos-despacho-solucao-wrap" class="mt-3 d-none">
+                        <p class="form-label mb-1">
+                            A carga horária será integralmente absorvida por
+                            <span class="text-muted fw-normal">(opcional)</span>
+                        </p>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-solucao" id="lp-gemos-solucao-unidade" value="professor efetivo habilitado com carga horária disponível na própria unidade">
+                            <label class="form-check-label" for="lp-gemos-solucao-unidade">professor efetivo habilitado com carga horária disponível na própria unidade</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-solucao" id="lp-gemos-solucao-municipio" value="complementação de modulação de efetivo do município">
+                            <label class="form-check-label" for="lp-gemos-solucao-municipio">complementação de modulação de efetivo do município</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-solucao" id="lp-gemos-solucao-nao-letivo" value="incidência do afastamento sobre período não letivo">
+                            <label class="form-check-label" for="lp-gemos-solucao-nao-letivo">incidência do afastamento sobre período não letivo</label>
+                        </div>
                     </div>
                 </div>
                 <div id="lp-gemos-despacho-passo-editores" class="d-none">
@@ -513,11 +538,10 @@
         var feedbackDocumentoCre = document.getElementById('lp-gemos-despacho-feedback-cre');
         var avisoListaDocumentosCre = document.getElementById('lp-gemos-despacho-lista-aviso');
         var labelDocumentoCre = document.getElementById('lp-gemos-despacho-label-cre');
-        var wrapDocumentoUnidade = document.getElementById('lp-gemos-despacho-unidade-wrap');
+        var labelDocumentoUnidade = document.getElementById('lp-gemos-despacho-label-unidade');
         var selectDocumentoUnidade = document.getElementById('lp-gemos-despacho-select-unidade');
         var inputDocumentoUnidade = document.getElementById('lp-gemos-despacho-evento-unidade');
         var feedbackDocumentoUnidade = document.getElementById('lp-gemos-despacho-feedback-unidade');
-        var wrapPeriodoRequerimento = document.getElementById('lp-gemos-despacho-periodo-wrap');
         var wrapPeriodoDatas = document.getElementById('lp-gemos-despacho-periodo-datas');
         var radiosPeriodoRequerimento = document.querySelectorAll('input[name="lp-gemos-despacho-periodo"]');
         var inputDataInicialPeriodo = document.getElementById('lp-gemos-despacho-data-inicial-periodo');
@@ -528,8 +552,12 @@
         var checkboxesFundamentosCre = document.querySelectorAll('input[name="lp-gemos-despacho-fundamento-cre"]');
         var wrapConclusaoCre = document.getElementById('lp-gemos-despacho-conclusao-cre-wrap');
         var radiosConclusaoCre = document.querySelectorAll('input[name="lp-gemos-despacho-conclusao-cre"]');
-        var wrapManifestacaoCre = document.getElementById('lp-gemos-despacho-manifestacao-wrap');
-        var inputManifestacaoCre = document.getElementById('lp-gemos-despacho-manifestacao');
+        var wrapDeficit = document.getElementById('lp-gemos-despacho-deficit-wrap');
+        var inputDeficitMunicipio = document.getElementById('lp-gemos-despacho-deficit-municipio');
+        var inputContratosTemporarios = document.getElementById('lp-gemos-despacho-contratos-temporarios');
+        var inputDeficitCre = document.getElementById('lp-gemos-despacho-deficit-cre');
+        var wrapSolucao = document.getElementById('lp-gemos-despacho-solucao-wrap');
+        var radiosSolucao = document.querySelectorAll('input[name="lp-gemos-despacho-solucao"]');
         var editorEnderecamento = document.getElementById('lp-gemos-despacho-editor-enderecamento');
         var editorCorpo = document.getElementById('lp-gemos-despacho-editor-corpo');
         var toggleCoresRevisao = document.getElementById('lp-gemos-cores-revisao');
@@ -701,7 +729,6 @@
                     if (data.status === 'success' && data.data) {
                         cargoAtualServidor = data.data.cargo_atual;
                         atualizarCamposProfessor();
-                        atualizarCampoManifestacaoCre();
                         renderServidor(data.data);
                         if (cargoEhProfessor(cargoAtualServidor)) consultarTotalAulas();
                         return;
@@ -1296,14 +1323,16 @@
             if (labelDocumentoCre) {
                 labelDocumentoCre.textContent = ehProfessor ? 'Documento da CRE' : 'Documento da CRE/Unidade';
             }
-            if (wrapDocumentoUnidade) wrapDocumentoUnidade.classList.toggle('d-none', !ehProfessor);
-            if (wrapPeriodoRequerimento) wrapPeriodoRequerimento.classList.toggle('d-none', !ehProfessor);
+            labelDocumentoUnidade.textContent = ehProfessor ? 'Documento da Unidade' : 'Declaração da chefia imediata';
             if (wrapConfirmacaoCre) wrapConfirmacaoCre.classList.toggle('d-none', !ehProfessor);
             if (wrapConclusaoCre) wrapConclusaoCre.classList.toggle('d-none', !ehProfessor);
-            if (ehProfessor) {
-                atualizarDatasPeriodo();
-                atualizarFundamentosCre();
-            }
+            wrapDeficit.classList.toggle('d-none', !ehProfessor);
+            // A solução de absorção só existe no despacho de professor que não gera contrato
+            var mostrarSolucao = ehProfessor && modeloSelecionado() === 'nao_gera_contrato';
+            wrapSolucao.classList.toggle('d-none', !mostrarSolucao);
+            if (!mostrarSolucao) limparRadios(radiosSolucao);
+            atualizarDatasPeriodo();
+            if (ehProfessor) atualizarFundamentosCre();
         }
 
         function abortarDetalharDocumentosCre() {
@@ -1442,27 +1471,9 @@
                 });
         }
 
-        function atualizarCampoManifestacaoCre() {
-            var mostrarCampo = !!documentoCreSelecionado() && !cargoEhProfessor(cargoAtualServidor);
-            if (wrapManifestacaoCre) {
-                wrapManifestacaoCre.classList.toggle('d-none', !mostrarCampo);
-            }
-            if (!mostrarCampo && inputManifestacaoCre) {
-                inputManifestacaoCre.value = '';
-            }
-        }
-
-        function textoManifestacaoCre() {
-            if (cargoEhProfessor(cargoAtualServidor)) return '';
-            return inputManifestacaoCre
-                ? String(inputManifestacaoCre.value || '').trim()
-                : '';
-        }
-
         function atualizarBotaoVisualizar() {
             if (!btnVisualizarDespacho) return;
             btnVisualizarDespacho.disabled = !(modeloSelecionado() && documentoCreSelecionado());
-            atualizarCampoManifestacaoCre();
         }
 
         function htmlDaSecaoDespacho(secoes, nome) {
@@ -1589,9 +1600,10 @@
             limparPeriodoRequerimento();
             limparConfirmacaoCre();
             limparConclusaoCre();
+            inputDeficitMunicipio.value = '';
+            inputContratosTemporarios.value = '';
+            inputDeficitCre.value = '';
             atualizarCamposProfessor();
-            if (inputManifestacaoCre) inputManifestacaoCre.value = '';
-            atualizarCampoManifestacaoCre();
             if (editorEnderecamento) editorEnderecamento.innerHTML = '';
             if (editorCorpo) editorCorpo.innerHTML = '';
             if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
@@ -1632,41 +1644,46 @@
                     payloadPreview.documento_cre_referencia = estadoValidacaoCre.referencia;
                 }
             }
-            if (cargoEhProfessor(cargoAtualServidor)) {
-                var documentoUnidade = documentoUnidadeSelecionado();
-                if (documentoUnidade) {
-                    payloadPreview.documento_unidade = documentoUnidade;
-                    if (
-                        estadoValidacaoUnidade.valido === true &&
-                        estadoValidacaoUnidade.valor === documentoUnidade &&
-                        estadoValidacaoUnidade.link
-                    ) {
-                        payloadPreview.documento_unidade_link = estadoValidacaoUnidade.link;
-                    }
+            var documentoUnidade = documentoUnidadeSelecionado();
+            if (documentoUnidade) {
+                payloadPreview.documento_unidade = documentoUnidade;
+                if (
+                    estadoValidacaoUnidade.valido === true &&
+                    estadoValidacaoUnidade.valor === documentoUnidade &&
+                    estadoValidacaoUnidade.link
+                ) {
+                    payloadPreview.documento_unidade_link = estadoValidacaoUnidade.link;
                 }
+            }
+            var periodoInformado = periodoRequerimentoSelecionado();
+            if (periodoInformado) {
+                payloadPreview.periodo_requerimento_informado = periodoInformado;
+                if (periodoInformado === 'sim') {
+                    var dataInicialPeriodo = inputDataInicialPeriodo
+                        ? String(inputDataInicialPeriodo.value || '').trim()
+                        : '';
+                    var dataFinalPeriodo = inputDataFinalPeriodo
+                        ? String(inputDataFinalPeriodo.value || '').trim()
+                        : '';
+                    if (!dataInicialPeriodo || !dataFinalPeriodo) {
+                        mostrarAlertaModal(
+                            'Informe a data inicial e a data final do período do requerimento.'
+                        );
+                        atualizarBotaoVisualizar();
+                        return;
+                    }
+                    payloadPreview.data_inicial_periodo = dataInicialPeriodo;
+                    payloadPreview.data_final_periodo = dataFinalPeriodo;
+                }
+            }
+            if (cargoEhProfessor(cargoAtualServidor)) {
                 var conclusaoCre = conclusaoCreSelecionada();
                 if (conclusaoCre) payloadPreview.conclusao_cre = conclusaoCre;
-                var periodoInformado = periodoRequerimentoSelecionado();
-                if (periodoInformado) {
-                    payloadPreview.periodo_requerimento_informado = periodoInformado;
-                    if (periodoInformado === 'sim') {
-                        var dataInicialPeriodo = inputDataInicialPeriodo
-                            ? String(inputDataInicialPeriodo.value || '').trim()
-                            : '';
-                        var dataFinalPeriodo = inputDataFinalPeriodo
-                            ? String(inputDataFinalPeriodo.value || '').trim()
-                            : '';
-                        if (!dataInicialPeriodo || !dataFinalPeriodo) {
-                            mostrarAlertaModal(
-                                'Informe a data inicial e a data final do período do requerimento.'
-                            );
-                            atualizarBotaoVisualizar();
-                            return;
-                        }
-                        payloadPreview.data_inicial_periodo = dataInicialPeriodo;
-                        payloadPreview.data_final_periodo = dataFinalPeriodo;
-                    }
-                }
+                payloadPreview.deficit_municipio = inputDeficitMunicipio.value;
+                payloadPreview.contratos_temporarios = inputContratosTemporarios.value;
+                payloadPreview.deficit_cre = inputDeficitCre.value;
+                var solucaoAbsorcao = radioSelecionado(radiosSolucao);
+                if (solucaoAbsorcao) payloadPreview.solucao_absorcao = solucaoAbsorcao;
                 var escolhaConfirmacao = escolhaConfirmacaoCre();
                 if (escolhaConfirmacao === 'sim') {
                     var fundamentos = fundamentosDivergenciaSelecionados();
@@ -1688,10 +1705,6 @@
             }
             if (cargoEhProfessor(cargoAtualServidor) && lotacoesModulacaoDespacho !== null) {
                 payloadPreview.lotacoes_modulacao = lotacoesModulacaoDespacho;
-            }
-            var manifestacaoCre = textoManifestacaoCre();
-            if (manifestacaoCre) {
-                payloadPreview.manifestacao_cre = manifestacaoCre;
             }
             fetch(urlPreviewDespacho, {
                 method: 'POST',
@@ -1930,7 +1943,10 @@
         }
 
         if (selectModelo) {
-            selectModelo.addEventListener('change', atualizarBotaoVisualizar);
+            selectModelo.addEventListener('change', function() {
+                atualizarCamposProfessor();
+                atualizarBotaoVisualizar();
+            });
         }
 
         if (selectDocumentoCre) {
@@ -2043,7 +2059,6 @@
                 limparPeriodoRequerimento();
                 limparConfirmacaoCre();
                 limparConclusaoCre();
-                if (inputManifestacaoCre) inputManifestacaoCre.value = '';
                 mostrarPassoDespacho('modelo');
                 atualizarBotaoVisualizar();
             });
