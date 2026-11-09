@@ -1,4 +1,6 @@
 import os
+import io
+from PIL import Image
 import logging
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
@@ -31,82 +33,142 @@ def incluir_licenca_premio_rhnet(data):
             acessar_rhnet(driver, "Portal")
             
             for processo in data:
-                
-                cpf = processo.get('cpf')
-                vinculo = processo.get('vinculo')
-                inicio_gozo_str = processo.get('data_inicio_gozo')
-                data_processo = datetime.strptime(processo.get('data_inicio'), '%d/%m/%Y')
-                qtd_concedida = int(processo.get('qtd_meses_concedidos', 3))
-                processo_sei = processo.get('processo')
-                numero_requerimento = processo.get('respostas_automacoes').get('evento_requerimento')
 
-                blocos_3_meses = qtd_concedida // 3
-                meses_remanescentes = qtd_concedida % 3
+                try:
+                    cpf = processo.get('cpf')
+                    vinculo = processo.get('vinculo')
+                    inicio_gozo_str = processo.get('data_inicio_gozo')
+                    data_processo = datetime.strptime(processo.get('data_inicio'), '%d/%m/%Y')
+                    qtd_concedida = int(processo.get('qtd_meses_concedidos', 3))
+                    processo_sei = processo.get('processo')
+                    numero_requerimento = processo.get('respostas_automacoes').get('evento_requerimento')
+
+                    blocos_3_meses = qtd_concedida // 3
+                    meses_remanescentes = qtd_concedida % 3
                 
-                data_atual_gozo = datetime.strptime(inicio_gozo_str, '%d/%m/%Y')
-                sucesso_total_vinculo = True
+                    data_atual_gozo = datetime.strptime(inicio_gozo_str, '%d/%m/%Y')
+                    sucesso_total_vinculo = True
                 
-                for aux in range(blocos_3_meses):
-                    try:
-                        # Reseta para o frame principal
-                        driver.switch_to.default_content()
-                        switch_to_frame(driver, (By.NAME, "principal"))
-                        
-                        # Acessa Menu de Afastamento
-                        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
-                        
-                        # Chama a função auxiliar para preencher o formulário
-                        mensagem_retorno = _preencher_formulario_licenca(
-                            driver, cpf, vinculo, data_atual_gozo, data_processo, 
-                            processo_sei, numero_requerimento, quantidade_meses=3
-                        )
-                        
-                        if "sucesso" not in mensagem_retorno.lower():
+                    for aux in range(blocos_3_meses):
+                        try:
+                            # Reseta para o frame principal
+                            driver.switch_to.default_content()
+                            switch_to_frame(driver, (By.NAME, "principal"))
+
+                            # Acessa Menu de Afastamento
+                            click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
+
+                            # Chama a função auxiliar para preencher o formulário
+                            mensagem_retorno = _preencher_formulario_licenca(
+                                driver, cpf, vinculo, data_atual_gozo, data_processo, 
+                                processo_sei, numero_requerimento, quantidade_meses=3
+                            )
+
+                            if "sucesso" not in mensagem_retorno.lower():
+                                sucesso_total_vinculo = False
+
+                                resposta_lancamento_rhnet = {
+                                    "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                    "resposta_lancamento": mensagem_retorno.lower(),
+                                    "resultado": "erro",
+                                    "usuario": session["usuario"]["id"],
+                                }
+
+                                _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
+                                break
+                            
+                            # Calcula a próxima data: adiciona 3 meses e 1 dia
+                            data_atual_gozo = data_atual_gozo + relativedelta(months=3, days=1)
+
+                        except Exception as e:
                             sucesso_total_vinculo = False
-                            _atualizar_status_banco(processo['id'], "Erro ao inserir RH")
+                            mensagem_retorno = _tratar_janelas_erro(driver) or str(e)
+
+                            resposta_lancamento_rhnet = {
+                                "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                "resposta_lancamento": mensagem_retorno.lower(),
+                                "resultado": "erro",
+                                "usuario": session["usuario"]["id"],
+                            }
+
+                            _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
+
                             break
-                        
-                        # Calcula a próxima data: adiciona 3 meses e 1 dia
-                        data_atual_gozo = data_atual_gozo + relativedelta(months=3, days=1)
-                        
-                    except Exception as e:
-                        sucesso_total_vinculo = False
-                        _tratar_janelas_erro(driver)
-                        break
 
 
-                if sucesso_total_vinculo and meses_remanescentes > 0:
-                    try:
-                        driver.switch_to.default_content()
-                        switch_to_frame(driver, (By.NAME, "principal"))
-                        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
+                    if sucesso_total_vinculo and meses_remanescentes > 0:
+                        try:
+                            driver.switch_to.default_content()
+                            switch_to_frame(driver, (By.NAME, "principal"))
+                            click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
 
-                        mensagem_retorno = _preencher_formulario_licenca(
-                            driver, cpf, vinculo, data_atual_gozo, data_processo, 
-                            processo_sei, numero_requerimento, quantidade_meses=meses_remanescentes
-                        )
+                            mensagem_retorno = _preencher_formulario_licenca(
+                                driver, cpf, vinculo, data_atual_gozo, data_processo,
+                                processo_sei, numero_requerimento, quantidade_meses=meses_remanescentes
+                            )
 
-                        if "sucesso" not in mensagem_retorno.lower():
+                            if "sucesso" not in mensagem_retorno.lower():
+                                sucesso_total_vinculo = False
+
+                                resposta_lancamento_rhnet = {
+                                    "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                    "resposta_lancamento": mensagem_retorno.lower(),
+                                    "resultado": "erro",
+                                    "usuario": session["usuario"]["id"],
+                                }
+
+                                _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
+
+                        except Exception as e:
                             sucesso_total_vinculo = False
-                            _atualizar_status_banco(processo['id'], "Erro ao inserir RH (Dias remanescentes)")
+                            mensagem_retorno = _tratar_janelas_erro(driver) or str(e)
 
-                    except Exception as e:
-                        sucesso_total_vinculo = False
-                        _tratar_janelas_erro(driver)
-                        break
-                
-                if sucesso_total_vinculo:
-                    quantidade_processos_sucesso += 1
-                    _atualizar_status_banco(processo['id'], "Ocorrência de afastamento incluída com sucesso.")
-                    
-                    # Chama a função para tirar print após o sucesso de todos os quinquênios
-                    _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, processo_sei, exception=False)
+                            resposta_lancamento_rhnet = {
+                                "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                "resposta_lancamento": mensagem_retorno.lower(),
+                                "resultado": "erro",
+                                "usuario": session["usuario"]["id"],
+                            }
+
+                            _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
+
+                    if sucesso_total_vinculo:
+                        quantidade_processos_sucesso += 1
+
+                        # Chama a função para tirar print após o sucesso de todos os quinquênios
+                        sucesso_print, prints = _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, processo, exception=False)
+
+                        if sucesso_print:
+
+                            resposta_lancamento_rhnet = {
+                                "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                "resposta_lancamento": "Ocorrência de afastamento incluída com sucesso.",
+                                "resultado": "sucesso",
+                                "usuario": session["usuario"]["id"],
+                                "prints": prints
+                            }
+
+                            _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
+
+                except Exception as e:
+                    erro_msg = str(e)
+
+                    resposta_lancamento_rhnet = {
+                        "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "resposta_lancamento": f"Erro interno ao processar dados: {erro_msg}",
+                        "resultado": "erro",
+                        "usuario": session["usuario"]["id"]
+                    }
+
+                    _atualizar_status_banco(processo.get("id"), resposta_lancamento_rhnet)
+                    continue
 
             return quantidade_processos_sucesso
 
         except Exception as e:
             logging.error(f"Erro fatal no Selenium ao lançar Licença Prêmio: {str(e)}")
             _tratar_janelas_erro(driver)
+            return 0
 
 
 def _tratar_janelas_erro(driver):
@@ -116,7 +178,10 @@ def _tratar_janelas_erro(driver):
         driver.close()
         driver.switch_to.window(driver.window_handles[0])
     if alert_is_present(driver):
-        driver.switch_to.alert.accept()
+        alert = driver.switch_to.alert
+        mensagem_alerta = alert.text
+        alert.accept()
+        return mensagem_alerta
 
 def _preencher_formulario_licenca(driver, cpf, vinculo, data_inicio_gozo, data_processo, processo_sei, num_requerimento, quantidade_meses):
     """
@@ -218,11 +283,33 @@ def _preencher_formulario_licenca(driver, cpf, vinculo, data_inicio_gozo, data_p
 
     return mensagem_alerta
 
-def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, num_processo, exception: bool = True):
+def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, processo, exception: bool = True):
     """
     Acessa a tela de Consulta de Ocorrências e salva um print em formato PNG.
     """
+    # Função auxiliar para registrar o erro no banco
+    def registrar_erro_banco(fallback_msg=""):
+        try:
+            mensagem_retorno = _tratar_janelas_erro(driver)
+            
+            if not mensagem_retorno or mensagem_retorno.strip() == "":
+                mensagem_retorno = fallback_msg
+
+            resposta_lancamento_rhnet = {
+                "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "resposta_lancamento": str(mensagem_retorno).lower(),
+                "resultado": "erro",
+                "usuario": session["usuario"]["id"],
+            }
+            
+            _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
+
+        except Exception as err_banco:
+            print(f"Erro crítico ao atualizar banco: {str(err_banco)}")
+
     try:
+        prints = []
+        num_processo = processo.get('processo')
         
         driver.switch_to.default_content()
         switch_to_frame(driver, (By.NAME, "principal"))
@@ -231,21 +318,15 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, num_processo, excepti
         
         # Preenche filtro da consulta
         send_keys(driver, (By.NAME, "CPF"), cpf)
-
         click(driver, (By.NAME, 'Consultar'))
 
         # Tenta selecionar o vínculo
         try:
-            
-            # Verifica se o select existe e está visível
             select_element = WebDriverWait(driver, 30).until(
                 EC.presence_of_element_located((By.NAME, 'codVinculo'))
             ) 
             
-            # Verifica se o select está habilitado. Pode estar desabilitado se o servidor possuir um único vínculo mostrado no RHNet
             if select_element.is_enabled():
-                
-                # Tenta selecionar o vínculo
                 script = f"""
                     try {{
                         var select = arguments[0];
@@ -253,7 +334,6 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, num_processo, excepti
                         
                         if (option) {{
                             select.value = "{vinculo}";
-                            // Dispara todos os eventos relevantes
                             var events = ['change', 'input', 'click'];
                             events.forEach(function(eventType) {{
                                 var event = new Event(eventType, {{ bubbles: true }});
@@ -268,40 +348,24 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, num_processo, excepti
                 """
                 success = driver.execute_script(script, select_element)
     
-                # Verifica o resultado retornado pelo JS
                 if not success:
-    
-                    # Verifica se a flag exception está ativa
-                    if exception:
-                        raise Exception(f"Vínculo {vinculo} não encontrado entre as opções.")
-                    
+                    registrar_erro_banco(f"Vínculo {vinculo} não encontrado entre as opções.")
+                    if exception: raise Exception(f"Vínculo {vinculo} não encontrado entre as opções.")
                     return []
             
-            # Verifica o resultado real
             selected_value = driver.execute_script("return arguments[0].value;", select_element)
             if selected_value != str(vinculo):
-    
                 if alert_is_present(driver):
                     alert = driver.switch_to.alert
                     alert.accept()
     
-                    if exception:
-                        raise Exception(f"Não foi possível selecionar o vínculo {vinculo}.")
-                    
-                    return []
-    
-                # Verifica se a flag exception está ativa
-                if exception:
-                    raise Exception(f"Não foi possível selecionar o vínculo {vinculo}.")
-                
+                registrar_erro_banco(f"Não foi possível selecionar o vínculo {vinculo}.")
+                if exception: raise Exception(f"Não foi possível selecionar o vínculo {vinculo}.")
                 return []
     
         except Exception as e:
-    
-            # Verifica se a flag exception está ativa
-            if exception:
-                raise Exception(f"Erro ao selecionar vínculo {vinculo}. Traceback: {str(e)}")
-        
+            registrar_erro_banco(f"Erro ao selecionar vínculo {vinculo}.")
+            if exception: raise Exception(f"Erro ao selecionar vínculo {vinculo}. Traceback: {str(e)}")
             return []
 
         # Consulta o vínculo selecionado
@@ -310,13 +374,11 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, num_processo, excepti
         # Busca todas as Licença-Prêmio lançadas na data atual
         hoje = datetime.today().strftime('%d/%m/%Y')
         xpath_lincencas = f'//tr[td[contains(text(), "Licença-Prêmio")] and td[6][contains(text(), "{hoje}")]]/td[1]/input'
-
         total_licencas = len(driver.find_elements(By.XPATH, xpath_lincencas))
 
         # Consulta as licenças lançadas e tira print da tela
         for i in range(1, total_licencas + 1):
             try:
-
                 # Seleciona licença
                 click(driver, (By.XPATH, f'({xpath_lincencas})[{i}]'))
 
@@ -327,57 +389,69 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, num_processo, excepti
                 try:
                     wait_for_staleness_or_timeout(driver, None, find(driver, (By.XPATH, '//input[@name="txtCodigoTipoOcorrencia"]')), 2)
 
-                    # Define o caminho de salvamento do print
                     caminho_base = r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints"
-
                     caminho_pasta = os.path.join(caminho_base, str(num_processo))
                     os.makedirs(caminho_pasta, exist_ok=True)
 
-                    nome_arquivo = f"captura_de_tela_{i}.png"
+                    nome_arquivo = f"captura_de_tela_{i}.jpg"
                     caminho_completo = os.path.join(caminho_pasta, nome_arquivo)
 
-                    driver.save_screenshot(caminho_completo)
+                    # Captura a tela em formato PNG (em memória)
+                    png_bytes = driver.get_screenshot_as_png()
+
+                    # Usa o Pillow para converter o PNG para JPG
+                    imagem_png = Image.open(io.BytesIO(png_bytes))
+                    
+                    # Converte para RGB (necessário porque PNG geralmente é RGBA e JPG não suporta fundo transparente)
+                    imagem_jpg = imagem_png.convert('RGB') 
+                    
+                    # Salva a imagem convertida
+                    imagem_jpg.save(caminho_completo, 'JPEG', quality=85)
+
+                    prints.append({
+                        "caminho": caminho_completo,
+                        "evento": None
+                    })
                 
                 except Exception as e:
-                    print(f"Erro na iteração {i}: {str(e)}")
+                    registrar_erro_banco(f"Erro ao capturar tela na iteração {i}: {str(e)}")
+                    break
 
             except Exception as e:
-                print(f"Erro ao concultar licenças lançadas: {str(e)}")
+                registrar_erro_banco(f"Erro ao consultar licença {i}: {str(e)}")
+                break
 
             # Volta para a tela de consulta
             try:
-    
-                # Clica em 'ok' para fechar os detalhes
                 click(driver, (By.NAME, 'ok'))
-    
-                # Volta para a tela anterior e seleciona o menu principal
                 switch_to_window(driver, 0)
                 switch_to_frame(driver, (By.NAME, "principal"))
-    
             except Exception as e:
-                print(f"Erro ao voltar para janela principal: {str(e)}")
-    
-                # Força volta para janela principal
                 try:
                     driver.switch_to.window(driver.window_handles[0])
                     switch_to_frame(driver, (By.NAME, "principal"))
                 except:
-                    pass
+                    registrar_erro_banco("Erro fatal ao tentar retornar para a janela principal.")
+                    break
+
+        return True, prints
         
     except Exception as e:
-        logging.error(f"Erro ao tirar print do processo {num_processo}: {str(e)}")
+        registrar_erro_banco(str(e))
+        logging.error(f"Erro ao tirar print do processo {processo.get('id')}: {str(e)}")
+        return False, prints
 
-def _atualizar_status_banco(id_processo, status_msg):
+def _atualizar_status_banco(id_processo, resposta_lancamento):
     """
     Atualiza o banco de dados da aplicação através da API local.
     """
     try:
         requests_session.post(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_licencas/atualizar_status',
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/atualizar_status_lancamento",
             headers={"Content-Type": "application/json"},
             json={
                 "id": id_processo,
-                "status": status_msg
+                "resposta_lancamento": resposta_lancamento
             }
         )
     except Exception as e:
