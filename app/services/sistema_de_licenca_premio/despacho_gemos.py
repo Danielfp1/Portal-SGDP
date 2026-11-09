@@ -46,7 +46,6 @@ ARQUIVOS_TEMPLATE_DESPACHO_GEMOS_PROFESSOR = {
 
 MARKER_ENDERECAMENTO = "<!-- Endereçamento-assunto -->"
 MARKER_CORPO = "<!-- Corpo do Texto -->"
-PLACEHOLDER_MANIFESTACAO_CRE = "<INSERIR_MANIFESTAÇÃO>"
 PLACEHOLDER_QTD_AULAS = "<INSERIR_QTD_AULAS>"
 EVENTOS_GRAVADOS_CITADOS = (
     "evento_anexo_gemos",
@@ -294,20 +293,22 @@ def _substituir_tokens(html_template: str, valores: dict[str, str]) -> str:
     return _substituir_tokens_sobrantes(saida)
 
 
-def _aplicar_manifestacao_cre(html_template: str, manifestacao_cre: str | None) -> str:
+def _preencher_colchete(html_template: str, colchete: str, *valores: str | None) -> str:
     """
-    Troca <INSERIR_MANIFESTAÇÃO> pelo texto opcional.
-    Com texto: preto, sem classe. Vazio: âmbar (pendente).
+    Troca o colchete âmbar escrito no template pelo valor, em azul.
+    Se o colchete aparece mais de uma vez, cada valor vai para uma ocorrência, na ordem.
+    Valor vazio mantém a ocorrência âmbar para o analista.
     """
-    texto = " ".join(_texto(manifestacao_cre).split())
-    if texto:
-        return html_template.replace(
-            PLACEHOLDER_MANIFESTACAO_CRE,
-            html.escape(texto, quote=True),
-        )
-    return html_template.replace(
-        PLACEHOLDER_MANIFESTACAO_CRE,
-        _html_revisao(PLACEHOLDER_MANIFESTACAO_CRE, pendente=True),
+    fila = iter(valores)
+
+    def _trocar(match: re.Match[str]) -> str:
+        valor = next(fila, None)
+        return _html_revisao(valor, pendente=False) if valor else match.group(0)
+
+    return re.sub(
+        re.escape(f'<span class="{CLASSE_REVISAO_PENDENTE}">{colchete}</span>'),
+        _trocar,
+        html_template,
     )
 
 
@@ -401,7 +402,7 @@ def _trecho_periodo_requerimento(
     data_final: Any,
 ) -> str:
     """
-    Trecho após @jurisdicao_cre@ no 1º parágrafo (professor).
+    Trecho do 1º parágrafo, nos despachos de professor e administrativo.
     False/não → omite. True/sim com datas → preenche. Sem escolha → colchetes.
     """
     escolha = _texto(periodo_informado).casefold()
@@ -485,13 +486,10 @@ def _valores_professor(
     modelo: str,
     estado: dict[str, Any],
     *,
-    periodo_requerimento_informado: Any = None,
-    data_inicial_periodo: Any = None,
-    data_final_periodo: Any = None,
     confirmacao_cre: str | None = None,
     fundamentos_divergencia_cre: Any = None,
 ) -> dict[str, str]:
-    """Tokens exclusivos do HTML de professor (período, há, CRE, datas)."""
+    """Tokens exclusivos do HTML de professor (há, CRE, datas)."""
     ha_nao_ha = (
         "não há"
         if modelo == MODELO_DESPACHO_GEMOS_GERA_CONTRATO
@@ -502,20 +500,8 @@ def _valores_professor(
         estado.get("data_inicial_gozo"),
         estado.get("qtd_meses_concedido"),
     )
-    trecho_periodo = _trecho_periodo_requerimento(
-        periodo_requerimento_informado,
-        data_inicial_periodo,
-        data_final_periodo,
-    )
-    if not trecho_periodo:
-        trecho_periodo_html = ""
-    elif trecho_periodo == TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER:
-        trecho_periodo_html = _html_revisao(trecho_periodo, pendente=True)
-    else:
-        trecho_periodo_html = _html_revisao(trecho_periodo, pendente=False)
     datas_pendentes = data_inicial == DATA_INICIAL_CONCEDIDO_PARA_PREENCHER
     return {
-        "trecho_periodo_requerimento": trecho_periodo_html,
         "ha_nao_ha": _html_revisao(ha_nao_ha, pendente=False),
         "componente_curricular": _html_revisao(
             habilitacao or COMPONENTE_CURRICULAR_PARA_PREENCHER,
@@ -767,7 +753,6 @@ def montar_conteudo_secoes_despacho_gemos(
     documento_cre_nome: str | None = None,
     documento_cre_link: str | None = None,
     qtd_aulas: Any = None,
-    manifestacao_cre: str | None = None,
     lotacoes_modulacao: Any = None,
     documento_cre_referencia: Any = None,
     documento_unidade: str | None = None,
@@ -778,16 +763,19 @@ def montar_conteudo_secoes_despacho_gemos(
     data_final_periodo: Any = None,
     confirmacao_cre: str | None = None,
     fundamentos_divergencia_cre: Any = None,
+    deficit_municipio: Any = None,
+    contratos_temporarios: Any = None,
+    deficit_cre: Any = None,
+    solucao_absorcao: str | None = None,
 ) -> list[dict[str, str]]:
     """
     Lê o template em Z: pelo modelo do select e pelo cargo, e devolve as quatro seções.
     Professor usa o relatório com análise técnica (uma hipótese de conclusão por modelo).
-    Demais cargos: gera_contrato usa o HTML das aulas; nao_gera_contrato, o da função.
+    Demais cargos: gera_contrato usa o modelo administrativo "compromete";
+    nao_gera_contrato, o "não compromete".
     Exige documento_cre (número SEI).
     documento_cre_nome e documento_cre_link (opcionais) evitam consultar o SEI
     de novo quando o front já os obteve no validar_evento_documento.
-    manifestacao_cre (opcional) troca <INSERIR_MANIFESTAÇÃO>; sem texto, o
-    placeholder permanece.
     <INSERIR_QTD_AULAS> entra em gera_contrato e nos dois modelos de professor,
     com o inteiro já obtido no browser (inclusive 0). Sem número, o placeholder permanece.
     @evento_anexo_gemos@, @evento_despacho_suplic@ e @evento_requerimento@ viram
@@ -796,14 +784,17 @@ def montar_conteudo_secoes_despacho_gemos(
     lotacoes_modulacao (lista de nomes da view, já obtida no browser) monta
     @lotacao_secundaria@ no modelo de professor; sem a lista, o trecho entre
     colchetes permanece para o analista.
-    Só no modelo de professor: documento_cre_referencia (numero, data_hora_geracao,
+    Nos dois tipos de despacho: documento_cre_referencia (numero, data_hora_geracao,
     unidade_geracao_sigla do validar) monta @referencia_documento_cre@;
-    documento_unidade (opcional) vira @evento_unidade@; conclusao_cre (id de
-    TEXTOS_CONCLUSAO_CRE) vira @conclusao_cre@. Sem o dado, volta o texto entre colchetes.
-    periodo_requerimento_informado / datas, confirmacao_cre e
-    fundamentos_divergencia_cre vêm do modal (só professor). Datas concedidas e
-    componente saem de data_inicial_gozo, qtd_meses_concedido e habilitacao do
-    estado do processo.
+    documento_unidade (opcional) vira @evento_unidade@; periodo_requerimento_informado
+    e as datas montam @trecho_periodo_requerimento@.
+    Só no modelo de professor: conclusao_cre (id de TEXTOS_CONCLUSAO_CRE) vira
+    @conclusao_cre@; confirmacao_cre e fundamentos_divergencia_cre vêm do modal;
+    deficit_municipio, contratos_temporarios e deficit_cre preenchem os três [Nº] do
+    déficit; solucao_absorcao preenche a solução do modelo que não gera contrato.
+    Risco e enquadramento saem do modelo escolhido. Sem o dado, volta o texto entre
+    colchetes. Datas concedidas e componente saem de data_inicial_gozo,
+    qtd_meses_concedido e habilitacao do estado do processo.
     """
     modelo_escolhido = str(modelo or "").strip()
     if not modelo_despacho_gemos_valido(modelo_escolhido):
@@ -854,23 +845,35 @@ def montar_conteudo_secoes_despacho_gemos(
             trecho_secundaria,
             pendente=False,
         )
+    # Nome da série sem HTML (valores["documento_cre"] já vem marcado).
+    nome_serie_cre = _texto(documento_cre_nome)
+    if not nome_serie_cre:
+        nome_serie_cre = _nome_serie_documento_cre(processo_txt, numero_cre)
+    referencia = _referencia_documento_cre(
+        nome_serie_cre,
+        documento_cre_referencia,
+    )
+    valores["referencia_documento_cre"] = _html_revisao(
+        referencia,
+        pendente=referencia == REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER,
+    )
+    valores["evento_unidade"] = _evento_unidade(
+        documento_unidade,
+        documento_unidade_link,
+    )
+    trecho_periodo = _trecho_periodo_requerimento(
+        periodo_requerimento_informado,
+        data_inicial_periodo,
+        data_final_periodo,
+    )
+    if not trecho_periodo:
+        valores["trecho_periodo_requerimento"] = ""
+    else:
+        valores["trecho_periodo_requerimento"] = _html_revisao(
+            trecho_periodo,
+            pendente=trecho_periodo == TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER,
+        )
     if eh_professor:
-        # Nome da série sem HTML (valores["documento_cre"] já vem marcado).
-        nome_serie_cre = _texto(documento_cre_nome)
-        if not nome_serie_cre:
-            nome_serie_cre = _nome_serie_documento_cre(processo_txt, numero_cre)
-        referencia = _referencia_documento_cre(
-            nome_serie_cre,
-            documento_cre_referencia,
-        )
-        valores["referencia_documento_cre"] = _html_revisao(
-            referencia,
-            pendente=referencia == REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER,
-        )
-        valores["evento_unidade"] = _evento_unidade(
-            documento_unidade,
-            documento_unidade_link,
-        )
         conclusao_escolhida = _texto(conclusao_cre)
         if conclusao_escolhida in TEXTOS_CONCLUSAO_CRE:
             valores["conclusao_cre"] = _html_revisao(
@@ -886,27 +889,46 @@ def montar_conteudo_secoes_despacho_gemos(
             _valores_professor(
                 modelo_escolhido,
                 estado,
-                periodo_requerimento_informado=periodo_requerimento_informado,
-                data_inicial_periodo=data_inicial_periodo,
-                data_final_periodo=data_final_periodo,
                 confirmacao_cre=confirmacao_cre,
                 fundamentos_divergencia_cre=fundamentos_divergencia_cre,
             )
         )
-    enderecamento = _aplicar_qtd_aulas(
-        _aplicar_manifestacao_cre(
-            _substituir_tokens(enderecamento, valores),
-            manifestacao_cre,
-        ),
-        aulas,
-    )
-    corpo = _aplicar_qtd_aulas(
-        _aplicar_manifestacao_cre(
-            _substituir_tokens(corpo, valores),
-            manifestacao_cre,
-        ),
-        aulas,
-    )
+        # Regra do professor: gera contrato → havendo risco e não se enquadra;
+        # não gera contrato → não havendo risco e se enquadra.
+        gera_contrato = modelo_escolhido == MODELO_DESPACHO_GEMOS_GERA_CONTRATO
+        corpo = _preencher_colchete(
+            corpo,
+            "[havendo/não havendo]",
+            "havendo" if gera_contrato else "não havendo",
+        )
+        corpo = _preencher_colchete(
+            corpo,
+            "[enquadrando-se/não se enquadrando]",
+            "não se enquadrando" if gera_contrato else "enquadrando-se",
+        )
+        corpo = _preencher_colchete(
+            corpo,
+            "[enquadrável/não enquadrável]",
+            "não enquadrável" if gera_contrato else "enquadrável",
+        )
+        corpo = _preencher_colchete(
+            corpo,
+            "[descrever a solução: professor efetivo habilitado com carga horária "
+            "disponível na própria unidade / complementação de modulação de efetivo "
+            "do município / incidência do afastamento sobre período não letivo]",
+            _texto(solucao_absorcao),
+        )
+        # Roda antes de _substituir_tokens: @evento_unidade@ vazio também vira [Nº]
+        # e não pode receber o número do déficit.
+        corpo = _preencher_colchete(
+            corpo,
+            "[Nº]",
+            _inteiro_aulas(deficit_municipio),
+            _inteiro_aulas(contratos_temporarios),
+            _inteiro_aulas(deficit_cre),
+        )
+    enderecamento = _aplicar_qtd_aulas(_substituir_tokens(enderecamento, valores), aulas)
+    corpo = _aplicar_qtd_aulas(_substituir_tokens(corpo, valores), aulas)
     return [
         {"Nome": "Endereçamento-assunto", "Conteudo": enderecamento},
         {"Nome": "Corpo do Texto", "Conteudo": corpo},

@@ -1472,7 +1472,6 @@ def preview_despacho_gemos():
     documento_cre = str(payload.get("documento_cre") or "").strip()
     documento_cre_nome = str(payload.get("documento_cre_nome") or "").strip() or None
     documento_cre_link = str(payload.get("documento_cre_link") or "").strip() or None
-    manifestacao_cre = str(payload.get("manifestacao_cre") or "").strip() or None
 
     if not modelo_despacho_gemos_valido(modelo):
         return jsonify({"status": "error", "message": "Selecione o modelo do despacho."}), 400
@@ -1494,7 +1493,6 @@ def preview_despacho_gemos():
             documento_cre_nome=documento_cre_nome,
             documento_cre_link=documento_cre_link,
             qtd_aulas=payload.get("qtd_aulas"),
-            manifestacao_cre=manifestacao_cre,
             lotacoes_modulacao=payload.get("lotacoes_modulacao"),
             documento_cre_referencia=payload.get("documento_cre_referencia"),
             documento_unidade=str(payload.get("documento_unidade") or "").strip() or None,
@@ -1505,6 +1503,10 @@ def preview_despacho_gemos():
             data_final_periodo=str(payload.get("data_final_periodo") or "").strip() or None,
             confirmacao_cre=str(payload.get("confirmacao_cre") or "").strip() or None,
             fundamentos_divergencia_cre=payload.get("fundamentos_divergencia_cre"),
+            deficit_municipio=payload.get("deficit_municipio"),
+            contratos_temporarios=payload.get("contratos_temporarios"),
+            deficit_cre=payload.get("deficit_cre"),
+            solucao_absorcao=str(payload.get("solucao_absorcao") or "").strip() or None,
         )
     except MontagemDespachoGemosError as error:
         flash(str(error), "error")
