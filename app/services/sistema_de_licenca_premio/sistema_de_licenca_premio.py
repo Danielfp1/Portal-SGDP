@@ -9,6 +9,7 @@ import os
 import time
 from typing import Any, Dict, List, Optional
 from urllib import response
+from pathlib import Path
 
 # Imports de tercejsonify, iros
 from flask import jsonify, session
@@ -35,6 +36,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
+from app.utils.sei_API_utils import requisicao_incluir_anexo
 
 
 ################################################################################################################################################################################################
@@ -1319,4 +1321,73 @@ def buscar_registros_automaçoes():
 
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível buscar os registros da página de automações. - Erro no portal: {str(e)}"}
-    
+
+def inlcuir_despachos_e_prints(ids: list):
+    """
+    Função responsável por incluir os prints, despachos e encaminhar os processos selecionados
+    """
+    # Busca os dados dos processos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/dados_processos_automacao', headers={"Content-Type": "application/json"}, json={"ids": ids})
+    data = response.json()
+
+    if data["status"] == "error":
+        return data
+
+    caminho_base = Path(r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints")
+    idUnidade = 12479
+
+    for processo in data["dados_processos"]:
+        try:
+            if not processo["rhnet"]["resultado"] == "sucesso" or processo["conclusivo"]["resultado"] == "sucesso":
+                continue
+
+            numero_processo = processo["processo"]
+            
+            # Inserir os prints
+            pasta = caminho_base / numero_processo
+            for index, arquivo in enumerate(pasta.iterdir()):
+                if arquivo.is_file():
+                    nome_arvore = f"Anexo Inclusão RH {index}"
+                    resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", numero_processo, '14184', arquivo.name, nome_arvore, str(arquivo))
+
+                    resposta_anexo_data = resposta_anexo.json()
+                    status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
+                    
+                    # Se não der certo
+                    if status_incluir_anexo not in ["success", "sucesso"]:
+                        mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
+                        atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
+                        raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
+
+            # Inserir o documento
+
+            # Encaminhar o processo
+
+        except Exception as e:
+            return ""
+
+def atualizar_registro(id: str, processo: str, resposta_comunicado: str):
+    try:
+        # Faz a requisição para a API informando a resposta da automação
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
+            "id": id,
+            "resposta_sei": resposta_comunicado,
+            "automacao": "comunicado"
+        })
+
+        # Pega a resposta da requisição
+        data = response.json()
+        
+        # Verifica se deu certo
+        if(data['status'] == "error"):
+            logging.error(f'{data["message"]} - {data["traceback"]}')
+            return False
+        
+        # Registra o log
+        # if "sucesso" in resposta_comunicado:
+            # registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
+
+        return True
+            
+    except Exception as e:
+        return False

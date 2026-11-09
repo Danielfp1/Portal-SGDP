@@ -75,6 +75,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
     buscar_registros_automaçoes,
+    inlcuir_despachos_e_prints
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -1890,24 +1891,24 @@ def automacoes_page():
         ids = dados["ids"]
 
         if acao == "DESPACHO":
-            pass
+            inlcuir_despachos_e_prints(ids)
 
         elif acao == "RHNET":
             processos = dados.get("processos", [])
             
-            if not processos:
-                return jsonify({"status": "error", "message": "Nenhum dado enviado para lançamento no RHNet."}), 400
+            # if not processos:
+            #     return jsonify({"status": "error", "message": "Nenhum dado enviado para lançamento no RHNet."}), 400
                 
-            try:
+            # try:
 
-                num_sucessos = incluir_licenca_premio_rhnet(processos)
-                return jsonify({
-                    "status": "success", 
-                    "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
-                })
+            #     num_sucessos = incluir_licenca_premio_rhnet(processos)
+            #     return jsonify({
+            #         "status": "success", 
+            #         "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
+            #     })
             
-            except Exception as e:
-                return jsonify({"status": "error", "message": f"Erro ao lançar no RHNet: {str(e)}"}), 500
+            # except Exception as e:
+            #     return jsonify({"status": "error", "message": f"Erro ao lançar no RHNet: {str(e)}"}), 500
 
         return jsonify({"status": "success"})
 
