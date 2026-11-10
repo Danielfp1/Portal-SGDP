@@ -795,6 +795,9 @@ def montar_conteudo_secoes_despacho_gemos(
     Risco e enquadramento saem do modelo escolhido. Sem o dado, volta o texto entre
     colchetes. Datas concedidas e componente saem de data_inicial_gozo,
     qtd_meses_concedido e habilitacao do estado do processo.
+    Só no administrativo: nao_gera_contrato é deferir e gera_contrato é indeferir; essa
+    decisão escolhe os trechos da análise e os parágrafos retirados, e
+    exerce_cargo_comissao (dados do servidor) decide o parágrafo "Registre-se".
     """
     modelo_escolhido = str(modelo or "").strip()
     if not modelo_despacho_gemos_valido(modelo_escolhido):
@@ -927,6 +930,68 @@ def montar_conteudo_secoes_despacho_gemos(
             _inteiro_aulas(contratos_temporarios),
             _inteiro_aulas(deficit_cre),
         )
+    else:
+        # Regra do administrativo: "não compromete" é deferir e "compromete" é indeferir.
+        deferir = modelo_escolhido == MODELO_DESPACHO_GEMOS_NAO_GERA_CONTRATO
+        corpo = _preencher_colchete(corpo, "[são/não são]", "são" if deferir else "não são")
+        corpo = _preencher_colchete(
+            corpo,
+            "[sendo possível/não sendo possível]",
+            "sendo possível" if deferir else "não sendo possível",
+        )
+        corpo = _preencher_colchete(corpo, "[há/não há]", "há" if deferir else "não há")
+        corpo = _preencher_colchete(
+            corpo,
+            "[coincide/não coincide]",
+            "não coincide" if deferir else "coincide",
+        )
+        if deferir:
+            # Ao deferir saem a projeção de prejuízo e o parágrafo da reposição.
+            corpo = re.sub(
+                r" Projeta-se, em consequência,.*?comunidade escolar\.",
+                "",
+                corpo,
+                count=1,
+            )
+            corpo = re.sub(
+                r"<p [^>]*>Quanto à viabilidade de reposição.*?</p>\s*",
+                "",
+                corpo,
+                count=1,
+                flags=re.DOTALL,
+            )
+        else:
+            corpo = _preencher_colchete(corpo, "[é/não é]", "não é")
+        # "Sendo a hipótese" sai sempre. O "Registre-se" fica no mesmo parágrafo do template
+        # e só permanece se o servidor exerce cargo em comissão; sem ele, sai o parágrafo.
+        if dados.get("exerce_cargo_comissao"):
+            corpo = re.sub(
+                rf'<span class="{CLASSE_REVISAO_PENDENTE}">\[Sendo a hipótese.*?</span>\s*',
+                "",
+                corpo,
+                count=1,
+                flags=re.DOTALL,
+            )
+            corpo = re.sub(
+                rf'<span class="{CLASSE_REVISAO_PENDENTE}">'
+                r"\[(Registre-se, ainda,.*?) (\[foi/não foi\]) (.*?)\]</span>",
+                lambda achado: (
+                    f"{_html_revisao(achado[1], pendente=False)} "
+                    f"{_html_revisao(achado[2], pendente=True)} "
+                    f"{_html_revisao(achado[3], pendente=False)}"
+                ),
+                corpo,
+                count=1,
+                flags=re.DOTALL,
+            )
+        else:
+            corpo = re.sub(
+                rf'<p [^>]*><span class="{CLASSE_REVISAO_PENDENTE}">\[Sendo a hipótese.*?</p>\s*',
+                "",
+                corpo,
+                count=1,
+                flags=re.DOTALL,
+            )
     enderecamento = _aplicar_qtd_aulas(_substituir_tokens(enderecamento, valores), aulas)
     corpo = _aplicar_qtd_aulas(_substituir_tokens(corpo, valores), aulas)
     return [
