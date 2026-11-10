@@ -53,6 +53,7 @@ class ProcessosPGE(db.Model):
     nome_servidor:                  Mapped[Optional[str]] = mapped_column(String(255)) # Nome do servidor vinculado ao processo.
     lotacao_servidor:               Mapped[Optional[str]] = mapped_column(String(255)) # Lotação do servidor vinculado ao processo.
     cpf_servidor:                   Mapped[Optional[str]] = mapped_column(String(14)) # CPF do servidor.
+    criado_pge:                     Mapped[Optional[str]] = mapped_column(String(1)) # 0 Não, 1 Sim. Indica se o processo foi criado via API PGE.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
