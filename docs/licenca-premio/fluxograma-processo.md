@@ -37,6 +37,8 @@ Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_L
 9. **Despacho Conclusivo** — anexa ocorrência e gera despacho conclusivo  
 10. **Finalizado**
 
+Status **0 — Não é LP** e **12 — Finalizado Indeferido** existem no lookup e não são etapas deste fluxo. Encaminhar um indeferido continua gravando o status 11.
+
 ## Documentos criados no SEI por unidade
 
 Correspondem ao bloco “Documentos criados no SEI por cada unidade” do Excalidraw.

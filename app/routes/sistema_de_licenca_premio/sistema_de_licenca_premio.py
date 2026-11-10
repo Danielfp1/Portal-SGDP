@@ -72,6 +72,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     consulta_processo_lp_service,
     historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
+    marcar_nao_lp_portal_service,
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -297,6 +298,7 @@ def atribuir_processo():
         url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
         url_sync=url_for("sistema_de_licenca_premio.sync_processos_sei"),
         url_atribuir=url_for("sistema_de_licenca_premio.atribuir_processo_atribuir"),
+        url_marcar_nao_lp=url_for("sistema_de_licenca_premio.atribuir_processo_marcar_nao_lp"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
@@ -434,6 +436,33 @@ def atribuir_processo_atribuir():
             status_code = 200 if resultado.get("status") == "success" else 500
 
         mensagem = resultado.get("message") or "Processo atribuído com sucesso."
+        if resultado.get("status") == "success":
+            flash(mensagem, "success")
+            return jsonify({**resultado, "reload": True}), status_code
+
+        flash(mensagem, "error")
+        return jsonify({**resultado, "reload": True}), status_code
+    except Exception as error:
+        mensagem = str(error)
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/atribuir_processo/marcar_nao_lp", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def atribuir_processo_marcar_nao_lp():
+    """Proxy: marca o processo como não sendo de Licença Prêmio (status 0)."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_atribuir_processo_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = marcar_nao_lp_portal_service(processo=payload.get("processo"))
+        status_code = resultado.pop("http_status", None)
+        if status_code is None:
+            status_code = 200 if resultado.get("status") == "success" else 500
+
+        mensagem = resultado.get("message") or "Processo marcado como não é LP."
         if resultado.get("status") == "success":
             flash(mensagem, "success")
             return jsonify({**resultado, "reload": True}), status_code

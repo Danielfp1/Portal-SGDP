@@ -103,7 +103,7 @@
     }
 
     #lp-processo-tabela col.lp-col-atribuir {
-        width: 18rem;
+        width: 22rem;
     }
 
     #lp-processo-tabela col.lp-col-processo {
@@ -201,6 +201,11 @@
         gap: 0.25rem;
         flex-wrap: nowrap;
         overflow: hidden;
+    }
+
+    #lp-processo-tabela .lp-marcar-nao-lp {
+        flex: 0 0 auto;
+        white-space: nowrap;
     }
 
     /* Nome atribuído: trunca com reticências, nunca quebra linha */
@@ -476,6 +481,7 @@
      data-url-listar="{{ url_listar }}"
      data-url-sync="{{ url_sync }}"
      data-url-atribuir="{{ url_atribuir }}"
+     data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
      data-url-link-processo="{{ url_link_processo }}"
      hidden></div>
 
@@ -640,6 +646,24 @@
     </tr>
 </template>
 
+<div class="modal fade" id="lp-modal-nao-lp" tabindex="-1" aria-labelledby="lp-modal-nao-lp-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-modal-nao-lp-titulo">Não é LP</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                Marcar o processo <strong id="lp-modal-nao-lp-numero"></strong> como não sendo de Licença Prêmio? Ele sai de Atribuir Processo e de Consulta de Processo. O Atualizar do SEI deixa de consultar esse número.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="lp-modal-nao-lp-confirmar">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     (function() {
 
@@ -653,6 +677,9 @@
             '';
         var urlAtribuir = boot ?
             (boot.getAttribute('data-url-atribuir') || '') :
+            '';
+        var urlMarcarNaoLp = boot ?
+            (boot.getAttribute('data-url-marcar-nao-lp') || '') :
             '';
         var urlLinkProcesso = boot ?
             (boot.getAttribute('data-url-link-processo') || '') :
@@ -831,6 +858,34 @@
 
         tbody.addEventListener('click', function(ev) {
 
+            var btnNaoLp = ev.target.closest('.lp-marcar-nao-lp');
+
+            if (btnNaoLp && tbody.contains(btnNaoLp)) {
+                var encNao = btnNaoLp.dataset.numeroEnc || '';
+                var numeroNao = '';
+                try {
+                    numeroNao = decodeURIComponent(encNao);
+                } catch (e) {
+                    numeroNao = encNao;
+                }
+                if (!numeroNao) {
+                    return;
+                }
+                var elNum = document.getElementById('lp-modal-nao-lp-numero');
+                if (elNum) {
+                    elNum.textContent = numeroNao;
+                }
+                var btnConfirmarNao = document.getElementById('lp-modal-nao-lp-confirmar');
+                if (btnConfirmarNao) {
+                    btnConfirmarNao.dataset.numero = numeroNao;
+                }
+                var modalEl = document.getElementById('lp-modal-nao-lp');
+                if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+                return;
+            }
+
             var btnAbrirSei = ev.target.closest('.lp-processo-abrir-sei');
 
             if (btnAbrirSei && tbody.contains(btnAbrirSei) && !btnAbrirSei.disabled) {
@@ -933,6 +988,39 @@
                 return;
             }
         });
+
+        var btnConfirmarNaoLp = document.getElementById('lp-modal-nao-lp-confirmar');
+        if (btnConfirmarNaoLp) {
+            btnConfirmarNaoLp.addEventListener('click', function() {
+                var numero = btnConfirmarNaoLp.dataset.numero || '';
+                if (!numero || !urlMarcarNaoLp) {
+                    return;
+                }
+                btnConfirmarNaoLp.disabled = true;
+                fetch(urlMarcarNaoLp, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ processo: numero })
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
+                    btnConfirmarNaoLp.disabled = false;
+                    setErro(data.message || 'Falha ao marcar processo como não é LP.');
+                })
+                .catch(function() {
+                    window.location.reload();
+                });
+            });
+        }
 
         var state = {
             page: 1,
@@ -1496,6 +1584,24 @@
             return { nome: s, acesso_ao_sistema: true };
         }
 
+        function semProcessoLpVigente(row) {
+            var id = row ? row.status_id : null;
+            return id == null || id === '';
+        }
+
+        function anexarBotaoNaoLp(wrap, enc, row) {
+            if (!semProcessoLpVigente(row)) {
+                return;
+            }
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-outline-secondary lp-marcar-nao-lp';
+            btn.textContent = 'Não é LP';
+            btn.title = 'Marcar que este processo não é de licença prêmio';
+            btn.dataset.numeroEnc = enc;
+            wrap.appendChild(btn);
+        }
+
         {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
         function preencherLinhas(rows) {
@@ -1645,6 +1751,7 @@
                     wrapAtrib.className = 'lp-atribuir-wrap';
                     wrapAtrib.appendChild(span);
                     wrapAtrib.appendChild(btnEditar);
+                    anexarBotaoNaoLp(wrapAtrib, enc, r);
                     tdAtrib.appendChild(wrapAtrib);
 
                 } else {
@@ -1667,6 +1774,7 @@
 
                     wrap.appendChild(sel);
                     wrap.appendChild(btnOk);
+                    anexarBotaoNaoLp(wrap, enc, r);
                     tdAtrib.appendChild(wrap);
                 }
 

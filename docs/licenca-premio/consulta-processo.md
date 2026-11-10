@@ -25,7 +25,7 @@ Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_pro
 
 ## Fonte da listagem
 
-Mesma query de Atribuir Processo (`ProcessosSEI` da SUPLIC, data mais recente, uma linha por processo, outerjoin `ProcessoLP` vigente), **sem** o filtro que omite `situacao = concluido`. Herda o filtro de assunto `Licença Premio` (`ProcessosSEI.tipo`, grafia do SEI, match normalizado); tipo nulo ou vazio não aparece.
+Mesma query de Atribuir Processo (`ProcessosSEI` da SUPLIC, data mais recente, uma linha por processo, outerjoin `ProcessoLP` vigente), **sem** o filtro que omite `situacao = concluido`. Herda o filtro de assunto `Licença Premio` (`ProcessosSEI.tipo`, grafia do SEI, match normalizado); tipo nulo ou vazio não aparece. Também herda a exclusão de número com linha status 0 (Não é LP), mesmo invalidada. O select de status não oferece o id 0; o id 12 (Finalizado Indeferido) aparece depois do seed. Esta tela **não** tem o botão **Não é LP**.
 
 ## Filtros (servidor)
 
@@ -53,7 +53,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 **Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio.
 
-A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select e sem OK. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
+A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select, sem OK e sem botão **Não é LP**. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
 
 ## Histórico
 

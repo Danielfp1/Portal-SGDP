@@ -16,9 +16,11 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 | Rota GET | `/sistema_de_licenca_premio/atribuir_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/atribuir_processo/listar` |
 | Rota POST (atribuir) | `/sistema_de_licenca_premio/atribuir_processo/atribuir` |
+| Rota POST (não é LP) | `/sistema_de_licenca_premio/atribuir_processo/marcar_nao_lp` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (listagem) | `POST /api/sistema_de_licenca_premio/listar_processos_atribuicao` |
 | API SGDP (atribuir) | `POST /api/sistema_de_licenca_premio/atribuir_processo` |
+| API SGDP (não é LP) | `POST /api/sistema_de_licenca_premio/marcar_nao_lp` |
 | Template | `app/templates/sistema_de_licenca_premio/home/atribuir_processo.html` |
 
 ## Fonte da listagem
@@ -26,6 +28,8 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`ProcessosSEI`, unidade `SEDUC/SUPLIC-12479`, data mais recente, uma linha por processo, exclui `concluido`). Só entram processos cujo `tipo` (assunto SEI / `TipoProcedimento.Nome`) é `Licença Premio` (grafia do SEI), com match normalizado (hífen vs espaço e maiúsculas/minúsculas); tipo nulo ou vazio fica de fora. O `max(id)` é calculado só entre as linhas dessa data: um id maior de uma carga anterior não entra.
 
 O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado = false`, `max(id)` por número de processo) e `SGDP_SISTEMA_LP_PROCESSOS_STATUS`. Sem linha vigente, `status_id` e `status` ficam nulos; a coluna mostra **—**. O join não duplica a linha SEI.
+
+Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado = true`, **não entra** na lista. O select de status **não** oferece o id 0. O id 12 (Finalizado Indeferido) entra no select depois do seed `app/scripts/licença_premio/seed_status_nao_lp_e_finalizado_indeferido.sql`. Encaminhar indeferido continua gravando o status 11.
 
 ## Filtros (combinam entre si)
 
@@ -37,7 +41,7 @@ O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado =
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
 
-O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`), mais **Todos** e **Sem status LP**. Status e número do processo **não** mostram contador no rótulo.
+O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`, **sem** o id 0), mais **Todos** e **Sem status LP**. Status e número do processo **não** mostram contador no rótulo.
 
 Coordenação e Unidade ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (a mesma escolha da ficha: modulação ativa com `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). Coordenação é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
 
@@ -61,7 +65,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 **Servidor** e **CPF** saem desse mesmo vínculo. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. O sync não reescreve essa coluna. O número do processo continua abrindo o SEI. Esta tela não tem histórico.
 
-O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem. Clique no número do processo abre o SEI (`POST /get_link_processo` + `window.open(link)` / flash em erro). O toast de copiar permanece no código, comentado.
+O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem. Na mesma célula, a linha **sem** `ProcessoLP` vigente (`status_id` nulo) mostra **Não é LP**. O clique abre um modal; confirmar chama `POST /atribuir_processo/marcar_nao_lp` (`{ "processo": "<número>" }`). O BFF grava flash `success` ou `error` e devolve `"reload": true`. A API insere `ProcessoLP` com `status_id = 0`, `invalidado = true`, `analista_id` nulo e histórico `acao = marcar_nao_lp`. Não sobrescreve vigente 1–11. Processo que já tem vigente não mostra o botão. Consulta de Processo não tem esse botão. Para desfazer, apague a linha status 0: o número pode voltar ao popular e a esta lista se o tipo no SEI for `Licença Premio`. Clique no número do processo abre o SEI (`POST /get_link_processo` + `window.open(link)` / flash em erro). O toast de copiar permanece no código, comentado.
 
 ## Resposta da API (trecho)
 
