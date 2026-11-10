@@ -173,6 +173,12 @@
         font-weight: 700;
     }
 
+    /* Trecho entre chaves que o analista completa no texto */
+    .lp-despacho-editor.lp-revisao-cores-ligadas .lp-revisao-chave {
+        color: #ff8f00;
+        font-weight: 700;
+    }
+
     .lp-despacho-editor .Texto_Justificado_Recuo_Primeira_Linha {
         text-align: justify;
         text-indent: 2cm;
@@ -426,6 +432,36 @@
                             </div>
                         </div>
                     </div>
+                    <div id="lp-gemos-despacho-atribuicoes-wrap" class="mt-3 d-none">
+                        <p class="form-label mb-1">
+                            Atribuições exercidas pelo(a) servidor(a)
+                            <span class="text-muted fw-normal">(opcional)</span>
+                        </p>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-atribuicao" id="lp-gemos-atribuicao-secretaria" value="secretaria escolar">
+                            <label class="form-check-label" for="lp-gemos-atribuicao-secretaria">secretaria escolar</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-atribuicao" id="lp-gemos-atribuicao-sistemas" value="alimentação dos sistemas de gestão">
+                            <label class="form-check-label" for="lp-gemos-atribuicao-sistemas">alimentação dos sistemas de gestão</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-atribuicao" id="lp-gemos-atribuicao-apoio" value="apoio administrativo educacional">
+                            <label class="form-check-label" for="lp-gemos-atribuicao-apoio">apoio administrativo educacional</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-atribuicao" id="lp-gemos-atribuicao-alimentacao" value="preparo e distribuição da alimentação escolar">
+                            <label class="form-check-label" for="lp-gemos-atribuicao-alimentacao">preparo e distribuição da alimentação escolar</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-atribuicao" id="lp-gemos-atribuicao-rh" value="recursos humanos da Coordenação Regional">
+                            <label class="form-check-label" for="lp-gemos-atribuicao-rh">recursos humanos da Coordenação Regional</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lp-gemos-despacho-atribuicao" id="lp-gemos-atribuicao-protocolo" value="protocolo e instrução processual">
+                            <label class="form-check-label" for="lp-gemos-atribuicao-protocolo">protocolo e instrução processual</label>
+                        </div>
+                    </div>
                     <div class="mt-3">
                         <label for="lp-gemos-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
                         <select id="lp-gemos-despacho-select-modelo" class="form-select form-select-sm" aria-label="Modelo do despacho">
@@ -450,6 +486,24 @@
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="lp-gemos-despacho-solucao" id="lp-gemos-solucao-nao-letivo" value="incidência do afastamento sobre período não letivo">
                             <label class="form-check-label" for="lp-gemos-solucao-nao-letivo">incidência do afastamento sobre período não letivo</label>
+                        </div>
+                    </div>
+                    <div id="lp-gemos-despacho-hipotese-wrap" class="mt-3 d-none">
+                        <p class="form-label mb-1">
+                            O afastamento compromete os serviços porque
+                            <span class="text-muted fw-normal">(opcional)</span>
+                        </p>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-hipotese" id="lp-gemos-hipotese-unipessoal" value="unipessoal">
+                            <label class="form-check-label" for="lp-gemos-hipotese-unipessoal">o posto de trabalho é de caráter unipessoal, inexistindo na unidade servidor apto a assumir as atribuições de {DESCREVER}</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-hipotese" id="lp-gemos-hipotese-reducao-turno" value="reducao_turno">
+                            <label class="form-check-label" for="lp-gemos-hipotese-reducao-turno">o quadro de servidores sofrerá redução no turno</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="lp-gemos-despacho-hipotese" id="lp-gemos-hipotese-atribuicao-exclusiva" value="atribuicao_exclusiva">
+                            <label class="form-check-label" for="lp-gemos-hipotese-atribuicao-exclusiva">as atribuições abrangem {ATRIBUIÇÃO EXCLUSIVA}</label>
                         </div>
                     </div>
                 </div>
@@ -483,7 +537,7 @@
                             <label class="form-check-label small" for="lp-gemos-cores-revisao">Cores da revisão</label>
                         </div>
                         <p id="lp-gemos-legenda-revisao" class="form-text small mb-0">
-                            Azul-escuro: o sistema preencheu. Âmbar-escuro: ainda falta escolher. As cores somem ao incluir no SEI.
+                            Azul-escuro: o sistema preencheu. Âmbar-escuro: ainda falta escolher. Âmbar intenso, entre chaves: complete no texto. As cores somem ao incluir no SEI.
                         </p>
                     </div>
                 </div>
@@ -558,6 +612,10 @@
         var inputDeficitCre = document.getElementById('lp-gemos-despacho-deficit-cre');
         var wrapSolucao = document.getElementById('lp-gemos-despacho-solucao-wrap');
         var radiosSolucao = document.querySelectorAll('input[name="lp-gemos-despacho-solucao"]');
+        var wrapAtribuicoes = document.getElementById('lp-gemos-despacho-atribuicoes-wrap');
+        var checkboxesAtribuicoes = document.querySelectorAll('input[name="lp-gemos-despacho-atribuicao"]');
+        var wrapHipotese = document.getElementById('lp-gemos-despacho-hipotese-wrap');
+        var radiosHipotese = document.querySelectorAll('input[name="lp-gemos-despacho-hipotese"]');
         var editorEnderecamento = document.getElementById('lp-gemos-despacho-editor-enderecamento');
         var editorCorpo = document.getElementById('lp-gemos-despacho-editor-corpo');
         var toggleCoresRevisao = document.getElementById('lp-gemos-cores-revisao');
@@ -796,7 +854,7 @@
         function desembrulharNoRevisao(marcado) {
             if (!marcado || !marcado.parentNode) return;
             if (marcado.tagName === 'A') {
-                marcado.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                marcado.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente', 'lp-revisao-chave');
                 return;
             }
             while (marcado.firstChild) {
@@ -815,7 +873,7 @@
             var no = sel.anchorNode;
             if (no.nodeType === 3) no = no.parentElement;
             if (!no || !no.closest) return;
-            var marcado = no.closest('.lp-revisao-sistema, .lp-revisao-pendente');
+            var marcado = no.closest('.lp-revisao-sistema, .lp-revisao-pendente, .lp-revisao-chave');
             if (!marcado || !editor.contains(marcado)) return;
             desembrulharNoRevisao(marcado);
         }
@@ -823,11 +881,11 @@
         function htmlSemClassesRevisao(htmlFonte) {
             var temp = document.createElement('div');
             temp.innerHTML = htmlFonte || '';
-            var marcados = temp.querySelectorAll('.lp-revisao-sistema, .lp-revisao-pendente');
+            var marcados = temp.querySelectorAll('.lp-revisao-sistema, .lp-revisao-pendente, .lp-revisao-chave');
             for (var i = marcados.length - 1; i >= 0; i--) {
                 var el = marcados[i];
                 if (el.tagName === 'A') {
-                    el.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                    el.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente', 'lp-revisao-chave');
                     continue;
                 }
                 while (el.firstChild) {
@@ -1331,6 +1389,11 @@
             var mostrarSolucao = ehProfessor && modeloSelecionado() === 'nao_gera_contrato';
             wrapSolucao.classList.toggle('d-none', !mostrarSolucao);
             if (!mostrarSolucao) limparRadios(radiosSolucao);
+            // Atribuições só no administrativo; a hipótese, só no administrativo que compromete
+            wrapAtribuicoes.classList.toggle('d-none', ehProfessor);
+            var mostrarHipotese = !ehProfessor && modeloSelecionado() === 'gera_contrato';
+            wrapHipotese.classList.toggle('d-none', !mostrarHipotese);
+            if (!mostrarHipotese) limparRadios(radiosHipotese);
             atualizarDatasPeriodo();
             if (ehProfessor) atualizarFundamentosCre();
         }
@@ -1603,6 +1666,9 @@
             inputDeficitMunicipio.value = '';
             inputContratosTemporarios.value = '';
             inputDeficitCre.value = '';
+            for (var iAtribuicao = 0; iAtribuicao < checkboxesAtribuicoes.length; iAtribuicao++) {
+                checkboxesAtribuicoes[iAtribuicao].checked = false;
+            }
             atualizarCamposProfessor();
             if (editorEnderecamento) editorEnderecamento.innerHTML = '';
             if (editorCorpo) editorCorpo.innerHTML = '';
@@ -1699,6 +1765,16 @@
                 } else if (escolhaConfirmacao === 'nao') {
                     payloadPreview.confirmacao_cre = 'confirma';
                 }
+            } else {
+                // Administrativo: atribuições marcadas e hipótese do "compromete"
+                payloadPreview.atribuicoes_servidor = [];
+                for (var iAtribuicao = 0; iAtribuicao < checkboxesAtribuicoes.length; iAtribuicao++) {
+                    if (checkboxesAtribuicoes[iAtribuicao].checked) {
+                        payloadPreview.atribuicoes_servidor.push(checkboxesAtribuicoes[iAtribuicao].value);
+                    }
+                }
+                var hipotese = radioSelecionado(radiosHipotese);
+                if (hipotese) payloadPreview.hipotese_comprometimento = hipotese;
             }
             if (cargoEhProfessor(cargoAtualServidor) && totalAulasDespacho !== null) {
                 payloadPreview.qtd_aulas = totalAulasDespacho;

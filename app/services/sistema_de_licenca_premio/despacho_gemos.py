@@ -767,6 +767,8 @@ def montar_conteudo_secoes_despacho_gemos(
     contratos_temporarios: Any = None,
     deficit_cre: Any = None,
     solucao_absorcao: str | None = None,
+    atribuicoes_servidor: Any = None,
+    hipotese_comprometimento: str | None = None,
 ) -> list[dict[str, str]]:
     """
     Lê o template em Z: pelo modelo do select e pelo cargo, e devolve as quatro seções.
@@ -798,6 +800,9 @@ def montar_conteudo_secoes_despacho_gemos(
     Só no administrativo: nao_gera_contrato é deferir e gera_contrato é indeferir; essa
     decisão escolhe os trechos da análise e os parágrafos retirados, e
     exerce_cargo_comissao (dados do servidor) decide o parágrafo "Registre-se".
+    atribuicoes_servidor (textos marcados no modal) preenche as atribuições, e
+    hipotese_comprometimento (unipessoal, reducao_turno ou atribuicao_exclusiva)
+    preenche a hipótese da conclusão do "compromete".
     """
     modelo_escolhido = str(modelo or "").strip()
     if not modelo_despacho_gemos_valido(modelo_escolhido):
@@ -945,6 +950,14 @@ def montar_conteudo_secoes_despacho_gemos(
             "[coincide/não coincide]",
             "não coincide" if deferir else "coincide",
         )
+        # Atribuições marcadas no modal; sem nenhuma, o colchete fica para o analista.
+        corpo = _preencher_colchete(
+            corpo,
+            "[descrever objetivamente: secretaria escolar; alimentação dos sistemas de gestão; "
+            "apoio administrativo educacional; preparo e distribuição da alimentação escolar; "
+            "recursos humanos da Coordenação Regional; protocolo e instrução processual; etc.]",
+            "; ".join(atribuicoes_servidor or []),
+        )
         if deferir:
             # Ao deferir saem a projeção de prejuízo e o parágrafo da reposição.
             corpo = re.sub(
@@ -962,6 +975,37 @@ def montar_conteudo_secoes_despacho_gemos(
             )
         else:
             corpo = _preencher_colchete(corpo, "[é/não é]", "não é")
+            # Hipótese da conclusão escolhida no modal. {DESCREVER} e {ATRIBUIÇÃO EXCLUSIVA}
+            # seguem em âmbar intenso para o analista completar no texto.
+            descrever = '<span class="lp-revisao-chave">{DESCREVER}</span>'
+            atribuicao_exclusiva = '<span class="lp-revisao-chave">{ATRIBUIÇÃO EXCLUSIVA}</span>'
+            hipotese = _texto(hipotese_comprometimento)
+            trecho_hipotese = ""
+            if hipotese == "unipessoal":
+                trecho_hipotese = _html_revisao(
+                    "o posto de trabalho é de caráter unipessoal, inexistindo na unidade "
+                    "servidor apto a assumir as atribuições de",
+                    pendente=False,
+                ) + f" {descrever}"
+            elif hipotese == "reducao_turno":
+                trecho_hipotese = _html_revisao(
+                    "o quadro de servidores sofrerá redução no turno",
+                    pendente=False,
+                )
+            elif hipotese == "atribuicao_exclusiva":
+                trecho_hipotese = _html_revisao(
+                    "as atribuições abrangem",
+                    pendente=False,
+                ) + f" {atribuicao_exclusiva}"
+            if trecho_hipotese:
+                corpo = corpo.replace(
+                    f'<span class="{CLASSE_REVISAO_PENDENTE}">[o posto de trabalho é de caráter '
+                    "unipessoal, inexistindo na unidade servidor apto a assumir as atribuições de "
+                    f"{descrever} / o quadro de servidores sofrerá redução no turno / "
+                    f"as atribuições abrangem {atribuicao_exclusiva}]</span>",
+                    trecho_hipotese,
+                    1,
+                )
         # "Sendo a hipótese" sai sempre. O "Registre-se" fica no mesmo parágrafo do template
         # e só permanece se o servidor exerce cargo em comissão; sem ele, sai o parágrafo.
         if dados.get("exerce_cargo_comissao"):
