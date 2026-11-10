@@ -85,7 +85,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     inclui_cadastrador,
     desautoriza_cadastro,
     remove_cadastrador,
-    buscar_servidores_cadastro_terceiro_autorizado
+    buscar_servidores_cadastro_terceiro_autorizado,
+    retornar_devolucao_para_analise
 )
 from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
 from app.services.sistema_de_atestados.lancar_devolucoes_rhnet import incluir_devolucoes_rhnet
@@ -591,7 +592,7 @@ def solicitacoes_unidade_page():
         mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
 
         # Busca as unidades de acordo com o nivel do usuário
-        response = buscar_unidades(nivel_acesso, mdl)
+        response = buscar_unidades(session['servidor']['id'], nivel_acesso, session['modulacao']['unidade']['mdl'], rota="consulta_solicitacoes_unidade")
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
@@ -1995,7 +1996,7 @@ def analisar_devolucao():
 
         return redirect(url_for("sistema_de_atestados.aguardando_analise_devolucao_page", **request.args))
     
-@sistema_de_atestados_blueprint.route("/aguardando_lancamento_devolucao", methods=["GET"])
+@sistema_de_atestados_blueprint.route("/aguardando_lancamento_devolucao", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
 def aguardando_lancamento_devolucao_page():
@@ -2007,31 +2008,45 @@ def aguardando_lancamento_devolucao_page():
     """
 
     try:
+        if request.method == "GET":
 
-        hoje = date.today()
+            hoje = date.today()
 
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 10, type=int)
+            page = request.args.get('page', 1, type=int)
+            per_page = request.args.get('per_page', 10, type=int)
 
-        dados = buscar_devolucoes("aguardando lançamento", page=page, per_page=per_page)
+            dados = buscar_devolucoes("aguardando lançamento", page=page, per_page=per_page)
 
-        if dados["status"] == "error":
-            logging.error(f"{dados['message']} - {dados['traceback']}")
-            flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            if dados["status"] == "error":
+                logging.error(f"{dados['message']} - {dados['traceback']}")
+                flash(dados["message"], dados["status"])
+                return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
-        linhas_devolucoes = dict(
-            sorted(dados.get("data").items(), key=lambda item: item[1]["nome"].upper())
-        )
-        pagination = dados.get("pagination")
+            linhas_devolucoes = dict(
+                sorted(dados.get("data").items(), key=lambda item: item[1]["nome"].upper())
+            )
+            pagination = dados.get("pagination")
 
-        return render_template(
-            "sistema_de_atestados/solicitacao/lancar_devolucao.html",
-            hoje=hoje,
-            linhas_devolucoes=linhas_devolucoes,
-            pagination=pagination,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
-        )
+            return render_template(
+                "sistema_de_atestados/solicitacao/lancar_devolucao.html",
+                hoje=hoje,
+                linhas_devolucoes=linhas_devolucoes,
+                pagination=pagination,
+                voltar_href=url_for("sistema_de_atestados.home_page"),
+            )
+
+        if request.method == "POST":
+            devolucoes = request.get_json().get("devolucoes")
+            
+            if not devolucoes:
+                return jsonify({
+                    "status": "error",
+                    "message": "Nenhum registro retornado para análise."
+                }), 400
+
+            retornar_devolucao_para_analise(devolucoes)
+
+            return jsonify({"status": "success", "message": f"Devolução retornada para etapa de análise!"})
 
     except Exception as e:
         flash("Erro ao buscar devoluções de rubricas.", "error")
@@ -2078,16 +2093,19 @@ def controle_permissoes_page():
     try:
         # Busca informações relevantes para a consulta 
         nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
-        mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
+        mdl = request.args.get("mdl", "vazio")
 
         # Busca as unidades de acordo com o nivel do usuário
-        response = buscar_unidades(nivel_acesso, mdl)
+        response = buscar_unidades(session['servidor']['id'], nivel_acesso, session['modulacao']['unidade']['mdl'])
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
             return redirect(url_for("sistema_de_atestados.home_page"))
         
         unidades = response["unidades"]
+
+        if mdl == "vazio":
+            mdl = response.get('mdl')
 
         # Busca os dados para alimentar o modal de autorização de cadastro via terceiros
         response = buscar_servidores_unidade(mdl)
@@ -2105,7 +2123,7 @@ def controle_permissoes_page():
         )
 
         tem_cadastradores = any(
-            servidor["nivel_acesso"] == "Usuário 2"
+            servidor["nivel"] > 1
             for servidor in servidores_unidade
         )
 

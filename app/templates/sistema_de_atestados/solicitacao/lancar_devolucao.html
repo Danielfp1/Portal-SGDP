@@ -225,8 +225,13 @@
                         <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
                             Carga Horária<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 55%; cursor: pointer;">
+                        <!-- Reduzido para 47% para dar mais espaço ao botão -->
+                        <th class="text-center text-secondary py-3 sortable" style="width: 47%; cursor: pointer;">
                             Jornadas e Rubricas Calculadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <!-- Coluna de Ações aumentada para 8% -->
+                        <th class="text-center text-secondary py-3" style="width: 8%;">
+                            Ação
                         </th>
                     </tr>
                 </thead>
@@ -377,6 +382,18 @@
 
                                             </div>
                                         {% endfor %}
+                                    </td>
+                                    <td class="text-center align-middle p-2">
+                                        <button type="button" 
+                                                class="btn btn-outline-secondary d-flex flex-column align-items-center justify-content-center w-100 shadow-sm transition-all" 
+                                                style="padding: 0.4rem 0.2rem; border-color: #ced4da;"
+                                                onmouseover="this.classList.remove('btn-outline-secondary'); this.classList.add('btn-warning'); this.classList.add('text-dark'); this.style.borderColor='#ffc107';"
+                                                onmouseout="this.classList.add('btn-outline-secondary'); this.classList.remove('btn-warning'); this.classList.remove('text-dark'); this.style.borderColor='#ced4da';"
+                                                onclick="retornarParaAnalise(this)" 
+                                                title="Retornar devolução deste vínculo para a etapa de análise inicial">
+                                            <i class="bi bi-arrow-counterclockwise fs-5 mb-1"></i>
+                                            <span style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase;">Reanalisar</span>
+                                        </button>
                                     </td>
                                 </tr>
                             {% endif %}
