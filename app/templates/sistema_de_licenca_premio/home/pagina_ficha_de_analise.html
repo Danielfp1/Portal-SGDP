@@ -153,6 +153,49 @@
         cursor: pointer;
     }
 
+    .lp-despacho-editor.lp-despacho-concessorio {
+        font-family: "Inter", sans-serif;
+        font-weight: 300;
+        font-size: 11pt;
+        line-height: 1.5;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio b {
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio a[href]:not([href=""]) {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio.lp-revisao-cores-ligadas .lp-revisao-sistema,
+    .lp-despacho-editor.lp-despacho-concessorio.lp-revisao-cores-ligadas a.lp-revisao-sistema {
+        color: #1e3a5f;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio.lp-revisao-cores-ligadas .lp-revisao-pendente {
+        color: #e53935;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio .Texto_Justificado_Recuo_Primeira_Linha {
+        text-align: justify;
+        text-indent: 2cm;
+        margin: 0 0 0.35em 0;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio .Texto_Alinhado_Esquerda {
+        text-align: left;
+        margin: 0;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio .Tabela_Texto_Centralizado {
+        text-align: center;
+        margin: 0;
+    }
+
     .lp-processo-abrir-sei {
         appearance: none;
         -webkit-appearance: none;
@@ -524,7 +567,18 @@
                     <div id="lp-analise-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer flex-wrap gap-2">
+                <div id="lp-analise-despacho-rodape-cores" class="d-none me-auto">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="lp-analise-despacho-cores-revisao" checked>
+                            <label class="form-check-label small" for="lp-analise-despacho-cores-revisao">Cores da revisão</label>
+                        </div>
+                        <p id="lp-analise-despacho-legenda-revisao" class="form-text small mb-0">
+                            Azul-escuro: o sistema preencheu. As cores somem ao incluir no SEI.
+                        </p>
+                    </div>
+                </div>
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button id="lp-analise-despacho-voltar" type="button" class="btn btn-sm btn-outline-secondary d-none">
                     Voltar
@@ -685,6 +739,7 @@
     var estadoValidacaoConcessorio = { valor: '', valido: null };
     var eventosFicha = [];
     var editorDespachoFocado = null;
+    var previewEhConcessorio = false;
     var idModeloRecomendado = '';
     var motivoModeloRecomendado = '';
     var OPCOES_MODELO_DESPACHO_FALLBACK = [
@@ -736,6 +791,9 @@
     var passoPreviewDespacho = document.getElementById('lp-analise-despacho-passo-preview');
     var editorEnderecamento = document.getElementById('lp-analise-despacho-editor-enderecamento');
     var editorCorpo = document.getElementById('lp-analise-despacho-editor-corpo');
+    var rodapeCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-rodape-cores');
+    var toggleCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-cores-revisao');
+    var legendaCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-legenda-revisao');
     var selectCitarDespacho = document.getElementById('lp-analise-despacho-citar-select');
     var btnCitarDespacho = document.getElementById('lp-analise-despacho-citar-inserir');
 
@@ -2294,6 +2352,77 @@
         if (btnVisualizarDespacho) btnVisualizarDespacho.classList.toggle('d-none', ehPreview);
         if (btnVoltarDespacho) btnVoltarDespacho.classList.toggle('d-none', !ehPreview);
         if (btnIncluirDespacho) btnIncluirDespacho.classList.toggle('d-none', !ehPreview);
+        if (rodapeCoresRevisaoDespacho) {
+            rodapeCoresRevisaoDespacho.classList.toggle(
+                'd-none',
+                !(ehPreview && previewEhConcessorio)
+            );
+        }
+    }
+
+    function aplicarEstadoCoresRevisaoDespacho() {
+        var ligadas = previewEhConcessorio && toggleCoresRevisaoDespacho && toggleCoresRevisaoDespacho.checked;
+        if (editorEnderecamento) {
+            editorEnderecamento.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorEnderecamento.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+        }
+        if (editorCorpo) {
+            editorCorpo.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorCorpo.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+        }
+        if (legendaCoresRevisaoDespacho) {
+            legendaCoresRevisaoDespacho.classList.toggle('d-none', !ligadas);
+        }
+    }
+
+    function desembrulharNoRevisaoDespacho(marcado) {
+        if (!marcado || !marcado.parentNode) return;
+        if (marcado.tagName === 'A') {
+            marcado.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+            return;
+        }
+        while (marcado.firstChild) {
+            marcado.parentNode.insertBefore(marcado.firstChild, marcado);
+        }
+        marcado.parentNode.removeChild(marcado);
+    }
+
+    function aoEditarTrechoRevisaoDespacho(evento) {
+        if (!previewEhConcessorio) return;
+        var editor = evento.currentTarget;
+        if (!editor) return;
+        var sel = window.getSelection();
+        if (!sel || !sel.anchorNode) return;
+        var no = sel.anchorNode;
+        if (no.nodeType === 3) no = no.parentElement;
+        if (!no || !no.closest) return;
+        var marcado = no.closest('.lp-revisao-sistema, .lp-revisao-pendente');
+        if (!marcado || !editor.contains(marcado)) return;
+        desembrulharNoRevisaoDespacho(marcado);
+    }
+
+    function htmlSemClassesRevisaoDespacho(htmlFonte) {
+        var temp = document.createElement('div');
+        temp.innerHTML = htmlFonte || '';
+        var marcados = temp.querySelectorAll('.lp-revisao-sistema, .lp-revisao-pendente');
+        for (var i = marcados.length - 1; i >= 0; i--) {
+            var el = marcados[i];
+            if (el.tagName === 'A') {
+                el.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                continue;
+            }
+            while (el.firstChild) {
+                el.parentNode.insertBefore(el.firstChild, el);
+            }
+            el.parentNode.removeChild(el);
+        }
+        return temp.innerHTML;
+    }
+
+    function htmlEditorParaIncluirDespacho(editor) {
+        var html = editor ? String(editor.innerHTML || '') : '';
+        if (!previewEhConcessorio) return html;
+        return htmlSemClassesRevisaoDespacho(html);
     }
 
     function htmlDaSecaoDespacho(secoes, nome) {
@@ -2597,12 +2726,15 @@
                 return;
             }
             var secoes = data.conteudo_secoes || [];
+            previewEhConcessorio = !!IDS_CONCESSORIO_DESPACHO[campos.template_id];
+            if (toggleCoresRevisaoDespacho) toggleCoresRevisaoDespacho.checked = true;
             if (editorEnderecamento) {
                 editorEnderecamento.innerHTML = htmlDaSecaoDespacho(secoes, 'Endereçamento-assunto');
             }
             if (editorCorpo) {
                 editorCorpo.innerHTML = htmlDaSecaoDespacho(secoes, 'Corpo do Texto');
             }
+            aplicarEstadoCoresRevisaoDespacho();
             atualizarSelectCitarDespacho();
             mostrarPassoDespacho('preview');
         })
@@ -2649,8 +2781,8 @@
                 evento_despacho_concessorio: campos.evento_concessorio || '',
                 inicio_gozo: campos.inicio_gozo || '',
                 conteudo_secoes: [
-                    { Nome: 'Endereçamento-assunto', Conteudo: editorEnderecamento.innerHTML },
-                    { Nome: 'Corpo do Texto', Conteudo: editorCorpo.innerHTML },
+                    { Nome: 'Endereçamento-assunto', Conteudo: htmlEditorParaIncluirDespacho(editorEnderecamento) },
+                    { Nome: 'Corpo do Texto', Conteudo: htmlEditorParaIncluirDespacho(editorCorpo) },
                 ],
             }),
         })
@@ -2708,12 +2840,17 @@
             editorDespachoFocado = editorEnderecamento;
         });
         editorEnderecamento.addEventListener('click', abrirLinkEditorDespacho);
+        editorEnderecamento.addEventListener('input', aoEditarTrechoRevisaoDespacho);
     }
     if (editorCorpo) {
         editorCorpo.addEventListener('focusin', function () {
             editorDespachoFocado = editorCorpo;
         });
         editorCorpo.addEventListener('click', abrirLinkEditorDespacho);
+        editorCorpo.addEventListener('input', aoEditarTrechoRevisaoDespacho);
+    }
+    if (toggleCoresRevisaoDespacho) {
+        toggleCoresRevisaoDespacho.addEventListener('change', aplicarEstadoCoresRevisaoDespacho);
     }
     if (modalDespacho) {
         modalDespacho.addEventListener('hidden.bs.modal', function () {
@@ -2724,6 +2861,8 @@
             motivoModeloRecomendado = '';
             atualizarAlertaMotivoDespacho();
             editorDespachoFocado = null;
+            previewEhConcessorio = false;
+            aplicarEstadoCoresRevisaoDespacho();
         });
     }
     if (selectEventoReq) {

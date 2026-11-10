@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 from typing import Any
 
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
@@ -47,6 +48,20 @@ TOKENS_HTML_DESPACHO = frozenset({
     "periodos",
     "trecho_interrompidos",
 })
+CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
+    "cpf",
+    "cargo",
+    "vinculo",
+    "lotacao",
+    "assunto",
+    "inicio_gozo",
+    "qtd_meses",
+    "nome_servidor",
+    "quinquenios_ordinais",
+})
+CLASSE_REVISAO_SISTEMA = "lp-revisao-sistema"
+CLASSE_REVISAO_PENDENTE = "lp-revisao-pendente"
+_TOKEN_SOBRA_RE = re.compile(r"@([a-z0-9_]+)@", re.IGNORECASE)
 
 
 class MontagemDespachoSuplicError(Exception):
@@ -163,6 +178,40 @@ def _valor_placeholder_despacho(chave: str, valor: str) -> str:
     return html.escape(valor, quote=True)
 
 
+def _span_revisao(texto: str, classe: str) -> str:
+    """Escapa o texto e marca a casca de revisão do preview concessório."""
+    return f'<span class="{classe}">{html.escape(texto, quote=True)}</span>'
+
+
+def _rotulo_token_sobra(chave: str) -> str:
+    """Colchete legível a partir da chave interna (@chave@ → [chave com espaços])."""
+    return f"[{chave.replace('_', ' ')}]"
+
+
+def _substituir_tokens_sobrantes(html_template: str) -> str:
+    """Troca @chave@ restantes por colchete vermelho. String já vazia não entra aqui."""
+
+    def _trocar(match: re.Match[str]) -> str:
+        return _span_revisao(_rotulo_token_sobra(match.group(1)), CLASSE_REVISAO_PENDENTE)
+
+    return _TOKEN_SOBRA_RE.sub(_trocar, html_template)
+
+
+def _valor_placeholder_concessorio(chave: str, valor: str) -> str:
+    """
+    No concessório, valor visível ganha a classe azul.
+    Endereço de link e número já dentro do <a> ficam só escapados.
+    Vazio permanece vazio — inclusive periodos_usufruidos.
+    """
+    if chave in TOKENS_HTML_DESPACHO:
+        return valor
+    if not valor:
+        return ""
+    if chave in CHAVES_REVISAO_SISTEMA_DESPACHO:
+        return _span_revisao(valor, CLASSE_REVISAO_SISTEMA)
+    return html.escape(valor, quote=True)
+
+
 def _qtd_meses_texto(valor: Any) -> str:
     try:
         meses = int(valor or 0)
@@ -181,6 +230,17 @@ def _substituir_placeholders_despacho(html_template: str, valores: dict[str, str
             _valor_placeholder_despacho(chave, valores[chave]),
         )
     return saida
+
+
+def _substituir_placeholders_concessorio(html_template: str, valores: dict[str, str]) -> str:
+    """Substitui placeholders do concessório e marca @token@ que sobrou."""
+    saida = html_template
+    for chave in sorted(valores, key=len, reverse=True):
+        saida = saida.replace(
+            f"@{chave}@",
+            _valor_placeholder_concessorio(chave, valores[chave]),
+        )
+    return _substituir_tokens_sobrantes(saida)
 
 
 def montar_conteudo_secoes_despacho_suplic(
@@ -255,6 +315,7 @@ def montar_conteudo_secoes_despacho_suplic(
     )
     inicio_gozo_txt = formatar_data_br(inicio_gozo)
     qtd_meses_txt = _qtd_meses_texto(tokens.get("qtd_meses"))
+    eh_concessorio = template_escolhido in IDS_CONCESSORIO
 
     # @nome_interessado@ / @nome_servidor@ na linha "Interessado(a)" vêm do template da série
     # Despacho no SEI (não do HTML em Z:). A API LP envia Interessados no incluir_documento.
@@ -282,17 +343,29 @@ def montar_conteudo_secoes_despacho_suplic(
         ),
         "quinquenios_ordinais": _texto_token(tokens.get("quinquenios_ordinais")),
         "meses_usufruidos_extenso": _texto_token(tokens.get("meses_usufruidos_extenso")),
-        "quinquenios": html_lista_quinquenios(tokens.get("quinquenios")),
+        "quinquenios": html_lista_quinquenios(
+            tokens.get("quinquenios"),
+            revisao_concessorio=eh_concessorio,
+        ),
         "inicio_gozo": inicio_gozo_txt,
         "qtd_meses": qtd_meses_txt,
-        "periodos": html_lista_periodos(inicio_gozo, tokens.get("qtd_meses")),
+        "periodos": html_lista_periodos(
+            inicio_gozo,
+            tokens.get("qtd_meses"),
+            revisao_concessorio=eh_concessorio,
+        ),
         "periodos_usufruidos": "",
         "evento_concessorio": evento_concessorio,
         "link_acesso": _link_acesso_documento(evento_req),
         "link_acesso_concessorio": _link_acesso_documento(evento_concessorio),
     }
-    enderecamento = _substituir_placeholders_despacho(enderecamento, valores)
-    corpo = _substituir_placeholders_despacho(corpo, valores)
+    substituir = (
+        _substituir_placeholders_concessorio
+        if eh_concessorio
+        else _substituir_placeholders_despacho
+    )
+    enderecamento = substituir(enderecamento, valores)
+    corpo = substituir(corpo, valores)
 
     return [
         {"Nome": "Endereçamento-assunto", "Conteudo": enderecamento},
