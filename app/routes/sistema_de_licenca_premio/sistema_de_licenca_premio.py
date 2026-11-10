@@ -1478,6 +1478,8 @@ def preview_despacho_gemos():
             contratos_temporarios=payload.get("contratos_temporarios"),
             deficit_cre=payload.get("deficit_cre"),
             solucao_absorcao=str(payload.get("solucao_absorcao") or "").strip() or None,
+            atribuicoes_servidor=payload.get("atribuicoes_servidor"),
+            hipotese_comprometimento=str(payload.get("hipotese_comprometimento") or "").strip() or None,
         )
     except MontagemDespachoGemosError as error:
         flash(str(error), "error")
