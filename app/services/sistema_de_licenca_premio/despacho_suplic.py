@@ -10,6 +10,7 @@ from typing import Any
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
     get_link_documento_lp_service,
+    recomendar_template_despacho_lp_bff_service,
     tokens_teor_despacho_lp_bff_service,
 )
 from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
@@ -43,6 +44,11 @@ IDS_CONCESSORIO = frozenset({
     "concessorio_administrativo",
     "concessorio_prorrogacao",
 })
+STATUS_DESPACHO_CONCESSORIO = 8
+MENSAGEM_SEM_RANKING_CONCESSORIO = (
+    "Ranking LP não encontrado para o vínculo. "
+    "Corrija o vínculo antes de gerar o despacho concessório."
+)
 TOKENS_HTML_DESPACHO = frozenset({
     "quinquenios",
     "periodos",
@@ -213,13 +219,93 @@ def _valor_placeholder_concessorio(chave: str, valor: str) -> str:
 
 
 def _qtd_meses_texto(valor: Any) -> str:
-    try:
-        meses = int(valor or 0)
-    except (TypeError, ValueError):
-        return ""
+    meses = _meses_positivos(valor)
     if meses <= 0:
         return ""
     return str(meses)
+
+
+def _meses_positivos(valor: Any) -> int:
+    try:
+        meses = int(valor)
+    except (TypeError, ValueError):
+        return 0
+    if meses <= 0:
+        return 0
+    return meses
+
+
+def resolver_template_preview_despacho(dados: dict[str, Any]) -> tuple[str, str | None, bool]:
+    """
+    Devolve template, início do gozo informado no modal e se o gozo sai do processo.
+
+    No status 8 o template é o recomendado pela API e a data não vem do modal.
+    Nos demais status vale o template enviado pelo browser.
+    """
+    resposta = recomendar_template_despacho_lp_bff_service({
+        "processo": str(dados.get("processo") or "").strip(),
+        "vinculo_id": dados.get("vinculo_id"),
+    })
+    sinais = resposta.get("sinais") if isinstance(resposta, dict) else None
+    status_id = None
+    if isinstance(sinais, dict):
+        try:
+            status_id = int(sinais.get("status_id"))
+        except (TypeError, ValueError):
+            status_id = None
+
+    if (
+        isinstance(resposta, dict)
+        and resposta.get("status") == "success"
+        and status_id == STATUS_DESPACHO_CONCESSORIO
+    ):
+        recomendado = str(resposta.get("recomendado") or "").strip()
+        if recomendado not in IDS_CONCESSORIO:
+            raise MontagemDespachoSuplicError(MENSAGEM_SEM_RANKING_CONCESSORIO)
+        return recomendado, None, True
+
+    template_id = str(dados.get("template_id") or "").strip()
+    if not template_id:
+        raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
+    inicio = str(dados.get("inicio_gozo") or "").strip() or None
+    return template_id, inicio, False
+
+
+def _aplicar_gozo_concessorio(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    *,
+    do_processo: bool,
+    inicio_informado: str | None,
+    revisao: bool,
+) -> None:
+    """
+    Preenche início, meses e períodos do concessório.
+
+    Com dados do processo, chave ausente permanece no HTML para virar colchete vermelho.
+    """
+    if do_processo:
+        inicio_br = formatar_data_br(tokens.get("data_inicial_gozo"))
+        meses = _meses_positivos(tokens.get("qtd_meses_concedido"))
+        if inicio_br:
+            valores["inicio_gozo"] = inicio_br
+        if meses:
+            valores["qtd_meses"] = str(meses)
+        if inicio_br and meses:
+            valores["periodos"] = html_lista_periodos(
+                tokens.get("data_inicial_gozo"),
+                meses,
+                revisao_concessorio=revisao,
+            )
+        return
+
+    valores["inicio_gozo"] = formatar_data_br(inicio_informado)
+    valores["qtd_meses"] = _qtd_meses_texto(tokens.get("qtd_meses"))
+    valores["periodos"] = html_lista_periodos(
+        inicio_informado,
+        tokens.get("qtd_meses"),
+        revisao_concessorio=revisao,
+    )
 
 
 def _substituir_placeholders_despacho(html_template: str, valores: dict[str, str]) -> str:
@@ -252,6 +338,7 @@ def montar_conteudo_secoes_despacho_suplic(
     evento_concessorio: str | None = None,
     processo: str | None = None,
     inicio_gozo: str | None = None,
+    usar_gozo_do_processo: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Lê o template em Z:, substitui placeholders e retorna ConteudoSecoes para a API LP.
@@ -259,7 +346,11 @@ def montar_conteudo_secoes_despacho_suplic(
     template_escolhido = str(template_id or "").strip()
     if not template_escolhido:
         raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
-    if template_escolhido in IDS_CONCESSORIO and not formatar_data_br(inicio_gozo):
+    if (
+        template_escolhido in IDS_CONCESSORIO
+        and not usar_gozo_do_processo
+        and not formatar_data_br(inicio_gozo)
+    ):
         raise MontagemDespachoSuplicError("Informe a data de início do gozo.")
     caminho = caminho_template_despacho_suplic(template_escolhido)
 
@@ -313,8 +404,6 @@ def montar_conteudo_secoes_despacho_suplic(
     evento_concessorio = _texto_token(evento_concessorio) or _texto_token(
         tokens.get("evento_concessorio")
     )
-    inicio_gozo_txt = formatar_data_br(inicio_gozo)
-    qtd_meses_txt = _qtd_meses_texto(tokens.get("qtd_meses"))
     eh_concessorio = template_escolhido in IDS_CONCESSORIO
 
     # @nome_interessado@ / @nome_servidor@ na linha "Interessado(a)" vêm do template da série
@@ -347,18 +436,18 @@ def montar_conteudo_secoes_despacho_suplic(
             tokens.get("quinquenios"),
             revisao_concessorio=eh_concessorio,
         ),
-        "inicio_gozo": inicio_gozo_txt,
-        "qtd_meses": qtd_meses_txt,
-        "periodos": html_lista_periodos(
-            inicio_gozo,
-            tokens.get("qtd_meses"),
-            revisao_concessorio=eh_concessorio,
-        ),
         "periodos_usufruidos": "",
         "evento_concessorio": evento_concessorio,
         "link_acesso": _link_acesso_documento(evento_req),
         "link_acesso_concessorio": _link_acesso_documento(evento_concessorio),
     }
+    _aplicar_gozo_concessorio(
+        valores,
+        tokens,
+        do_processo=usar_gozo_do_processo and eh_concessorio,
+        inicio_informado=inicio_gozo,
+        revisao=eh_concessorio,
+    )
     substituir = (
         _substituir_placeholders_concessorio
         if eh_concessorio

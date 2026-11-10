@@ -31,6 +31,7 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
     MontagemDespachoSuplicError,
     conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
+    resolver_template_preview_despacho,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
@@ -932,13 +933,6 @@ def preview_despacho():
             "message": "Selecione um vínculo.",
         }), 400
 
-    template_id = str(dados.get("template_id") or "").strip()
-    if not template_id:
-        return jsonify({
-            "status": "error",
-            "message": "Selecione o modelo do despacho.",
-        }), 400
-
     processo = str(dados.get("processo") or "").strip()
     if not processo:
         return jsonify({
@@ -947,6 +941,7 @@ def preview_despacho():
         }), 400
 
     try:
+        template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
         nome_analista = (session.get("servidor") or {}).get("nome")
         conteudo_secoes = montar_conteudo_secoes_despacho_suplic(
             vinculo_id,
@@ -960,9 +955,14 @@ def preview_despacho():
                 or ""
             ).strip() or None,
             processo=processo,
-            inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
+            inicio_gozo=inicio_gozo,
+            usar_gozo_do_processo=usar_gozo_do_processo,
         )
-        return jsonify({"status": "success", "conteudo_secoes": conteudo_secoes})
+        return jsonify({
+            "status": "success",
+            "conteudo_secoes": conteudo_secoes,
+            "template_id": template_id,
+        })
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
     except (ValueError, RuntimeError) as error:
@@ -997,19 +997,15 @@ def salvar_dados_despacho():
             "message": "Selecione ou informe o documento de requerimento.",
         }), 400
 
-    template_id = str(dados.get("template_id") or "").strip()
     evento_ficha = str(dados.get("evento_ficha") or "").strip() or None
 
     try:
+        template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
+        dados["template_id"] = template_id
         secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
         if secoes_editadas is not None:
             dados["conteudo_secoes"] = secoes_editadas
         else:
-            if not template_id:
-                return jsonify({
-                    "status": "error",
-                    "message": "Selecione o modelo do despacho.",
-                }), 400
             nome_analista = (session.get("servidor") or {}).get("nome")
             dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
                 vinculo_id,
@@ -1023,7 +1019,8 @@ def salvar_dados_despacho():
                     or ""
                 ).strip() or None,
                 processo=str(dados.get("processo") or "").strip() or None,
-                inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
+                inicio_gozo=inicio_gozo,
+                usar_gozo_do_processo=usar_gozo_do_processo,
             )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
