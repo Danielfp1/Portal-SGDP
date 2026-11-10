@@ -637,7 +637,22 @@ def confirmar_analise_devolucao(devolucoes):
     except Exception as e:
         logging.error(f'Erro ao anaisar devoluções: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao anaisar devoluções.'}
-    
+
+def retornar_devolucao_para_analise(devolucoes):
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/retornar_devolucao_para_analise',
+            json={'devolucoes': devolucoes},
+            headers={'Content-Type': 'application/json'}
+        )
+        
+        return response.json()
+        
+    except Exception as e:
+        logging.error(f'Erro ao retornar devolução para análise: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao retornar devolução para análise.'}
+
 def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, etapa, destinatario = None):
     """Envia email avisando do cadastro de uma nova solicitação."""
     
