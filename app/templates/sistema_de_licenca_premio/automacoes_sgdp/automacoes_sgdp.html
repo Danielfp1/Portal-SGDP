@@ -140,8 +140,14 @@
                                 <td class="text-center">{{ processo.status or processo.status_id }}</td>
                                 <td class="text-center">{{ processo.data_inicio_gozo }}</td>
                                 <td class="text-center">{{ processo.qtd_meses_concedidos }}</td>
-                                <td class="text-center">{{ processo.respostas_automacoes.rhnet.resposta_lancamento or '—' }}</td>
-                                <td class="text-center">{{ processo.respostas_automacoes.conclusivo.resposta_lancamento or '—' }}</td>
+                                {% for resposta in [processo.respostas_automacoes.rhnet.resposta_lancamento, processo.respostas_automacoes.conclusivo.resposta_lancamento] %}
+                                    {# Verde quando a resposta contém "sucesso", vermelho caso contrário #}
+                                    {% if resposta %}
+                                <td class="text-center fw-semibold {{ 'text-success' if 'sucesso' in resposta | string | lower else 'text-danger' }}">{{ resposta }}</td>
+                                    {% else %}
+                                <td class="text-center">—</td>
+                                    {% endif %}
+                                {% endfor %}
                             </tr>
                             {% else %}
                             <tr>
