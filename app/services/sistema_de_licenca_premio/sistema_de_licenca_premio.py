@@ -1420,7 +1420,8 @@ def inlcuir_despachos_e_prints(ids: list):
             numero_processo = processo["processo"]
             prints = processo["eventos_json"]["rhnet"]["prints"]
 
-            # Inserir os prints
+            # ------------------ Inserir os prints ------------------
+
             # pasta = caminho_base / numero_processo
             for index, p in enumerate(prints):
                 
@@ -1455,7 +1456,8 @@ def inlcuir_despachos_e_prints(ids: list):
             if pasta.exists():
                 shutil.rmtree(pasta)
 
-            # Inserir o documento
+            #------------------ Inserir o documento ------------------
+
             # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
             with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html", "r", encoding="utf-8") as f:
                 corpoTexto = f.read()
@@ -1507,10 +1509,10 @@ def inlcuir_despachos_e_prints(ids: list):
                 
             atualizar_registro(processo['id'], processo["eventos_json"])
 
-            # Encaminhar o processo
+            # ------------------ Encaminhar o processo ------------------
             unidades = ['06627'] # SUCA
 
-            # Se a unidade superior for o gabinete, encaminha para a lotação:
+            # Se a unidade superior for o gabinete, encaminha para a regional:
             if processo["mdl_superior"] == '405' or processo["cre"] == "CENTRALIZADA":
                 unidades.append(f'{processo['mdl']:05}')
             else:
