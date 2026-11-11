@@ -509,7 +509,7 @@
                                     situacao_vinculos="{{ linha.situacao_vinculos }}"
                                     cpf="{{ linha.cpf }}"
                                     style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                                 </button>
                             {% endif %}
                             {% if linha.cadastro_terceirizado %}
@@ -539,13 +539,13 @@
                                         cadastro_terceirizado=linha.cadastro_terceirizado
                                         )
                                     }}">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                                 </a>
                                 {% endif %}
 
                                 {% if linha.status == "Solicitado" %}
                                 <button type="button" class="btn btn-sm btn-danger me-1 d-inline-flex align-items-center justify-content-center" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}" style="width: 34px; height: 31px;">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                 </button>
                                 {% endif %}
                             {% endif %}
@@ -651,19 +651,19 @@
                                     situacao_vinculos="{{ linha.situacao_vinculos }}"
                                     cpf="{{ linha.cpf }}"
                                     style="background-color: #3b9c20; border-color: #3b9c20;">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                                 </button>
                             {% endif %}
 
                             {% if linha.status in ["Solicitado", "Devolvido"] %}
                             <a class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, minutos=linha.minutos, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especialidade=linha.especialidade, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" style="width: 14px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/pencil.svg') }}" style="width: 14px;">
                             </a>
                             {% endif %}
                         
                             {% if linha.status == "Solicitado" %}
                             <button type="button" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" style="width: 14px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/Lixo.svg') }}" style="width: 14px;">
                             </button>
                             {% endif %}
                         </div>
