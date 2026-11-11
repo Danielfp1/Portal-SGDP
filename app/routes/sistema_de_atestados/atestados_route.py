@@ -9,7 +9,6 @@ from datetime import date, datetime
 import unicodedata
 from holidays import Brazil
 import ast
-from pathlib import Path
 import io
 
 DIAS_SEMANA = {
@@ -44,7 +43,7 @@ from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_ates
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_atestados.sistema_de_atestados import (
+from app.services.sistema_de_atestados.atestados_service import (
     buscar_unidades,
     buscar_solicitacao,
     buscar_chefia_unidade,
@@ -65,7 +64,7 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     exportar_solicitacoes_excel,
     buscar_servidores_cadastro_terceiro_autorizado
 )
-from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
+from app.services.sistema_de_atestados.bots.lancar_rhnet import incluir_rhnet
 
 ################################################################################################################################################################################################
 # Rotas de Solicitações

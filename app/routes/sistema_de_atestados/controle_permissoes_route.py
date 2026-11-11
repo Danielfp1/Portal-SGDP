@@ -9,7 +9,7 @@ from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_ates
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_atestados.sistema_de_atestados import (
+from app.services.sistema_de_atestados.controle_permissoes_service import (
     buscar_unidades,
     buscar_servidores_unidade,
     cadastra_autorizacao,

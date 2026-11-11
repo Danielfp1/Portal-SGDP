@@ -12,7 +12,7 @@ from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_ates
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.services.sistema_de_atestados.sistema_de_atestados import (
+from app.services.sistema_de_atestados.encaminhamentos_service import (
     buscar_encaminhamento,
     buscar_unidades_encaminhamento,
     buscar_vinculos_por_nome,
