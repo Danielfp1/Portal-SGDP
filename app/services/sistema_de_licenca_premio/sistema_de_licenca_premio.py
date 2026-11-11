@@ -6,6 +6,7 @@
 from datetime import datetime, timedelta
 import logging
 import os
+import json
 import time
 from typing import Any, Dict, List, Optional
 from urllib import response
@@ -35,7 +36,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from ...utils.sei_API_utils import requisicao_incluir_despacho, requisicao_enviar_processo
+from ...utils.sei_API_utils import requisicao_incluir_despacho, requisicao_enviar_processo, requisicao_consultar_documento
 
 ################################################################################################################################################################################################
 # Globais
@@ -1414,3 +1415,36 @@ def read_id_unidade_retornar_processo_service(nro_processo: int) -> dict:
         raise
     else:
         return response
+
+
+def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dict:
+    try:
+        nro_processo = int(nro_processo)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_detalhes_requerimento_indefericao_doc",
+                                        params={
+                                            "nro_processo": nro_processo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do processo de requerimento em questão.")
+        dados_requerimento = response.get("data")
+        dados_requerimento["eventos_json"] = json.loads(dados_requerimento["eventos_json"])
+
+        response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=dados_requerimento["eventos_json"]["evento_certidao_corset"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os dados da certidão realizada pela CORSET.")
+        data = response.get("data")
+        dados_requerimento["certidao_corset"] = {
+            "numero_certidao": data.get("Numero"),
+            "data_certidao": data.get("Data")
+        }
+
+    except Exception as e:
+        logging.error("Service error: read_detalhes_requerimento_indefericao_doc_servic. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": dados_requerimento}
