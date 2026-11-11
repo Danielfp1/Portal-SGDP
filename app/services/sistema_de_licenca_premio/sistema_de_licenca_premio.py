@@ -1422,7 +1422,6 @@ def inlcuir_despachos_e_prints(ids: list):
 
             # ------------------ Inserir os prints ------------------
 
-            # pasta = caminho_base / numero_processo
             for index, p in enumerate(prints):
                 
                 # Verifica se o print já foi inserido no SEI
