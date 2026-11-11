@@ -8,6 +8,7 @@ import logging
 import os
 import shutil
 import time
+import traceback
 from typing import Any, Dict, List, Optional
 from urllib import response
 from pathlib import Path
@@ -38,7 +39,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from app.utils.sei_API_utils import requisicao_incluir_anexo
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho
 
 
 ################################################################################################################################################################################################
@@ -1324,6 +1325,7 @@ def buscar_registros_automaçoes():
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível buscar os registros da página de automações. - Erro no portal: {str(e)}"}
 
+
 def inlcuir_despachos_e_prints(ids: list):
     """
     Função responsável por incluir os prints, despachos e encaminhar os processos selecionados
@@ -1368,11 +1370,12 @@ def inlcuir_despachos_e_prints(ids: list):
                 
                 # Verifica se deu certo
                 if status_incluir_anexo not in ["success", "sucesso"]:
-                    mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
-                    processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = mensagem_erro
+                    mensagem_erro = resposta_anexo_data.get("message")
+                    processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Erro ao incluir print no processo - {mensagem_erro}"
                     raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
 
-                processo["eventos_json"]["rhnet"]["prints"][index]["evento"] = resposta_anexo_data["data"]["DocumentoFormatado"]             
+                processo["eventos_json"]["rhnet"]["prints"][index]["evento"] = resposta_anexo_data["data"]["DocumentoFormatado"]
+                processo["eventos_json"]["rhnet"]["prints"][index]["link"] = resposta_anexo_data["data"]['LinkAcesso']
                 atualizar_registro(processo["id"], processo["eventos_json"])
 
             # Exclui a pasta dos prints após todos terem sido inseridos no SEI
@@ -1388,22 +1391,78 @@ def inlcuir_despachos_e_prints(ids: list):
             # Tira as quebras de linha (\n) da string
             corpoTextoProcessado = corpoTexto.replace("\n", "")
             
+            # Busca o link do evento do despacho concessório
+            response_concessorio = requisicao_consultar_documento(idUnidade, processo['eventos_json']['evento_despacho_concessorio'])
+            response_concessorio_data = response_concessorio.json()
+            if not response_concessorio_data['data']:
+                raise Exception("Erro: Não foi possível obter o link do documento de concessao no SEI.")
+            link_concessorio = response_concessorio_data['data']['LinkAcesso']
+            tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo['eventos_json']['evento_despacho_concessorio']}</a>'
+
             # Substitui os placeholders
             corpoTextoProcessado = corpoTexto.replace("@nome_servidor@", processo['nome'])
             corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
-            corpoTextoProcessado = corpoTextoProcessado.replace("@cargp@", processo['cargo'])
-            corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", processo['vinculo'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", processo['cargo'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", str(processo['vinculo']))
             corpoTextoProcessado = corpoTextoProcessado.replace("@lotacao@", processo['lotacao'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@qtd_meses@", str(processo['qtd_meses_concedido']))
+            corpoTextoProcessado = corpoTextoProcessado.replace("@evento_concessorio@", tag_concessorio)
 
             # Gera a string de datas de gozo
             datas_gozo = gerar_datas_de_gozo(processo["qtd_meses_concedido"], processo["data_inicial_gozo"])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@periodos_gozo@", datas_gozo)
+
+            # Inclui os eventos dos prints
+            tags_prints = gerar_tag_prints(prints)
+            corpoTextoProcessado = corpoTextoProcessado.replace("@prints@", tags_prints)
+
+            # Inlcui o documento no processo
+            response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], "", corpoTextoProcessado, "")
+            response_incluir_data = response_incluir.json()
+            status_incluir = response_incluir_data.get("status", "").lower()
+
+            if not status_incluir in ["success", "sucesso"]:
+                mensagem_erro = response_incluir_data.get("message", "Erro ao incluir print no processo.")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível gerar o despacho conclusivo - {mensagem_erro}"
+                raise Exception(f"Não foi possível gerar o despacho conclusivo - {mensagem_erro}")    
+
+            # Define os valores no JSON
+            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = "O despacho foi criado com êxito!"
+            processo["eventos_json"]["conclusivo"]["resultado"] = "sucesso"
+            processo["eventos_json"]["conclusivo"]["usuario"] = session["usuario"]["id"]
+            processo["eventos_json"]["conclusivo"]["lancado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            processo["eventos_json"]["conclusivo"]["link"] = response_incluir_data['data']['LinkAcesso']
+                
+            atualizar_registro(processo['id'], processo["eventos_json"])
 
             # Encaminhar o processo
-            
+            unidades = ['06627'] # SUCA
 
+            # Se a unidade superior for o gabinete, encaminha para a lotação:
+            if processo["mdl_superior"] == '405' or processo["cre"] == "CENTRALIZADA":
+                unidades.append(f'{processo['mdl']:05}')
+            else:
+                unidades.append(f'{processo["mdl_superior"]:05}')
+            
+            # Faz o encaminhamento do processo para as unidades respectivas
+            response_enviar = requisicao_enviar_processo(idUnidade, processo["processo"], unidades, SinManterAbertoUnidade="N")
+            response_enviar_data = response_enviar.json()
+            status_enviar = response_enviar_data.get("status", "").lower()
+
+            if not status_enviar in ["success", "sucesso"]:
+                mensagem_erro = response_enviar_data.get("message", "Erro ao encaminhar o processo.")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível encaminhar o processo - {mensagem_erro}"
+                raise Exception(f"Não foi possível encaminhar o processo - {mensagem_erro}")
+
+            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = "O despacho foi criado e encaminhado com sucesso!"
+            atualizar_registro(processo['id'], processo["eventos_json"])
+            
         except Exception as e:
+            logging.error(f"{str(e)} \n {traceback.format_exc()}")
             atualizar_registro(processo['id'], processo["eventos_json"])
             continue
+
+    return {"status": "success", "message": "Automação do despacho conclusivo finalizada com sucesso!"}
 
 def atualizar_registro(id: str, evento_json: str):
     try:
@@ -1419,12 +1478,13 @@ def atualizar_registro(id: str, evento_json: str):
         # Verifica se deu certo
         if(data['status'] == "error"):
             logging.error(f'{data["message"]} - {data["traceback"]}')
-            return False
+            raise Exception(f"Não foi possível atualizar o registro no banco de dados - {data["message"]}")
         
         return True
             
     except Exception as e:
-        return False
+        raise Exception(f"Não foi possível atualizar o registro no banco de dados - {str(e)}")
+
 
 def pegar_nome_arquivo(caminho: str):
     """
@@ -1438,29 +1498,49 @@ def pegar_nome_arquivo(caminho: str):
 
     return arquivo.name
 
+
 def gerar_datas_de_gozo(qtd_meses: int, data_inicio):
     """
     De acordo com a qtd de meses informado é devolvido uma string com intervalos de 3 em 3 meses apartir da data inicial
     """
-    data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+    try:
+        data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
 
-    # Monta a lista com a duração (em meses) de cada período: blocos de 3 e, se houver, o restante
-    duracoes = [3] * (qtd_meses // 3)
-    if qtd_meses % 3:
-        duracoes.append(qtd_meses % 3)
+        # Monta a lista com a duração (em meses) de cada período: blocos de 3 e, se houver, o restante
+        duracoes = [3] * (qtd_meses // 3)
+        if qtd_meses % 3:
+            duracoes.append(qtd_meses % 3)
 
-    # Gera cada período no formato "dd/mm/aaaa a dd/mm/aaaa"
-    periodos = []
-    for meses in duracoes:
-        data_fim = data_inicio + relativedelta(months=meses)
-        periodos.append(f"{data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}")
-        data_inicio = data_fim
+        # Gera cada período no formato "dd/mm/aaaa a dd/mm/aaaa"
+        periodos = []
+        for meses in duracoes:
+            data_fim = data_inicio + relativedelta(months=meses)
+            periodos.append(f"{data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}")
+            data_inicio = data_fim + relativedelta(days=1)
 
-    if not periodos:
-        return ""
+        if not periodos:
+            return ""
 
-    # Junta os períodos: "de X a Y, de Z a W e de K a L"
-    if len(periodos) == 1:
-        return f"de {periodos[0]}"
+        # Junta os períodos: "de X a Y, de Z a W e de K a L"
+        if len(periodos) == 1:
+            return f"de {periodos[0]}"
 
-    return "de " + ", de ".join(periodos[:-1]) + f" e de {periodos[-1]}"
+        return "de " + ", de ".join(periodos[:-1]) + f" e de {periodos[-1]}"
+    
+    except Exception as e:
+        raise Exception(f"Não foi possível gerar os períodos de gozo para o despacho conclusivo. - {str(e)}")
+
+
+def gerar_tag_prints(prints: list):
+    """
+    Função responsável por gerar a tag html dos prints que foram anexados no processo.
+    """
+    tags = [
+        f'<a target="_blank" rel="noopener noreferrer" href="{p["link"]}">{p["evento"]}</a>'
+        for p in prints
+    ]
+
+    if len(tags) == 1:
+        return tags[0]
+
+    return ", ".join(tags[:-1]) + f" e {tags[-1]}"

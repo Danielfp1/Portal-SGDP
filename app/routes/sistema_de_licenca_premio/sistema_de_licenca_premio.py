@@ -1886,31 +1886,29 @@ def automacoes_page():
     """
     if request.method == "POST":
         dados = request.json
-
         acao = dados["acao"]
 
         if acao == "DESPACHO":
             ids = dados["ids"]
-            inlcuir_despachos_e_prints(ids)
-
-        elif acao == "RHNET":
+            response = inlcuir_despachos_e_prints(ids)
+            return response
+        
+        else:
             processos = dados.get("processos", [])
             
-            # if not processos:
-            #     return jsonify({"status": "error", "message": "Nenhum dado enviado para lançamento no RHNet."}), 400
+            if not processos:
+                return jsonify({"status": "error", "message": "Nenhum dado enviado para lançamento no RHNet."}), 400
                 
-            # try:
+            try:
 
                 num_sucessos = incluir_licenca_premio_rhnet(processos)
-            #     return jsonify({
-            #         "status": "success", 
-            #         "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
-            #     })
+                return jsonify({
+                    "status": "success", 
+                    "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
+                })
             
-            # except Exception as e:
-            #     return jsonify({"status": "error", "message": f"Erro ao lançar no RHNet: {str(e)}"}), 500
-
-        return jsonify({"status": "success"})
+            except Exception as e:
+                return jsonify({"status": "error", "message": f"Erro ao lançar no RHNet: {str(e)}"}), 500
 
     response = buscar_registros_automaçoes()
 
