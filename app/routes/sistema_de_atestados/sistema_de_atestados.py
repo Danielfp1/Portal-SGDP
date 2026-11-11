@@ -50,6 +50,7 @@ from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_encaminhamento,
+    buscar_unidades_encaminhamento,
     buscar_unidades,
     buscar_vinculos_por_nome,
     busca_vinculos_por_cpf,
@@ -101,11 +102,6 @@ sistema_de_atestados_blueprint = Blueprint("sistema_de_atestados", __name__)
 # Rotas
 ################################################################################################################################################################################################
 
-################################################################################################################################################################################################
-# Rotas de Encaminhamentos
-################################################################################################################################################################################################
-
-
 @sistema_de_atestados_blueprint.route("/")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
@@ -128,6 +124,10 @@ def home_page():
         nivel_acesso=nivel_acesso,
         hide_btn_voltar=True,
     )
+
+################################################################################################################################################################################################
+# Rotas de Encaminhamentos
+################################################################################################################################################################################################
 
 @sistema_de_atestados_blueprint.route('/encaminhamento', methods=['GET'])
 @login_requerido()
@@ -197,7 +197,7 @@ def criar_encaminhamento_page():
     try:
         if request.method == "GET":
 
-            data = buscar_unidades()
+            data = buscar_unidades_encaminhamento()
 
             # Verifica se a requisição foi bem sucedida
             if data["status"] == "error":
@@ -263,7 +263,7 @@ def editar_encaminhamento_page():
             
             responsaveis = list(zip(vinculo_chefia_editado, vinculo_servidor_nome, unidade_responsavel))
             
-            data = buscar_unidades()
+            data = buscar_unidades_encaminhamento()
 
             # Verifica se a requisição foi bem sucedida
             if data["status"] == "error":
@@ -400,7 +400,7 @@ def criar_encaminhamento_excecao_page():
 
     try:
         if request.method == "GET":
-            dados = buscar_unidades()
+            dados = buscar_unidades_encaminhamento()
 
             if dados["status"] == "error":
                 logging.error(f"{dados['message']} - {dados['traceback']}")
@@ -443,7 +443,7 @@ def editar_encaminhamento_excecao_page():
 
             dados['unidade_mdl'] = int(dados['unidade_mdl'])
 
-            dados_unidades = buscar_unidades()
+            dados_unidades = buscar_unidades_encaminhamento()
 
             if dados_unidades["status"] == "error":
                 logging.error(f"{dados_unidades['message']} - {dados_unidades['traceback']}")
@@ -537,21 +537,6 @@ def solicitacao_page():
 
         todas_solicitacoes = dados.get("data", [])
         
-        for s in todas_solicitacoes:
-            data_justificativa = buscar_justificativas(int(s['id']))
-
-            if data_justificativa["status"] == "error":
-                logging.error(
-                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
-                )
-                flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(
-                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                )
-
-            justificativas = data_justificativa.get("data")
-            s["justificativas"] = justificativas
-
         solicitacoes_gerais = [
             s for s in todas_solicitacoes if s["status"] != "RHNet"
         ]
@@ -609,19 +594,6 @@ def solicitacoes_unidade_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         todas_solicitacoes = dados.get("data", [])
-        
-        # busca justificativas e separa solicitações entre gerais e lançadas no RHNet
-        for s in todas_solicitacoes:
-            data_justificativa = buscar_justificativas(int(s["id"]))
-
-            if data_justificativa["status"] == "error":
-                logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
-                flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(url_for("sistema_de_atestados.home_page", **request.args))
-
-            justificativas = data_justificativa.get("data")
-            s["justificativas"] = justificativas
-
 
         return render_template(
             "sistema_de_atestados/solicitacao/consulta_solicitacoes_unidade.html",
@@ -1248,6 +1220,8 @@ def editar_solicitacao_page():
             
             info_chefia = buscar_chefia_unidade(vinculos[0])
 
+            cadastro_terceirizado = request.form.get('cadastro_terceirizado', False)
+
             if info_chefia["status"] == "error":
                 logging.error(f"{info_chefia['message']} - {info_chefia['traceback']}")
                 flash(info_chefia["message"], info_chefia["status"])
@@ -1296,9 +1270,10 @@ def editar_solicitacao_page():
                 logging.error(f"{status_editar['message']} - {status_editar['traceback']}")
                 flash(status_editar["message"], status_editar["status"])
                 return _redirect_template(cadastro_terceirizado)
-                
-            return _redirect_template(cadastro_terceirizado)
 
+            flash("Solicitação editada com sucesso!", "success")
+
+            return _redirect_template(cadastro_terceirizado)
 
     except Exception as e:
         flash("Erro na rota de edição de solicitacao.", "error")
@@ -1924,6 +1899,10 @@ def lancar_rhnet():
 
         return redirect(url_for("sistema_de_atestados.aguardando_lancamento_folha_page", **request.args))
 
+################################################################################################################################################################################################
+# Rotas de Devoluções
+################################################################################################################################################################################################
+
 @sistema_de_atestados_blueprint.route("/aguardando_analise_devolucao", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
@@ -2080,6 +2059,10 @@ def lancar_devolucao():
         logging.error(f"Erro ao lançar no RHNet: {str(e)}\n{traceback.format_exc()}")
 
         return redirect(url_for("sistema_de_atestados.aguardando_lancamento_devolucao_page", **request.args))
+
+################################################################################################################################################################################################
+# Rotas de Cadastro de Atestados de Terceiros
+################################################################################################################################################################################################
 
 @sistema_de_atestados_blueprint.route("/controle_permissoes", methods=["GET", "POST"])
 @login_requerido()
