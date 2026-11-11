@@ -28,7 +28,9 @@ O `.accdb` **nunca** recebe INSERT/UPDATE/DELETE — só `SELECT`.
 
 Contadores no resumo: `sei_ok`, `sei_inexistente`, `sei_erro` (além dos já existentes).
 
-`SIMULACAO = True` **chama** o SEI; só o SQL faz rollback.
+`SIMULACAO = True` **chama** o SEI; cada linha faz rollback no SQL.
+
+A transação não fica aberta durante o SEI. O script lê o processo, fecha essa leitura, consulta os documentos e só então grava. Com `SIMULACAO = False`, o commit é por linha, antes da próxima consulta.
 
 ## Filtro 2027
 
@@ -42,9 +44,27 @@ Só processa linhas cuja `data_inicio` é de 2027. Interpreta como data; se não
 | `vinculo` (número) | Resolve `SGDP_VINCULOS.vinculo` → grava `SGDP_VINCULOS.id` em `ProcessoLP.vinculo_id`. Se o número não existir, processo segue com `vinculo_id` nulo e o ranking é pulado. |
 | `qtd_licencas` | `qtd_meses_concedido = qtd_licencas * 3` |
 | `evento` | `eventos_json.evento_requerimento` (merge; demais chaves preservadas) |
+| documentos do SEI | `eventos_json.evento_ficha_analise`, só quando a chave está vazia (ver abaixo) |
 | `tipo` | `tipo_processo` |
 | `data_inicio` | `data_inicial_gozo` |
 | `PROCESSO_APOSENTADORIA` | `RankingLP.processo_aposentadoria` (só se preenchido) |
+
+## Ficha de análise
+
+Depois que o processo passa na validação SEI, o script procura `evento_ficha_analise` nos documentos do processo (unidade **12479**).
+
+- `listar_documentos` e, para cada número, `consultar_documento` com `SinRetornarAndamentoGeracao = S`.
+- Entra anexo cuja sigla da unidade (`AndamentoGeracao.Unidade.Sigla`) contém `SUPLIC`. Se `Tipo` vier, precisa ser **R**. A consulta não devolve `Tipo`; nesse caso entra a série cujo nome contém `Anexo`.
+- Um anexo desses já é a ficha, com qualquer nome.
+- Vários: fica o único cujo nome contém `Análise`, sem diferenciar maiúsculas nem acento. O nome é `NomeArvore`; se vier vazio, `Serie.Nome`. `Ficha de Análise` entra.
+- Zero anexos da SUPLIC, empate (nenhum ou mais de um com `Análise`) ou falha ao listar/consultar um documento: não grava a chave. Uma falha no meio da lista não usa o que já foi lido. A linha segue (status, requerimento, ranking).
+- Chave já preenchida: não consulta os documentos e não substitui o número. Essa leitura fecha a transação antes do SEI.
+- O número gravado é `DocumentoFormatado`; se vier vazio, `ProtocoloFormatado`; senão o protocolo consultado.
+- Cache por processo na execução. Resumo: `ficha_gravada`, `ficha_ja_preenchida`, `ficha_vazia`, `ficha_empate`, `ficha_erro`.
+
+`evento_requerimento` continua só da coluna `evento` do Access.
+
+Linha que já está no SQL e vigente no status 8: `app/scripts/licença_premio/preencher_ficha_analise_processos_lp.py` ([how-to](preencher-ficha-analise-processos-lp.md)). A ficha continua só na chave vazia. O mesmo script lê o Access e atualiza meses e quinquênios. Não mexe em requerimento nem status.
 
 ## Status (Access e SGDP em paralelo)
 

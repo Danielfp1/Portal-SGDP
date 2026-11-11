@@ -460,6 +460,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 - [Ações por status e perfil](acoes-por-status-e-perfil.md)
 - [Atribuir Processo](atribuir-processo.md)
+- [Preencher analista_id a partir do SEI](preencher-analista-processos-lp.md)
 - [Consulta de Processo](consulta-processo.md)
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)
 - [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md) (apenas tela Atribuir Processo)

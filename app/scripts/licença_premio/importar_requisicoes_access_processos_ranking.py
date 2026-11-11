@@ -19,6 +19,9 @@ Mapeamento Access → ProcessoLP:
   se o número não existir → null (ranking skip)
   qtd_licencas → qtd_meses_concedido = qtd_licencas * 3
   evento → eventos_json.evento_requerimento (merge; demais chaves preservadas)
+  SEI → eventos_json.evento_ficha_analise, só se a chave estiver vazia:
+    anexo da SUPLIC (Tipo R; sem Tipo, série ANEXO); um só já vale;
+    vários → o único nome com "Análise"
   tipo → tipo_processo
   data_inicio → data_inicial_gozo
   PROCESSO_APOSENTADORIA → RankingLP.processo_aposentadoria (só se preenchido)
@@ -36,6 +39,10 @@ Ranking — meses_usufruidos (delta idempotente):
 
 Histórico: acao = import_access, usuario_id = null, em create e update.
 
+Transação: o SELECT que decide a ficha fecha antes das chamadas ao SEI.
+Cada linha commita (ou dá rollback, se SIMULACAO) ao terminar. O lote não
+segura lock enquanto espera o SEI.
+
 SIMULACAO = True por padrão (flush + rollback; não commit).
 """
 
@@ -44,6 +51,7 @@ from __future__ import annotations
 import copy
 import os
 import sys
+import unicodedata
 from datetime import date, datetime
 from typing import Any, Literal, Optional
 
@@ -77,6 +85,8 @@ TIMEOUT_SEI_SEGUNDOS = 60
 # SOAP SEI só aceita IP do servidor cadastrado. API local (127.0.0.1) → "Acesso negado".
 URL_API_SEI_PRODUCAO = "https://sgdp.educacao.go.gov.br"
 ResultadoSei = Literal["ok", "inexistente", "erro"]
+SituacaoFicha = Literal["unica", "vazia", "empate", "erro"]
+MARCADOR_NOME_FICHA = "analise"
 _AVISO_SEI_INEXISTENTE_IMPRESSO = False
 
 EVENTOS_JSON_LP_DEFAULT = {
@@ -456,6 +466,257 @@ def merge_eventos_requerimento(eventos_atuais: Any, evento: Optional[str]) -> di
     return base
 
 
+def montar_eventos_json(
+    eventos_atuais: Any,
+    evento: Optional[str],
+    ficha: Optional[str],
+) -> dict:
+    """
+    Merge do requerimento (coluna do Access) e, se a chave estiver vazia,
+    de evento_ficha_analise.
+    """
+    base = merge_eventos_requerimento(eventos_atuais, evento)
+    if ficha and para_texto(base.get("evento_ficha_analise")) is None:
+        base["evento_ficha_analise"] = ficha
+    return base
+
+
+def ficha_esta_preenchida(eventos_atuais: Any) -> bool:
+    if not isinstance(eventos_atuais, dict):
+        return False
+    return para_texto(eventos_atuais.get("evento_ficha_analise")) is not None
+
+
+def _texto_sei(valor: Any) -> Optional[str]:
+    if valor is None:
+        return None
+    texto = str(valor).strip()
+    if not texto or texto.lower() == "none":
+        return None
+    return texto
+
+
+def _normalizar_nome(texto: str) -> str:
+    """Minúsculas e sem acento, para achar 'Análise' no nome do documento."""
+    decomposto = unicodedata.normalize("NFD", texto)
+    sem_acento = "".join(
+        caractere for caractere in decomposto if unicodedata.category(caractere) != "Mn"
+    )
+    return sem_acento.casefold()
+
+
+def classificar_anexos_ficha(
+    candidatos: list[tuple[str, str]],
+) -> tuple[Optional[str], Literal["unica", "vazia", "empate"]]:
+    """
+    Um anexo da SUPLIC vale. Vários: o único cujo nome contém 'Análise'.
+    Zero ou empate não escolhe número.
+    """
+    if not candidatos:
+        return None, "vazia"
+    if len(candidatos) == 1:
+        return candidatos[0][0], "unica"
+    com_analise = [
+        numero
+        for numero, nome in candidatos
+        if MARCADOR_NOME_FICHA in _normalizar_nome(nome)
+    ]
+    if len(com_analise) == 1:
+        return com_analise[0], "unica"
+    return None, "empate"
+
+
+def _erro_tecnico_sei(erro: str) -> bool:
+    texto = erro.lower()
+    return (
+        "auth http" in texto
+        or "json inválida" in texto
+        or "timeout" in texto
+        or "timed out" in texto
+        or "connection" in texto
+    )
+
+
+def _post_sei_uma_vez(caminho: str, payload: dict) -> tuple[Optional[dict], Optional[str]]:
+    url = f"{api_base_url_sei()}{caminho}"
+    try:
+        resp = requests_session.post(url, json=payload, timeout=TIMEOUT_SEI_SEGUNDOS)
+    except (RequestException, Timeout) as exc:
+        return None, str(exc)
+
+    body = _corpo_resposta(resp)
+    if resp.status_code in (401, 403):
+        return None, f"auth HTTP {resp.status_code}"
+    if not body:
+        return None, f"resposta JSON inválida (HTTP {resp.status_code})"
+    if body.get("status") != "success":
+        return None, _mensagem_resposta(body, resp)
+    return body, None
+
+
+def post_sei(caminho: str, payload: dict) -> tuple[Optional[dict], Optional[str]]:
+    """POST na API SEI. Repete uma vez só em falha de transporte ou auth."""
+    body, erro = _post_sei_uma_vez(caminho, payload)
+    if erro is None:
+        return body, None
+    if not _erro_tecnico_sei(erro):
+        return None, erro
+    return _post_sei_uma_vez(caminho, payload)
+
+
+def listar_documentos_processo(numero: str) -> tuple[Optional[list[str]], Optional[str]]:
+    body, erro = post_sei(
+        "/api/sei_api/listar_documentos",
+        {"IdUnidade": ID_UNIDADE_SEI, "ProtocoloFormatado": numero},
+    )
+    if erro:
+        return None, erro
+    dados = body.get("data") if body else None
+    if not isinstance(dados, list):
+        return None, "listar_documentos: data inválida"
+    documentos = []
+    for item in dados:
+        protocolo = _texto_sei(item)
+        if protocolo:
+            documentos.append(protocolo)
+    return documentos, None
+
+
+def consultar_documento_ficha(protocolo: str) -> tuple[Optional[dict], Optional[str]]:
+    body, erro = post_sei(
+        "/api/sei_api/consultar_documento",
+        {
+            "IdUnidade": ID_UNIDADE_SEI,
+            "ProtocoloDocumento": protocolo,
+            "SinRetornarAndamentoGeracao": "S",
+            "SinRetornarAssinaturas": "N",
+            "SinRetornarPublicacao": "N",
+            "SinRetornarCampos": "N",
+            "SinRetornarBlocos": "N",
+        },
+    )
+    if erro:
+        return None, erro
+    dados = body.get("data") if body else None
+    if not isinstance(dados, dict):
+        return None, "consultar_documento: data inválida"
+    return dados, None
+
+
+def _sigla_unidade(dados: dict) -> str:
+    andamento = dados.get("AndamentoGeracao")
+    if not isinstance(andamento, dict):
+        return ""
+    unidade = andamento.get("Unidade")
+    if not isinstance(unidade, dict):
+        return ""
+    return _texto_sei(unidade.get("Sigla")) or ""
+
+
+def _nome_visivel_documento(dados: dict) -> str:
+    """Nome da árvore; se vazio, nome da série."""
+    arvore = _texto_sei(dados.get("NomeArvore"))
+    if arvore:
+        return arvore
+    serie = dados.get("Serie")
+    if isinstance(serie, dict):
+        return _texto_sei(serie.get("Nome")) or ""
+    return ""
+
+
+def _numero_documento(dados: dict, protocolo_consulta: str) -> str:
+    return (
+        _texto_sei(dados.get("DocumentoFormatado"))
+        or _texto_sei(dados.get("ProtocoloFormatado"))
+        or protocolo_consulta
+    )
+
+
+def _serie_eh_anexo(dados: dict) -> bool:
+    """consultar_documento não devolve Tipo. A série ANEXO é o anexo externo."""
+    serie = dados.get("Serie")
+    if not isinstance(serie, dict):
+        return False
+    nome = _texto_sei(serie.get("Nome")) or ""
+    return "anexo" in _normalizar_nome(nome)
+
+
+def _eh_anexo_suplic(dados: dict) -> bool:
+    """Anexo incluído na SUPLIC. Com Tipo, exige R; sem Tipo, exige série ANEXO."""
+    if "SUPLIC" not in _sigla_unidade(dados).upper():
+        return False
+    tipo = _texto_sei(dados.get("Tipo"))
+    if tipo is not None:
+        return tipo.upper() == "R"
+    return _serie_eh_anexo(dados)
+
+
+def buscar_ficha_no_sei(numero: str) -> tuple[Optional[str], SituacaoFicha]:
+    """
+    Anexo da SUPLIC. Tipo R quando a consulta traz Tipo; senão, série ANEXO.
+    Falha ao listar ou ao consultar um documento não escolhe candidato parcial.
+    """
+    documentos, erro = listar_documentos_processo(numero)
+    if erro:
+        print(f"  [ficha_erro] processo={numero}: {erro}", flush=True)
+        return None, "erro"
+
+    candidatos: list[tuple[str, str]] = []
+    for protocolo in documentos or []:
+        dados, erro_doc = consultar_documento_ficha(protocolo)
+        if erro_doc:
+            print(
+                f"  [ficha_erro] processo={numero} documento={protocolo}: {erro_doc}",
+                flush=True,
+            )
+            return None, "erro"
+        if dados is None or not _eh_anexo_suplic(dados):
+            continue
+        candidatos.append(
+            (_numero_documento(dados, protocolo), _nome_visivel_documento(dados))
+        )
+
+    numero_ficha, situacao = classificar_anexos_ficha(candidatos)
+    if situacao == "vazia":
+        print(f"  [ficha_vazia] processo={numero}: nenhum anexo da SUPLIC", flush=True)
+    elif situacao == "empate":
+        print(f"  [ficha_empate] processo={numero}: mais de um anexo da SUPLIC", flush=True)
+    return numero_ficha, situacao
+
+
+def resolver_ficha_para_gravar(
+    numero: str,
+    eventos_atuais: Any,
+    cache: dict[str, tuple[Optional[str], SituacaoFicha]],
+    contadores: dict,
+) -> Optional[str]:
+    """
+    Número da ficha para gravar, ou None.
+    Chave já preenchida não consulta o SEI e não devolve número (não sobrescreve).
+    """
+    if ficha_esta_preenchida(eventos_atuais):
+        contadores["ficha_ja_preenchida"] += 1
+        return None
+
+    if numero not in cache:
+        cache[numero] = buscar_ficha_no_sei(numero)
+    numero_ficha, situacao = cache[numero]
+
+    if situacao == "erro":
+        contadores["ficha_erro"] += 1
+        return None
+    if situacao == "vazia":
+        contadores["ficha_vazia"] += 1
+        return None
+    if situacao == "empate":
+        contadores["ficha_empate"] += 1
+        return None
+
+    contadores["ficha_gravada"] += 1
+    print(f"  [ficha] processo={numero} evento_ficha_analise={numero_ficha}", flush=True)
+    return numero_ficha
+
+
 def para_json(valor: Any) -> Any:
     if isinstance(valor, datetime):
         return valor.isoformat(sep=" ")
@@ -582,12 +843,26 @@ def aplicar_ranking(
     contadores["ranking_ok"] += 1
 
 
+def soltar_leitura() -> None:
+    """Fecha a transação do SELECT. A próxima chamada ao SEI não segura lock."""
+    db.session.rollback()
+
+
+def concluir_linha() -> None:
+    """Grava ou desfaz só esta linha, antes da próxima consulta ao SEI."""
+    if SIMULACAO:
+        db.session.rollback()
+        return
+    db.session.commit()
+
+
 def processar_linha(
     row: pd.Series,
     colunas: dict[str, str],
     contadores: dict,
     numero_para_id: dict[int, int],
     cache_sei: dict[str, ResultadoSei],
+    cache_ficha: dict[str, tuple[Optional[str], SituacaoFicha]],
 ) -> None:
     numero = para_texto(row[colunas["processo"]])
     if not numero:
@@ -637,8 +912,52 @@ def processar_linha(
     aposentadoria = para_texto(row[colunas["processo_aposentadoria"]])
 
     existente = buscar_processo_vigente(numero)
+    eventos_para_decidir = (
+        copy.deepcopy(existente.eventos_json)
+        if existente is not None and isinstance(existente.eventos_json, dict)
+        else None
+    )
+    soltar_leitura()
+
+    ficha = resolver_ficha_para_gravar(
+        numero, eventos_para_decidir, cache_ficha, contadores
+    )
+
+    try:
+        _gravar_linha(
+            numero=numero,
+            vinculo_id=vinculo_id,
+            x_meses=x_meses,
+            evento=evento,
+            tipo=tipo,
+            data_gozo=data_gozo,
+            aposentadoria=aposentadoria,
+            ficha=ficha,
+            contadores=contadores,
+        )
+        concluir_linha()
+    except Exception:
+        db.session.rollback()
+        raise
+
+
+def _gravar_linha(
+    numero: str,
+    vinculo_id: Optional[int],
+    x_meses: int,
+    evento: Optional[str],
+    tipo: Optional[str],
+    data_gozo: Optional[date],
+    aposentadoria: Optional[str],
+    ficha: Optional[str],
+    contadores: dict,
+) -> None:
+    """Upsert de uma linha. A transação fica aberta só durante esta escrita."""
+    existente = buscar_processo_vigente(numero)
+    eventos_atuais = existente.eventos_json if existente is not None else None
+    eventos = montar_eventos_json(eventos_atuais, evento, ficha)
+
     if existente is None:
-        eventos = merge_eventos_requerimento(None, evento)
         processo = ProcessoLP(
             processo=numero,
             vinculo_id=vinculo_id,
@@ -685,7 +1004,7 @@ def processar_linha(
     existente.qtd_meses_concedido = x_meses
     existente.tipo_processo = tipo if tipo is not None else existente.tipo_processo
     existente.data_inicial_gozo = data_gozo if data_gozo is not None else existente.data_inicial_gozo
-    existente.eventos_json = merge_eventos_requerimento(existente.eventos_json, evento)
+    existente.eventos_json = eventos
 
     status_novo = status_anterior
     if status_anterior in STATUS_PROMOVE_PARA_8:
@@ -735,6 +1054,11 @@ def imprimir_resumo(contadores: dict) -> None:
     print(f"Ranking delta 0:              {contadores['ranking_delta_zero']}")
     print(f"Soma dos deltas:              {contadores['soma_deltas']}")
     print(f"processo_aposentadoria set:   {contadores['ranking_aposentadoria']}")
+    print(f"Ficha gravada:                {contadores['ficha_gravada']}")
+    print(f"Ficha já preenchida:          {contadores['ficha_ja_preenchida']}")
+    print(f"Ficha sem anexo SUPLIC:       {contadores['ficha_vazia']}")
+    print(f"Ficha empate:                 {contadores['ficha_empate']}")
+    print(f"Ficha erro SEI:               {contadores['ficha_erro']}")
     print(f"SIMULACAO:                    {SIMULACAO}")
 
 
@@ -765,8 +1089,14 @@ def main():
         "ranking_delta_zero": 0,
         "soma_deltas": 0,
         "ranking_aposentadoria": 0,
+        "ficha_gravada": 0,
+        "ficha_ja_preenchida": 0,
+        "ficha_vazia": 0,
+        "ficha_empate": 0,
+        "ficha_erro": 0,
     }
     cache_sei: dict[str, ResultadoSei] = {}
+    cache_ficha: dict[str, tuple[Optional[str], SituacaoFicha]] = {}
 
     df = buscar_requisicoes_access()
     contadores["lidas"] = len(df)
@@ -814,21 +1144,22 @@ def main():
                 f"  [{idx}/{total_filtro}] processo={numero_preview} ...",
                 flush=True,
             )
-            processar_linha(row, colunas, contadores, numero_para_id, cache_sei)
+            processar_linha(
+                row, colunas, contadores, numero_para_id, cache_sei, cache_ficha
+            )
             print(
                 f"      → ok={contadores['sei_ok']} "
                 f"inexist={contadores['sei_inexistente']} "
                 f"erro={contadores['sei_erro']} "
+                f"ficha={contadores['ficha_gravada']} "
                 f"cache={len(cache_sei)}",
                 flush=True,
             )
 
         if SIMULACAO:
-            db.session.rollback()
-            print("\nSIMULACAO=True — rollback (nada gravado no SQL Server).")
+            print("\nSIMULACAO=True — cada linha fez rollback (nada gravado no SQL Server).")
         else:
-            db.session.commit()
-            print("\nCommit realizado no SQL Server.")
+            print("\nCada linha foi commitada no SQL Server.")
     except Exception:
         db.session.rollback()
         raise

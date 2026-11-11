@@ -155,7 +155,7 @@ def consulta_processo_lp_service(
     filtro_unidade: Any = None,
 ) -> Dict[str, Any]:
     """
-    Encaminha a listagem da Consulta de Processo (snapshot SEI inclusive concluídos).
+    Encaminha a listagem da Consulta de Processo (linha vigente de ProcessoLP).
     """
     payload: Dict[str, Any] = {
         "filtro_atribuicao": _texto_filtro_listagem_lp(filtro_atribuicao),
@@ -182,6 +182,54 @@ def consulta_processo_lp_service(
         dados["http_status"] = response.status_code
         return dados
     return dados or {"status": "success"}
+
+
+def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha o preenchimento de meses e data de gozo da Consulta de Processo."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/preencher_vazios",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao gravar os dados do processo (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def marcar_nao_lp_consulta_lp_bff_service(processo: str) -> Dict[str, Any]:
+    """Encaminha a marca Não é LP da Consulta para a linha vigente."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/marcar_nao_lp",
+        json={"processo": (processo or "").strip()},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao marcar processo como não é LP (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
 def historico_processo_lp_service(processo: Optional[str] = None) -> Dict[str, Any]:

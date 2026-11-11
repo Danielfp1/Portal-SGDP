@@ -70,6 +70,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
     consulta_processo_lp_service,
+    preencher_vazios_consulta_lp_bff_service,
+    marcar_nao_lp_consulta_lp_bff_service,
     historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
     marcar_nao_lp_portal_service,
@@ -364,7 +366,7 @@ def _resposta_acoes_gemos_negada(json_response: bool):
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo():
-    """Listagem do snapshot SEI da SUPLIC, inclusive processos concluídos."""
+    """Listagem da linha vigente de ProcessoLP."""
     if not acesso_consulta_processo_lp():
         return _resposta_consulta_processo_negada(json_response=False)
     return render_template(
@@ -372,6 +374,13 @@ def consulta_processo():
         url_listar=url_for("sistema_de_licenca_premio.consulta_processo_listar"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         url_historico=url_for("sistema_de_licenca_premio.historico_processo_lp"),
+        url_associar=url_for("sistema_de_licenca_premio.associar_vinculo_processo"),
+        url_preencher_vazios=url_for(
+            "sistema_de_licenca_premio.consulta_processo_preencher_vazios"
+        ),
+        url_marcar_nao_lp=url_for(
+            "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
+        ),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
@@ -398,6 +407,85 @@ def consulta_processo_listar():
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/consulta_processo/preencher_vazios",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def consulta_processo_preencher_vazios():
+    """Grava meses concedidos e/ou data de início do gozo na linha vigente."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = preencher_vazios_consulta_lp_bff_service(payload)
+    except Exception:
+        flash("Erro ao gravar os dados do processo.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao gravar os dados do processo.",
+            "reload": True,
+        }), 500
+
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
+    if resultado.get("alterou") is False:
+        return jsonify({
+            "status": "success",
+            "message": mensagem,
+            "alterou": False,
+            "reload": False,
+        }), 200
+    if resultado.get("status") == "success":
+        flash(mensagem, "success")
+    else:
+        flash(mensagem, "error")
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/consulta_processo/marcar_nao_lp",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def consulta_processo_marcar_nao_lp():
+    """Invalida a linha vigente da Consulta e grava o status 0."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = marcar_nao_lp_consulta_lp_bff_service(payload.get("processo"))
+    except Exception:
+        flash("Erro ao marcar processo como não é LP.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao marcar processo como não é LP.",
+            "reload": True,
+        }), 500
+
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao marcar processo como não é LP."
+    if resultado.get("status") == "success":
+        flash(mensagem, "success")
+    else:
+        flash(mensagem, "error")
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
 
 
 @sistema_de_licenca_premio_blueprint.route("/historico_processo_lp", methods=["POST"])
@@ -732,24 +820,41 @@ def associar_vinculo_processo():
             "status": "error",
             "message": "Processo não informado.",
         }), 400
+    recarregar = dados.get("recarregar") is True
     try:
-        resultado = associar_vinculo_processo_lp_bff_service({
+        corpo = {
             "processo": processo,
             "vinculo_id": vinculo_id,
-        })
+        }
+        if dados.get("somente_vazio") is True:
+            corpo["somente_vazio"] = True
+        resultado = associar_vinculo_processo_lp_bff_service(corpo)
         if resultado.get("status") == "success":
+            mensagem = resultado.get("message") or "Vínculo associado ao processo."
+            if recarregar:
+                flash(mensagem, "success")
             return jsonify({
                 "status": "success",
-                "message": resultado.get("message") or "Vínculo associado ao processo.",
+                "message": mensagem,
                 "vinculo_id": resultado.get("vinculo_id") or vinculo_id,
+                "reload": recarregar,
             })
         mensagem = resultado.get("message") or "Erro ao associar o vínculo."
         http_status = resultado.get("http_status") or 400
-        return jsonify({"status": "error", "message": mensagem}), http_status
+        if recarregar:
+            flash(mensagem, "error")
+        return jsonify({
+            "status": "error",
+            "message": mensagem,
+            "reload": recarregar,
+        }), http_status
     except Exception:
+        if recarregar:
+            flash("Erro ao associar o vínculo.", "error")
         return jsonify({
             "status": "error",
             "message": "Erro ao associar o vínculo.",
+            "reload": recarregar,
         }), 500
 
 
