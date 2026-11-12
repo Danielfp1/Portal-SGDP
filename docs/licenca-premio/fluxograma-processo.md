@@ -28,14 +28,16 @@ Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_L
 
 1. **Análise SUPLIC** — calcula o vínculo (quinquênios e LPs), elabora o despacho e encaminha o processo  
 2. **Análise CORSET** — verifica PAD e gera certidão  
-3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise da Secretária desfavorável), despacho de indeferimento e fim  
+3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise final desfavorável), despacho de indeferimento e fim  
 4. **Análise GEMOS** — verifica se gera contrato (paralelo ao CORSET no diagrama)  
 5. **Ficha de análise** — preenche a ficha, emite o PDF e envia ao SEI  
-6. **Análise Secretária** — tela Análise do Superintendente: parecer favorável segue para Despacho Concessório (8); desfavorável vai para Indeferido (7). Sem documento no SEI. Ver [analise-superintendente.md](analise-superintendente.md)  
+6. **Análise Final** — tela Análise Final: parecer favorável segue para Despacho Concessório (8); desfavorável vai para Indeferido (7). Sem documento no SEI. Ver [analise-final.md](analise-final.md)  
 7. **Despacho Concessório** — despacho com anexo da Ficha  
 8. **RH NET** — lançamento e captura de tela  
 9. **Despacho Conclusivo** — anexa ocorrência e gera despacho conclusivo  
 10. **Finalizado**
+
+Status **0 — Não é LP** e **12 — Finalizado Indeferido** existem no lookup e não são etapas deste fluxo. Encaminhar um indeferido continua gravando o status 11.
 
 ## Documentos criados no SEI por unidade
 

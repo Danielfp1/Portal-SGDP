@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
 <style>
     .lp-debug-sandbox {
+        display: flex;
         background: #1e1e1e;
         color: #e6e6e6;
         font-size: 0.85rem;
@@ -36,7 +37,7 @@
     }
 </style>
 
-<div class="lp-debug-sandbox d-flex flex-wrap align-items-center gap-2 px-3 py-2">
+<div class="lp-debug-sandbox d-none flex-wrap align-items-center gap-2 px-3 py-2" id="lp-debug-sandbox-barra" hidden>
     <span class="fw-semibold text-nowrap">Sandbox LP</span>
     <label class="mb-0 text-nowrap" for="lp-debug-perfil">Perfil</label>
     <select id="lp-debug-perfil" class="form-select form-select-sm" aria-label="Perfil LP"></select>
@@ -78,13 +79,77 @@
     var urlPerfil = {{ url_for('sistema_de_licenca_premio.debug_sandbox_perfil') | tojson }};
     var urlProcesso = {{ url_for('sistema_de_licenca_premio.debug_sandbox_processo') | tojson }};
     var urlErroJson = {{ url_for('sistema_de_licenca_premio.debug_sandbox_erro_json') | tojson }};
+    var STORAGE_KEY = 'lp-debug-sandbox-visivel';
 
+    var barra = document.getElementById('lp-debug-sandbox-barra');
     var selectPerfil = document.getElementById('lp-debug-perfil');
     var selectStatus = document.getElementById('lp-debug-status');
     var textareaJson = document.getElementById('lp-debug-json-editor');
     var editor = null;
     var ignorarChange = true;
     var eventosAtuais = {};
+    var estadoCarregado = false;
+
+    function barraDeveEstarVisivel() {
+        try {
+            return sessionStorage.getItem(STORAGE_KEY) === '1';
+        } catch (erro) {
+            return false;
+        }
+    }
+
+    function gravarVisibilidade(visivel) {
+        try {
+            if (visivel) {
+                sessionStorage.setItem(STORAGE_KEY, '1');
+            } else {
+                sessionStorage.removeItem(STORAGE_KEY);
+            }
+        } catch (erro) {
+            /* sessionStorage indisponivel — so a sessao em memoria desta pagina */
+        }
+    }
+
+    function aplicarVisibilidade(visivel) {
+        if (!barra) {
+            return;
+        }
+        barra.classList.toggle('d-none', !visivel);
+        if (visivel) {
+            barra.removeAttribute('hidden');
+        } else {
+            barra.setAttribute('hidden', '');
+        }
+        gravarVisibilidade(visivel);
+        if (visivel) {
+            carregarEstadoSePreciso();
+        }
+    }
+
+    function carregarEstadoSePreciso() {
+        if (estadoCarregado) {
+            return;
+        }
+        estadoCarregado = true;
+        fetch(urlEstado, { method: 'GET', headers: { 'Accept': 'application/json' } })
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                if (!data || data.status !== 'success') {
+                    return;
+                }
+                ignorarChange = true;
+                preencherSelect(selectPerfil, data.niveis, data.nivel_acesso_id, 'id', 'label');
+                preencherSelect(selectStatus, data.status_opcoes, data.status_id, 'id', 'status');
+                eventosAtuais = data.eventos_json || {};
+                if (textareaJson) {
+                    textareaJson.value = jsonIndentado(eventosAtuais);
+                }
+                ignorarChange = false;
+            })
+            .catch(function() {
+                ignorarChange = false;
+            });
+    }
 
     function postJson(url, body) {
         return fetch(url, {
@@ -140,24 +205,19 @@
         return editor;
     }
 
-    fetch(urlEstado, { method: 'GET', headers: { 'Accept': 'application/json' } })
-        .then(function(resp) { return resp.json(); })
-        .then(function(data) {
-            if (!data || data.status !== 'success') {
-                return;
-            }
-            ignorarChange = true;
-            preencherSelect(selectPerfil, data.niveis, data.nivel_acesso_id, 'id', 'label');
-            preencherSelect(selectStatus, data.status_opcoes, data.status_id, 'id', 'status');
-            eventosAtuais = data.eventos_json || {};
-            if (textareaJson) {
-                textareaJson.value = jsonIndentado(eventosAtuais);
-            }
-            ignorarChange = false;
-        })
-        .catch(function() {
-            ignorarChange = false;
-        });
+    aplicarVisibilidade(barraDeveEstarVisivel());
+
+    document.addEventListener('keydown', function(evento) {
+        if (!evento.ctrlKey || !evento.altKey) {
+            return;
+        }
+        if (evento.key !== 'd' && evento.key !== 'D') {
+            return;
+        }
+        evento.preventDefault();
+        var estaVisivel = barra && !barra.classList.contains('d-none');
+        aplicarVisibilidade(!estaVisivel);
+    });
 
     if (selectPerfil) {
         selectPerfil.addEventListener('change', function() {

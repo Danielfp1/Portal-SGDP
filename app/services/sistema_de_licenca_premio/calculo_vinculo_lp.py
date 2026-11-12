@@ -13,10 +13,9 @@ from typing import Any, Callable, Dict, List, Optional, Set
 
 from dateutil.relativedelta import relativedelta
 from flask import session
-from sqlalchemy.orm import joinedload
+from requests.exceptions import HTTPError
 
 from app.config.requests import requests_session
-from app.models.base.Vinculo import Vinculo
 
 API_TIMEOUT = 60
 API_TIMEOUT_GRAVAR = 120
@@ -352,7 +351,8 @@ def montar_payload_calculo_vinculo(
     nomeação. ``averbacoes_ids is None`` fica só com a mais antiga.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
-    if "Professor" in (cargo or ""):
+    cargo = _cargo_para_marco(cargo)
+    if "Professor" in cargo:
         data_marco = date(2020, 4, 28)
         tipo_cargo = "Prof"
     else:
@@ -487,15 +487,38 @@ def montar_payload_calculo_vinculo(
     }
 
 
-def _carregar_vinculo(vinculo_id: int) -> Optional[Vinculo]:
-    return (
-        Vinculo.query.options(
-            joinedload(Vinculo.servidor),
-            joinedload(Vinculo.cargo),
-        )
-        .filter(Vinculo.id == vinculo_id)
-        .first()
+def _cargo_para_marco(cargo: Any) -> str:
+    """O traço da API não é cargo. Texto com Professor usa o marco de abril."""
+    if not isinstance(cargo, str):
+        return ""
+    texto = cargo.strip()
+    if texto == "-":
+        return ""
+    return texto
+
+
+def _dados_do_servidor(vinculo_id: int) -> Dict[str, Any]:
+    """CPF, cargo e datas do vínculo. Sem cadastro, o mesmo erro do cálculo."""
+    from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
+        buscar_dados_do_servidor_service,
     )
+
+    try:
+        resposta = buscar_dados_do_servidor_service(vinculo_id)
+    except HTTPError as exc:
+        status_code = exc.response.status_code if exc.response is not None else None
+        if status_code == 404:
+            return {"status": "error", "message": "Vínculo não encontrado."}
+        raise
+    except RuntimeError as exc:
+        if "não encontrado" in str(exc).lower():
+            return {"status": "error", "message": "Vínculo não encontrado."}
+        raise
+
+    dados = resposta.get("data") if isinstance(resposta, dict) else None
+    if not isinstance(dados, dict):
+        return {"status": "error", "message": "Vínculo não encontrado."}
+    return dados
 
 
 def calcular_vinculo_lp_service(
@@ -516,21 +539,19 @@ def calcular_vinculo_lp_service(
     except (TypeError, ValueError):
         return {"status": "error", "message": "Usuário não identificado."}
 
-    vinculo = _carregar_vinculo(vinculo_id_int)
-    if not vinculo:
-        return {"status": "error", "message": "Vínculo não encontrado."}
-    data_inicio = _parse_data(vinculo.data_inicio)
+    dados_servidor = _dados_do_servidor(vinculo_id_int)
+    if dados_servidor.get("status") == "error":
+        return dados_servidor
+    data_inicio = _parse_data(dados_servidor.get("data_inicio_vinculo"))
     if not data_inicio:
         return {"status": "error", "message": "Vínculo sem data de início."}
 
-    servidor = vinculo.servidor
-    cargo = vinculo.cargo
     payload = montar_payload_calculo_vinculo(
         vinculo_id=vinculo_id_int,
-        cpf=(servidor.cpf if servidor else "") or "",
-        cargo=(cargo.descricao if cargo else "") or "",
+        cpf=dados_servidor.get("cpf") or "",
+        cargo=dados_servidor.get("cargo_atual"),
         data_inicio=data_inicio,
-        data_nascimento=servidor.data_nascimento if servidor else None,
+        data_nascimento=_parse_data(dados_servidor.get("data_nascimento")),
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,

@@ -4,17 +4,17 @@
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
-A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Qualquer perfil com acesso ao sistema 48 abre a tela e vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
+A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11); o caller vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-**Analisar** (status 1 ou 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
+**Analisar** (status 1 ou 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
 
 ## Acesso
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Processos Atribuídos a Mim** — ativo para qualquer perfil do sistema 48 |
-| Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` |
-| Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11; no lançamento também 2 e 3) |
+| Card na home | **Processos Atribuídos a Mim** — 2, 3, 6, 8 e 11 (`acesso_processos_atribuidos_a_mim_lp`) |
+| Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` + `acesso_processos_atribuidos_a_mim_lp()` |
+| Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11, 2 e 3) |
 | Gate API (listagem) | acesso ao sistema LP; filtro `analista_id` = caller |
 | Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
@@ -26,6 +26,8 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | Rota POST (detalhar documentos do processo) | `/sistema_de_licenca_premio/detalhar_documentos_processo` (BFF Portal) |
 | Rota POST (verificar encaminhar) | `/sistema_de_licenca_premio/verificar_encaminhar_processo` (BFF Portal) |
 | Rota POST (link documento) | `/sistema_de_licenca_premio/get_link_documento` (BFF Portal) |
+| Rota POST (limpar despacho órfão) | `/sistema_de_licenca_premio/limpar_evento_despacho_etapa` (BFF Portal) |
+| Rota POST (substituir despacho órfão) | `/sistema_de_licenca_premio/substituir_evento_despacho_etapa` (BFF Portal) |
 | API SGDP (link SEI) | `POST /api/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (salvar despacho) | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` |
 | API SGDP (validar número documento) | `POST /api/sistema_de_licenca_premio/validar_evento_documento` |
@@ -33,10 +35,12 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | API SGDP (detalhar documentos do processo) | `POST /api/sistema_de_licenca_premio/detalhar_documentos_processo` |
 | API SGDP (verificar encaminhar) | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` |
 | API SGDP (link documento) | `POST /api/sistema_de_licenca_premio/get_link_documento` |
-| Nível-alvo (tela) | Qualquer acesso ao sistema 48 |
+| API SGDP (limpar despacho órfão) | `POST /api/sistema_de_licenca_premio/limpar_evento_despacho_etapa` |
+| API SGDP (substituir despacho órfão) | `POST /api/sistema_de_licenca_premio/substituir_evento_despacho_etapa` |
+| Nível-alvo (tela) | SUPLIC (2 e 3), GEVAN (6), GEMOS (8) + Desenvolvedor (11) |
 | Nível-alvo (ações de despacho) | SUPLIC: analista (2) e atribuidor (3) + Desenvolvedor (11) |
-| Quem acessa a tela hoje | Qualquer perfil LP |
-| Quem vê botões de despacho hoje | Só Desenvolvedor (11) |
+| Quem acessa a tela hoje | 2, 3, 6, 8 e 11 |
+| Quem vê botões de despacho hoje | SUPLIC (2 e 3) e Desenvolvedor (11) |
 
 ## Fluxo
 
@@ -199,9 +203,12 @@ Status 4 (GEMOS 8 ou 11):
 
 | `id` | Condição | Botão |
 |------|----------|-------|
-| `gerar_relatorio_de_modulacao` | sem `evento_anexo_gemos` e com `vinculo_id` | **Gerar relatório de modulação** |
+| `gerar_relatorio_de_modulacao` | sem `evento_anexo_gemos` e com `vinculo_id` | **Analisar** |
+| `gerar_despacho` | com anexo e sem `evento_despacho_gemos` | **Gerar despacho** |
+| `assinar_despacho` | com `evento_despacho_gemos` não assinado | **Assinar despacho** |
+| `encaminhar` | com `evento_despacho_gemos` assinado | **Encaminhar** |
 
-Clique abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. Com `evento_anexo_gemos` já gravado, a coluna mostra `—`. PDF, view e SEI: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
+**Analisar** abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. Sem processo ou sem vínculo, a página faz flash e volta para esta listagem. **Gerar despacho** abre a mesma URL, com `processo` e `vinculo_id` no botão. Não abre o modal da SUPLIC. **Assinar despacho** abre o documento. **Encaminhar** avisa que o destino não está definido e não chama a rota da SUPLIC. PDF, view, despacho e SEI: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
 
 Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continuam na row para o handler. Matriz status × perfil: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Verificação de assinatura e flash: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
@@ -209,7 +216,7 @@ Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continua
 
 O ponto de entrada é a [página Análise](ficha-de-analise.md) (status 1, depois do vínculo). Detalhe do POST e do HTML: [despacho-suplic.md](despacho-suplic.md).
 
-Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) ainda veem a barra no modal legado da listagem; o modal da página Análise não a inclui.
+Quem pode usar o sandbox (allowlist 124/15/185 ou Desenvolvedor 11) ainda vê a barra no modal legado da listagem se ela estiver revelada (`Ctrl+Alt+D`); o modal da página Análise não a inclui. Detalhe: [debug-sandbox.md](debug-sandbox.md).
 
 A **análise** abre a partir desta listagem (status 1, com ou sem vínculo, ou status 5). **Elaborar despacho** usa o modal da página Análise (meses + requerimento; o vínculo já está na tela).
 
@@ -219,7 +226,7 @@ Se requerimento e ficha já estão no JSON, o modal **não** lista documentos de
 
 #### Listar documentos do processo
 
-Somente leitura. Não substitui `validar_evento_documento`. Duas fases: números na hora; nome e unidade em segundo plano.
+Somente leitura. Não substitui `validar_evento_documento`. Acesso: despacho SUPLIC ou GEMOS (8) / Desenvolvedor (11) — o modal do despacho GEMOS usa as mesmas rotas para **Documento da CRE**. Duas fases: números na hora; nome e unidade em segundo plano.
 
 | Camada | Rota |
 |--------|------|
@@ -256,6 +263,8 @@ Fase 2 — body `{ "processo": "<protocolo>", "documentos": ["91384145", ...] }`
 ```
 
 `nome` vem de `Serie.Nome` (senão `Descricao`). Unidade vem de `AndamentoGeracao.Unidade`. Caller com acesso LP. Protocolo que falha no detalhe é omitido; o número continua no select.
+
+`consultar_documento` nessas rotas usa a unidade SUPLIC (`12479`). Documento gerado no SEI (despacho, ofício e equivalentes) só fica visível para outra unidade depois de assinado. PDF e imagem não têm essa restrição.
 
 #### Validação de números de documento SEI
 
@@ -326,10 +335,11 @@ A listagem consulta `Assinaturas` no SEI (unidade **12479**) só nas linhas `sta
 
 1. Clique abre o documento no SEI (`window.open`, sem `about:blank`).
 2. Se a row já trouxe `link_documento`, abre direto.
-3. Sem link: `POST get_link_documento` com `{ "protocolo_documento": "..." }`. Erro → flash + reload.
-4. Depois de assinar no SEI, recarregar a lista para ver **Encaminhar**.
+3. Sem link: `POST get_link_documento` com `{ "protocolo_documento": "...", "processo": "..." }`. Erro genérico → flash + reload.
+4. Se a API devolver `documento_nao_encontrado` / `code: DOCUMENTO_ORFAO` (protocolo em `eventos_json` sumiu no SEI): modal em dois passos — **Cancelar** não altera o banco; **Incluir outro** chama `limpar_evento_despacho_etapa` (limpa só a chave da etapa), flash + reload (ação volta a **Analisar** / elaborar); **Escolher existente** lista documentos do processo (`listar` + `detalhar`, com **Informar número…**); ao selecionar ou ao sair do campo (blur), chama `validar_evento_documento` e mostra série + número + link **Abrir no SEI** (mesmo feedback do modal de despacho). Ao confirmar, chama `substituir_evento_despacho_etapa` com `{ processo, protocolo_documento }` (valida SEI + pertencimento de novo, grava a chave da etapa), flash + reload, sem abrir o SEI.
+5. Depois de assinar no SEI, recarregar a lista para ver **Encaminhar**.
 
-Não há operação SOAP de assinar: a assinatura continua na tela do SEI.
+Não há operação SOAP de assinar: a assinatura continua na tela do SEI. A listagem **não** sinaliza órfão no enrichment — só no clique.
 
 #### Botão Encaminhar (status 1, despacho gerado e assinado)
 
@@ -360,15 +370,17 @@ Schema alvo:
 }
 ```
 
-A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a API não persiste essa chave. Linhas antigas que ainda a tiverem perdem `evento_cre` no próximo save (despacho, certidão CORSET ou sandbox).
+A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a API não persiste essa chave. Linhas antigas que ainda a tiverem perdem `evento_cre` no próximo save (despacho, certidão CORSET, GEMOS, ficha ou sandbox).
+
+As chaves **`evento_despacho_mdl`** e **`evento_anexo_mdl` foram removidas** do schema (nome legado da unidade MDL). No lugar ficaram **`evento_despacho_gemos`** (despacho GEMOS) e **`evento_anexo_gemos`** (PDF do relatório de modulação). A API não grava mais `*_mdl`. Órfãos no banco: script `app/scripts/licença_premio/remover_chaves_mdl_eventos_json.sql`.
 
 | Chave | Status |
 |-------|--------|
 | `evento_requerimento` | Gravado pelo modal **Despacho** (select ou número informado pelo analista) |
 | `evento_despacho_suplic` | Gravado pela API ao incluir despacho SUPLIC no SEI |
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
-| `evento_despacho_gemos` | Despacho GEMOS (modulação) |
-| `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI |
+| `evento_despacho_gemos` | Despacho GEMOS (modulação) — ficou no lugar de `evento_despacho_mdl` |
+| `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI — ficou no lugar de `evento_anexo_mdl` |
 | `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI (status 5) |
 | `evento_despacho_concessorio` | Gravado ao incluir o despacho concessório no SEI (status 8) |
 | `evento_despacho_indeferido` | Gravado ao incluir o despacho de indeferimento no SEI (status 7) |
@@ -407,7 +419,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 ## Verificação manual sugerida
 
-1. Entrar com perfil **não-SUPLIC** (ex. GEVAN): card ativo; lista os processos atribuídos a ele (ou vazia); coluna Ação mostra `—`.
+1. Entrar com perfil **GEVAN (6)** ou **GEMOS (8)**: card ativo; lista os processos atribuídos a ele (ou vazia); coluna Ação mostra `—`. Perfis sem gate (ex. CORSET, GEFOP, Analista Final, SGDP): card ausente; URL direta → flash + redirect.
 2. Atribuir um processo a si (ou a outro usuário) via **Atribuir Processo** → OK.
 3. Abrir **Processos Atribuídos a Mim** com o analista — deve listar a linha em `SGDP_SISTEMA_LP_PROCESSOS`.
 4. Clicar no número do processo — deve abrir o SEI em nova aba.
@@ -437,7 +449,7 @@ Outros `status_id` receberão botões em entregas futuras.
 28. Busca pelo número (ou trecho de dígitos) acha a linha.
 29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
 30. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
-31. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
+31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 32. Status **Ficha de análise** (`status_id = 5`) com `vinculo_id` e sem `evento_ficha_analise` → **Analisar**.
 33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
 34. **Emitir PDF** só abre o preview; **Enviar ao SEI** inclui o PDF, flash com link, `evento_ficha_analise` gravado, `status_id` permanece 5.
@@ -448,6 +460,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 - [Ações por status e perfil](acoes-por-status-e-perfil.md)
 - [Atribuir Processo](atribuir-processo.md)
+- [Preencher analista_id a partir do SEI](preencher-analista-processos-lp.md)
 - [Consulta de Processo](consulta-processo.md)
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)
 - [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md) (apenas tela Atribuir Processo)

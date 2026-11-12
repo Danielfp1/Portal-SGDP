@@ -11,13 +11,16 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Atribuir Processo** — ativo só para Desenvolvedor (11) até o lançamento; alvo Atribuidor SUPLIC (3) |
+| Card na home | **Atribuir Processo** — ativo para Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`) |
+| Gate Portal | Piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` |
 | Rota GET | `/sistema_de_licenca_premio/atribuir_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/atribuir_processo/listar` |
 | Rota POST (atribuir) | `/sistema_de_licenca_premio/atribuir_processo/atribuir` |
+| Rota POST (não é LP) | `/sistema_de_licenca_premio/atribuir_processo/marcar_nao_lp` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (listagem) | `POST /api/sistema_de_licenca_premio/listar_processos_atribuicao` |
 | API SGDP (atribuir) | `POST /api/sistema_de_licenca_premio/atribuir_processo` |
+| API SGDP (não é LP) | `POST /api/sistema_de_licenca_premio/marcar_nao_lp` |
 | Template | `app/templates/sistema_de_licenca_premio/home/atribuir_processo.html` |
 
 ## Fonte da listagem
@@ -26,23 +29,29 @@ A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`Pro
 
 O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado = false`, `max(id)` por número de processo) e `SGDP_SISTEMA_LP_PROCESSOS_STATUS`. Sem linha vigente, `status_id` e `status` ficam nulos; a coluna mostra **—**. O join não duplica a linha SEI.
 
+Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado = true`, **não entra** na lista. O select de status **não** oferece o id 0. O id 12 (Finalizado Indeferido) entra no select depois do seed `app/scripts/licença_premio/seed_status_nao_lp_e_finalizado_indeferido.sql`. Encaminhar indeferido continua gravando o status 11.
+
 ## Filtros (combinam entre si)
 
 | Controle | Payload | Valores |
 |----------|---------|---------|
 | Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao` — coluna `ProcessosSEI.atribuicao` |
 | Status | `filtro_status` | `todos` (padrão), id numérico de `ProcessoLpStatus`, `sem_status` (sem ProcessoLP vigente) |
-| CRE | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
-| Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
+| Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
+| Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
 
-O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`), mais **Todos** e **Sem status LP**.
+O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`, **sem** o id 0), mais **Todos** e **Sem status LP**. Status e número do processo **não** mostram contador no rótulo.
 
-CRE e Unidade escolar ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (a mesma escolha da ficha: modulação ativa com `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). CRE é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
+Coordenação e Unidade ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (a mesma escolha da ficha: modulação ativa com `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). Coordenação é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
 
-`cre_opcoes` (`id`, `nome`) e `unidade_opcoes` (`id`, `nome`, `cre_id`) saem das linhas que já passaram por atribuição, status e número, ainda sem o corte de lotação, ordenadas pelo nome. Linha sem lotação não entra nas opções. O cliente guarda `unidade_opcoes` inteira: com CRE em Todos, o select de unidade lista todas; com uma CRE, só as daquele `cre_id`. Trocar a CRE e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da CRE nova. Se, ao recarregar, a CRE ou a unidade sumir das opções, o select volta para Todos. Mudar CRE ou unidade dispara a listagem no `change`.
+Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de coordenação e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável.
 
-O corte de lotação acontece depois de montar as linhas e depois da posição do ranking. CRE sozinha mantém toda unidade daquela CRE. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da CRE. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de CRE nem de unidade. A tabela não ganha coluna.
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. A base `W` aplica número e status (e omite concluídos). Atribuição usa número + status + coordenação + unidade. Coordenação usa número + status + atribuição (solta coordenação e unidade). Unidade usa número + status + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
+
+`atribuicao_opcoes` (`id`, `total`), `cre_opcoes` (`id`, `nome`, `total`) e `unidade_opcoes` (`id`, `nome`, `cre_id`, `total`) saem da lotação de `W`, ordenadas pelo nome. Linha sem lotação não entra no catálogo de coordenação/unidade. O cliente guarda `unidade_opcoes` inteira: com Coordenação em Todos, o select de unidade lista todas; com uma coordenação, só as daquele `cre_id`. Trocar a coordenação e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da coordenação nova. Se, ao recarregar, a coordenação ou a unidade sumir das opções, o select volta para Todos. Mudar Coordenação ou Unidade dispara a listagem no `change`.
+
+O corte de atribuição e lotação acontece depois de montar as linhas e depois da posição do ranking. Coordenação sozinha mantém toda unidade daquela coordenação. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da coordenação. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de coordenação nem de unidade. A tabela não ganha coluna.
 
 **Atualizar**, na barra de filtros, recarrega a página. **Atualizar do SEI** continua o sync da unidade.
 
@@ -56,7 +65,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 **Servidor** e **CPF** saem desse mesmo vínculo. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. O sync não reescreve essa coluna. O número do processo continua abrindo o SEI. Esta tela não tem histórico.
 
-O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem. Clique no número do processo abre o SEI (`POST /get_link_processo` + `window.open(link)` / flash em erro). O toast de copiar permanece no código, comentado.
+O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem. Na mesma célula, a linha **sem** `ProcessoLP` vigente (`status_id` nulo) mostra **Não é LP**. O clique abre um modal; confirmar chama `POST /atribuir_processo/marcar_nao_lp` (`{ "processo": "<número>" }`). O BFF grava flash `success` ou `error` e devolve `"reload": true`. A API insere `ProcessoLP` com `status_id = 0`, `invalidado = true`, `analista_id` nulo e histórico `acao = marcar_nao_lp`. Não sobrescreve vigente 1–11. Processo que já tem vigente não mostra o botão. Na Consulta de Processo, o mesmo efeito sai do modal de edição, em `POST /consulta_processo/marcar_nao_lp`, sobre a linha vigente. Para desfazer, apague a linha status 0: o número pode voltar ao popular e a esta lista se o tipo no SEI for `Licença Premio`. Clique no número do processo abre o SEI (`POST /get_link_processo` + `window.open(link)` / flash em erro). O toast de copiar permanece no código, comentado.
 
 ## Resposta da API (trecho)
 
@@ -67,12 +76,19 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
   "status_opcoes": [
     { "id": 1, "status": "Análise SUPLIC" }
   ],
+  "atribuicao_opcoes": [
+    { "id": "todos", "total": 2 },
+    { "id": "atribuidos", "total": 1 },
+    { "id": "sem_atribuicao", "total": 1 }
+  ],
   "cre_opcoes": [
-    { "id": 10, "nome": "CRE Goiânia" }
+    { "id": 10, "nome": "CRE Goiânia", "total": 2 }
   ],
   "unidade_opcoes": [
-    { "id": 20, "nome": "EE Exemplo", "cre_id": 10 }
+    { "id": 20, "nome": "EE Exemplo", "cre_id": 10, "total": 1 }
   ],
+  "total_cre": 2,
+  "total_unidade": 1,
   "rows": [
     {
       "processo": "000012345678901",

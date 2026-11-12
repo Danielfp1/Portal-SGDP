@@ -1,0 +1,110 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const checkTodos = document.getElementById('check-todos');
+        const contadores = document.querySelectorAll('.contador-selecionados');
+        const tbody = document.getElementById('lp-auto-tbody');
+        const btn1 = document.getElementById("lp-auto-btn-1");
+        const btn2 = document.getElementById("lp-auto-btn-2");
+
+        function atualizarContador() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
+            contadores.forEach(c => c.textContent = selecionados);
+            atualizarBotoes();
+        }
+
+        function todosTemStatus(status) {
+            const marcados = document.querySelectorAll('.check-solicitacao:checked');
+
+            if(marcados.length === 0) return false;
+
+            for (const checkbox of marcados) {
+                if (checkbox.dataset.status !== status) return false;
+            }
+            return true;
+        }
+
+        function atualizarBotoes(){
+            btn1.disabled = !todosTemStatus('9')
+            btn2.disabled = !todosTemStatus('10')
+        }
+
+        function pegarIdsSelecionados() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked');
+            return Array.from(selecionados).map(checkbox => Number(checkbox.value));
+        }
+
+        async function rodarAutomacao(acao) {
+            const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
+            
+            if (checkboxes.length === 0) {
+                modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
+                return;
+            }
+            
+            const ids = Array.from(checkboxes).map(cb => Number(cb.value));
+            const processos = Array.from(checkboxes).map(cb => JSON.parse(cb.dataset.processo));
+            
+            if (acao === "RHNET"){
+                let temCredenciais = await getCredentials('SEI')
+                if(!temCredenciais) return;
+            }
+
+            let data;
+
+            try{
+                travarPagina()
+                
+                const resposta = await fetch('/sistema_de_licenca_premio/automacoes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: ids, acao: acao, processos: processos }),
+                });
+                
+                data = await resposta.json();
+            }
+            catch(error){
+                modalAviso("error", "Erro", error || "Ocorreu um erro inesperado")
+            }finally{
+                destravarPagina()
+                // Mostra a mensagem de retorno e recarrega a página
+                if(data && data['status'] == "success") {
+                    modalAviso(data['status'], "Sucesso", data['message'])
+                }else {
+                    modalAviso(data['status'] || "error", "Erro", data['message'] || "Ocorreu um erro inesperado")
+                }
+
+                document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                    location.reload() // Recarrega a página assim que o modal fecha
+                });
+            }
+        }
+
+        btn1.addEventListener('click', () => rodarAutomacao("RHNET"));
+        btn2.addEventListener('click', () => rodarAutomacao("DESPACHO"));
+
+        // Lida com o clique no checkbox do topo (Selecionar Todos)
+        if (checkTodos) {
+            checkTodos.addEventListener('change', function () {
+                const checkboxesTabela = document.querySelectorAll('.check-solicitacao');
+                checkboxesTabela.forEach(cb => {
+                    cb.checked = checkTodos.checked;
+                });
+                atualizarContador();
+            });
+        }
+
+        // Usando delegação de eventos no tbody (ideal se suas linhas forem inseridas via JS/Ajax)
+        if (tbody) {
+            tbody.addEventListener('change', function(e) {
+                if (e.target && e.target.classList.contains('check-solicitacao')) {
+                    atualizarContador();
+                    // Desmarca o "Selecionar todos" se algum checkbox for desmarcado
+                    if (!e.target.checked && checkTodos) {
+                        checkTodos.checked = false;
+                    }
+                }
+            });
+        }
+    });
+    
+</script>

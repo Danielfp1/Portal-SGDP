@@ -1,0 +1,558 @@
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
+
+{% block head %}
+<style>
+    .lp-af {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0.75rem 0 0;
+        font-size: 0.875rem;
+    }
+
+    /* Cabeçalho */
+    .lp-af-topo {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        margin-bottom: 1rem;
+    }
+    .lp-af-voltar {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: var(--bs-secondary-color, #6c757d);
+        text-decoration: none;
+    }
+    .lp-af-voltar:hover { color: var(--bs-body-color); }
+    .lp-af-topo h2 { font-size: 1.35rem; font-weight: 600; margin: 0; }
+    .lp-processo-abrir-sei {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0.75rem;
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 999px;
+        background: var(--bs-body-bg, #fff);
+        color: var(--bs-link-color, #0d6efd);
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: background-color 0.15s, border-color 0.15s;
+    }
+    .lp-processo-abrir-sei:hover {
+        background: var(--bs-tertiary-bg, #f8f9fa);
+        border-color: var(--bs-link-color, #0d6efd);
+    }
+    .lp-processo-abrir-sei:disabled { opacity: 0.65; cursor: wait; }
+
+    /* Cards */
+    .lp-af-card {
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        border-radius: 0.75rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        padding: 1rem 1.25rem;
+    }
+    .lp-af-card + .lp-af-card { margin-top: 1rem; }
+    .lp-af-card-titulo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 0.85rem;
+    }
+    .lp-af-card-titulo .bi { color: var(--custom-green-1, #3b9c20); }
+    .lp-af-card-titulo .badge { margin-left: auto; font-weight: 500; }
+
+    /* Servidor */
+    .lp-af-servidor {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem 1.25rem;
+    }
+    .lp-af-avatar {
+        width: 3.25rem;
+        height: 3.25rem;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--custom-green-1, #3b9c20);
+        color: #fff;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    .lp-af-nome { font-size: 1.15rem; font-weight: 600; line-height: 1.25; }
+    .lp-af-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        color: var(--bs-secondary-color, #6c757d);
+        margin-top: 0.2rem;
+    }
+    .lp-af-meta span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .lp-af-servidor-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-left: auto; }
+
+    /* Indicadores */
+    .lp-af-kpi {
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        height: 100%;
+    }
+    .lp-af-kpi-rotulo {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+    .lp-af-kpi-valor {
+        font-size: 1.05rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        margin-top: 0.15rem;
+    }
+    .lp-af-kpi-destaque {
+        border-color: var(--custom-green-1, #3b9c20);
+        background: color-mix(in srgb, var(--custom-green-1, #3b9c20) 7%, var(--bs-body-bg, #fff));
+    }
+
+    /* Campos */
+    .lp-af-campos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+        gap: 0.85rem 1.25rem;
+        margin: 0;
+    }
+    .lp-af-campos dt {
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--bs-secondary-color, #6c757d);
+        margin-bottom: 0.1rem;
+    }
+    .lp-af-campos dd { margin: 0; font-weight: 500; word-break: break-word; }
+    .lp-af-campos .lp-af-largo { grid-column: 1 / -1; }
+    .lp-af-vazio { color: var(--bs-tertiary-color, #adb5bd); font-weight: 400; }
+    .lp-af-motivacao {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border-left: 3px solid var(--custom-green-1, #3b9c20);
+        border-radius: 0 0.5rem 0.5rem 0;
+        background: var(--bs-tertiary-bg, #f8f9fa);
+    }
+    .lp-af-motivacao-texto { white-space: pre-line; }
+
+    /* Movimentações */
+    .lp-af-movs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .lp-af-mov {
+        display: inline-flex;
+        flex-direction: column;
+        padding: 0.4rem 0.75rem;
+        border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        border-radius: 0.5rem;
+        min-width: 7.5rem;
+    }
+    .lp-af-mov small { color: var(--bs-secondary-color, #6c757d); font-size: 0.72rem; }
+    .lp-af-mov strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* Tabelas */
+    .lp-af-tabela { max-height: 22rem; overflow-y: auto; }
+    .lp-af-tabela .table { margin-bottom: 0; }
+    .lp-af-tabela thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--bs-body-bg, #fff);
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--bs-secondary-color, #6c757d);
+        border-bottom-width: 1px;
+    }
+    .lp-af-tabela td { vertical-align: middle; font-variant-numeric: tabular-nums; }
+
+    /* Barra de ações */
+    .lp-af-acoes {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        background: color-mix(in srgb, var(--bs-body-bg, #fff) 92%, transparent);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        border-radius: 0.75rem 0.75rem 0 0;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .lp-af-acoes .btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+</style>
+{% endblock %}
+
+{% macro campo(rotulo, valor, classe='') %}
+<div class="{{ classe }}">
+    <dt>{{ rotulo }}</dt>
+    <dd>{% if valor not in (None, '') %}{{ valor }}{% else %}<span class="lp-af-vazio">—</span>{% endif %}</dd>
+</div>
+{% endmacro %}
+
+{% macro badge_status(status) %}
+{% set s = (status or '') | upper %}
+{% if s == 'ADQUIRIDO' %}
+<span class="badge rounded-pill text-success-emphasis bg-success-subtle border border-success-subtle">{{ status }}</span>
+{% elif s == 'INTERROMPIDO' %}
+<span class="badge rounded-pill text-danger-emphasis bg-danger-subtle border border-danger-subtle">{{ status }}</span>
+{% elif s %}
+<span class="badge rounded-pill text-secondary-emphasis bg-secondary-subtle border border-secondary-subtle">{{ status }}</span>
+{% endif %}
+{% endmacro %}
+
+{% block lp_content %}
+{% set bloqueado = not tem_vinculo or erro_ficha or not pode_registrar_parecer %}
+<div class="lp-af"
+     id="lp-final-pagina"
+     data-processo="{{ processo | e }}"
+     data-url-link="{{ url_link_processo | e }}"
+     data-url-decidir="{{ url_decidir | e }}"
+     data-url-listagem="{{ url_listagem | e }}">
+
+    <div class="lp-af-topo">
+        <div>
+            <h2>Parecer da solicitação</h2>
+        </div>
+        <button type="button" class="lp-processo-abrir-sei" id="lp-final-abrir-sei" title="Abrir processo no SEI">
+            <i class="bi bi-folder2-open" aria-hidden="true"></i>
+            {{ processo }}
+            <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    {% if not tem_vinculo %}
+    <div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        A ficha não pode ser montada porque o processo não tem vínculo.
+    </div>
+    {% elif erro_ficha %}
+    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-x-octagon" aria-hidden="true"></i>
+        {{ erro_ficha }}
+    </div>
+    {% else %}
+
+    {# Servidor #}
+    <section class="lp-af-card mb-3" aria-label="Servidor">
+        <div class="lp-af-servidor">
+            {% set partes = (ficha.nome or '?').split() %}
+            <span class="lp-af-avatar" aria-hidden="true">
+                {{ partes[0][0] }}{% if partes | length > 1 %}{{ partes[-1][0] }}{% endif %}
+            </span>
+            <div class="flex-grow-1">
+                <div class="lp-af-nome">{{ ficha.nome or '—' }}</div>
+                <div class="lp-af-meta">
+                    <span><i class="bi bi-person-vcard" aria-hidden="true"></i>{{ ficha.cpf or '—' }}</span>
+                    <span><i class="bi bi-link-45deg" aria-hidden="true"></i>Vínculo {{ ficha.vinculo or '—' }}</span>
+                    <span><i class="bi bi-briefcase" aria-hidden="true"></i>{{ ficha.cargo_atual or '—' }}</span>
+                    {% if ficha.idade %}<span><i class="bi bi-calendar3" aria-hidden="true"></i>{{ ficha.idade }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="lp-af-servidor-tags">
+                {% if ficha.tipo %}
+                <span class="badge rounded-pill text-primary-emphasis bg-primary-subtle border border-primary-subtle">{{ ficha.tipo }}</span>
+                {% endif %}
+                {% if ficha.afastamento_gera_contrato %}
+                <span class="badge rounded-pill text-warning-emphasis bg-warning-subtle border border-warning-subtle">Gera contrato</span>
+                {% else %}
+                <span class="badge rounded-pill text-secondary-emphasis bg-secondary-subtle border border-secondary-subtle">Não gera contrato</span>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# Indicadores #}
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4 col-xl">
+            <div class="lp-af-kpi lp-af-kpi-destaque">
+                <div class="lp-af-kpi-rotulo">Tempo total</div>
+                <div class="lp-af-kpi-valor">{{ ficha.tempo_total }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <div class="lp-af-kpi">
+                <div class="lp-af-kpi-rotulo">Averbação</div>
+                <div class="lp-af-kpi-valor">{{ ficha.averbacao }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <div class="lp-af-kpi">
+                <div class="lp-af-kpi-rotulo">Afastamento</div>
+                <div class="lp-af-kpi-valor">{{ ficha.afastamento_soma }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-6 col-xl-2">
+            <div class="lp-af-kpi">
+                <div class="lp-af-kpi-rotulo">LP usufruídas</div>
+                <div class="lp-af-kpi-valor">{{ ficha.quinquenios_usufruidos }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-6 col-xl-2">
+            <div class="lp-af-kpi">
+                <div class="lp-af-kpi-rotulo">LP não usufruídas</div>
+                <div class="lp-af-kpi-valor">{{ ficha.quinquenios_nao_usufruidos }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <section class="lp-af-card">
+                <h3 class="lp-af-card-titulo"><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Solicitação</h3>
+                <dl class="lp-af-campos">
+                    {{ campo('Início do gozo', formatar_data_br(ficha.data_inicial_licenca)) }}
+                    {{ campo('Quantidade de licenças', ficha.qtd_licencas) }}
+                    {{ campo('Evento SEI da ficha', ficha.numero_evento) }}
+                    {{ campo('Processo de aposentadoria', ficha.processo_aposentadoria) }}
+                </dl>
+                <div class="lp-af-motivacao">
+                    <div class="small text-body-secondary mb-1">Motivação</div>
+                    {% if ficha.motivacao %}<div class="lp-af-motivacao-texto">{{ ficha.motivacao | trim }}</div>{% else %}<span class="lp-af-vazio">Sem motivação registrada.</span>{% endif %}
+                </div>
+            </section>
+
+            <section class="lp-af-card">
+                <h3 class="lp-af-card-titulo"><i class="bi bi-building" aria-hidden="true"></i>Dados funcionais</h3>
+                <dl class="lp-af-campos">
+                    {{ campo('Data de nascimento', formatar_data_br(ficha.data_nascimento)) }}
+                    {{ campo('CRE', ficha.cre) }}
+                    {{ campo('Habilitação', ficha.habilitacao) }}
+                    {{ campo('Lotação', ficha.lotacao, 'lp-af-largo') }}
+                </dl>
+            </section>
+
+            <section class="lp-af-card">
+                {% set movimentacoes = [
+                    ('Nomeia', ficha.nomeia), ('Contrata', ficha.contrata), ('Rescinde', ficha.rescinde),
+                    ('Exonera', ficha.exonera), ('Opção', ficha.opcao), ('Enquadra', ficha.enquadra),
+                    ('Cancela opção', ficha.cancela_opcao)
+                ] | selectattr(1) | list %}
+                <h3 class="lp-af-card-titulo"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Movimentações</h3>
+                {% if movimentacoes %}
+                <div class="lp-af-movs">
+                    {% for rotulo, data in movimentacoes %}
+                    <div class="lp-af-mov"><small>{{ rotulo }}</small><strong>{{ formatar_data_br(data) }}</strong></div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="lp-af-vazio mb-0">Nenhuma movimentação registrada.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <section class="lp-af-card">
+                <h3 class="lp-af-card-titulo">
+                    <i class="bi bi-award" aria-hidden="true"></i>Situação das licenças prêmio
+                    <span class="badge rounded-pill text-bg-light border">{{ ficha.quinquenios | length }}</span>
+                </h3>
+                <div class="lp-af-tabela">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Período</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="text-center">Usufruída</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in ficha.quinquenios %}
+                            <tr>
+                                <td class="text-body-secondary">{{ loop.index }}º</td>
+                                <td class="text-nowrap">{{ formatar_data_br(q.inicio) }} – {{ formatar_data_br(q.fim) }}</td>
+                                <td>{{ badge_status(q.status) }}</td>
+                                <td class="text-center">
+                                    {% if q.usufruida %}
+                                    <i class="bi bi-check-circle-fill text-success" title="Usufruída" aria-label="Sim"></i>
+                                    {% else %}
+                                    <i class="bi bi-circle text-body-tertiary" title="Não usufruída" aria-label="Não"></i>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center lp-af-vazio py-3">Nenhum quinquênio.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="lp-af-card">
+                <h3 class="lp-af-card-titulo">
+                    <i class="bi bi-calendar-x" aria-hidden="true"></i>Afastamentos
+                    <span class="badge rounded-pill text-bg-light border">{{ ficha.afastamentos | length }}</span>
+                </h3>
+                <div class="lp-af-tabela">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Início</th>
+                                <th scope="col">Fim</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in ficha.afastamentos %}
+                            <tr>
+                                <td>{{ a.tipo_de_ocorrencia or '—' }}</td>
+                                <td class="text-nowrap">{{ formatar_data_br(a.data_de_inicio) }}</td>
+                                <td class="text-nowrap">{{ formatar_data_br(a.data_de_termino) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center lp-af-vazio py-3">Nenhum afastamento no cálculo.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="lp-af-acoes">
+        <a class="btn btn-outline-secondary" href="{{ url_listagem }}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar
+        </a>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- {% if tem_vinculo and not erro_ficha and not pode_registrar_parecer %}
+            <span class="small text-body-secondary me-1">
+                <i class="bi bi-info-circle" aria-hidden="true"></i> O parecer é registrado pelo analista final.
+            </span>
+            {% endif %} -->
+            <button type="button" class="btn btn-outline-danger" id="lp-final-desfavoravel" data-decisao="desfavoravel" {% if bloqueado %}disabled{% endif %}>
+                <i class="bi bi-hand-thumbs-down" aria-hidden="true"></i> Desfavorável
+            </button>
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-final-favoravel" data-decisao="favoravel" {% if bloqueado %}disabled{% endif %}>
+                <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i> Favorável
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-parecer" tabindex="-1" aria-labelledby="modal-parecer-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title" id="modal-parecer-titulo">Registrar parecer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1" id="modal-parecer-texto"></p>
+                <p class="small text-body-secondary mb-0">Processo {{ processo }}</p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="modal-parecer-confirmar">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var pagina = document.getElementById('lp-final-pagina');
+    if (!pagina) return;
+    var processo = pagina.getAttribute('data-processo') || '';
+    var urlLink = pagina.getAttribute('data-url-link') || '';
+    var urlDecidir = pagina.getAttribute('data-url-decidir') || '';
+    var urlListagem = pagina.getAttribute('data-url-listagem') || '';
+    var btnSei = document.getElementById('lp-final-abrir-sei');
+    var modalEl = document.getElementById('modal-parecer');
+    var modalTexto = document.getElementById('modal-parecer-texto');
+    var btnConfirmar = document.getElementById('modal-parecer-confirmar');
+    var decisaoPendente = '';
+    var enviando = false;
+
+    var textos = {
+        favoravel: 'Registrar parecer favorável?',
+        desfavoravel: 'Registrar parecer desfavorável?'
+    };
+    var classesConfirmar = {
+        favoravel: 'btn btn-primary bg-custom-green-1 border-0',
+        desfavoravel: 'btn btn-danger'
+    };
+
+    if (btnSei) {
+        btnSei.addEventListener('click', function () {
+            if (!urlLink || !processo) return;
+            btnSei.disabled = true;
+            fetch(urlLink, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo })
+            })
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (data && data.status === 'success' && data.link) {
+                        window.open(data.link, '_blank');
+                        return;
+                    }
+                    window.location.reload();
+                })
+                .catch(function () { window.location.reload(); })
+                .finally(function () { btnSei.disabled = false; });
+        });
+    }
+
+    function abrirModal(decisao) {
+        decisaoPendente = decisao;
+        if (modalTexto) modalTexto.textContent = textos[decisao] || '';
+        if (btnConfirmar) btnConfirmar.className = classesConfirmar[decisao] || 'btn btn-primary';
+        if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    document.getElementById('lp-final-favoravel').addEventListener('click', function () {
+        if (this.disabled) return;
+        abrirModal('favoravel');
+    });
+    document.getElementById('lp-final-desfavoravel').addEventListener('click', function () {
+        if (this.disabled) return;
+        abrirModal('desfavoravel');
+    });
+
+    if (btnConfirmar) {
+        btnConfirmar.addEventListener('click', function () {
+            if (enviando || !decisaoPendente || !urlDecidir) return;
+            enviando = true;
+            btnConfirmar.disabled = true;
+            btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Registrando...';
+            fetch(urlDecidir, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo, decisao: decisaoPendente })
+            })
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (data && data.redirect) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
+                    window.location.href = urlListagem || window.location.href;
+                })
+                .catch(function () {
+                    window.location.href = urlListagem || window.location.href;
+                });
+        });
+    }
+})();
+</script>
+{% endblock %}
