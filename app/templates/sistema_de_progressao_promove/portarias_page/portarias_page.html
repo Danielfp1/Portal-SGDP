@@ -231,7 +231,9 @@
                                                             <span>
                                                                 <button
                                                                     type="button"
-                                                                    onclick="update_pontuacao_solicitacao({{ progressao['processo'] }}, '{{ progressao['status'] }}')"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalRecalcularPontuacao"
+                                                                    onclick="abrirModalRecalcularPontuacao('{{ progressao['processo'] }}', '{{ progressao['status'] }}')"
                                                                     class="btn btn-sm btn-outline-info">
                                                                         Recalcular pontuação
                                                                 </button>
@@ -468,5 +470,6 @@
 
     {# modais #}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_exclusao/_modal_exclusao.html' %}
+    {% include 'sistema_de_progressao_promove/portarias_page/_modal_recalcular_pontuacao/_modal_recalcular_pontuacao.html' %}
 
 {% endblock %}

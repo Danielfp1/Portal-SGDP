@@ -61,6 +61,8 @@ from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import siste
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
+from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
+
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -83,9 +85,9 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.0' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.9.1' # Sistema de Cadastro de Processos
+    app.config['Sistema de Atestados'] = '1.4.1'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Atestados'] = '1.3.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.6'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.3'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
@@ -153,6 +155,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
+    app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
     
 
 def configure_dotenv() -> dict:
@@ -472,6 +475,12 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
     from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
     from app.models.base.CodigoOcorrencia import CodigoOcorrencia
+    from app.models.sistema_de_folha_de_pagamento.EsquemaVersaoFrequencia import EsquemaVersaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.ExecucaoFrequencia import ExecucaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.FotoFrequencia import FotoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
+    from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
@@ -479,6 +488,7 @@ def initialize_models():
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
+    from app.models.base.AcertoEfetivo import AcertoEfetivo
 
 
 def configure_db(app) -> None:

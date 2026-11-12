@@ -31,7 +31,17 @@ from ..controle_progressao.controle_progressao_service import calcular_pontuacao
         # dados_pessoais = {"servidor": dados_servidor, "chefia": dados_chefia}
 
 
-def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_manual_titulacoes, form_inserir_manual_mensais_geral, form_inserir_manual_atuacoes_unicas, form_inserir_manual_aperfeicoamentos, form_efetivo_exercicio, form_inserir_manual_contratos_convenios):
+def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_manual_titulacoes, form_inserir_manual_mensais_geral, form_inserir_manual_atuacoes_unicas, form_inserir_manual_aperfeicoamentos, form_efetivo_exercicio, status="AGUARDANDO ANÁLISE - COMISSÃO", nivel_atual_solicitacao=None, manter_validacoes=False, dados_aceleradores=None, verificar_progressao_recente=True):
+    """
+    Grava no banco (via API) uma progressão preenchida na tela de inserção manual.
+
+    Os parâmetros opcionais são usados pela importação a partir do SEI:
+    - status: status inicial da solicitação;
+    - nivel_atual_solicitacao: nível atual da solicitação; quando informado, é usado no lugar do nível salarial da API;
+    - manter_validacoes: grava as validações (chefia/CSEF) como marcadas no formulário, em vez de sempre "True";
+    - dados_aceleradores: {tipo do acelerador: {"evento_servidor", "evento_chefia", "evento_comissao", "assinatura_servidor", "assinatura_chefia", "assinatura_comissao"}};
+    - verificar_progressao_recente: faz a verificação de progressão existente para o nível (a importação faz a própria verificação antes).
+    """
     try:
         datetime_now = datetime.datetime.now()
         vinculo = int(form_servidor["vinculo_servidor"])
@@ -44,14 +54,15 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
             response = inserir_processo_db_service(processo_payload=processo_payload)
         processo_id = int(response.get("id"))
 
-        progressao_payload = estruturar_payload_progressoes(processo_id=processo_id, vinculo=vinculo, usuario_id=usuario_id, form_servidor=form_servidor, form_chefia=form_chefia)
+        progressao_payload = estruturar_payload_progressoes(processo_id=processo_id, vinculo=vinculo, usuario_id=usuario_id, form_servidor=form_servidor, form_chefia=form_chefia, status=status, nivel_atual=nivel_atual_solicitacao)
 
-        _niveis = [nivel for nivel in NIVEIS.keys()]
-        nivel_atual = form_servidor["nivel_atual"]
-        proximo_nivel = _niveis[_niveis.index(form_servidor["nivel_atual"]) + 1]
-        response = read_progressao_recente(vinculo=vinculo, nivel_atual=nivel_atual, proximo_nivel=proximo_nivel, ultima_concluida=False)
-        if response.get("status") != "success" or response.get("data"):
-            raise ConnectionError("Não foi possível validar que não exista uma progressão para o nível requisitado ou uma progressão para o nível já existe.")
+        if verificar_progressao_recente:
+            _niveis = [nivel for nivel in NIVEIS.keys()]
+            nivel_atual = form_servidor["nivel_atual"]
+            proximo_nivel = _niveis[_niveis.index(form_servidor["nivel_atual"]) + 1]
+            response = read_progressao_recente(vinculo=vinculo, nivel_atual=nivel_atual, proximo_nivel=proximo_nivel, ultima_concluida=False)
+            if response.get("status") != "success" or response.get("data"):
+                raise ConnectionError("Não foi possível validar que não exista uma progressão para o nível requisitado ou uma progressão para o nível já existe.")
 
         tentativa = 0
         while tentativa < 5:
@@ -91,7 +102,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                     elif k == "id":
                         form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = ui
                     elif k in validacoes:
-                        form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = "True" if True else "False"
+                        form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = ("True" if v in (True, "True") else "False") if manter_validacoes else "True"
                     elif v is None:
                         form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = ""
                     elif isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
@@ -113,7 +124,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                     elif k == "id":
                         form_inserir_manual_titulacoes[entry_key][ui][k] = ui
                     elif k in validacoes:
-                        form_inserir_manual_titulacoes[entry_key][ui][k] = "True" if True else "False"
+                        form_inserir_manual_titulacoes[entry_key][ui][k] = ("True" if v in (True, "True") else "False") if manter_validacoes else "True"
                     elif v is None:
                         form_inserir_manual_titulacoes[entry_key][ui][k] = ""
                     elif isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
@@ -140,7 +151,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                             elif key == "id":
                                 mensais_geral[k][ui][key] = ui
                             elif key in validacoes:
-                                mensais_geral[k][ui][key] = "True" if True else "False"
+                                mensais_geral[k][ui][key] = ("True" if value in (True, "True") else "False") if manter_validacoes else "True"
                             elif value is None:
                                 mensais_geral[k][ui][key] = ""
                             elif isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
@@ -167,7 +178,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                             elif key == "id":
                                 atuacoes_unicas[k][ui][key] = ui
                             elif key in validacoes:
-                                atuacoes_unicas[k][ui][key] = "True" if True else "False"
+                                atuacoes_unicas[k][ui][key] = ("True" if value in (True, "True") else "False") if manter_validacoes else "True"
                             elif value is None:
                                 atuacoes_unicas[k][ui][key] = ""
                             elif isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
@@ -227,6 +238,10 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                 while tentativa < 5:
                     try:
                         acelerador_payload = {"progressao_id": progressao_id, "pontuacao": 0, "tipo": tipo_acelerador, "dados_documento": acelerador[tipo_acelerador], "dados_banco": {}, "evento_servidor": "", "evento_chefia": "", "evento_comissao": ""}
+                        if dados_aceleradores and tipo_acelerador in dados_aceleradores:
+                            # Eventos e datas de assinatura dos documentos importados do SEI
+                            for chave, valor in dados_aceleradores[tipo_acelerador].items():
+                                acelerador_payload[chave] = (valor or None) if chave.startswith("assinatura") else (valor or "")
 
                         incluir_aceleradores_service(acelerador_payload=acelerador_payload)
 
@@ -327,7 +342,7 @@ def inserir_processo_db_service(processo_payload: dict) -> dict:
         return data
 
 
-def estruturar_payload_progressoes(processo_id: int, vinculo: int, usuario_id: int, form_servidor: dict, form_chefia: dict) -> dict:
+def estruturar_payload_progressoes(processo_id: int, vinculo: int, usuario_id: int, form_servidor: dict, form_chefia: dict, status: str = "AGUARDANDO ANÁLISE - COMISSÃO", nivel_atual: str = None) -> dict:
     try:
         processo_id = int(processo_id)
         vinculo = int(vinculo)
@@ -335,7 +350,7 @@ def estruturar_payload_progressoes(processo_id: int, vinculo: int, usuario_id: i
         if not isinstance(form_servidor, dict) or not isinstance(form_chefia, dict):
             raise ValueError("Dados para a estruturação do payload da progressões inválido.")
 
-        nivel_atual = read_servidor_nivel_salarial(vinculo=vinculo)
+        nivel_atual = nivel_atual or read_servidor_nivel_salarial(vinculo=vinculo)
         if nivel_atual == ULTIMO_NIVEL_SALARIAL:
             raise ValueError("Servidor já encontra-se no último nível salarial, uma progressão não é possível.")
         _niveis = [nivel for nivel in NIVEIS.keys()]
@@ -352,7 +367,7 @@ def estruturar_payload_progressoes(processo_id: int, vinculo: int, usuario_id: i
             "processo_id": processo_id,
             "nivel_atual": nivel_atual,
             "proximo_nivel": proximo_nivel,
-            "status": "AGUARDANDO ANÁLISE - COMISSÃO",
+            "status": status,
             "pontos": 0,
             "portaria": None,
             "usuario_id": usuario_id,

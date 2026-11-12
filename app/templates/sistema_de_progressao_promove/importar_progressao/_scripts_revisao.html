@@ -1,0 +1,29 @@
+<script>
+    const formRevisao = document.getElementById('form-inserir-manual');
+
+    // Evita que o Enter em um campo envie o formulário pelo primeiro botão (que seria um "adicionar item")
+    formRevisao.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
+            event.preventDefault();
+        }
+    });
+
+    // Remove as linhas de afastamento já adicionadas que vieram renderizadas pelo servidor
+    document.getElementById('afastamentos-table-body').addEventListener('click', function(event) {
+        const botao = event.target.closest('.btn-remover-afastamento');
+        if (botao) {
+            event.preventDefault();
+            botao.closest('tr').remove();
+        }
+    });
+
+    // Confirma antes de salvar e trava a página durante o envio
+    formRevisao.addEventListener('submit', function(event) {
+        const acao = event.submitter ? event.submitter.value : 'salvar';
+        if (acao === 'salvar' && !confirm('Confirma a importação da solicitação de progressão com os dados revisados?')) {
+            event.preventDefault();
+            return;
+        }
+        travarPagina();
+    });
+</script>

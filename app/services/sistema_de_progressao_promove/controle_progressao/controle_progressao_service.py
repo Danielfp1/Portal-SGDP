@@ -911,7 +911,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
 
     try:
         for acelerador in aceleradores:
-            response = executar_com_tentativas(incluir_documento_documentacao_sei_service, id_solicitacao=id_solicitacao, nro_processo=nro_processo, tipo_documento=TIPOS_DOCUMENTO_COMISSAO[acelerador], identificacao_servidor=identificacao_servidor, identificacao_chefia=identificacao_chefia, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, identificacao_comissao=membros)
+            response = executar_com_tentativas(incluir_documento_documentacao_sei_service, id_solicitacao=id_solicitacao, nro_processo=nro_processo, tipo_documento=TIPOS_DOCUMENTO_COMISSAO[acelerador], identificacao_servidor=identificacao_servidor, identificacao_chefia=identificacao_chefia, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, identificacao_comissao=membros, comissao=True)
             documento_formatado = response["data"].get("DocumentoFormatado")
             documentos_incluidos_sei.append((acelerador, documento_formatado))
 
@@ -1110,15 +1110,53 @@ def excluir_progressao_service(id_progressao: str):
     return data
 
 
-def calcular_pontuacao_validados_service(nro_processo: str | int, status: str):
+def buscar_dados_recalculo_service(nro_processo: str | int, status: str) -> dict:
+    """
+    Busca os dados do servidor e os afastamentos registrados na solicitação para o modal de recálculo da pontuação
+    """
     try:
-        id_solicitacao, pontuacao_total_recalculada, pontuacao_excedente_recalculada, logs, req_minimos, _ = recalculo_solicitacao(nro_processo=nro_processo, status=status)
+        dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
+        solicitacoes = dados_progressao.get("solicitacoes")
+        if not solicitacoes:
+            return {"status": "error", "message": f"Nenhuma solicitação com o status \"{status}\" foi encontrada para o processo nro. \"{nro_processo}\".", "data": "error"}
+
+        dados_solicitacao = solicitacoes[0]
+        dados_servidor = dados_solicitacao.get("dados_pessoais", {}).get("servidor", {})
+        dados_documento = dados_solicitacao.get("efetivo_exercicio", {}).get("dados_documento", {})
+
+        # Os períodos de substituição são gravados separados, mas o cálculo os recebe junto aos afastamentos
+        afastamentos = [*dados_documento.get("afastamentos_nao_considerados_efetivo_exercicio", []), *dados_documento.get("periodos_substituido", [])]
+
+    except Exception as e:
+        logging.error("Erro Service: buscar_dados_recalculo_service. Erro: %s", traceback.format_exc())
+        return {"status": "error", "message": "Não foi possível buscar os dados da solicitação requisitada.", "data": "error"}
+    else:
+        return {
+            "status": "success",
+            "message": "Dados da solicitação buscados com sucesso.",
+            "data": {
+                "nome": dados_solicitacao.get("nome"),
+                "cpf": dados_solicitacao.get("cpf"),
+                "vinculo": dados_servidor.get("vinculo_efetivo"),
+                "pontos": dados_solicitacao.get("pontos"),
+                "afastamentos": afastamentos
+            }
+        }
+
+
+def calcular_pontuacao_validados_service(nro_processo: str | int, status: str, afastamentos: list | None = None):
+    """
+    Recalcula a pontuação da solicitação e atualiza as pontuações no banco de dados.
+    Quando informados, os afastamentos substituem os registrados na solicitação.
+    """
+    try:
+        id_solicitacao, pontuacao_total_recalculada, pontuacao_excedente_recalculada, logs, req_minimos, _ = recalculo_solicitacao(nro_processo=nro_processo, status=status, afastamentos=afastamentos)
 
         efetivo_exercicio_desempenho = {"EFETIVO EXERCICIO": {"pontuacao": logs.get("efetivo_exercicio").get("pontuacao_total"), "dados_documento": logs.get("efetivo_exercicio")}, "DESEMPENHO": {"pontuacao": logs.get("desempenho").get("pontuacao_total"), "dados_documento": logs.get("desempenho")}}
 
     except Exception as e:
         logging.error("Erro Service: calcular_pontuacao_validados_service. Erro: %s", e)
-        return {"status": "error", "message": "Erro no recalculo da pontuação do processo requisitado.", "data": "error"}
+        return {"status": "error", "message": "Erro no recalculo da pontuação. Pontuação não atualizada.", "data": "error"}
     else:
         try:
             response = salvar_nova_pontuacao_aceleradores(id_solicitacao=id_solicitacao, logs=logs)
@@ -1189,7 +1227,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int, status: str):
             return {"status": "success", "message": "A pontuação da solicitação requisitada foi recalculada e atualizada com sucesso!", "data": pontuacao_total_recalculada}
 
 
-def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: str) -> dict:
+def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: str, afastamentos: list | None = None) -> dict:
     try:
         dados_aceleradores = dados_solicitacao.get("dados_aceleradores")
         dados_aceleradores = {k: v for d in dados_aceleradores for k, v in d.items()}
@@ -1201,10 +1239,14 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: 
         dados_calculo["vinculo_servidor"] = dados_servidor["vinculo_efetivo"]
         dados_calculo["aposentadoria_especial"] = dados_servidor["aposentadoria_especial"]
         dados_calculo["nivel_atual"] = dados_servidor["nivel_atual"]
-        dados_calculo["afastamentos"] = servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio")
+        if afastamentos is None:
+            # Os períodos de substituição são gravados separados, mas o cálculo os recebe junto aos afastamentos
+            afastamentos = [*servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio", []), *servidor_efetivo_exercicio.get("periodos_substituido", [])]
+        dados_calculo["afastamentos"] = afastamentos
         dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
         dados_calculo["dt_fim_pontos"] = dt_fim_ajustada
         dados_calculo["dt_enquadramento"] = servidor_efetivo_exercicio.get("dt_enquadramento")
+        dados_calculo["pontos_excedentes"] = servidor_efetivo_exercicio.get("pontos_excedentes", 0)
 
         acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
         acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
@@ -1277,7 +1319,7 @@ def ajustar_dt_fim_com_dt_validacoes(aceleradores: list, data_ajustada: str):
 
         for ui, acel in enumerate(aceleradores):
             if acel.get("dt_fim").casefold() == "Em curso".casefold():
-                aceleradores[ui]["dt_fim_calculo"] = data_ajustada
+                aceleradores[ui]["dt_fim_calc"] = data_ajustada
 
     except Exception as e:
         logging.error("Service error: ajustar_dt_fim_com_dt_validacoes. Erro: %s", e)
@@ -1477,7 +1519,7 @@ def incluir_anexo_documentacao_sei_service(id_procedimento: int, id_progressao: 
         return {"status": "success", "message": "Anexo incluso ao processo com sucesso!", "data": data}
 
 
-def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int, identificacao_comissao: list = None):
+def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int, identificacao_comissao: list = None, comissao=False):
     try:
         payload = {
             "id_progressao": id_solicitacao,
@@ -1487,7 +1529,7 @@ def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo
             "nivel_acesso_id": nivel_acesso_id,
             "vinculo_servidor": vinculo_servidor,
             "tipo_documento": tipo_documento,
-            "comissao": True
+            "comissao": comissao
         }
 
         # Os membros da comissão só são enviados na geração dos documentos da comissão
@@ -1632,28 +1674,20 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
 
 def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero_portaria: int, dt_implementacao: str = None):
     try:
-        MESES = {1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril", 5: "maio", 6: "junho", 7: "julho", 8: "agosto", 9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"}
-
         nro_processo = int(nro_processo)
         id_unidade = int(id_unidade)
         numero_portaria = int(numero_portaria)
         solicitacoes = list()
         solicitacoes_status_atualizados = list()
 
-        # Ajusta para o dia primeiro do mês seguinte na ausência de dt. de implementação;
-        # Ao contrário usa o dia primeiro da data passada.
-        if dt_implementacao is None:
-            dt_implementacao = f"01/{datetime.datetime.now().month + 1}/{datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"01/01/{datetime.datetime.now().year + 1}"
-            periodo_implementacao = f"{MESES[datetime.datetime.now().month + 1]} de {datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"janeiro de {datetime.datetime.now().year + 1}"
-        else:
-            periodo_implementacao = f"{MESES[dt_implementacao.month]} de {dt_implementacao.strftime("%Y")}"
-            dt_implementacao = f"01/{dt_implementacao.strftime("%m")}/{dt_implementacao.strftime("%Y")}"
+        periodo_implementacao = f"{dt_implementacao:%m/%Y}"
+        dt_implementacao = f"{dt_implementacao:%d/%m/%Y}"
 
         paginas_totais = None
         continuar = True
         pagina = 1
         while continuar:
-            response = buscar_progressoes_solicitadas(query="", status="INCLUSO PORTARIA", page=pagina)
+            response = buscar_progressoes_solicitadas(query="", status="AGUARDANDO DESPACHO", page=pagina)
             if response.get("status") != "success":
                 raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
 
@@ -1665,6 +1699,9 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                 continuar = False
 
             for solicitacao in response.get("solicitacoes"):
+                # cargo_efetivo = solicitacao.get("dados_pessoais").get("servidor").get("cargo_efetivo").strip().upper()
+                cargo_efetivo = "AGENTE ADMINISTRATIVO EDUCACIONAL TÉCNICO - 22.493" # if cargo_efetivo in AGENTE_TECNICO else cargo_efetivo
+
                 solicitacoes.append({
                     "id_solicitacao": solicitacao.get("id_solicitacao"),
                     "nro_processo": solicitacao.get("processo"),
@@ -1673,9 +1710,11 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                     "vinculo_servidor": solicitacao.get("dados_pessoais").get("servidor").get("vinculo_efetivo"),
                     "nivel_atual": solicitacao.get("nivel_atual"),
                     "nivel_previsto": solicitacao.get("proximo_nivel"),
-                    "dt_pontuacao": solicitacao.get("dt_pontuacao_atingida")
+                    "pontuacao_total": solicitacao.get("pontos"),
+                    "pontuacao_excedente": solicitacao.get("pontos_excedentes"),
+                    "cargo_efetivo": cargo_efetivo
                 })
-        solicitacoes = sorted(solicitacoes, key=lambda x: (x['nivel_atual'], x['nome_servidor']))
+        solicitacoes = sorted(solicitacoes, key=lambda x: (x['cargo_efetivo'], x['nivel_atual'], x['nome_servidor']))
 
         html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
 
@@ -1728,21 +1767,31 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
 
 
 def documento_portaria_html(solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
-    html = PORTARIA_INICIO
+    html = PORTARIA_INICIO\
+        .replace("@dt_implementacao@", dt_implementacao)\
+        .replace("@periodo_implementacao@", periodo_implementacao)
 
+    cargo_ultimo_servidor = ""
     for ui, solicitacao in enumerate(solicitacoes):
+        if (ui == 0) or (solicitacao.get("cargo_efetivo").upper() != cargo_ultimo_servidor.upper()):
+            html = html + PORTARIA_LINHA_CARGO\
+                .replace("@cargo_efetivo@", solicitacao.get("cargo_efetivo"))
+
         dados_solicitacao = PORTARIA_LINHA_TABELA\
             .replace("@nro_ordem@", str(ui + 1))\
             .replace("@nro_processo@", str(solicitacao.get("nro_processo")))\
             .replace("@nome_servidor@", solicitacao.get("nome_servidor"))\
-            .replace("@cpf_servidor@", f"***{solicitacao.get("cpf_servidor")[3:12]}**")\
+            .replace("@cpf_servidor@", f"***{str(solicitacao.get("cpf_servidor"))[3:12]}**")\
             .replace("@vinculo_servidor@", str(solicitacao.get("vinculo_servidor")))\
-            .replace("@nivel_atual@", solicitacao.get("nivel_atual"))\
-            .replace("@nivel_previsto@", solicitacao.get("nivel_previsto"))\
-            .replace("@dt_obtencao@", solicitacao.get("dt_pontuacao"))\
-            .replace("@dt_implementacao@", dt_implementacao)
+            .replace("@nivel_atual@", str(solicitacao.get("nivel_atual")))\
+            .replace("@nivel_previsto@", str(solicitacao.get("nivel_previsto")))\
+            .replace("@pontuacao_total@", str(solicitacao.get("pontuacao_total")))\
+            .replace("@pontuacao_excedente@", str(solicitacao.get("pontuacao_excedente")))
+
         html = html + dados_solicitacao
-    html = html + PORTARIA_FIM.replace("@mes_implementacao@", periodo_implementacao)
+        cargo_ultimo_servidor = solicitacao.get("cargo_efetivo")
+
+    html = html + PORTARIA_FIM
 
     return html
 
@@ -1983,7 +2032,7 @@ def update_portaria_progressao_service(id_solicitacao: int, nro_portaria: int = 
         return response
 
 
-def recalculo_solicitacao(nro_processo: int, status: str):
+def recalculo_solicitacao(nro_processo: int, status: str, afastamentos: list | None = None):
     try:
         dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
         if dados_progressao.get("status") != "success":
@@ -1996,7 +2045,7 @@ def recalculo_solicitacao(nro_processo: int, status: str):
         _d = datetime.datetime.strptime(dados_solicitacao["dt_pontuacao_atingida"], "%d/%m/%Y") - relativedelta(days=1)
         _d = datetime.datetime.strftime(_d, "%Y-%m-%d")
         # dt_fim_recalculo = f"{_d[-4:]}-{_d[3:5]}-{_d[:2]}" # O ùltimo dia do mês anterior ao da pontuação atingida (mês da validação)
-        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d)
+        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d, afastamentos=afastamentos)
         response = calcular_progressao(dados_form=dados_calculo)
 
         pontuacao_total_recalculada = response[0]

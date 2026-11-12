@@ -39,9 +39,9 @@ class Portaria_progressao(FlaskForm):
         }
     )
     dt_implementacao = DateField(
-        label="Dt. de Implementação",
+        label="15 dia útil do mês atual:",
         validators=[
-            validators.optional()
+            validators.data_required()
         ],
         render_kw={
             "aria-label": "Data de implementação dos efeitos financeiros das progressões inseridas na portaria."

@@ -60,8 +60,11 @@ def _obter_dados_banco() -> pd.DataFrame:
     df = pd.read_sql(query.statement, con=db.engine, dtype="str")
     
     # Formata as colunas numéricas
-    df['ch'] = pd.to_numeric(df['ch'], errors='raise')
-    df['vencimento'] = df['vencimento'].replace('nan', pd.NA)
+    # df['ch'] = pd.to_numeric(df['ch'], errors='raise')
+    df['ch'] = df['ch'].replace({'nan': pd.NA, 'None': pd.NA})
+    df['ch'] = pd.to_numeric(df['ch'], errors='coerce')
+
+    df['vencimento'] = df['vencimento'].replace({'nan': pd.NA, 'None': pd.NA})
     # df['vencimento'] = pd.to_numeric(df['vencimento'], errors='raise')
     df['vencimento'] = pd.to_numeric(df['vencimento'], errors='coerce')
     # Adiciona a fonte dos dados
