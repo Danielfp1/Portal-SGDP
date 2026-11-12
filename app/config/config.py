@@ -61,6 +61,8 @@ from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import siste
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
+from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
+
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -153,6 +155,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
+    app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
     
 
 def configure_dotenv() -> dict:
@@ -479,6 +482,7 @@ def initialize_models():
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
+    from app.models.base.AcertoEfetivo import AcertoEfetivo
 
 
 def configure_db(app) -> None:
