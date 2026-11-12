@@ -483,7 +483,7 @@ def initialize_models():
     from app.models.base.CHMatriz import CHMatriz
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
-
+    from app.models.base.AcertoTipos import AcertoTipos
 
 def configure_db(app) -> None:
     """
