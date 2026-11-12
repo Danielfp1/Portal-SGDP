@@ -30,4 +30,4 @@ python app/scripts/licença_premio/importar_csv_rejeitados_processos_lp.py
 
 Para gravar no SQL Server, deixe `SIMULACAO = False`. Conferir linhas status 8 vigentes e status 0 invalidadas + histórico; ranking inalterado.
 
-Irmão que gera o CSV e aplica só o `nao_lp` antes do filtro SEI: `popular-processos-lp-restantes-sei.md`.
+O popular não gera mais este CSV. O arquivo, se existir, continua sendo a entrada deste script. Ver `popular-processos-lp-restantes-sei.md`.

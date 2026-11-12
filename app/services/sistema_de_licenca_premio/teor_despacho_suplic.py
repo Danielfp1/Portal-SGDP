@@ -109,7 +109,8 @@ def html_lista_periodos(
     revisao_concessorio: bool = False,
 ) -> str:
     """
-    Lista de gozo em frações de até 3 meses a partir de `inicio_gozo`.
+    Lista de gozo em fatias de até 3 meses a partir de `inicio_gozo`.
+    O fim da fatia é o mesmo dia, somando os meses. A seguinte começa no dia seguinte.
     Sem data ou sem meses → string vazia. Não usa datas aquisitivas.
     """
     inicio = _parse_data(inicio_gozo)
@@ -125,7 +126,7 @@ def html_lista_periodos(
     restante = meses
     while restante > 0:
         chunk = 3 if restante >= 3 else restante
-        fim = _somar_meses(cursor, chunk) - timedelta(days=1)
+        fim = _somar_meses(cursor, chunk)
         periodos.append((cursor, fim))
         cursor = fim + timedelta(days=1)
         restante -= chunk

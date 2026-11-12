@@ -39,7 +39,7 @@ Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado =
 | Status | `filtro_status` | `todos` (padrão), id numérico de `ProcessoLpStatus`, `sem_status` (sem ProcessoLP vigente) |
 | Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
-| Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
+| Número do processo | `numero_processo` | trecho dos dígitos; não exige o número inteiro |
 
 O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`, **sem** o id 0), mais **Todos** e **Sem status LP**. Status e número do processo **não** mostram contador no rótulo.
 

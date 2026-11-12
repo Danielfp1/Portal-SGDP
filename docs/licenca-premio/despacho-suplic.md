@@ -106,7 +106,7 @@ Não confundir o indeferido com o concessório (ACATO/CONCEDO) nem com a prorrog
 
 Não confundir nenhum HTML desta spec com o **despacho conclusivo SGDP** (`despacho_sgdp_conclusivo.html`, Access `CriarDespachoFinal`, unidade `15916`, encaminhamento CRE e SUCA). Detalhe: [despacho-sgdp.md](despacho-sgdp.md).
 
-Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de frações de 3 meses a partir do início do gozo; o trecho que não fecha em 3 meses fica no último período). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de fatias de até 3 meses a partir do início do gozo; o fim é o mesmo dia somando os meses da fatia, e a seguinte começa no dia seguinte). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 `@quinquenios@` e `@periodos@` entram como blocos HTML (parágrafos `- …;` / `; e` / `.`), não como texto simples.
 
@@ -120,7 +120,7 @@ Placeholders extras do concessório (além de `@cpf@`, `@cargo@`, `@lotacao@`, `
 | `@inicio_gozo@` | Status 1 e 7: campo **Início do gozo** do modal, obrigatório no concessório, em `DD/MM/YYYY`. Status 8: `ProcessoLP.data_inicial_gozo`. Sem data no status 8 o token fica no HTML e vira colchete vermelho |
 | `@quinquenios@` | Portal `html_lista_quinquenios` a partir da lista da API (período aquisitivo) |
 | `@qtd_meses@` | Status 1 e 7: saldo do ranking (`meses_adquiridos − meses_usufruidos`). Vazio se 0 ou sem ranking. Status 8: `ProcessoLP.qtd_meses_concedido`. Vazio ou 0 no status 8 vira colchete vermelho |
-| `@periodos@` | Portal `html_lista_periodos`. Status 1 e 7: início do modal + saldo do ranking; sem meses → vazio. Status 8: `data_inicial_gozo` + `qtd_meses_concedido`, em frações de até 3 meses. Sem data ou sem meses no status 8 o token fica e vira colchete vermelho. Não usa datas aquisitivas |
+| `@periodos@` | Portal `html_lista_periodos`. Status 1 e 7: início do modal + saldo do ranking; sem meses → vazio. Status 8: `data_inicial_gozo` + `qtd_meses_concedido`, em fatias de até 3 meses. O fim da fatia é o mesmo dia, somando os meses; a seguinte começa no dia seguinte. Ex.: 3 meses desde 01/01/2027 → 01/01/2027 a 01/04/2027; 4 meses → 01/01/2027 a 01/04/2027 e 02/04/2027 a 02/05/2027. Sem data ou sem meses no status 8 o token fica e vira colchete vermelho. Não usa datas aquisitivas |
 
 Placeholders só do concessório de prorrogação:
 

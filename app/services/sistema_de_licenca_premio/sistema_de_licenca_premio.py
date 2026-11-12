@@ -74,8 +74,8 @@ def listar_processos_atribuicao_service(
 
     Args:
         filtro_atribuicao: "todos", "atribuidos" ou "sem_atribuicao".
-        numero_processo: quando informado, repassa à API; filtro por
-            igualdade exata com o número do processo (sem LIKE).
+        numero_processo: quando informado, repassa à API; um trecho
+            dos dígitos basta, sem exigir o número inteiro.
         filtro_status: "todos", "sem_status" ou id de ProcessoLpStatus.
         filtro_cre: "todos" ou id de coordenação regional.
         filtro_unidade: "todos" ou id de unidade.
@@ -1039,6 +1039,35 @@ def sync_processos_sei_lp_service(payload: Dict[str, Any] | None = None) -> Dict
     """
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/sync_processos_sei",
+        json=payload or {},
+        timeout=40,
+    )
+    try:
+        corpo = response.json()
+    except ValueError:
+        corpo = {}
+
+    if response.ok:
+        return corpo or {}
+
+    mensagem = ""
+    if isinstance(corpo, dict):
+        mensagem = corpo.get("message") or ""
+    if not mensagem:
+        mensagem = (
+            f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+        )
+    return {
+        "status": "error",
+        "message": mensagem,
+        "http_status": response.status_code,
+    }
+
+
+def popular_processos_sei_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha uma etapa do popular da SUPLIC para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/popular_processos_sei",
         json=payload or {},
         timeout=40,
     )

@@ -1,6 +1,6 @@
 # Licença Prêmio — Consulta de Processo
 
-**Data:** 11/11/2026  
+**Data:** 12/11/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 ## Contexto
@@ -23,7 +23,7 @@ A tela **Consulta de Processo** lista a linha vigente de `SGDP_SISTEMA_LP_PROCES
 | Nível-alvo | 2, 3, 5, 6, 8, 9, 10 + 11 (`LP_LIBERADO_PARA_UNIDADES = True`) |
 | Quem acessa hoje | Todos menos GEFOP (7) |
 
-Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_processo_lp()`.
+Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_processo_lp()`. A listagem e o histórico na API aceitam Desenvolvedor (11) sempre e, com a flag, Atribuidor (3) e Analista Final (9).
 
 ## Fonte da listagem
 
@@ -43,7 +43,7 @@ Os controles continuam os de Atribuir Processo, sem a opção Sem status LP:
 | Status | `filtro_status` | `todos` (padrão) ou id de `ProcessoLpStatus`. `sem_status` cai em `todos` |
 | Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
-| Número do processo | `numero_processo` | igualdade exata (só dígitos) |
+| Número do processo | `numero_processo` | trecho dos dígitos; não exige o número inteiro |
 
 O select de atribuição, depois de Todos, Atribuídos e Sem atribuição, lista cada pessoa que aparece na base, em ordem de nome, no formato `Nome (N)`. O `N` ignora a pessoa escolhida e respeita número, status, coordenação e unidade. A pessoa é o mesmo casamento da coluna Atribuição (id SEI, sigla ou nome). Valor desconhecido cai em Todos. Coordenação, Unidade, cascata, preservação da escolha e contadores `Nome (N)` / `Todos (N)` (atribuição, coordenação e unidade) são os de [Atribuir Processo](atribuir-processo.md), agora em cima da tabela de licença-prêmio. Status e número continuam sem contador. Sem vínculo, coordenação ou unidade diferente de Todos esconde a linha. A ordem da API é a data de autuação, da mais antiga para a mais nova; sem essa data, a linha vai para o fim; empate ordena pelo número do processo. A tabela não ganha coluna.
 
@@ -51,7 +51,7 @@ A escolha fica na URL (`atribuicao`, `status`, `cre`, `unidade`, `processo`). Re
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição, **Editar**. Atribuir Processo mantém a coluna Assunto.
+Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição. Atribuir Processo mantém a coluna Assunto. O botão **Editar** fica só em Despachos Concessórios.
 
 **Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, coordenação ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
@@ -61,9 +61,9 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select, sem OK e sem botão **Não é LP**. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
 
-A coluna **Editar** fica só com o botão, em todas as linhas, para quem passa no gate do despacho SUPLIC. Quem só consulta a lista vê a coluna vazia.
-
 ## Editar
+
+Esta tela não tem o botão. O modal abaixo é o que Despachos Concessórios abre, com os mesmos campos e as mesmas rotas.
 
 O modal abre com o que a linha já tem e deixa trocar, mesmo preenchido:
 

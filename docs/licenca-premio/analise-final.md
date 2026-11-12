@@ -50,7 +50,7 @@ Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status 
 | Status | (só no browser) | `todos` (padrão) ou `status_id` das linhas retornadas |
 | Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
-| Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
+| Número do processo | `numero_processo` | trecho dos dígitos; não exige o número inteiro |
 
 Coordenação, Unidade, atribuição e número disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
 

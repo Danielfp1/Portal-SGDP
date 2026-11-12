@@ -38,7 +38,7 @@ Histórico: `acao = preencher_analista_sei`, `usuario_id` nulo, `analista_id` an
 
 - Não chama atribuir no SEI (só leitura).
 - Não altera `SGDP_PROCESSOS_SEI.atribuicao`, status, vínculo, ranking nem meses.
-- Não preenche linha que já tem `analista_id`.
+- Não preenche linha que já tem `analista_id`. Para gravar o analista em toda linha vigente, com consulta ao SEI (`SEI = True`) ou pelo snapshot local, ver [preencher-analista-todos-processos-lp.md](preencher-analista-todos-processos-lp.md).
 
 A leitura SQL fecha antes de cada consulta ao SEI. Cada linha faz commit próprio. `SIMULACAO` faz flush e rollback dessa linha.
 

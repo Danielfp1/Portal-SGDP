@@ -37,7 +37,7 @@ from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpH
 from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
 
 DATA_PROFESSOR = date(2027, 1, 18)
-DATA_DEMAIS = date(2027, 1, 4)
+DATA_DEMAIS = date(2027, 1, 11)
 TIPOS_PROFESSOR = frozenset({"prof", "professor"})
 ACAO_HISTORICO = "marcar_data_inicial_gozo"
 SIMULACAO = False

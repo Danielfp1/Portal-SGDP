@@ -217,10 +217,6 @@
         white-space: nowrap;
     }
 
-    #lp-processo-tabela col.lp-col-editar {
-        width: 5.5rem;
-    }
-
     .lp-cell-interessados {
         max-width: 0;
     }
@@ -537,7 +533,7 @@
                 <div class="lp-filtro-busca">
                     <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
                     <div class="lp-busca-processo-wrap justify-content-center">
-                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="000000000000000" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
+                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="Parte do número" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
                         <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-processo-btn-buscar" title="Buscar" aria-label="Buscar processo">
                             <i class="bi bi-search" aria-hidden="true"></i>
                         </button>
@@ -565,7 +561,6 @@
                             <col class="lp-col-marcadores" />
                             <col class="lp-col-observacao" />
                             <col class="lp-col-atribuir" />
-                            <col class="lp-col-editar" />
                         </colgroup>
 
                         <thead class="table-light">
@@ -582,14 +577,13 @@
                                 <th class="text-center" scope="col">Marcadores</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Atribuição</th>
-                                <th class="text-center" scope="col">Editar</th>
                             </tr>
                         </thead>
 
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(11) %}
+                                {% for j in range(10) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -645,7 +639,6 @@
         <td class="lp-cell-marcadores small"></td>
         <td class="lp-cell-observacao small"></td>
         <td class="text-center lp-cell-atribuir"></td>
-        <td class="text-center lp-cell-editar"></td>
     </tr>
 </template>
 
@@ -825,7 +818,7 @@
         var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 11;
+        var NUM_COLS_TABELA = 10;
         var listaSeq = 0;
         var processoEmEdicao = '';
         var edicaoOriginal = null;
@@ -2099,17 +2092,6 @@
                     spanAtrib.textContent = nomeAtrib;
                     tdAtrib.appendChild(spanAtrib);
                 }
-                if (r.pode_editar && procRaw) {
-                    var btnEditar = document.createElement('button');
-                    btnEditar.type = 'button';
-                    btnEditar.className = 'btn btn-sm btn-outline-secondary';
-                    btnEditar.textContent = 'Editar';
-                    btnEditar.addEventListener('click', function() {
-                        abrirEdicaoLinha(r);
-                    });
-                    tds[10].appendChild(btnEditar);
-                }
-
                 tbody.appendChild(tr);
             });
             iniciarDicasPosicao();
