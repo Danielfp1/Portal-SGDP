@@ -62,6 +62,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     recomendar_template_despacho_lp_bff_service,
     associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
+    popular_processos_sei_lp_bff_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
     salvar_dados_ficha_lp_bff_service,
@@ -545,6 +546,7 @@ def despachos_concessorios():
         url_visualizar=url_for("sistema_de_licenca_premio.despachos_concessorios_visualizar"),
         url_conferir=url_for("sistema_de_licenca_premio.despachos_concessorios_conferir"),
         url_enviar_sei=url_for("sistema_de_licenca_premio.despachos_concessorios_enviar_sei"),
+        url_popular=url_for("sistema_de_licenca_premio.popular_processos_sei"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
@@ -1690,6 +1692,65 @@ def _contador_sync(valor):
     if numero < 0:
         return 0
     return numero
+
+
+def _contador_popular(valor) -> int:
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return 0
+    if numero < 0:
+        return 0
+    return numero
+
+
+def _mensagem_fim_popular(payload) -> str:
+    """Texto do flash ao terminar o popular da tela de despachos concessórios."""
+    concessorio = _contador_popular(payload.get("status_8"))
+    analise = _contador_popular(payload.get("status_1"))
+    pulados = _contador_popular(payload.get("pulados"))
+    ja_na_tabela = _contador_popular(payload.get("ja_na_tabela"))
+    erros = _contador_popular(payload.get("erros"))
+    return (
+        f"Atualização concluída: {concessorio} em despacho concessório, "
+        f"{analise} em análise, {pulados} fora de licença prêmio, "
+        f"{ja_na_tabela} já na tabela, {erros} com erro."
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route("/popular_processos_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def popular_processos_sei():
+    """Proxy de uma etapa do popular de processos de Licença Prêmio da SUPLIC."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = popular_processos_sei_lp_bff_service(payload)
+    except Exception as error:
+        mensagem = str(error)
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+    if resultado.get("status") != "success":
+        mensagem = resultado.get("message") or "Erro ao atualizar processos do SEI."
+        etapa = str(payload.get("etapa") or "").strip()
+        if etapa == "processo":
+            return jsonify({**resultado, "message": mensagem, "resultado": "erro"}), 200
+        flash(mensagem, "error")
+        status_code = resultado.get("http_status") or 500
+        if status_code < 400:
+            status_code = 500
+        return jsonify({**resultado, "message": mensagem, "reload": True}), status_code
+
+    etapa = str(payload.get("etapa") or "").strip()
+    if etapa != "concluir":
+        return jsonify(resultado), 200
+
+    mensagem = _mensagem_fim_popular(payload)
+    flash(mensagem, "success")
+    return jsonify({**resultado, "message": mensagem, "reload": True}), 200
 
 
 def _mensagem_fim_sync(payload, resultado, lista_vazia):

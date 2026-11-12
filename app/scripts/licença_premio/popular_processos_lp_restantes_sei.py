@@ -1,25 +1,26 @@
 """
-Popula ProcessoLP com processos de LP que estão na SUPLIC (SEI) e ainda
-não têm linha vigente em SGDP_SISTEMA_LP_PROCESSOS.
+Cria ProcessoLP para processos abertos na SUPLIC que ainda não têm linha.
 
-Antes do SEI, lê o CSV e grava status 0 onde nao_lp é S ou 1.
-Universo = listar_processos na unidade 12479, sem vigente e sem linha
-status 0. Filtro LP: ≥2 docs cuja Sigla contém GEMOS e ≥1 CORSET
-(GEMORF não entra no aceite). Insert mínimo status 8; não mexe em RankingLP.
+Quem já tem qualquer linha em SGDP_SISTEMA_LP_PROCESSOS fica de fora.
+Filtro 2+1 (≥2 GEMOS e ≥1 CORSET) grava status 8; o restante grava status 1.
+eventos_json só preenche requerimento e ficha de análise.
+analista_id sai do UsuarioAtribuicao da SUPLIC (IdUsuario, sigla, nome).
+Sem pessoa única no portal, a linha entra com analista nulo. Não mexe em ranking.
 
-SIMULACAO = True → chama SEI; SQL flush + rollback (nada commitado).
-Ao final sobrescreve rejeitados_filtro_gemos_corset.csv (só rejeitados_filtro).
+SIMULACAO = True → chama SEI; cada linha faz flush + rollback.
+Commit é por linha, depois do SEI, para não segurar lock na consulta.
 """
 
 from __future__ import annotations
 
-import csv
 import os
 import re
 import sys
 import time
-from datetime import date, datetime
-from typing import Any, Optional
+import unicodedata
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, NamedTuple, Optional
 
 from dotenv import load_dotenv
 from requests.exceptions import RequestException, Timeout
@@ -34,7 +35,9 @@ from app.config.config import create_context
 from app.config.db import db
 from app.config.requests import requests_session
 from app.models.base.Servidor import Servidor
+from app.models.base.UsuarioSei import UsuarioSei
 from app.models.base.Vinculo import Vinculo
+from app.models.sistema_de_acessos.Usuario import Usuario
 from app.models.sistema_de_licenca_premio.ProcessoLP import ProcessoLP
 from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
 
@@ -43,14 +46,65 @@ TIMEOUT_SEI_SEGUNDOS = 60
 DELAY_SEI_SEGUNDOS = 0
 URL_API_SEI_PRODUCAO = "https://sgdp.educacao.go.gov.br"
 STATUS_CONCESSAO = 8
-STATUS_NAO_LP = 0
+STATUS_ANALISE = 1
 ACAO_HISTORICO = "popular_sei_restantes"
-ACAO_MARCAR_NAO_LP = "marcar_nao_lp"
 MIN_GEMOS = 2
 MIN_CORSET = 1
 SIMULACAO = False
-ARQUIVO_CSV_REJEITADOS = os.path.join(DIR_SCRIPT, "rejeitados_filtro_gemos_corset.csv")
-CAMPOS_CSV_REJEITADOS = ("processo", "gemos", "corset", "suplic", "link", "nao_lp")
+AMBIGUO = object()
+
+EVENTOS_JSON_VAZIO = {
+    "evento_requerimento": None,
+    "evento_despacho_suplic": None,
+    "evento_certidao_corset": None,
+    "evento_despacho_gemos": None,
+    "evento_anexo_gemos": None,
+    "evento_ficha_analise": None,
+    "evento_despacho_concessorio": None,
+    "evento_despacho_indeferido": None,
+    "rhnet": {
+        "lancado_em": None,
+        "resposta_lancamento": None,
+        "resultado": None,
+        "usuario": None,
+        "prints": [],
+    },
+    "conclusivo": {
+        "gerado_em": None,
+        "resposta_lancamento": None,
+        "resultado": None,
+        "usuario": None,
+        "link": None,
+    },
+}
+
+
+class LeituraDocumentos(NamedTuple):
+    passa_filtro: bool
+    gemos: int
+    corset: int
+    requerimento: Optional[str]
+    ficha: Optional[str]
+
+
+@dataclass(frozen=True)
+class AtribuicaoSei:
+    id_usuario: str
+    sigla: str
+    nome: str
+
+
+class ConsultaProcesso(NamedTuple):
+    cpf: Optional[str]
+    atribuicao: Optional[AtribuicaoSei]
+    situacao_analista: str
+
+
+@dataclass
+class IndiceUsuarios:
+    por_id_sei: dict
+    por_sigla: dict
+    por_nome: dict
 
 
 def api_base_url_sei() -> str:
@@ -134,7 +188,7 @@ def post_sei(caminho: str, payload: dict) -> tuple[Optional[dict], Optional[str]
 
 def listar_protocolos_suplic() -> list[str]:
     """Lista ProtocoloFormatado atuais na SUPLIC (DataFinal = hoje)."""
-    hoje = date.today().strftime("%d/%m/%Y")
+    hoje = datetime.now().strftime("%d/%m/%Y")
     body, erro = post_sei(
         "/api/sei_api/listar_processos",
         {"IdUnidade": ID_UNIDADE_SEI, "DataFinal": hoje},
@@ -155,28 +209,12 @@ def listar_protocolos_suplic() -> list[str]:
     return protocolos
 
 
-def numeros_vigentes() -> set[str]:
-    rows = (
-        db.session.query(ProcessoLP.processo)
-        .filter(ProcessoLP.invalidado == False)  # noqa: E712
-        .all()
-    )
-    return {(r[0] or "").strip() for r in rows if r[0]}
-
-
-def numeros_status_nao_lp() -> set[str]:
-    """Qualquer linha status 0, inclusive invalidada."""
-    rows = (
-        db.session.query(ProcessoLP.processo)
-        .filter(ProcessoLP.status_id == STATUS_NAO_LP)
-        .all()
-    )
-    return {(r[0] or "").strip() for r in rows if r[0]}
-
-
-def nao_lp_marcado(valor: Any) -> bool:
-    """CSV: S ou 1, sem diferenciar maiúsculas. Vazio não marca."""
-    return str(valor or "").strip().upper() in {"S", "1"}
+def numeros_ja_na_tabela() -> set[str]:
+    """Qualquer linha de ProcessoLP, vigente ou não. Fecha a leitura."""
+    rows = db.session.query(ProcessoLP.processo).distinct().all()
+    numeros = {(r[0] or "").strip() for r in rows if r[0]}
+    db.session.rollback()
+    return numeros
 
 
 def listar_documentos(processo: str) -> tuple[list[str], Optional[str]]:
@@ -197,7 +235,7 @@ def listar_documentos(processo: str) -> tuple[list[str], Optional[str]]:
     return docs, None
 
 
-def sigla_unidade_documento(protocolo_documento: str) -> tuple[Optional[str], Optional[str]]:
+def consultar_documento(protocolo_documento: str) -> tuple[Optional[dict], Optional[str]]:
     body, erro = post_sei(
         "/api/sei_api/consultar_documento",
         {
@@ -215,81 +253,144 @@ def sigla_unidade_documento(protocolo_documento: str) -> tuple[Optional[str], Op
     dados = body.get("data") if body else None
     if not isinstance(dados, dict):
         return None, "consultar_documento: data inválida"
+    return dados, None
+
+
+def _texto(valor: Any) -> str:
+    return str(valor or "").strip()
+
+
+def _normalizar_nome(texto: str) -> str:
+    """Minúsculas e sem acento, para achar 'anexo' no nome da série."""
+    decomposto = unicodedata.normalize("NFD", texto)
+    sem_acento = "".join(
+        caractere for caractere in decomposto if unicodedata.category(caractere) != "Mn"
+    )
+    return sem_acento.casefold()
+
+
+def _sigla_unidade(dados: dict) -> str:
     andamento = dados.get("AndamentoGeracao")
     if not isinstance(andamento, dict):
-        return None, None
+        return ""
     unidade = andamento.get("Unidade")
     if not isinstance(unidade, dict):
-        return None, None
-    sigla = str(unidade.get("Sigla") or "").strip()
-    return (sigla or None), None
+        return ""
+    return _texto(unidade.get("Sigla"))
 
 
-def processo_passa_filtro_gemos_corset(
-    processo: str,
-) -> tuple[bool, int, int, int, Optional[str]]:
+def _numero_documento(dados: dict, protocolo_consulta: str) -> str:
+    return (
+        _texto(dados.get("DocumentoFormatado"))
+        or _texto(dados.get("ProtocoloFormatado"))
+        or protocolo_consulta
+    )
+
+
+def _so_digitos(numero: str) -> str:
+    return re.sub(r"\D", "", numero or "")
+
+
+def eh_anexo(dados: dict) -> bool:
     """
-    True se ≥2 docs com GEMOS na Sigla e ≥1 CORSET. GEMORF não entra no aceite.
+    Documento externo. consultar_documento não devolve Tipo; a série ANEXO
+    é o anexo. Se Tipo vier, só R entra.
+    """
+    tipo = _texto(dados.get("Tipo"))
+    if tipo:
+        return tipo.upper() == "R"
+    serie = dados.get("Serie")
+    if not isinstance(serie, dict):
+        return False
+    nome = _texto(serie.get("Nome"))
+    return "anexo" in _normalizar_nome(nome)
 
-    O inteiro gemos devolvido é a coluna do CSV: Sigla contém GEMOS ou GEMORF.
-    Early exit ao atingir o aceite (a contagem do CSV fica incompleta; aceito
-    não vai para o CSV). Conta também SUPLIC. Qualquer tipo de documento conta.
+
+def data_hora_inclusao(dados: dict) -> Optional[datetime]:
+    """AndamentoGeracao.DataHora. Sem data, o documento não disputa o 'primeiro'."""
+    andamento = dados.get("AndamentoGeracao")
+    if not isinstance(andamento, dict):
+        return None
+    texto = _texto(andamento.get("DataHora"))
+    if not texto:
+        return None
+    for formato in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M:%S.%f", "%d/%m/%Y %H:%M"):
+        try:
+            return datetime.strptime(texto, formato)
+        except ValueError:
+            continue
+    return None
+
+
+def _primeiro_por_data(itens: list[dict]) -> Optional[str]:
+    """Mais antigo com DataHora. Sem data em nenhum, não escolhe."""
+    com_data = [item for item in itens if item.get("quando") is not None]
+    if not com_data:
+        return None
+    com_data.sort(key=lambda item: (item["quando"], item["ordem"]))
+    return com_data[0]["numero"]
+
+
+def escolher_eventos(anexos: list[dict]) -> tuple[Optional[str], Optional[str]]:
+    """
+    Requerimento: primeiro anexo do processo.
+    Ficha: primeiro anexo da SUPLIC, pulando o protocolo do requerimento.
+    """
+    requerimento = _primeiro_por_data(anexos)
+    req_norm = _so_digitos(requerimento or "")
+    da_suplic = [
+        item
+        for item in anexos
+        if item["suplic"] and _so_digitos(item["numero"]) != req_norm
+    ]
+    return requerimento, _primeiro_por_data(da_suplic)
+
+
+def analisar_documentos(processo: str) -> tuple[Optional[LeituraDocumentos], Optional[str]]:
+    """
+    Lê a árvore inteira. Falha em um documento não usa contagem parcial.
     """
     docs, erro = listar_documentos(processo)
     if erro:
-        return False, 0, 0, 0, erro
+        return None, erro
 
-    gemos_aceite = 0
-    gemos_csv = 0
+    gemos = 0
     corset = 0
-    suplic = 0
-    for doc in docs:
-        sigla, erro_doc = sigla_unidade_documento(doc)
-        if erro_doc:
-            return False, gemos_csv, corset, suplic, erro_doc
-        texto = (sigla or "").upper()
-        if "GEMOS" in texto or "GEMORF" in texto:
-            gemos_csv += 1
-        if "GEMOS" in texto:
-            gemos_aceite += 1
-        if "CORSET" in texto:
+    anexos: list[dict] = []
+    for ordem, protocolo in enumerate(docs):
+        dados, erro_doc = consultar_documento(protocolo)
+        if erro_doc or dados is None:
+            return None, erro_doc or "consultar_documento: data inválida"
+        sigla = _sigla_unidade(dados).upper()
+        if "GEMOS" in sigla:
+            gemos += 1
+        if "CORSET" in sigla:
             corset += 1
-        if "SUPLIC" in texto:
-            suplic += 1
-        if gemos_aceite >= MIN_GEMOS and corset >= MIN_CORSET:
-            return True, gemos_csv, corset, suplic, None
-    return False, gemos_csv, corset, suplic, None
-
-
-def ler_csv_rejeitados() -> list[dict[str, Any]]:
-    """Lê o CSV da revisão anterior. Arquivo ausente devolve lista vazia."""
-    if not os.path.isfile(ARQUIVO_CSV_REJEITADOS):
-        return []
-    with open(ARQUIVO_CSV_REJEITADOS, newline="", encoding="utf-8-sig") as arquivo:
-        return list(csv.DictReader(arquivo, delimiter=";"))
-
-
-def gravar_csv_rejeitados(linhas: list[dict[str, Any]]) -> str:
-    """Sobrescreve o CSV dos rejeitados_filtro. nao_lp sai vazio."""
-    with open(ARQUIVO_CSV_REJEITADOS, "w", newline="", encoding="utf-8-sig") as arquivo:
-        writer = csv.DictWriter(
-            arquivo,
-            fieldnames=list(CAMPOS_CSV_REJEITADOS),
-            delimiter=";",
+        if not eh_anexo(dados):
+            continue
+        numero = _numero_documento(dados, protocolo)
+        if not numero:
+            continue
+        anexos.append(
+            {
+                "numero": numero,
+                "quando": data_hora_inclusao(dados),
+                "ordem": ordem,
+                "suplic": "SUPLIC" in sigla,
+            }
         )
-        writer.writeheader()
-        for linha in linhas:
-            writer.writerow(
-                {
-                    "processo": linha.get("processo") or "",
-                    "gemos": linha.get("gemos", 0),
-                    "corset": linha.get("corset", 0),
-                    "suplic": linha.get("suplic", 0),
-                    "link": linha.get("link") or "",
-                    "nao_lp": "",
-                }
-            )
-    return ARQUIVO_CSV_REJEITADOS
+
+    requerimento, ficha = escolher_eventos(anexos)
+    return (
+        LeituraDocumentos(
+            passa_filtro=gemos >= MIN_GEMOS and corset >= MIN_CORSET,
+            gemos=gemos,
+            corset=corset,
+            requerimento=requerimento,
+            ficha=ficha,
+        ),
+        None,
+    )
 
 
 def formatar_e_validar_cpf(cpf_raw: Any) -> Optional[str]:
@@ -316,7 +417,69 @@ def formatar_e_validar_cpf(cpf_raw: Any) -> Optional[str]:
     return f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"
 
 
-def cpf_primeiro_interessado(processo: str) -> tuple[Optional[str], Optional[str]]:
+def _texto_limpo(valor: Any) -> str:
+    if valor is None:
+        return ""
+    return " ".join(str(valor).replace("\xa0", " ").split())
+
+
+def _como_lista(valor: Any) -> list:
+    if isinstance(valor, list):
+        return valor
+    if isinstance(valor, dict):
+        return [valor]
+    return []
+
+
+def _id_sei_util(valor: str) -> Optional[int]:
+    if not valor.isdigit():
+        return None
+    numero = int(valor)
+    if numero <= 0:
+        return None
+    return numero
+
+
+def _unidade_e_suplic(unidade: Any) -> bool:
+    if not isinstance(unidade, dict):
+        return False
+    id_unidade = _texto_limpo(unidade.get("IdUnidade"))
+    if not id_unidade.isdigit():
+        return False
+    return int(id_unidade) == int(ID_UNIDADE_SEI)
+
+
+def _extrair_atribuicao(dados: dict) -> tuple[Optional[AtribuicaoSei], str]:
+    """UsuarioAtribuicao só da unidade 12479. Outra unidade aberta não vale."""
+    for item in _como_lista(dados.get("UnidadesProcedimentoAberto")):
+        if not isinstance(item, dict) or not _unidade_e_suplic(item.get("Unidade")):
+            continue
+        usuario = item.get("UsuarioAtribuicao")
+        if isinstance(usuario, list):
+            usuario = usuario[0] if usuario else None
+        if not isinstance(usuario, dict):
+            return None, "sem_atribuicao"
+        atribuicao = AtribuicaoSei(
+            id_usuario=_texto_limpo(usuario.get("IdUsuario")),
+            sigla=_texto_limpo(usuario.get("Sigla")),
+            nome=_texto_limpo(usuario.get("Nome")),
+        )
+        if not atribuicao.id_usuario and not atribuicao.sigla and not atribuicao.nome:
+            return None, "sem_atribuicao"
+        return atribuicao, "atribuido"
+    return None, "fora_suplic"
+
+
+def _cpf_dos_interessados(dados: dict) -> Optional[str]:
+    interessados = dados.get("Interessados") or []
+    if not isinstance(interessados, list) or not interessados:
+        return None
+    primeiro = interessados[0] if isinstance(interessados[0], dict) else {}
+    return formatar_e_validar_cpf(primeiro.get("Sigla"))
+
+
+def consultar_processo(processo: str) -> tuple[Optional[ConsultaProcesso], Optional[str]]:
+    """Uma consulta: CPF do 1º interessado e a pessoa atribuída na SUPLIC."""
     body, erro = post_sei(
         "/api/sei_api/consultar_procedimento",
         {
@@ -328,7 +491,7 @@ def cpf_primeiro_interessado(processo: str) -> tuple[Optional[str], Optional[str
             "SinRetornarAndamentoGeracao": "N",
             "SinRetornarAndamentoConclusao": "N",
             "SinRetornarUltimoAndamento": "N",
-            "SinRetornarUnidadesProcedimentoAberto": "N",
+            "SinRetornarUnidadesProcedimentoAberto": "S",
             "SinRetornarProcedimentosRelacionados": "N",
             "SinRetornarProcedimentosAnexados": "N",
         },
@@ -338,11 +501,81 @@ def cpf_primeiro_interessado(processo: str) -> tuple[Optional[str], Optional[str
     dados = body.get("data") if body else None
     if not isinstance(dados, dict):
         return None, "consultar_procedimento: data inválida"
-    interessados = dados.get("Interessados") or []
-    if not isinstance(interessados, list) or not interessados:
-        return None, None
-    primeiro = interessados[0] if isinstance(interessados[0], dict) else {}
-    return formatar_e_validar_cpf(primeiro.get("Sigla")), None
+    atribuicao, situacao = _extrair_atribuicao(dados)
+    return ConsultaProcesso(_cpf_dos_interessados(dados), atribuicao, situacao), None
+
+
+def _registrar_indice(mapa: dict, chave: Any, usuario_id: int) -> None:
+    if chave is None or chave == "":
+        return
+    if chave not in mapa:
+        mapa[chave] = usuario_id
+        return
+    if mapa[chave] != usuario_id:
+        mapa[chave] = AMBIGUO
+
+
+def montar_indice_usuarios() -> IndiceUsuarios:
+    """Um SELECT. Chave repetida em usuários diferentes fica ambígua. Fecha a leitura."""
+    rows = (
+        db.session.query(
+            Usuario.id,
+            Servidor.nome,
+            UsuarioSei.usuario_sei_id,
+            UsuarioSei.sigla,
+        )
+        .join(Servidor, Servidor.id == Usuario.servidor_id)
+        .outerjoin(UsuarioSei, UsuarioSei.servidor_id == Servidor.id)
+        .all()
+    )
+    indice = IndiceUsuarios(por_id_sei={}, por_sigla={}, por_nome={})
+    for usuario_id, nome, id_sei, sigla in rows:
+        if id_sei is not None and int(id_sei) > 0:
+            _registrar_indice(indice.por_id_sei, int(id_sei), usuario_id)
+        _registrar_indice(indice.por_sigla, _texto_limpo(sigla).casefold(), usuario_id)
+        _registrar_indice(indice.por_nome, _texto_limpo(nome).casefold(), usuario_id)
+    db.session.rollback()
+    return indice
+
+
+def _buscar_usuario(mapa: dict, chave: Any) -> tuple[str, Optional[int]]:
+    if chave is None or chave == "" or chave not in mapa:
+        return "ausente", None
+    valor = mapa[chave]
+    if valor is AMBIGUO:
+        return "ambiguo", None
+    return "ok", valor
+
+
+def resolver_analista(
+    indice: IndiceUsuarios,
+    atribuicao: AtribuicaoSei,
+) -> tuple[Optional[int], str]:
+    """Id do SEI, depois sigla, depois nome. Ambíguo não cai no próximo critério."""
+    id_sei = _id_sei_util(atribuicao.id_usuario)
+    if id_sei is not None:
+        estado, usuario_id = _buscar_usuario(indice.por_id_sei, id_sei)
+        if estado == "ok":
+            return usuario_id, "id_sei"
+        if estado == "ambiguo":
+            return None, "ambiguo_id_sei"
+
+    sigla = atribuicao.sigla.casefold()
+    if sigla:
+        estado, usuario_id = _buscar_usuario(indice.por_sigla, sigla)
+        if estado == "ok":
+            return usuario_id, "sigla"
+        if estado == "ambiguo":
+            return None, "ambiguo_sigla"
+
+    nome = atribuicao.nome.casefold()
+    if nome:
+        estado, usuario_id = _buscar_usuario(indice.por_nome, nome)
+        if estado == "ok":
+            return usuario_id, "nome"
+        if estado == "ambiguo":
+            return None, "ambiguo_nome"
+    return None, "sem_usuario"
 
 
 def resolver_vinculo_id(cpf: Optional[str]) -> Optional[int]:
@@ -351,6 +584,7 @@ def resolver_vinculo_id(cpf: Optional[str]) -> Optional[int]:
         return None
     servidor = db.session.query(Servidor).filter(Servidor.cpf == cpf).first()
     if servidor is None:
+        db.session.rollback()
         return None
     ids = (
         db.session.query(Vinculo.id)
@@ -358,119 +592,134 @@ def resolver_vinculo_id(cpf: Optional[str]) -> Optional[int]:
         .order_by(Vinculo.id)
         .all()
     )
+    db.session.rollback()
     if len(ids) != 1:
         return None
     return ids[0][0]
 
 
-def link_acesso_procedimento(processo: str) -> tuple[str, Optional[str]]:
-    """LinkAcesso de consultar_procedimento. Só usado nos rejeitados_filtro."""
-    body, erro = post_sei(
-        "/api/sei_api/consultar_procedimento",
-        {
-            "IdUnidade": ID_UNIDADE_SEI,
-            "ProtocoloProcedimento": processo,
-            "SinRetornarAssuntos": "N",
-            "SinRetornarInteressados": "N",
-            "SinRetornarObservacoes": "N",
-            "SinRetornarAndamentoGeracao": "N",
-            "SinRetornarAndamentoConclusao": "N",
-            "SinRetornarUltimoAndamento": "N",
-            "SinRetornarUnidadesProcedimentoAberto": "N",
-            "SinRetornarProcedimentosRelacionados": "N",
-            "SinRetornarProcedimentosAnexados": "N",
-        },
-    )
-    if erro:
-        return "", erro
-    dados = body.get("data") if body else None
-    if not isinstance(dados, dict):
-        return "", "consultar_procedimento: data inválida"
-    return str(dados.get("LinkAcesso") or "").strip(), None
+def montar_eventos(requerimento: Optional[str], ficha: Optional[str]) -> dict:
+    """Schema LP com as outras chaves vazias."""
+    eventos = {chave: valor for chave, valor in EVENTOS_JSON_VAZIO.items()}
+    eventos["rhnet"] = dict(EVENTOS_JSON_VAZIO["rhnet"])
+    eventos["conclusivo"] = dict(EVENTOS_JSON_VAZIO["conclusivo"])
+    eventos["rhnet"]["prints"] = []
+    eventos["evento_requerimento"] = requerimento
+    eventos["evento_ficha_analise"] = ficha
+    return eventos
 
 
-def inserir_nao_lp(numero: str) -> ProcessoLP:
-    """Linha status 0 já invalidada. Não mexe em ranking nem em vigente."""
-    agora = datetime.now()
-    processo = ProcessoLP(
-        processo=numero,
-        vinculo_id=None,
-        analista_id=None,
-        status_id=STATUS_NAO_LP,
-        invalidado=True,
-        data_invalidacao=agora,
-        motivo_invalidacao="Não é LP",
-    )
-    db.session.add(processo)
-    db.session.flush()
-    db.session.add(
-        ProcessoLpHistorico(
-            usuario_id=None,
-            acao=ACAO_MARCAR_NAO_LP,
-            status_id_anterior=None,
-            status_id_novo=STATUS_NAO_LP,
-            dado_anterior=None,
-            dado_novo={
-                "processo": numero,
-                "status_id": STATUS_NAO_LP,
-                "analista_id": None,
-                "invalidado": True,
-                "motivo_invalidacao": "Não é LP",
-            },
-            processo_lp=processo,
-        )
-    )
-    return processo
-
-
-def aplicar_marcas_nao_lp(linhas: list[dict[str, Any]]) -> int:
-    """
-    Grava status 0 onde o CSV traz nao_lp marcado.
-    Pula número que já tem status 0 ou ProcessoLP vigente.
-    """
-    ja_zero = numeros_status_nao_lp()
-    vigentes = numeros_vigentes()
-    gravados = 0
-    for linha in linhas:
-        if not nao_lp_marcado(linha.get("nao_lp")):
-            continue
-        numero = str(linha.get("processo") or "").strip()
-        if not numero or numero in ja_zero or numero in vigentes:
-            continue
-        inserir_nao_lp(numero)
-        ja_zero.add(numero)
-        gravados += 1
-    return gravados
-
-
-def inserir_processo(numero: str, vinculo_id: Optional[int]) -> ProcessoLP:
+def inserir_processo(
+    numero: str,
+    vinculo_id: Optional[int],
+    analista_id: Optional[int],
+    status_id: int,
+    requerimento: Optional[str],
+    ficha: Optional[str],
+    via_analista: str,
+    atribuicao: Optional[AtribuicaoSei],
+) -> None:
+    eventos = montar_eventos(requerimento, ficha)
     processo = ProcessoLP(
         processo=numero,
         vinculo_id=vinculo_id,
-        analista_id=None,
-        status_id=STATUS_CONCESSAO,
+        analista_id=analista_id,
+        status_id=status_id,
+        eventos_json=eventos,
         invalidado=False,
     )
     db.session.add(processo)
     db.session.flush()
+    dado_novo = {
+        "processo": numero,
+        "vinculo_id": vinculo_id,
+        "status_id": status_id,
+        "analista_id": analista_id,
+        "via_analista": via_analista,
+        "invalidado": False,
+        "evento_requerimento": requerimento,
+        "evento_ficha_analise": ficha,
+    }
+    if atribuicao is not None:
+        dado_novo["id_usuario_sei"] = _id_sei_util(atribuicao.id_usuario)
+        dado_novo["sigla_sei"] = atribuicao.sigla or None
+        dado_novo["nome_sei"] = atribuicao.nome or None
     db.session.add(
         ProcessoLpHistorico(
             usuario_id=None,
             acao=ACAO_HISTORICO,
             status_id_anterior=None,
-            status_id_novo=STATUS_CONCESSAO,
+            status_id_novo=status_id,
             dado_anterior=None,
-            dado_novo={
-                "processo": numero,
-                "vinculo_id": vinculo_id,
-                "status_id": STATUS_CONCESSAO,
-                "analista_id": None,
-                "invalidado": False,
-            },
+            dado_novo=dado_novo,
             processo_lp=processo,
         )
     )
-    return processo
+
+
+def concluir_linha() -> None:
+    """Grava ou desfaz só esta linha, antes da próxima consulta ao SEI."""
+    if SIMULACAO:
+        db.session.rollback()
+        return
+    db.session.commit()
+
+
+def processar_candidato(numero: str, contadores: dict, indice: IndiceUsuarios) -> None:
+    """Consulta o SEI sem transação aberta e grava uma linha, ou pula em erro."""
+    leitura, erro = analisar_documentos(numero)
+    if erro or leitura is None:
+        contadores["erro_sei"] += 1
+        print(f"      → sei_erro: {erro}", flush=True)
+        return
+
+    consulta, erro_proc = consultar_processo(numero)
+    if erro_proc or consulta is None:
+        contadores["erro_sei"] += 1
+        print(f"      → sei_erro (processo): {erro_proc}", flush=True)
+        return
+
+    analista_id = None
+    via_analista = consulta.situacao_analista
+    if consulta.situacao_analista == "atribuido" and consulta.atribuicao is not None:
+        analista_id, via_analista = resolver_analista(indice, consulta.atribuicao)
+
+    vinculo_id = resolver_vinculo_id(consulta.cpf)
+    status_id = STATUS_CONCESSAO if leitura.passa_filtro else STATUS_ANALISE
+    inserir_processo(
+        numero,
+        vinculo_id,
+        analista_id,
+        status_id,
+        leitura.requerimento,
+        leitura.ficha,
+        via_analista,
+        consulta.atribuicao,
+    )
+    concluir_linha()
+
+    if status_id == STATUS_CONCESSAO:
+        contadores["status_8"] += 1
+    else:
+        contadores["status_1"] += 1
+    if leitura.requerimento:
+        contadores["requerimento_preenchido"] += 1
+    if leitura.ficha:
+        contadores["ficha_preenchida"] += 1
+    if vinculo_id is not None:
+        contadores["vinculo_preenchido"] += 1
+    else:
+        contadores["vinculo_null"] += 1
+    if analista_id is not None:
+        contadores["analista_preenchido"] += 1
+    else:
+        contadores[via_analista] += 1
+    print(
+        f"      → status {status_id} (gemos={leitura.gemos}, corset={leitura.corset}, "
+        f"requerimento={leitura.requerimento}, ficha={leitura.ficha}, "
+        f"vinculo_id={vinculo_id}, analista_id={analista_id}, via={via_analista})",
+        flush=True,
+    )
 
 
 def main() -> None:
@@ -479,15 +728,22 @@ def main() -> None:
 
     contadores = {
         "protocolos_suplic": 0,
-        "ja_vigentes": 0,
-        "pulados_nao_lp": 0,
-        "marcados_nao_lp": 0,
+        "ja_na_tabela": 0,
         "candidatos": 0,
-        "aceitos": 0,
-        "rejeitados_filtro": 0,
+        "status_8": 0,
+        "status_1": 0,
         "erro_sei": 0,
+        "requerimento_preenchido": 0,
+        "ficha_preenchida": 0,
         "vinculo_preenchido": 0,
         "vinculo_null": 0,
+        "analista_preenchido": 0,
+        "sem_atribuicao": 0,
+        "fora_suplic": 0,
+        "sem_usuario": 0,
+        "ambiguo_id_sei": 0,
+        "ambiguo_sigla": 0,
+        "ambiguo_nome": 0,
     }
 
     print(
@@ -496,106 +752,27 @@ def main() -> None:
         flush=True,
     )
 
-    linhas_csv = ler_csv_rejeitados()
-    rejeitados_csv: list[dict[str, Any]] = []
-
-    try:
-        contadores["marcados_nao_lp"] = aplicar_marcas_nao_lp(linhas_csv)
-        print(
-            f"Marcados não é LP a partir do CSV: {contadores['marcados_nao_lp']}",
-            flush=True,
-        )
-
-        protocolos = listar_protocolos_suplic()
-        contadores["protocolos_suplic"] = len(protocolos)
-        print(f"Protocolos na SUPLIC: {contadores['protocolos_suplic']}", flush=True)
-
-        vigentes = numeros_vigentes()
-        nao_lp = numeros_status_nao_lp()
-        candidatos = [
-            p for p in protocolos if p not in vigentes and p not in nao_lp
-        ]
-        contadores["ja_vigentes"] = sum(1 for p in protocolos if p in vigentes)
-        contadores["pulados_nao_lp"] = sum(
-            1 for p in protocolos if p not in vigentes and p in nao_lp
-        )
-        contadores["candidatos"] = len(candidatos)
-        print(
-            f"Já vigentes: {contadores['ja_vigentes']} | "
-            f"Pulados não é LP: {contadores['pulados_nao_lp']} | "
-            f"Candidatos: {contadores['candidatos']}",
-            flush=True,
-        )
-
-        for idx, numero in enumerate(candidatos, start=1):
-            print(
-                f"  [{idx}/{contadores['candidatos']}] {numero} ...",
-                flush=True,
-            )
-            passa, gemos, corset, suplic, erro = processo_passa_filtro_gemos_corset(
-                numero
-            )
-            if erro:
-                contadores["erro_sei"] += 1
-                print(f"      → sei_erro: {erro}", flush=True)
-                continue
-            if not passa:
-                link, erro_link = link_acesso_procedimento(numero)
-                if erro_link:
-                    print(f"      → link indisponível: {erro_link}", flush=True)
-                    link = ""
-                contadores["rejeitados_filtro"] += 1
-                rejeitados_csv.append(
-                    {
-                        "processo": numero,
-                        "gemos": gemos,
-                        "corset": corset,
-                        "suplic": suplic,
-                        "link": link,
-                    }
-                )
-                print(
-                    f"      → rejeitado (gemos={gemos}, corset={corset}, "
-                    f"suplic={suplic})",
-                    flush=True,
-                )
-                continue
-
-            cpf, erro_cpf = cpf_primeiro_interessado(numero)
-            if erro_cpf:
-                contadores["erro_sei"] += 1
-                print(f"      → sei_erro (interessado): {erro_cpf}", flush=True)
-                continue
-
-            vinculo_id = resolver_vinculo_id(cpf)
-            inserir_processo(numero, vinculo_id)
-            contadores["aceitos"] += 1
-            if vinculo_id is not None:
-                contadores["vinculo_preenchido"] += 1
-            else:
-                contadores["vinculo_null"] += 1
-            print(
-                f"      → aceito (gemos={gemos}, corset={corset}, "
-                f"vinculo_id={vinculo_id})",
-                flush=True,
-            )
-
-        if SIMULACAO:
-            db.session.rollback()
-            print("\nSIMULACAO=True — rollback (nada gravado).")
-        else:
-            db.session.commit()
-            print("\nCommit realizado.")
-    except Exception:
-        db.session.rollback()
-        raise
-
-    caminho_csv = gravar_csv_rejeitados(rejeitados_csv)
+    ja_na_tabela = numeros_ja_na_tabela()
+    indice = montar_indice_usuarios()
+    protocolos = listar_protocolos_suplic()
+    contadores["protocolos_suplic"] = len(protocolos)
+    candidatos = [p for p in protocolos if p not in ja_na_tabela]
+    contadores["ja_na_tabela"] = sum(1 for p in protocolos if p in ja_na_tabela)
+    contadores["candidatos"] = len(candidatos)
+    print(f"Protocolos na SUPLIC: {contadores['protocolos_suplic']}", flush=True)
     print(
-        f"\nCSV rejeitados_filtro: {caminho_csv} "
-        f"({len(rejeitados_csv)} linhas)",
+        f"Já na tabela: {contadores['ja_na_tabela']} | "
+        f"Candidatos: {contadores['candidatos']}",
         flush=True,
     )
+
+    for idx, numero in enumerate(candidatos, start=1):
+        print(f"  [{idx}/{contadores['candidatos']}] {numero} ...", flush=True)
+        try:
+            processar_candidato(numero, contadores, indice)
+        except Exception:
+            db.session.rollback()
+            raise
 
     print("\n=== Resumo ===")
     for chave, valor in contadores.items():

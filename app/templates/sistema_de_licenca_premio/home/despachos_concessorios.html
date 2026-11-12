@@ -544,14 +544,30 @@
      data-url-visualizar="{{ url_visualizar }}"
      data-url-conferir="{{ url_conferir }}"
      data-url-enviar-sei="{{ url_enviar_sei }}"
+     data-url-popular="{{ url_popular }}"
      data-url-dados-servidor="{{ url_for('sistema_de_licenca_premio.buscar_dados_do_servidor') }}"
      hidden></div>
+
+<div id="lp-processo-sync-overlay" class="lp-processo-sync-overlay d-none" role="alertdialog" aria-modal="true" aria-labelledby="lp-processo-sync-overlay-msg" aria-busy="true">
+    <div class="lp-processo-sync-overlay-panel">
+        <span class="spinner-border text-primary" role="status" aria-hidden="true"></span>
+        <p id="lp-processo-sync-overlay-msg" class="mb-0 mt-3 fw-semibold">Por favor, aguarde...</p>
+        <p id="lp-processo-sync-overlay-detalhe" class="mb-0 mt-1 small text-muted">Atualizando processos do SEI.</p>
+    </div>
+</div>
 
 <div class="lp-processo-outer">
     <div class="lp-processo-layout">
         <div class="lp-processo-inner">
 
             <h2 class="text-center my-3">Despachos Concessórios</h2>
+
+            <div class="d-flex justify-content-center mb-3">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="lp-processo-btn-sync">
+                    <span class="lp-sync-label">Atualizar do SEI</span>
+                    <span class="spinner-border spinner-border-sm d-none ms-1" id="lp-processo-sync-spinner" role="status" aria-hidden="true"></span>
+                </button>
+            </div>
 
             <div id="lp-processo-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
@@ -593,7 +609,7 @@
                 <div class="lp-filtro-busca">
                     <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
                     <div class="lp-busca-processo-wrap justify-content-center">
-                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="000000000000000" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
+                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="Parte do número" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
                         <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-processo-btn-buscar" title="Buscar" aria-label="Buscar processo">
                             <i class="bi bi-search" aria-hidden="true"></i>
                         </button>
@@ -970,6 +986,13 @@
         var urlConferir = boot ? (boot.getAttribute('data-url-conferir') || '') : '';
         var urlEnviarSei = boot ? (boot.getAttribute('data-url-enviar-sei') || '') : '';
         var urlDadosServidor = boot ? (boot.getAttribute('data-url-dados-servidor') || '') : '';
+        var urlPopular = boot ? (boot.getAttribute('data-url-popular') || '') : '';
+        var btnSync = document.getElementById('lp-processo-btn-sync');
+        var syncSpinner = document.getElementById('lp-processo-sync-spinner');
+        var syncOverlay = document.getElementById('lp-processo-sync-overlay');
+        var syncOverlayMsg = document.getElementById('lp-processo-sync-overlay-msg');
+        var syncOverlayDetalhe = document.getElementById('lp-processo-sync-overlay-detalhe');
+        var syncEmAndamento = false;
         var listaSeq = 0;
         var processoEmEdicao = '';
         var edicaoOriginal = null;
@@ -3238,6 +3261,122 @@
                 indiceFila = -1;
                 preparoFila = null;
                 recarregarDoServidor();
+            });
+        }
+
+        if (syncOverlay && syncOverlay.parentElement !== document.body) {
+            document.body.appendChild(syncOverlay);
+        }
+
+        function mostrarOverlaySync(mensagem, detalhe) {
+            if (syncOverlayMsg && mensagem) syncOverlayMsg.textContent = mensagem;
+            if (syncOverlayDetalhe && detalhe) syncOverlayDetalhe.textContent = detalhe;
+            if (syncOverlay) syncOverlay.classList.remove('d-none');
+        }
+
+        function ocultarOverlaySync() {
+            if (syncOverlay) syncOverlay.classList.add('d-none');
+        }
+
+        function postPopular(body) {
+            return fetch(urlPopular, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                }).catch(function() {
+                    return { ok: false, data: {} };
+                });
+            });
+        }
+
+        if (btnSync && urlPopular) {
+            btnSync.addEventListener('click', function() {
+                if (syncEmAndamento) return;
+                syncEmAndamento = true;
+                var vaiReload = false;
+                var contagem = {
+                    status_8: 0,
+                    status_1: 0,
+                    pulados: 0,
+                    ja_na_tabela: 0,
+                    erros: 0
+                };
+
+                mostrarOverlaySync('Por favor, aguarde...', 'Atualizando processos do SEI.');
+                if (syncSpinner) syncSpinner.classList.remove('d-none');
+                btnSync.disabled = true;
+
+                function recarregarComFlash() {
+                    vaiReload = true;
+                    window.location.reload();
+                }
+
+                function somar(resultado) {
+                    if (resultado === 'inserido_8') contagem.status_8 += 1;
+                    else if (resultado === 'inserido_1') contagem.status_1 += 1;
+                    else if (resultado === 'pulado') contagem.pulados += 1;
+                    else if (resultado === 'ja_na_tabela') contagem.ja_na_tabela += 1;
+                    else contagem.erros += 1;
+                }
+
+                function concluir() {
+                    return postPopular({
+                        etapa: 'concluir',
+                        status_8: contagem.status_8,
+                        status_1: contagem.status_1,
+                        pulados: contagem.pulados,
+                        ja_na_tabela: contagem.ja_na_tabela,
+                        erros: contagem.erros
+                    }).then(function() {
+                        recarregarComFlash();
+                    });
+                }
+
+                function processar(lista, indice) {
+                    var feitos = indice;
+                    mostrarOverlaySync('Por favor, aguarde...', feitos + ' de ' + lista.length);
+                    if (indice >= lista.length) return concluir();
+                    return postPopular({ etapa: 'processo', processo: lista[indice] })
+                        .then(function(result) {
+                            var data = result.data || {};
+                            if (data.reload) {
+                                recarregarComFlash();
+                                return;
+                            }
+                            somar(data.resultado);
+                            return processar(lista, indice + 1);
+                        })
+                        .catch(function() {
+                            somar('erro');
+                            return processar(lista, indice + 1);
+                        });
+                }
+
+                postPopular({ etapa: 'listar' })
+                    .then(function(result) {
+                        var data = result.data || {};
+                        if (!result.ok || data.status === 'error' || data.reload) {
+                            recarregarComFlash();
+                            return;
+                        }
+                        var pendentes = data.protocolos || [];
+                        if (!pendentes.length) return concluir();
+                        return processar(pendentes, 0);
+                    })
+                    .catch(function() {
+                        recarregarComFlash();
+                    })
+                    .finally(function() {
+                        if (!vaiReload) {
+                            ocultarOverlaySync();
+                            if (syncSpinner) syncSpinner.classList.add('d-none');
+                            btnSync.disabled = false;
+                            syncEmAndamento = false;
+                        }
+                    });
             });
         }
 

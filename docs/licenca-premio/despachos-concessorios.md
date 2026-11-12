@@ -25,17 +25,19 @@ O mapa dos cards está em [atribuicao-por-perfil.md](atribuicao-por-perfil.md).
 
 `GET /sistema_de_licenca_premio/despachos_concessorios`
 
+**Atualizar do SEI**, abaixo do título, inclui processos abertos na SUPLIC que ainda não têm linha em `ProcessoLP` e cujo tipo ou assunto contém licença prêmio (com ou sem ç, acento e hífen). O overlay é o de Atribuir Processo: spinner, “N de M”, página coberta. Cada número é uma request. Quem passa no filtro de documentos GEMOS/CORSET entra com status 8; o restante de licença prêmio entra com status 1. Linha que já existe não muda. No fim, flash com a contagem e a lista recarrega. Com o filtro em 8, o status 1 não aparece aqui. Fora de licença prêmio é pulado.
+
 O formato é o da Consulta, sem Data Autuação e sem Data Envio: Processo, Status, Posição, Servidor, CPF, Marcadores, Observação, Atribuição, mais **Certo** e o botão **Despacho**. O botão abre o modal com o preview. O link do processo no SEI, o nome do servidor e o botão **Editar** ficam nesse modal.
 
 A ordem padrão é o nome do servidor, de A a Z, sem diferenciar acento nem maiúscula. Nome vazio fica no fim. Empate no nome mantém a ordem em que a lista chegou. O clique em Posição continua trocando só a ordem do ranking.
 
-Filtros de atribuição, coordenação, unidade e número continuam. O status abre em **8** (Despacho Concessório). **Válidos com ficha** (`validos_com_ficha`) substitui o status: vigente, fora de Não é LP, com `evento_ficha_analise` preenchido, em qualquer status. Ao lado de Status, **Certo** restringe no navegador as linhas já carregadas: Todos (padrão), Sim e Não. O valor fica na URL (`certo=sim` ou `certo=nao`). Limpar filtros volta para Todos. Marcar OK no meio da fila não tira a linha na hora; o filtro vale de novo quando a lista recarrega.
+Filtros de atribuição, coordenação e unidade continuam. O número aceita um trecho: qualquer sequência de dígitos que apareça no processo. O status abre em **8** (Despacho Concessório). **Válidos com ficha** (`validos_com_ficha`) substitui o status: vigente, fora de Não é LP, com `evento_ficha_analise` preenchido, em qualquer status. Ao lado de Status, **Certo** restringe no navegador as linhas já carregadas: Todos (padrão), Sim e Não. O valor fica na URL (`certo=sim` ou `certo=nao`). Limpar filtros volta para Todos. Marcar OK no meio da fila não tira a linha na hora; o filtro vale de novo quando a lista recarrega.
 
 A fila do modal é no cliente, nessa lista já filtrada e ordenada, a partir da linha clicada. A página seguinte é a próxima página dessa mesma lista. O número da página fica na URL (`pagina`). Atualizar e fechar o modal recarregam a lista e permanecem nessa página. Trocar filtro volta para a página 1. No último, o modal fecha e a lista recarrega. No cabeçalho, abaixo do título e junto do número do processo, aparece o nome da coluna Servidor. Sem nome, essa linha fica vazia.
 
 ## Editar
 
-O botão **Editar**, no modal do despacho, abre o mesmo modal da Consulta (status, atribuição, meses, data de início do gozo, vínculo, eventos, Não é LP). No topo aparecem nome, CPF, cargo e função do vínculo. Sem vínculo, nome e CPF vêm da lista e cargo e função ficam vazios. Trocar o vínculo atualiza os quatro. O link do número, no mesmo modal, abre o processo no SEI. O gate é o desta página: 9 e 11. A Consulta não mostra Editar para o analista final.
+O botão **Editar**, no modal do despacho, abre o mesmo modal da Consulta (status, atribuição, meses, data de início do gozo, vínculo, eventos, Não é LP). No topo aparecem nome, CPF, cargo e função do vínculo. Sem vínculo, nome e CPF vêm da lista e cargo e função ficam vazios. Trocar o vínculo atualiza os quatro. O link do número, no mesmo modal, abre o processo no SEI. O gate é o desta página: 9 e 11. A Consulta de Processo não tem o botão Editar.
 
 Confirmar zera as duas colunas do visto. Não é LP tira o processo desta lista, como na Consulta.
 
