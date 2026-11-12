@@ -36,7 +36,7 @@ A migration `f3a8c1d04e27` cria a tabela e grava os nove perfis do Licença Prê
 | 6 | GEVAN |
 | 7 | GEFOP |
 | 8 | GEMOS |
-| 9 | Superintendente |
+| 9 | Analista Final |
 | 10 | SGDP |
 | 11 | Desenvolvedor |
 
@@ -56,6 +56,6 @@ Renomear um perfil depois é `UPDATE` do `rotulo` em `app/scripts/sistema_de_ace
 
 `listar_perfis_do_sistema` devolve os perfis de um sistema. `rotulo_do_nivel` devolve o rótulo de um par, ou nada se não houver linha. `nivel_pode_ser_gravado` aceita qualquer id da escada quando o sistema não tem perfil; com perfil, recusa id de fora. A recusa volta em flash de erro e não faz commit.
 
-O atalho de debug do Licença Prêmio continua oferecendo os ids de `NIVEIS_DEBUG_LP`. O texto vem do `rotulo`. Sem linha, usa o texto que já está na tupla.
+O sandbox de debug do Licença Prêmio oferece os ids de `NIVEIS_DEBUG_LP`. O texto vem do `rotulo`. Sem linha, usa o texto que já está na tupla. Quem pode abrir a barra e o gate da API: [debug-sandbox.md](../licenca-premio/debug-sandbox.md).
 
 O que cada perfil do Licença Prêmio pode fazer continua no código, pelo id.

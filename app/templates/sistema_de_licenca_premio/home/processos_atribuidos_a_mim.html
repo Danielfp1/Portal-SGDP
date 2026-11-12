@@ -270,7 +270,7 @@
 
 {% block lp_content %}
 
-<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
+<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-limpar-evento-despacho="{{ url_limpar_evento_despacho }}" data-url-substituir-evento-despacho="{{ url_substituir_evento_despacho }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
 
 <div class="lp-meus-outer">
     <div class="lp-meus-layout">
@@ -503,6 +503,43 @@
     </div>
 </div>
 
+<div class="modal fade" id="modal-documento-orfao" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-documento-orfao-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-left: 5px solid #ffc107;">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-documento-orfao-titulo">Documento não encontrado</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="documento-orfao-passo-1">
+                    <p class="mb-0" id="modal-documento-orfao-texto">
+                        Documento não encontrado no SEI. Inclua outro ou escolha um documento já existente no processo.
+                    </p>
+                </div>
+                <div id="documento-orfao-passo-2" class="d-none">
+                    <label for="select-documento-orfao" class="form-label">Documento do processo</label>
+                    <select id="select-documento-orfao" class="form-select form-select-sm" disabled>
+                        <option value="">Carregando documentos…</option>
+                    </select>
+                    <input id="input-documento-orfao" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+                    <div id="feedback-documento-orfao" class="form-text small d-none"></div>
+                    <div id="aviso-lista-documento-orfao" class="form-text small text-muted mt-2 d-none" role="status"></div>
+                </div>
+            </div>
+            <div class="modal-footer" id="documento-orfao-footer-passo-1">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-outline-secondary" id="btn-documento-orfao-incluir-outro">Incluir outro</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-documento-orfao-escolher">Escolher existente</button>
+            </div>
+            <div class="modal-footer d-none" id="documento-orfao-footer-passo-2">
+                <button type="button" class="btn btn-secondary" id="btn-documento-orfao-voltar">Voltar</button>
+                <button type="button" class="btn btn-outline-secondary" id="btn-documento-orfao-incluir-outro-2">Incluir outro</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-documento-orfao-confirmar" disabled>Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     (function() {
         var boot = document.getElementById('lp-meus-boot');
@@ -514,6 +551,8 @@
         var urlDetalharDocumentos = boot ? (boot.getAttribute('data-url-detalhar-documentos') || '') : '';
         var urlVerificarEncaminhar = boot ? (boot.getAttribute('data-url-verificar-encaminhar') || '') : '';
         var urlLinkDocumento = boot ? (boot.getAttribute('data-url-link-documento') || '') : '';
+        var urlLimparEventoDespacho = boot ? (boot.getAttribute('data-url-limpar-evento-despacho') || '') : '';
+        var urlSubstituirEventoDespacho = boot ? (boot.getAttribute('data-url-substituir-evento-despacho') || '') : '';
         var urlFichaAnalise = boot ? (boot.getAttribute('data-url-ficha-analise') || '') : '';
         var urlRelatorioDeModulacao = boot ? (boot.getAttribute('data-url-relatorio-de-modulacao') || '') : '';
 
@@ -824,6 +863,13 @@
         tbody.addEventListener('click', function(ev) {
             var btnDespacho = ev.target.closest('.lp-btn-gerar-despacho');
             if (btnDespacho && tbody.contains(btnDespacho)) {
+                if (btnDespacho.dataset.statusId === '4') {
+                    abrirRelatorioDeModulacao(
+                        btnDespacho.dataset.processo || '',
+                        btnDespacho.dataset.vinculoId || ''
+                    );
+                    return;
+                }
                 abrirModalGerarDespacho(
                     btnDespacho.dataset.processo || '',
                     btnDespacho.dataset.cpf || ''
@@ -833,6 +879,10 @@
 
             var btnEncaminhar = ev.target.closest('.lp-btn-encaminhar');
             if (btnEncaminhar && tbody.contains(btnEncaminhar)) {
+                if (btnEncaminhar.dataset.statusId === '4') {
+                    setErro('O destino do encaminhamento ainda não está definido.');
+                    return;
+                }
                 abrirConfirmacaoEncaminhar(btnEncaminhar);
                 return;
             }
@@ -959,6 +1009,7 @@
             btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0 ' + meta.classe;
             btn.textContent = acao.rotulo || '';
             btn.dataset.processo = r.processo != null ? String(r.processo) : '';
+            btn.dataset.statusId = r.status_id != null ? String(r.status_id) : '';
             if (acao.id === 'gerar_despacho' || acao.id === 'analisar' || acao.id === 'gerar_ficha') {
                 btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
             }
@@ -974,7 +1025,7 @@
                     btn.dataset.linkDocumento = String(r.link_documento);
                 }
             }
-            if (acao.id === 'gerar_ficha' || acao.id === 'analisar') {
+            if (acao.id === 'gerar_ficha' || acao.id === 'analisar' || acao.id === 'gerar_despacho') {
                 btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
             if (acao.id === 'gerar_relatorio_de_modulacao') {
@@ -1018,6 +1069,654 @@
         var textoConfirmarEncaminhar = document.getElementById('modal-confirmar-encaminhar-texto');
         var btnConfirmarEncaminhar = document.getElementById('btn-confirmar-encaminhar');
         var encaminharPendente = null;
+
+        var modalDocumentoOrfao = document.getElementById('modal-documento-orfao');
+        var textoDocumentoOrfao = document.getElementById('modal-documento-orfao-texto');
+        var tituloDocumentoOrfao = document.getElementById('modal-documento-orfao-titulo');
+        var passo1DocumentoOrfao = document.getElementById('documento-orfao-passo-1');
+        var passo2DocumentoOrfao = document.getElementById('documento-orfao-passo-2');
+        var footer1DocumentoOrfao = document.getElementById('documento-orfao-footer-passo-1');
+        var footer2DocumentoOrfao = document.getElementById('documento-orfao-footer-passo-2');
+        var selectDocumentoOrfao = document.getElementById('select-documento-orfao');
+        var inputDocumentoOrfao = document.getElementById('input-documento-orfao');
+        var feedbackDocumentoOrfao = document.getElementById('feedback-documento-orfao');
+        var avisoListaDocumentoOrfao = document.getElementById('aviso-lista-documento-orfao');
+        var btnDocumentoOrfaoIncluirOutro = document.getElementById('btn-documento-orfao-incluir-outro');
+        var btnDocumentoOrfaoIncluirOutro2 = document.getElementById('btn-documento-orfao-incluir-outro-2');
+        var btnDocumentoOrfaoEscolher = document.getElementById('btn-documento-orfao-escolher');
+        var btnDocumentoOrfaoVoltar = document.getElementById('btn-documento-orfao-voltar');
+        var btnDocumentoOrfaoConfirmar = document.getElementById('btn-documento-orfao-confirmar');
+        var processoDocumentoOrfao = '';
+        var listarDocumentoOrfaoSeq = 0;
+        var detalharDocumentoOrfaoAbort = null;
+        var protocolosDetalhadosOrfao = {};
+        var estadoValidacaoDocumentoOrfao = {
+            valor: '',
+            valido: null
+        };
+        var MSG_DOCUMENTO_ORFAO_PADRAO =
+            'Documento não encontrado no SEI. Inclua outro ou escolha um documento já existente no processo.';
+
+        function ehRespostaDocumentoOrfao(data) {
+            if (!data || typeof data !== 'object') return false;
+            return data.documento_nao_encontrado === true || data.code === 'DOCUMENTO_ORFAO';
+        }
+
+        function setAvisoListaDocumentoOrfao(mensagem) {
+            if (!avisoListaDocumentoOrfao) return;
+            if (!mensagem) {
+                avisoListaDocumentoOrfao.textContent = '';
+                avisoListaDocumentoOrfao.classList.add('d-none');
+                return;
+            }
+            avisoListaDocumentoOrfao.textContent = mensagem;
+            avisoListaDocumentoOrfao.classList.remove('d-none');
+        }
+
+        function abortarDetalharDocumentoOrfao() {
+            if (detalharDocumentoOrfaoAbort) {
+                detalharDocumentoOrfaoAbort.abort();
+                detalharDocumentoOrfaoAbort = null;
+            }
+        }
+
+        function limparFeedbackDocumentoOrfao() {
+            if (inputDocumentoOrfao) {
+                inputDocumentoOrfao.classList.remove('is-valid', 'is-invalid');
+            }
+            if (selectDocumentoOrfao) {
+                selectDocumentoOrfao.classList.remove('is-valid', 'is-invalid');
+            }
+            if (feedbackDocumentoOrfao) {
+                feedbackDocumentoOrfao.textContent = '';
+                feedbackDocumentoOrfao.classList.add('d-none');
+                feedbackDocumentoOrfao.classList.remove('text-danger', 'text-success');
+            }
+        }
+
+        function definirFeedbackDocumentoOrfaoInvalido(mensagem) {
+            if (inputDocumentoOrfao) {
+                inputDocumentoOrfao.classList.remove('is-valid');
+                inputDocumentoOrfao.classList.add('is-invalid');
+            }
+            if (selectDocumentoOrfao) {
+                selectDocumentoOrfao.classList.remove('is-valid');
+                selectDocumentoOrfao.classList.add('is-invalid');
+            }
+            if (feedbackDocumentoOrfao) {
+                feedbackDocumentoOrfao.textContent = mensagem || 'Número do documento inválido.';
+                feedbackDocumentoOrfao.classList.remove('d-none', 'text-success');
+                feedbackDocumentoOrfao.classList.add('text-danger');
+            }
+            estadoValidacaoDocumentoOrfao = {
+                valor: inputDocumentoOrfao ? String(inputDocumentoOrfao.value || '').trim() : '',
+                valido: false
+            };
+            atualizarConfirmarDocumentoOrfao();
+        }
+
+        function definirFeedbackDocumentoOrfaoValido(data) {
+            var doc = data.documento_formatado
+                || (inputDocumentoOrfao ? inputDocumentoOrfao.value : '');
+            var serie = data.serie_nome || 'Documento';
+            var html = serie + ' — ' + doc;
+            if (data.link) {
+                html += ' · <a href="' + data.link + '" target="_blank" rel="noopener noreferrer">Abrir no SEI</a>';
+            }
+            if (inputDocumentoOrfao) {
+                inputDocumentoOrfao.classList.remove('is-invalid');
+                inputDocumentoOrfao.classList.add('is-valid');
+                if (doc) inputDocumentoOrfao.value = String(doc).trim();
+            }
+            if (selectDocumentoOrfao) {
+                selectDocumentoOrfao.classList.remove('is-invalid');
+                selectDocumentoOrfao.classList.add('is-valid');
+            }
+            if (feedbackDocumentoOrfao) {
+                feedbackDocumentoOrfao.innerHTML = html;
+                feedbackDocumentoOrfao.classList.remove('d-none', 'text-danger');
+                feedbackDocumentoOrfao.classList.add('text-success');
+            }
+            estadoValidacaoDocumentoOrfao = {
+                valor: String(doc || '').trim(),
+                valido: true
+            };
+            if (doc) {
+                atualizarRotuloDocumentoOrfao({
+                    documento: String(doc).trim(),
+                    nome: serie
+                });
+            }
+            atualizarConfirmarDocumentoOrfao();
+        }
+
+        function validarDocumentoOrfaoNoBlur() {
+            if (!urlValidarEvento) return;
+
+            var processo = String(processoDocumentoOrfao || '').trim();
+            var evento = inputDocumentoOrfao
+                ? String(inputDocumentoOrfao.value || '').trim()
+                : '';
+
+            if (!evento) {
+                limparFeedbackDocumentoOrfao();
+                estadoValidacaoDocumentoOrfao = {
+                    valor: '',
+                    valido: null
+                };
+                atualizarConfirmarDocumentoOrfao();
+                return;
+            }
+
+            if (
+                estadoValidacaoDocumentoOrfao.valido === true &&
+                estadoValidacaoDocumentoOrfao.valor === evento
+            ) {
+                return;
+            }
+
+            if (!processo) {
+                definirFeedbackDocumentoOrfaoInvalido('Processo não informado.');
+                return;
+            }
+
+            fetch(urlValidarEvento, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        processo: processo,
+                        evento: evento
+                    })
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return {
+                            ok: resp.ok,
+                            data: data || {}
+                        };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') {
+                        definirFeedbackDocumentoOrfaoInvalido(
+                            data.message || 'Erro ao validar número do documento no SEI.'
+                        );
+                        return;
+                    }
+                    if (data.valido) {
+                        definirFeedbackDocumentoOrfaoValido(data);
+                        return;
+                    }
+                    definirFeedbackDocumentoOrfaoInvalido(
+                        data.message || 'Número do documento inválido.'
+                    );
+                })
+                .catch(function() {
+                    definirFeedbackDocumentoOrfaoInvalido(
+                        'Falha ao validar número do documento no SEI.'
+                    );
+                });
+        }
+
+        function setModoManualDocumentoOrfao(manual) {
+            if (!inputDocumentoOrfao) return;
+            inputDocumentoOrfao.classList.toggle('d-none', !manual);
+            if (!manual) {
+                inputDocumentoOrfao.value = '';
+            }
+        }
+
+        function protocoloEscolhidoDocumentoOrfao() {
+            if (
+                estadoValidacaoDocumentoOrfao.valido === true &&
+                estadoValidacaoDocumentoOrfao.valor
+            ) {
+                return String(estadoValidacaoDocumentoOrfao.valor).trim();
+            }
+            if (selectDocumentoOrfao && selectDocumentoOrfao.value === VAL_INFORMAR_NUMERO) {
+                return inputDocumentoOrfao ? String(inputDocumentoOrfao.value || '').trim() : '';
+            }
+            if (selectDocumentoOrfao && selectDocumentoOrfao.value) {
+                return String(selectDocumentoOrfao.value).trim();
+            }
+            return inputDocumentoOrfao ? String(inputDocumentoOrfao.value || '').trim() : '';
+        }
+
+        function documentoOrfaoEstaInvalido() {
+            return !!(
+                (inputDocumentoOrfao && inputDocumentoOrfao.classList.contains('is-invalid')) ||
+                (selectDocumentoOrfao && selectDocumentoOrfao.classList.contains('is-invalid')) ||
+                estadoValidacaoDocumentoOrfao.valido === false
+            );
+        }
+
+        function atualizarConfirmarDocumentoOrfao() {
+            if (!btnDocumentoOrfaoConfirmar) return;
+            var protocolo = protocoloEscolhidoDocumentoOrfao();
+            btnDocumentoOrfaoConfirmar.disabled = !protocolo || documentoOrfaoEstaInvalido();
+        }
+
+        function onChangeSelectDocumentoOrfao() {
+            var valor = selectDocumentoOrfao ? String(selectDocumentoOrfao.value || '') : '';
+
+            limparFeedbackDocumentoOrfao();
+            estadoValidacaoDocumentoOrfao = {
+                valor: '',
+                valido: null
+            };
+
+            if (valor === VAL_INFORMAR_NUMERO) {
+                setModoManualDocumentoOrfao(true);
+                if (inputDocumentoOrfao) {
+                    inputDocumentoOrfao.value = '';
+                    inputDocumentoOrfao.focus();
+                }
+                atualizarConfirmarDocumentoOrfao();
+                return;
+            }
+
+            setModoManualDocumentoOrfao(false);
+            if (inputDocumentoOrfao) {
+                inputDocumentoOrfao.value = valor;
+            }
+            if (valor) {
+                validarDocumentoOrfaoNoBlur();
+            }
+            atualizarConfirmarDocumentoOrfao();
+        }
+
+        function mostrarPassoDocumentoOrfao(passo) {
+            var ehPasso2 = passo === 2;
+            if (passo1DocumentoOrfao) passo1DocumentoOrfao.classList.toggle('d-none', ehPasso2);
+            if (passo2DocumentoOrfao) passo2DocumentoOrfao.classList.toggle('d-none', !ehPasso2);
+            if (footer1DocumentoOrfao) footer1DocumentoOrfao.classList.toggle('d-none', ehPasso2);
+            if (footer2DocumentoOrfao) footer2DocumentoOrfao.classList.toggle('d-none', !ehPasso2);
+            if (tituloDocumentoOrfao) {
+                tituloDocumentoOrfao.textContent = ehPasso2
+                    ? 'Escolher documento existente'
+                    : 'Documento não encontrado';
+            }
+            if (!ehPasso2) {
+                limparFeedbackDocumentoOrfao();
+                estadoValidacaoDocumentoOrfao = {
+                    valor: '',
+                    valido: null
+                };
+                setModoManualDocumentoOrfao(false);
+            }
+        }
+
+        function montarSelectDocumentoOrfaoBase(placeholder) {
+            if (!selectDocumentoOrfao) return;
+            selectDocumentoOrfao.innerHTML = '';
+            var optVazio = document.createElement('option');
+            optVazio.value = '';
+            optVazio.textContent = placeholder || 'Selecione o documento';
+            selectDocumentoOrfao.appendChild(optVazio);
+            selectDocumentoOrfao.appendChild(opcaoInformarNumero());
+            selectDocumentoOrfao.value = '';
+            limparFeedbackDocumentoOrfao();
+            estadoValidacaoDocumentoOrfao = {
+                valor: '',
+                valido: null
+            };
+            setModoManualDocumentoOrfao(false);
+        }
+
+        function prepararSelectDocumentoOrfao() {
+            if (!selectDocumentoOrfao) return;
+            montarSelectDocumentoOrfaoBase('Carregando documentos…');
+            selectDocumentoOrfao.disabled = true;
+            atualizarConfirmarDocumentoOrfao();
+        }
+
+        function preencherSelectDocumentoOrfao(documentos) {
+            if (!selectDocumentoOrfao) return;
+            montarSelectDocumentoOrfaoBase('Selecione o documento');
+            (documentos || []).forEach(function(item) {
+                if (!item || !item.documento) return;
+                var opt = document.createElement('option');
+                opt.value = String(item.documento);
+                opt.textContent = textoOpcaoDocumento(item);
+                selectDocumentoOrfao.appendChild(opt);
+            });
+            selectDocumentoOrfao.disabled = false;
+            atualizarConfirmarDocumentoOrfao();
+        }
+
+        function liberarSelectDocumentoOrfaoSoManual(mensagem) {
+            montarSelectDocumentoOrfaoBase('Selecione o documento');
+            if (selectDocumentoOrfao) selectDocumentoOrfao.disabled = false;
+            setAvisoListaDocumentoOrfao(mensagem);
+            atualizarConfirmarDocumentoOrfao();
+        }
+
+        function atualizarRotuloDocumentoOrfao(item) {
+            if (!selectDocumentoOrfao || !item || !item.documento) return;
+            var valor = String(item.documento);
+            var opts = selectDocumentoOrfao.options;
+            for (var i = 0; i < opts.length; i++) {
+                if (opts[i].value !== valor) continue;
+                opts[i].textContent = textoOpcaoDocumento(item);
+                return;
+            }
+        }
+
+        function detalharDocumentosOrfaoEmLotes(processo, docs, seq, signal) {
+            if (!urlDetalharDocumentos || !processo) return Promise.resolve();
+            var protocolos = [];
+            (docs || []).forEach(function(item) {
+                var doc = item && item.documento ? String(item.documento) : '';
+                if (!doc || protocolosDetalhadosOrfao[doc]) return;
+                protocolos.push(doc);
+            });
+            if (!protocolos.length) return Promise.resolve();
+            setAvisoListaDocumentoOrfao('Carregando nomes dos documentos…');
+
+            function proximoLote() {
+                if (seq !== listarDocumentoOrfaoSeq) return Promise.resolve();
+                protocolos = protocolos.filter(function(p) {
+                    return !protocolosDetalhadosOrfao[p];
+                });
+                if (!protocolos.length) {
+                    setAvisoListaDocumentoOrfao('');
+                    return Promise.resolve();
+                }
+                var lote = protocolos.slice(0, TAMANHO_LOTE_DETALHAR);
+                protocolos = protocolos.slice(TAMANHO_LOTE_DETALHAR);
+                return fetch(urlDetalharDocumentos, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            processo: processo,
+                            documentos: lote
+                        }),
+                        signal: signal
+                    })
+                    .then(function(resp) {
+                        return resp.json().then(function(data) {
+                            return {
+                                ok: resp.ok,
+                                data: data || {}
+                            };
+                        });
+                    })
+                    .then(function(result) {
+                        if (seq !== listarDocumentoOrfaoSeq) return;
+                        var data = result.data || {};
+                        var itens = Array.isArray(data.documentos) ? data.documentos : [];
+                        if (!result.ok || data.status !== 'success') {
+                            setAvisoListaDocumentoOrfao(
+                                'Não foi possível carregar os nomes. Use o número ou Informar número…'
+                            );
+                            return;
+                        }
+                        itens.forEach(function(item) {
+                            if (!item || !item.documento) return;
+                            protocolosDetalhadosOrfao[String(item.documento)] = true;
+                            atualizarRotuloDocumentoOrfao(item);
+                        });
+                        return proximoLote();
+                    });
+            }
+
+            return proximoLote().catch(function(err) {
+                if (err && err.name === 'AbortError') return;
+                if (seq !== listarDocumentoOrfaoSeq) return;
+                setAvisoListaDocumentoOrfao(
+                    'Não foi possível carregar os nomes. Use o número ou Informar número…'
+                );
+            });
+        }
+
+        function listarDocumentosDocumentoOrfao(processo) {
+            abortarDetalharDocumentoOrfao();
+            var seq = ++listarDocumentoOrfaoSeq;
+            detalharDocumentoOrfaoAbort = typeof AbortController !== 'undefined'
+                ? new AbortController()
+                : null;
+            var signal = detalharDocumentoOrfaoAbort ? detalharDocumentoOrfaoAbort.signal : undefined;
+            protocolosDetalhadosOrfao = {};
+            prepararSelectDocumentoOrfao();
+            setAvisoListaDocumentoOrfao('');
+
+            if (!urlListarDocumentos || !processo) {
+                liberarSelectDocumentoOrfaoSoManual(
+                    'Não foi possível listar os documentos. Use Informar número…'
+                );
+                return;
+            }
+
+            fetch(urlListarDocumentos, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        processo: processo
+                    }),
+                    signal: signal
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return {
+                            ok: resp.ok,
+                            data: data || {}
+                        };
+                    });
+                })
+                .then(function(result) {
+                    if (seq !== listarDocumentoOrfaoSeq) return;
+                    var data = result.data || {};
+                    var docs = Array.isArray(data.documentos) ? data.documentos : [];
+                    if (!result.ok || data.status !== 'success') {
+                        liberarSelectDocumentoOrfaoSoManual(
+                            data.message || 'Não foi possível listar os documentos. Use Informar número…'
+                        );
+                        return;
+                    }
+                    if (!docs.length) {
+                        preencherSelectDocumentoOrfao([]);
+                        setAvisoListaDocumentoOrfao(
+                            'Nenhum documento encontrado. Use Informar número…'
+                        );
+                        atualizarConfirmarDocumentoOrfao();
+                        return;
+                    }
+                    preencherSelectDocumentoOrfao(docs);
+                    return detalharDocumentosOrfaoEmLotes(processo, docs, seq, signal);
+                })
+                .catch(function(err) {
+                    if (err && err.name === 'AbortError') return;
+                    if (seq !== listarDocumentoOrfaoSeq) return;
+                    liberarSelectDocumentoOrfaoSoManual(
+                        'Falha ao listar documentos. Use Informar número…'
+                    );
+                });
+        }
+
+        function abrirModalDocumentoOrfao(processo, mensagem) {
+            if (!modalDocumentoOrfao || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+            processoDocumentoOrfao = String(processo || '').trim();
+            abortarDetalharDocumentoOrfao();
+            listarDocumentoOrfaoSeq += 1;
+            if (textoDocumentoOrfao) {
+                textoDocumentoOrfao.textContent = mensagem || MSG_DOCUMENTO_ORFAO_PADRAO;
+            }
+            mostrarPassoDocumentoOrfao(1);
+            setAvisoListaDocumentoOrfao('');
+            bootstrap.Modal.getOrCreateInstance(modalDocumentoOrfao).show();
+        }
+
+        function fecharModalDocumentoOrfao() {
+            if (!modalDocumentoOrfao || typeof bootstrap === 'undefined') return;
+            var instancia = bootstrap.Modal.getInstance(modalDocumentoOrfao);
+            if (instancia) instancia.hide();
+        }
+
+        function setBotoesDocumentoOrfaoBusy(busy) {
+            var botoes = [
+                btnDocumentoOrfaoIncluirOutro,
+                btnDocumentoOrfaoIncluirOutro2,
+                btnDocumentoOrfaoEscolher,
+                btnDocumentoOrfaoVoltar,
+                btnDocumentoOrfaoConfirmar
+            ];
+            botoes.forEach(function(btn) {
+                if (!btn) return;
+                if (busy) {
+                    btn.dataset.wasDisabled = btn.disabled ? '1' : '0';
+                    btn.disabled = true;
+                    return;
+                }
+                if (btn === btnDocumentoOrfaoConfirmar) {
+                    atualizarConfirmarDocumentoOrfao();
+                    return;
+                }
+                btn.disabled = btn.dataset.wasDisabled === '1';
+            });
+        }
+
+        function limparEventoDespachoOrfao(processo) {
+            if (!urlLimparEventoDespacho || !processo) return;
+            setBotoesDocumentoOrfaoBusy(true);
+
+            fetch(urlLimparEventoDespacho, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        processo: processo
+                    })
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return {
+                            ok: resp.ok,
+                            data: data || {}
+                        };
+                    });
+                })
+                .then(function() {
+                    window.location.reload();
+                })
+                .catch(function() {
+                    window.location.reload();
+                });
+        }
+
+        function substituirEventoDespachoOrfao(processo, protocoloDocumento) {
+            if (!urlSubstituirEventoDespacho || !processo || !protocoloDocumento) return;
+            setBotoesDocumentoOrfaoBusy(true);
+
+            fetch(urlSubstituirEventoDespacho, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        processo: processo,
+                        protocolo_documento: protocoloDocumento
+                    })
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return {
+                            ok: resp.ok,
+                            data: data || {}
+                        };
+                    });
+                })
+                .then(function() {
+                    window.location.reload();
+                })
+                .catch(function() {
+                    window.location.reload();
+                });
+        }
+
+        function iniciarIncluirOutroDocumentoOrfao() {
+            var processo = processoDocumentoOrfao;
+            processoDocumentoOrfao = '';
+            fecharModalDocumentoOrfao();
+            if (!processo) return;
+            limparEventoDespachoOrfao(processo);
+        }
+
+        if (btnDocumentoOrfaoIncluirOutro) {
+            btnDocumentoOrfaoIncluirOutro.addEventListener('click', iniciarIncluirOutroDocumentoOrfao);
+        }
+        if (btnDocumentoOrfaoIncluirOutro2) {
+            btnDocumentoOrfaoIncluirOutro2.addEventListener('click', iniciarIncluirOutroDocumentoOrfao);
+        }
+        if (btnDocumentoOrfaoEscolher) {
+            btnDocumentoOrfaoEscolher.addEventListener('click', function() {
+                mostrarPassoDocumentoOrfao(2);
+                listarDocumentosDocumentoOrfao(processoDocumentoOrfao);
+            });
+        }
+        if (btnDocumentoOrfaoVoltar) {
+            btnDocumentoOrfaoVoltar.addEventListener('click', function() {
+                abortarDetalharDocumentoOrfao();
+                listarDocumentoOrfaoSeq += 1;
+                mostrarPassoDocumentoOrfao(1);
+                setAvisoListaDocumentoOrfao('');
+            });
+        }
+        if (selectDocumentoOrfao) {
+            selectDocumentoOrfao.addEventListener('change', onChangeSelectDocumentoOrfao);
+        }
+        if (inputDocumentoOrfao) {
+            inputDocumentoOrfao.addEventListener('blur', function() {
+                validarDocumentoOrfaoNoBlur();
+            });
+            inputDocumentoOrfao.addEventListener('input', function() {
+                var soDigitos = String(inputDocumentoOrfao.value || '').replace(/\D/g, '').slice(0, 15);
+                if (inputDocumentoOrfao.value !== soDigitos) inputDocumentoOrfao.value = soDigitos;
+                limparFeedbackDocumentoOrfao();
+                estadoValidacaoDocumentoOrfao = {
+                    valor: '',
+                    valido: null
+                };
+                atualizarConfirmarDocumentoOrfao();
+            });
+        }
+        if (btnDocumentoOrfaoConfirmar) {
+            btnDocumentoOrfaoConfirmar.addEventListener('click', function() {
+                var processo = processoDocumentoOrfao;
+                var protocolo = protocoloEscolhidoDocumentoOrfao();
+                if (!processo || !protocolo) return;
+                if (documentoOrfaoEstaInvalido()) {
+                    setAvisoListaDocumentoOrfao(
+                        'Corrija o número do documento antes de continuar.'
+                    );
+                    return;
+                }
+                processoDocumentoOrfao = '';
+                fecharModalDocumentoOrfao();
+                substituirEventoDespachoOrfao(processo, protocolo);
+            });
+        }
+        if (modalDocumentoOrfao) {
+            modalDocumentoOrfao.addEventListener('hidden.bs.modal', function() {
+                abortarDetalharDocumentoOrfao();
+                listarDocumentoOrfaoSeq += 1;
+                mostrarPassoDocumentoOrfao(1);
+                setAvisoListaDocumentoOrfao('');
+                limparFeedbackDocumentoOrfao();
+                estadoValidacaoDocumentoOrfao = {
+                    valor: '',
+                    valido: null
+                };
+                setModoManualDocumentoOrfao(false);
+            });
+        }
 
         function abrirConfirmacaoEncaminhar(btn) {
             if (!modalConfirmarEncaminhar || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
@@ -1063,6 +1762,10 @@
                     });
                 })
                 .then(function(result) {
+                    if (ehRespostaDocumentoOrfao(result.data)) {
+                        abrirModalDocumentoOrfao(processo, result.data.message);
+                        return;
+                    }
                     if (result.data.reload) {
                         window.location.reload();
                         return;
@@ -1104,6 +1807,7 @@
             }
 
             var evento = ((btn && btn.dataset.eventoDespacho) || '').trim();
+            var processo = ((btn && btn.dataset.processo) || '').trim();
             if (!urlLinkDocumento || !evento) return;
             if (btn) btn.disabled = true;
 
@@ -1113,7 +1817,8 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        protocolo_documento: evento
+                        protocolo_documento: evento,
+                        processo: processo
                     })
                 })
                 .then(function(resp) {
@@ -1128,6 +1833,10 @@
                     var data = result.data || {};
                     if (data.status === 'success' && data.link) {
                         window.open(data.link, '_blank');
+                        return;
+                    }
+                    if (ehRespostaDocumentoOrfao(data)) {
+                        abrirModalDocumentoOrfao(processo, data.message);
                         return;
                     }
                     window.location.reload();
@@ -2117,6 +2826,7 @@
 
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
+{% set url_busca_servidor = url_for("sistema_de_licenca_premio.buscar_servidor_por_termo") %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
 {% endblock %}

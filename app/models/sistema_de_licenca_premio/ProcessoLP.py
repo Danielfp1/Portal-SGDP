@@ -55,6 +55,8 @@ class ProcessoLP(db.Model):
     habilitacao:                    Mapped[Optional[str]] = mapped_column(String(255))  # Habilitação informada pelo analista na ficha.
     movimentacoes_json:             Mapped[Optional[dict]] = mapped_column(db.JSON)  # Datas dos atos do card Movimentações.
     ocorrencias_confirmadas_json:   Mapped[Optional[dict]] = mapped_column(db.JSON)  # Ids das ocorrências amarelas confirmadas no status 1.
+    despacho_conferido_em:          Mapped[Optional[datetime]] = mapped_column()  # Quando o analista final marcou o despacho concessório como certo.
+    despacho_conferido_por_id:      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))  # Quem marcou. A tela só mostra sim ou não.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)  # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now)  # Data e hora da criação do registro.
 
@@ -64,7 +66,10 @@ class ProcessoLP(db.Model):
 
     status:                         Mapped["ProcessoLpStatus"] = db.relationship("ProcessoLpStatus", back_populates="processos")
     vinculo:                        Mapped[Optional["Vinculo"]] = db.relationship("Vinculo", back_populates="processos_lp")
-    analista:                       Mapped[Optional["Usuario"]] = db.relationship("Usuario", back_populates="processos_lp_analista")
+    analista:                       Mapped[Optional["Usuario"]] = db.relationship(
+        "Usuario",
+        foreign_keys=[analista_id],
+    )
     referencia:                     Mapped[Optional["Referencia"]] = db.relationship("Referencia", back_populates="processos_lp")
     historico:                      Mapped[List["ProcessoLpHistorico"]] = db.relationship(
         "ProcessoLpHistorico",

@@ -5,7 +5,7 @@
 
 A coluna **Ação** da listagem é decidida pela API (`acoes[]` por linha). O JS só desenha o que veio no payload. Clique nas rotas atuais; a API **revalida** perfil + status + eventos (esconder o botão não é segurança).
 
-Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards continuam em Jinja (`acesso_exclusivo_lp`). A tabela em `processos_atribuidos_a_mim.html` é preenchida por `fetch` JSON — Jinja não vê as linhas.
+Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`acesso_processos_atribuidos_a_mim_lp`). Os demais cards usam helpers na `home_page` (mapa em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)). A tabela em `processos_atribuidos_a_mim.html` é preenchida por `fetch` JSON — Jinja não vê as linhas.
 
 ## Princípios
 
@@ -18,20 +18,22 @@ Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards 
 
 | status_id | Status | Perfil dono | Sequência prevista | Nesta entrega |
 |-----------|--------|-------------|--------------------|---------------|
+| 0 | Não é LP | — | fora do fluxo (CSV do popular ou botão na Atribuir); não aparece na listagem | — |
 | 1 | Análise SUPLIC | SUPLIC 2 e 3 | Analisar → Recalcular (página) → Elaborar despacho → Assinar despacho → Encaminhar | sim |
 | 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
-| 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | só `gerar_relatorio_de_modulacao` (PDF) |
+| 4 | Análise GEMOS | GEMOS 8 | Analisar (PDF) → Gerar despacho → Assinar → Encaminhar | Analisar abre a tela; Gerar despacho e Encaminhar só avisam |
 | 5 | Ficha de análise | SUPLIC | Análise (ficha + Emitir PDF + Enviar ao SEI) | sim |
-| 6 | Análise Secretária | Secretária 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
+| 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → pedir eventos faltantes → Gerar despacho concessório → Assinar → Encaminhar SGDP | sim |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
 | 11 | Finalizado | — | sem ação | — |
+| 12 | Finalizado Indeferido | — | só lookup no filtro de status; encaminhar indeferido continua no 11 | — |
 
 ## Listagem
 
-A tela **Processos Atribuídos a Mim** é acessível a qualquer perfil do sistema 48 e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
+A tela **Processos Atribuídos a Mim** é acessível a SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11) e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
 
 Sem `acoes` (ou lista vazia) → coluna mostra `—`.
 
@@ -82,22 +84,24 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular** e a coluna **Confirmar** no status 1 e na ficha sem processo (card da home, sem query). No status 5 os dois ficam ocultos. **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
 
-## Status 4 (implementado — só PDF)
+## Status 4 (implementado — análise e avisos)
 
-GEMOS (8) ou Desenvolvedor (11):
+GEMOS (8) ou Desenvolvedor (11). O acesso à página, ao PDF e ao envio **não** depende de `LP_LIBERADO_PARA_UNIDADES`.
 
 | Condição | `id` | Rótulo |
 |----------|------|--------|
-| sem `evento_anexo_gemos` e com `vinculo_id` | `gerar_relatorio_de_modulacao` | Gerar relatório de modulação |
-| com `evento_anexo_gemos` | — | coluna `—` |
+| sem `evento_anexo_gemos` e com `vinculo_id` | `gerar_relatorio_de_modulacao` | Analisar |
+| com anexo e sem `evento_despacho_gemos` | `gerar_despacho` | Gerar despacho |
+| com `evento_despacho_gemos` **não** assinado | `assinar_despacho` | Assinar despacho |
+| com `evento_despacho_gemos` **assinado** | `encaminhar` | Encaminhar |
 
-Clique abre [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md) (`vinculo_id` + `processo`). Despacho de resposta à Regional e Encaminhar SUPLIC ficam para a próxima entrega GEMOS.
+**Analisar** abre a tela do relatório (`vinculo_id` + `processo`). A classe CSS continua `lp-btn-gerar-relatorio-de-modulacao`. **Gerar despacho** abre a mesma tela, com `vinculo_id` no botão, e não abre o modal da SUPLIC. **Assinar despacho** abre o documento de `evento_despacho_gemos`. **Encaminhar** não chama a rota da SUPLIC e avisa que o destino não está definido. A mudança de status fica fora. Detalhe: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
 
 ## Status 6 (implementado)
 
-Fila **Análise do Superintendente**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. Quem tem vínculo de superintendente na SGDP registra o parecer, em qualquer nível de acesso do LP. O Desenvolvedor (11) sem esse vínculo só visualiza. Não depende de `LP_LIBERADO_PARA_UNIDADES`.
+Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) registra o parecer. SGDP (10) e Desenvolvedor (11) abrem a fila e o PDF, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
 
-**Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-superintendente.md](analise-superintendente.md).
+**Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-final.md](analise-final.md).
 
 ## Status 7 (implementado)
 

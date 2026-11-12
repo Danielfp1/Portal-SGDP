@@ -1,5 +1,70 @@
 <script>
     // ==========================================
+    // FUNÇÃO PARA RETORNAR DEVOLUÇÃO PARA ANÁLISE
+    // ==========================================
+    async function retornarParaAnalise(btnElement) {
+        const linha = btnElement.closest('tr');
+        
+        let jornadasCompletasParsed = {};
+        try {
+            jornadasCompletasParsed = JSON.parse(linha.dataset.jornadas_completas || '{}');
+        } catch (e) {
+            console.error("Erro ao converter jornadas completas:", e);
+        }
+
+        let atestadosParsed = [];
+        try {
+            atestadosParsed = JSON.parse(linha.dataset.atestados || '[]');
+        } catch (e) {
+            console.error("Erro ao converter atestados:", e);
+        }
+
+        // Monta o objeto exato da linha correspondente
+        const dadosDevolucao = [{
+            servidor_id: linha.dataset.servidor_id,
+            servidor_nome: linha.dataset.servidor_nome,
+            cpf: linha.dataset.cpf,
+            vinculo_id: linha.dataset.vinculo_id,
+            vinculo_num: linha.dataset.vinculo_num,
+            carga_horaria: linha.dataset.carga_horaria,
+            jornadas_completas: jornadasCompletasParsed,
+            atestados: atestadosParsed
+        }];
+
+        if (!confirm('Deseja realmente retornar a devolução deste vínculo para a etapa de análise?')) {
+            return;
+        }
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+
+            // Faz o POST para a rota fornecida no blueprint
+            const response = await fetch("{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ devolucoes: dadosDevolucao })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                alert(data.message || 'Devolução retornada para etapa de análise!');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Ocorreu um erro ao retornar o registro.');
+            } 
+
+        } catch (error) {
+            console.error('Erro ao retornar para análise:', error);
+            alert('Falha na comunicação com o servidor.');
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+        }
+    }
+    
+    // ==========================================
     // FUNÇÃO PARA LANÇAR RUBRICAS NO RHNET
     // ==========================================
     async function lancar_devolucao(filtroRubrica = null) {

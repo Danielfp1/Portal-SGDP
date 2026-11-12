@@ -8,7 +8,7 @@ from typing import Any, Optional
 from flask import session
 
 from app.config.requests import requests_session
-from app.services.sistema_de_licenca_premio.utils import SISTEMA_LP, e_usuario_debug_lp
+from app.services.sistema_de_licenca_premio.utils import SISTEMA_LP, pode_usar_debug_sandbox_lp
 
 
 def _resposta_negada():
@@ -53,13 +53,13 @@ def _atualizar_sessao_perfil_lp(nivel_acesso: dict[str, Any] | None) -> None:
 
 
 def buscar_debug_sandbox_lp_bff():
-    if not e_usuario_debug_lp():
+    if not pode_usar_debug_sandbox_lp():
         return _resposta_negada()
     return _chamar_api("GET")
 
 
 def atualizar_perfil_debug_sandbox_lp_bff(nivel_acesso_id):
-    if not e_usuario_debug_lp():
+    if not pode_usar_debug_sandbox_lp():
         return _resposta_negada()
     body, status_code = _chamar_api("POST", "perfil", {"nivel_acesso_id": nivel_acesso_id})
     if body.get("status") == "success":
@@ -68,7 +68,7 @@ def atualizar_perfil_debug_sandbox_lp_bff(nivel_acesso_id):
 
 
 def atualizar_processo_debug_sandbox_lp_bff(status_id=None, eventos_json=None):
-    if not e_usuario_debug_lp():
+    if not pode_usar_debug_sandbox_lp():
         return _resposta_negada()
     payload: dict[str, Any] = {}
     if status_id is not None:

@@ -317,7 +317,7 @@
       function carregarDadosDoServidor(termo) {
           prepararCarregamentoVinculos();
 
-          return fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
+          return fetch('{{ url_busca_servidor | default(url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor")) }}', {
               method: 'POST',
               headers: {
                   'Content-Type': 'application/json'
@@ -454,7 +454,7 @@
               return;
           }
 
-          fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
+          fetch('{{ url_busca_servidor | default(url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor")) }}', {
               method: 'POST',
               headers: {
                   'Content-Type': 'application/json'

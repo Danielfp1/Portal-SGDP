@@ -1,0 +1,3249 @@
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
+
+{% block head %}
+<style>
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    main.container-fluid {
+        overflow-x: hidden;
+    }
+
+    .lp-processo-outer {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        box-sizing: border-box;
+        font-size: 0.875rem;
+    }
+
+    .lp-processo-outer h2 {
+        font-size: 1.35em;
+        font-weight: 600;
+    }
+
+    .lp-processo-layout {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 7.5rem);
+        max-height: calc(100vh - 4.5rem);
+        width: min(2000px, 100%);
+        margin-left: auto;
+        margin-right: auto;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .lp-processo-inner {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    @media (min-width: 992px) {
+        .lp-processo-inner {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-processo-table-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .lp-processo-footer-bar {
+        flex: 0 0 auto;
+        background: var(--bs-body-bg, #fff);
+        border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        padding: 0.6rem 1rem 0.75rem;
+        margin-top: 0;
+    }
+
+    @media (min-width: 992px) {
+        .lp-processo-footer-bar {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-processo-table-card {
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+
+    #lp-processo-tabela {
+        table-layout: fixed;
+        width: 100%;
+        margin-bottom: 0;
+        font-size: 1em;
+    }
+
+    #lp-processo-tabela col.lp-col-marcadores {
+        width: 11%;
+    }
+
+    #lp-processo-tabela col.lp-col-observacao {
+        width: 14%;
+    }
+
+    #lp-processo-tabela col.lp-col-atribuir {
+        width: 18rem;
+    }
+
+    #lp-processo-tabela col.lp-col-processo {
+        width: 12%;
+    }
+
+    #lp-processo-tabela col.lp-col-status {
+        width: 8rem;
+    }
+
+    #lp-processo-tabela col.lp-col-posicao {
+        width: 6.5rem;
+    }
+
+    #lp-processo-tabela col.lp-col-interessados {
+        width: 18%;
+    }
+
+    #lp-processo-tabela col.lp-col-cpf {
+        width: 8.75rem;
+    }
+
+    #lp-processo-tabela th,
+    #lp-processo-tabela td {
+        vertical-align: middle;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    #lp-processo-tabela th {
+        white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-weight: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao:hover {
+        text-decoration: underline;
+    }
+
+    #lp-processo-tabela .lp-cell-data,
+    #lp-processo-tabela .lp-cell-cpf,
+    #lp-processo-tabela .lp-cell-posicao {
+        white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-cell-posicao {
+        font-variant-numeric: tabular-nums;
+    }
+
+    #lp-processo-tabela .lp-posicao-dica {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+    }
+
+    #lp-processo-tabela .lp-abrir-historico {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0 0 0 0.35rem;
+        color: inherit;
+        line-height: 1;
+        vertical-align: middle;
+    }
+
+    #lp-processo-tabela .lp-cell-processo {
+        font-variant-numeric: tabular-nums;
+        word-break: break-all;
+    }
+
+    #lp-processo-tabela .lp-cell-interessados,
+    #lp-processo-tabela .lp-cell-marcadores,
+    #lp-processo-tabela .lp-cell-observacao {
+        word-break: break-word;
+        hyphens: auto;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir .form-select {
+        min-width: 6.5rem;
+        max-width: 8rem;
+    }
+
+    #lp-processo-tabela tbody tr {
+        height: 58px;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir {
+        vertical-align: middle;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir .lp-atribuir-wrap {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.25rem;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    /* Nome atribuído: trunca com reticências, nunca quebra linha */
+    #lp-processo-tabela .lp-atribuicao-lida {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #lp-processo-tabela col.lp-col-certo {
+        width: 4.5rem;
+    }
+
+    #lp-processo-tabela col.lp-col-despacho {
+        width: 7.25rem;
+    }
+
+    .lp-cell-interessados {
+        max-width: 0;
+    }
+
+    /* Container que limita o conteúdo de "Interessados" à altura da linha */
+    .lp-interessados-container {
+        max-height: calc(58px - 1rem);
+        overflow: hidden;
+    }
+
+    .lp-interessados-container.expandido {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .lp-interessados-texto {
+        display: -webkit-box;
+        line-clamp: 2;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+        hyphens: auto;
+    }
+
+    .lp-interessados-expandir {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        color: var(--bs-primary);
+        cursor: pointer;
+        font-size: 0.8em;
+        text-decoration: underline;
+    }
+
+    /* Skeleton */
+
+    .lp-skeleton-row td {
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+    }
+
+    .lp-skeleton {
+        display: inline-block;
+        width: 100%;
+        height: 1rem;
+        border-radius: 0.375rem;
+    }
+
+    .lp-filtro-atribuicao-wrap label {
+        display: block;
+        text-align: center;
+    }
+
+    .lp-filtro-atribuicao-wrap .form-select {
+        min-width: 12rem;
+    }
+
+    #lp-processo-filtro-atribuicao {
+        max-width: 22rem;
+    }
+
+    .lp-filtro-lotacao .form-select {
+        max-width: 18rem;
+    }
+
+    .lp-busca-processo-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .lp-btn-busca-processo {
+        width: 2.35rem;
+        height: 2.35rem;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .lp-btn-busca-processo .bi {
+        font-size: 1.1rem;
+    }
+
+    .lp-input-busca-processo {
+        width: 15ch;
+        max-width: 9rem;
+        min-width: 9rem;
+        flex: 0 0 auto;
+    }
+
+    .lp-filtros-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 1rem 1.75rem;
+    }
+
+    .lp-filtros-toolbar .lp-filtro-busca label {
+        display: block;
+        text-align: center;
+    }
+
+    /* Botão abrir processo no SEI */
+
+    .lp-processo-abrir-sei {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        margin: 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-abrir-sei:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+
+    #lp-editar-abrir-sei {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    .lp-processo-abrir-sei-ico {
+        flex-shrink: 0;
+        font-size: 0.95em;
+    }
+
+    /* Toast de copiado
+    .lp-processo-copiar {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        margin: 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-copiar:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-copiar:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-copiar-ico {
+        flex-shrink: 0;
+        font-size: 0.95em;
+    }
+
+    .lp-toast-copiado-wrap {
+        position: fixed;
+        z-index: 1090;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+    }
+
+    .lp-toast-copiado-wrap .toast {
+        pointer-events: auto;
+        font-size: 0.8rem;
+        width: auto;
+        min-width: 5rem;
+        max-width: 12rem;
+        overflow: hidden;
+    }
+
+    .lp-toast-copiado-progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.55);
+        transform-origin: left center;
+        transform: scaleX(1);
+    }
+
+    .lp-toast-copiado-progress.is-animating {
+        animation: lp-toast-countdown var(--lp-toast-delay, 1200ms) linear forwards;
+    }
+
+    @keyframes lp-toast-countdown {
+        from {
+            transform: scaleX(1);
+        }
+
+        to {
+            transform: scaleX(0);
+        }
+    }
+    */
+
+    .lp-processo-sync-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.35);
+        pointer-events: auto;
+    }
+
+    .lp-processo-sync-overlay-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.5rem;
+        padding: 1.5rem 2rem;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        max-width: min(90vw, 22rem);
+    }
+
+    .lp-despacho-editor {
+        font-family: "Inter", sans-serif;
+        font-weight: 300;
+        font-size: 11pt;
+        line-height: 1.5;
+        min-height: 6rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        padding: 0.75rem 1rem;
+        background: #fff;
+    }
+
+    .lp-despacho-editor .lp-revisao-sistema,
+    .lp-despacho-editor a.lp-revisao-sistema {
+        color: #1e3a5f;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor .lp-revisao-pendente {
+        color: #e53935;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor .Texto_Justificado_Recuo_Primeira_Linha {
+        text-align: justify;
+        text-indent: 2cm;
+        margin: 0 0 0.35em 0;
+    }
+
+    .lp-despacho-editor .Texto_Alinhado_Esquerda {
+        text-align: left;
+        margin: 0;
+    }
+
+    .lp-despacho-editor .Tabela_Texto_Centralizado {
+        text-align: center;
+        margin: 0;
+    }
+
+    #lp-fila-confirma-sei .modal-content.warning {
+        border-left: 5px solid #ffc107;
+    }
+
+</style>
+{% endblock %}
+
+{% block lp_content %}
+
+<div id="lp-processo-boot"
+     data-url-listar="{{ url_listar }}"
+     data-url-link-processo="{{ url_link_processo }}"
+     data-url-historico="{{ url_historico }}"
+     data-url-associar="{{ url_associar }}"
+     data-url-preencher="{{ url_preencher_vazios }}"
+     data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
+     data-url-preparar="{{ url_preparar }}"
+     data-url-preview="{{ url_preview }}"
+     data-url-visualizar="{{ url_visualizar }}"
+     data-url-conferir="{{ url_conferir }}"
+     data-url-enviar-sei="{{ url_enviar_sei }}"
+     data-url-dados-servidor="{{ url_for('sistema_de_licenca_premio.buscar_dados_do_servidor') }}"
+     hidden></div>
+
+<div class="lp-processo-outer">
+    <div class="lp-processo-layout">
+        <div class="lp-processo-inner">
+
+            <h2 class="text-center my-3">Despachos Concessórios</h2>
+
+            <div id="lp-processo-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+
+            <div class="lp-filtros-toolbar mb-3">
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-atribuicao" aria-label="Filtrar por atribuição">
+                        <option value="atribuidos">Atribuídos</option>
+                        <option value="sem_atribuicao">Sem atribuição</option>
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-status" aria-label="Filtrar por status">
+                        <option value="8" selected>Despacho Concessório</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-certo" class="form-label small mb-1 text-muted">Certo</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-certo" aria-label="Filtrar por certo">
+                        <option value="todos" selected>Todos</option>
+                        <option value="sim">Sim</option>
+                        <option value="nao">Não</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-cre" class="form-label small mb-1 text-muted">Coordenação</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-cre" aria-label="Filtrar por coordenação">
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-unidade" class="form-label small mb-1 text-muted">Unidade</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-unidade" aria-label="Filtrar por unidade">
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-busca">
+                    <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
+                    <div class="lp-busca-processo-wrap justify-content-center">
+                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="000000000000000" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-processo-btn-buscar" title="Buscar" aria-label="Buscar processo">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="lp-processo-btn-limpar" title="Limpar filtros" aria-label="Limpar filtros">
+                        Limpar
+                    </button>
+                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
+                </div>
+            </div>
+
+            <div class="lp-processo-table-scroll">
+                <div class="table-responsive lp-processo-table-card">
+                    <table class="table table-striped align-middle lh-base" id="lp-processo-tabela">
+                        <colgroup>
+                            <col class="lp-col-processo" />
+                            <col class="lp-col-status" />
+                            <col class="lp-col-posicao" />
+                            <col class="lp-col-interessados" />
+                            <col class="lp-col-cpf" />
+                            <col class="lp-col-marcadores" />
+                            <col class="lp-col-observacao" />
+                            <col class="lp-col-atribuir" />
+                            <col class="lp-col-certo" />
+                            <col class="lp-col-despacho" />
+                        </colgroup>
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
+                                    <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
+                                </th>
+                                <th class="text-center" scope="col">Servidor</th>
+                                <th class="text-center" scope="col">CPF</th>
+                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Observação</th>
+                                <th class="text-center" scope="col">Atribuição</th>
+                                <th class="text-center" scope="col">Certo</th>
+                                <th class="text-center" scope="col">Despacho</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="lp-processo-tbody">
+                            {% for i in range(5) %}
+                            <tr class="lp-skeleton-row">
+                                {% for j in range(10) %}
+                                <td>
+                                    <span class="placeholder-glow d-block">
+                                        <span class="placeholder lp-skeleton col-10"></span>
+                                    </span>
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="lp-processo-footer-bar">
+            <div id="lp-processo-resumo" class="text-center text-muted small mb-2 d-none"></div>
+
+            <div id="lp-processo-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 d-none">
+
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-anterior" disabled>
+                    Anterior
+                </button>
+
+                <span class="small text-muted" id="lp-processo-paginas"></span>
+
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-proximo" disabled>
+                    Próximo
+                </button>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<!-- Toast de copiado
+<div id="lp-toast-copiado-wrap" class="lp-toast-copiado-wrap" aria-live="polite">
+    <div id="lp-toast-copiado" class="toast text-bg-success border-0 shadow" role="status" aria-atomic="true" data-bs-autohide="true" data-bs-delay="1200">
+        <div class="toast-body py-1 px-3">Número Copiado</div>
+        <div id="lp-toast-copiado-progress" class="lp-toast-copiado-progress" aria-hidden="true"></div>
+    </div>
+</div>
+-->
+
+<template id="tpl-lp-linha">
+    <tr>
+        <td class="text-center lp-cell-processo"></td>
+        <td class="text-center lp-cell-status"></td>
+        <td class="text-center lp-cell-posicao"></td>
+        <td class="lp-cell-interessados"></td>
+        <td class="text-center lp-cell-cpf"></td>
+        <td class="lp-cell-marcadores small"></td>
+        <td class="lp-cell-observacao small"></td>
+        <td class="text-center lp-cell-atribuir"></td>
+        <td class="text-center lp-cell-certo"></td>
+        <td class="text-center lp-cell-despacho"></td>
+    </tr>
+</template>
+
+<div class="modal fade" id="lp-historico-modal" tabindex="-1" aria-labelledby="lp-historico-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-historico-titulo">Histórico</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="lp-historico-corpo"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="lp-editar-vazios-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-editar-vazios-titulo">Editar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">
+                    <button type="button" class="lp-processo-abrir-sei" id="lp-editar-abrir-sei" title="Abrir processo no SEI" aria-label="Abrir processo no SEI">
+                        <span id="lp-editar-processo"></span>
+                        <i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i>
+                    </button>
+                </p>
+                <div class="row g-2 small mb-3">
+                    <div class="col-md-6">
+                        <div class="text-muted">Nome</div>
+                        <div id="lp-editar-nome">—</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted">CPF</div>
+                        <div id="lp-editar-cpf">—</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted">Cargo</div>
+                        <div id="lp-editar-cargo">—</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted">Função</div>
+                        <div id="lp-editar-funcao">—</div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="lp-editar-status" class="form-label">Status</label>
+                        <select class="form-select form-select-sm" id="lp-editar-status"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="lp-editar-atribuicao" class="form-label">Atribuição</label>
+                        <select class="form-select form-select-sm" id="lp-editar-atribuicao"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="lp-editar-meses-input" class="form-label">Meses concedidos</label>
+                        <input type="number" class="form-control form-control-sm" id="lp-editar-meses-input" min="1" step="1" inputmode="numeric">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="lp-editar-data-input" class="form-label">Data de início do gozo</label>
+                        <input type="date" class="form-control form-control-sm" id="lp-editar-data-input">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Vínculo</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <span class="small text-truncate" id="lp-editar-vinculo-atual"></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" id="lp-editar-buscar">
+                                Buscar servidor
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3" id="lp-editar-eventos"></div>
+                <div id="lp-editar-nao-lp-confirma" class="alert alert-warning d-none mt-3 mb-0" role="alert">
+                    <p class="mb-2">Marcar este processo como não sendo de Licença Prêmio? Ele sai da Consulta e de Atribuir Processo. O Atualizar do SEI deixa de consultar esse número.</p>
+                    <button type="button" class="btn btn-sm btn-danger" id="lp-editar-nao-lp-confirmar">Confirmar</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-editar-nao-lp-cancelar">Cancelar</button>
+                </div>
+                <p id="lp-editar-aviso" class="text-danger small mb-0 mt-3 d-none" role="alert"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-danger me-auto" id="lp-editar-nao-lp">Não é LP</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-editar-confirmar">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-busca-vinculo" tabindex="-1" aria-labelledby="modal-busca-vinculo-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-busca-vinculo-titulo">Buscar servidor</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-analise-busca">
+                    <form id="form-busca-cpf" class="input-group mb-2">
+                        <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
+                        <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
+                            Procurar
+                        </button>
+                    </form>
+                    <h6 id="nome-servidor" class="my-2 text-center"></h6>
+                    <div id="bloco-vinculo" class="mb-0" style="display: none;">
+                        <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+                        <select id="select-vinculo" class="form-select form-select-sm">
+                            <option value="">Digite o CPF ou nome e clique em Procurar</option>
+                        </select>
+                        <div id="bloco-detalhes-servidor" class="d-none" hidden>
+                            <span id="detalhe-servidor-cpf"></span>
+                            <span id="detalhe-servidor-idade"></span>
+                            <span id="detalhe-servidor-sexo"></span>
+                            <span id="detalhe-vinculo-cargo"></span>
+                            <span id="detalhe-funcao"></span>
+                            <span id="detalhe-vinculo-lotacao"></span>
+                            <span id="detalhe-vinculo-cre"></span>
+                            <span id="detalhe-vinculo-data-inicio"></span>
+                            <span id="detalhe-vinculo-tempo-servico"></span>
+                            <span id="detalhe-funcao-data-inicio"></span>
+                            <span id="detalhe-funcao-tempo"></span>
+                        </div>
+                    </div>
+                    <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
+                    <input id="data_inicio" type="hidden" aria-hidden="true">
+                    <input id="data_fim" type="hidden" aria-hidden="true">
+                    <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
+                    <button id="btn-relatorio" type="button" class="d-none" aria-hidden="true"></button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-consulta-associar-vinculo">
+                    Usar este vínculo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
+{% include 'utils/_scripts_datas.html' %}
+{% set url_busca_servidor = url_for('sistema_de_licenca_premio.buscar_servidor_por_termo') %}
+{% include 'utils/_scripts_busca_vinculos.html' %}
+
+<div class="modal fade" id="lp-fila-despacho" tabindex="-1" aria-labelledby="lp-fila-despacho-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header align-items-start">
+                <div class="me-auto">
+                    <h5 class="modal-title" id="lp-fila-despacho-titulo">Despacho</h5>
+                    <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+                        <button type="button" class="lp-processo-abrir-sei" id="lp-fila-abrir-sei" title="Abrir processo no SEI" aria-label="Abrir processo no SEI">
+                            <span id="lp-fila-processo"></span>
+                            <i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i>
+                        </button>
+                        <span id="lp-fila-servidor" class="small"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-fila-editar">Editar</button>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p id="lp-fila-despacho-aviso" class="alert alert-warning py-2 px-3 small d-none mb-3" role="alert"></p>
+                <p id="lp-fila-despacho-erro" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></p>
+                <div id="lp-fila-despacho-passo1" class="d-none">
+                    <div class="mb-3">
+                        <label for="lp-fila-requerimento" class="form-label mb-1">Documento de requerimento</label>
+                        <input id="lp-fila-requerimento" type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off">
+                    </div>
+                    <div class="mb-3">
+                        <label for="lp-fila-ficha" class="form-label mb-1">Documento da ficha de análise</label>
+                        <input id="lp-fila-ficha" type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off">
+                    </div>
+                    <div class="mb-0 d-none" id="lp-fila-anterior-wrap">
+                        <label for="lp-fila-anterior" class="form-label mb-1">Despacho concessório anterior</label>
+                        <input id="lp-fila-anterior" type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
+                <div id="lp-fila-despacho-preview" class="d-none">
+                    <div id="lp-fila-enderecamento" class="lp-despacho-editor mb-3"></div>
+                    <div id="lp-fila-corpo" class="lp-despacho-editor"></div>
+                </div>
+                <div id="lp-fila-confirma-sei" class="d-none mt-3 mb-0" role="alert">
+                    <div class="modal-content warning border rounded">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5 mb-0">Alerta</h2>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">Incluir este despacho no SEI? O documento entra no processo.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" id="lp-fila-sei-cancelar">Cancelar</button>
+                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-fila-sei-confirmar">Confirmar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-outline-secondary d-none" id="lp-fila-voltar">Voltar</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="lp-fila-visualizar">Visualizar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 d-none" id="lp-fila-ok">OK</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="lp-fila-enviar-sei">Enviar ao SEI</button>
+                <button type="button" class="btn btn-outline-primary" id="lp-fila-proximo">Próximo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+
+        var boot = document.getElementById('lp-processo-boot');
+
+        var urlListar = boot ?
+            (boot.getAttribute('data-url-listar') || '') :
+            '';
+        var urlLinkProcesso = boot ?
+            (boot.getAttribute('data-url-link-processo') || '') :
+            '';
+        var urlHistorico = boot ?
+            (boot.getAttribute('data-url-historico') || '') :
+            '';
+        var urlAssociar = boot ?
+            (boot.getAttribute('data-url-associar') || '') :
+            '';
+        var urlPreencher = boot ?
+            (boot.getAttribute('data-url-preencher') || '') :
+            '';
+        var urlMarcarNaoLp = boot ?
+            (boot.getAttribute('data-url-marcar-nao-lp') || '') :
+            '';
+
+        var btnPrev = document.getElementById('lp-processo-btn-anterior');
+        var btnNext = document.getElementById('lp-processo-btn-proximo');
+        var btnOrdenarPosicao = document.getElementById('lp-ordenar-posicao');
+        var thPosicao = document.getElementById('lp-th-posicao');
+
+        var alerta = document.getElementById('lp-processo-alerta-erro');
+        var resumo = document.getElementById('lp-processo-resumo');
+        var nav = document.getElementById('lp-processo-nav');
+
+        var tbody = document.getElementById('lp-processo-tbody');
+        var spanPaginas = document.getElementById('lp-processo-paginas');
+
+        var selFiltroAtribuicao = document.getElementById('lp-processo-filtro-atribuicao');
+        var selFiltroStatus = document.getElementById('lp-processo-filtro-status');
+        var selFiltroCerto = document.getElementById('lp-processo-filtro-certo');
+        var selFiltroCre = document.getElementById('lp-processo-filtro-cre');
+        var selFiltroUnidade = document.getElementById('lp-processo-filtro-unidade');
+        var unidadeOpcoesLotacao = [];
+        var totalUnidadeLotacao = 0;
+        var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
+        var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
+        var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
+
+        var PER_PAGE = 10;
+        var NUM_COLS_TABELA = 10;
+        var STATUS_PADRAO = '8';
+        var urlPreparar = boot ? (boot.getAttribute('data-url-preparar') || '') : '';
+        var urlPreviewDespacho = boot ? (boot.getAttribute('data-url-preview') || '') : '';
+        var urlVisualizarDespacho = boot ? (boot.getAttribute('data-url-visualizar') || '') : '';
+        var urlConferir = boot ? (boot.getAttribute('data-url-conferir') || '') : '';
+        var urlEnviarSei = boot ? (boot.getAttribute('data-url-enviar-sei') || '') : '';
+        var urlDadosServidor = boot ? (boot.getAttribute('data-url-dados-servidor') || '') : '';
+        var listaSeq = 0;
+        var processoEmEdicao = '';
+        var edicaoOriginal = null;
+        var vinculoEscolhido = '';
+        var DEBOUNCE_BUSCA_MS = 400;
+        var debounceBuscaTimer = null;
+        var MAX_BUSCA_DIGITOS = 15;
+
+        if (!urlListar || !tbody) return;
+
+        function abrirProcessoNoSEI(nroProcesso, btn) {
+            if (!urlLinkProcesso || !nroProcesso) return;
+            if (btn) btn.disabled = true;
+
+            fetch(urlLinkProcesso, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: nroProcesso })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (data.status === 'success' && data.link) {
+                    window.open(data.link, '_blank');
+                    return;
+                }
+                window.location.reload();
+            })
+            .catch(function() {
+                window.location.reload();
+            })
+            .finally(function() {
+                if (btn) btn.disabled = false;
+            });
+        }
+
+        tbody.addEventListener('click', function(ev) {
+
+            var btnAbrirSei = ev.target.closest('.lp-processo-abrir-sei');
+
+            if (btnAbrirSei && tbody.contains(btnAbrirSei) && !btnAbrirSei.disabled) {
+                var encSei = btnAbrirSei.getAttribute('data-numero-enc') || '';
+                var numeroSei = '';
+                try {
+                    numeroSei = decodeURIComponent(encSei);
+                } catch (e) {
+                    numeroSei = encSei;
+                }
+                abrirProcessoNoSEI(numeroSei, btnAbrirSei);
+                return;
+            }
+        });
+
+        var state = {
+            page: lerPaginaDaUrl(),
+            total: 0,
+            carregouAlgumaVez: false,
+            rowsBase: [],
+            rowsAll: [],
+            ordemPosicao: null,
+            usuariosAtribuicao: [],
+            niveisElegiveisAtribuicao: []
+        };
+
+        var AVISO_SEM_ACESSO = 'Usuário não possui acesso';
+
+        function lerPaginaDaUrl() {
+
+            var bruta = new URLSearchParams(window.location.search).get('pagina');
+            var numero = parseInt(bruta, 10);
+
+            if (isNaN(numero) || numero < 1) {
+                return 1;
+            }
+
+            return numero;
+        }
+
+        function gravarPaginaNaUrl(pagina) {
+
+            var params = new URLSearchParams(window.location.search);
+
+            if (!pagina || pagina <= 1) {
+                params.delete('pagina');
+            } else {
+                params.set('pagina', String(pagina));
+            }
+
+            var query = params.toString();
+            var destino = window.location.pathname + (query ? '?' + query : '');
+            var atual = window.location.pathname + window.location.search;
+
+            if (destino !== atual) {
+                history.replaceState(null, '', destino);
+            }
+        }
+
+        function setErro(msg) {
+
+            if (!alerta) return;
+
+            alerta.textContent = msg || 'Erro desconhecido.';
+            alerta.classList.remove('d-none');
+        }
+
+        function limparErro() {
+
+            if (!alerta) return;
+
+            alerta.textContent = '';
+            alerta.classList.add('d-none');
+        }
+
+        function soDigitosBusca(val) {
+
+            return String(val != null ? val : '').replace(/\D/g, '').slice(0, MAX_BUSCA_DIGITOS);
+        }
+
+        function aplicarSoDigitosNoCampoBusca() {
+
+            if (!inputBuscaProcesso) return;
+
+            var v = soDigitosBusca(inputBuscaProcesso.value);
+
+            if (inputBuscaProcesso.value !== v) {
+                inputBuscaProcesso.value = v;
+            }
+        }
+
+        function normalizarAtribuicaoUrl(valor) {
+
+            var fa = String(valor != null ? valor : '').trim();
+
+            if (['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) >= 0) {
+                return fa;
+            }
+
+            if (fa.indexOf('pessoa:') === 0 && fa.length > 'pessoa:'.length) {
+                return fa;
+            }
+
+            return 'todos';
+        }
+
+        function normalizarStatusUrl(valor) {
+
+            var fs = String(valor != null ? valor : '').trim();
+
+            if (!fs) {
+                return STATUS_PADRAO;
+            }
+
+            if (fs === 'todos' || fs === 'validos_com_ficha') {
+                return fs;
+            }
+
+            if (/^\d+$/.test(fs)) {
+                return fs;
+            }
+
+            return STATUS_PADRAO;
+        }
+
+        function normalizarLotacaoUrl(valor) {
+
+            var texto = String(valor != null ? valor : '').trim();
+
+            if (!texto || texto === 'todos') {
+                return 'todos';
+            }
+
+            if (!/^\d+$/.test(texto)) {
+                return 'todos';
+            }
+
+            return texto;
+        }
+
+        function normalizarCertoUrl(valor) {
+
+            var certo = String(valor != null ? valor : '').trim().toLowerCase();
+
+            if (certo === 'sim' || certo === 'nao') {
+                return certo;
+            }
+
+            return 'todos';
+        }
+
+        function lerFiltrosDaUrl() {
+
+            var params = new URLSearchParams(window.location.search);
+
+            return {
+                filtro_atribuicao: normalizarAtribuicaoUrl(params.get('atribuicao')),
+                filtro_status: normalizarStatusUrl(params.get('status')),
+                filtro_cre: normalizarLotacaoUrl(params.get('cre')),
+                filtro_unidade: normalizarLotacaoUrl(params.get('unidade')),
+                numero_processo: soDigitosBusca(params.get('processo') || ''),
+                filtro_certo: normalizarCertoUrl(params.get('certo'))
+            };
+        }
+
+        function filtrosIguais(a, b) {
+
+            return a.filtro_atribuicao === b.filtro_atribuicao
+                && a.filtro_status === b.filtro_status
+                && a.filtro_cre === b.filtro_cre
+                && a.filtro_unidade === b.filtro_unidade
+                && a.numero_processo === b.numero_processo
+                && a.filtro_certo === b.filtro_certo;
+        }
+
+        function temFiltroAtivo(filtros) {
+
+            return filtros.filtro_atribuicao !== 'todos'
+                || filtros.filtro_status !== STATUS_PADRAO
+                || filtros.filtro_cre !== 'todos'
+                || filtros.filtro_unidade !== 'todos'
+                || !!filtros.numero_processo
+                || filtros.filtro_certo !== 'todos';
+        }
+
+        function gravarFiltrosNaUrl(filtros) {
+
+            var params = new URLSearchParams();
+
+            if (filtros.filtro_atribuicao && filtros.filtro_atribuicao !== 'todos') {
+                params.set('atribuicao', filtros.filtro_atribuicao);
+            }
+
+            if (filtros.filtro_status && filtros.filtro_status !== 'todos') {
+                params.set('status', filtros.filtro_status);
+            }
+
+            if (filtros.filtro_cre && filtros.filtro_cre !== 'todos') {
+                params.set('cre', filtros.filtro_cre);
+            }
+
+            if (filtros.filtro_unidade && filtros.filtro_unidade !== 'todos') {
+                params.set('unidade', filtros.filtro_unidade);
+            }
+
+            if (filtros.numero_processo) {
+                params.set('processo', filtros.numero_processo);
+            }
+
+            if (filtros.filtro_certo === 'sim' || filtros.filtro_certo === 'nao') {
+                params.set('certo', filtros.filtro_certo);
+            }
+
+            if (state.page > 1) {
+                params.set('pagina', String(state.page));
+            }
+
+            var query = params.toString();
+            var destino = window.location.pathname + (query ? '?' + query : '');
+            var atual = window.location.pathname + window.location.search;
+
+            if (destino !== atual) {
+                history.replaceState(null, '', destino);
+            }
+        }
+
+        var filtroRestaurado = lerFiltrosDaUrl();
+
+        if (!temFiltroAtivo(filtroRestaurado)) {
+            filtroRestaurado = null;
+        }
+
+        if (filtroRestaurado && inputBuscaProcesso) {
+            inputBuscaProcesso.value = filtroRestaurado.numero_processo;
+        }
+
+        if (
+            filtroRestaurado
+            && selFiltroAtribuicao
+            && selectTemValor(selFiltroAtribuicao, filtroRestaurado.filtro_atribuicao)
+        ) {
+            selFiltroAtribuicao.value = filtroRestaurado.filtro_atribuicao;
+        }
+
+        if (filtroRestaurado && selFiltroCerto) {
+            selFiltroCerto.value = filtroRestaurado.filtro_certo || 'todos';
+        }
+
+        function valorFiltroParaSelect(select, campo, padrao) {
+
+            if (filtroRestaurado && filtroRestaurado[campo]) {
+                return String(filtroRestaurado[campo]);
+            }
+
+            if (select && select.value) {
+                return String(select.value);
+            }
+
+            return padrao;
+        }
+
+        function filtrosListagem() {
+
+            if (filtroRestaurado) {
+                return filtroRestaurado;
+            }
+
+            var fa = 'todos';
+
+            if (selFiltroAtribuicao && selFiltroAtribuicao.value) {
+                fa = String(selFiltroAtribuicao.value).trim();
+            }
+
+            if (
+                ['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) < 0
+                && fa.indexOf('pessoa:') !== 0
+            ) {
+                fa = 'todos';
+            }
+
+            var fs = STATUS_PADRAO;
+
+            if (selFiltroStatus && selFiltroStatus.value) {
+                fs = String(selFiltroStatus.value).trim();
+            }
+
+            if (!fs) {
+                fs = STATUS_PADRAO;
+            }
+
+            return {
+                filtro_atribuicao: fa,
+                filtro_status: fs,
+                filtro_cre: valorFiltroLotacao(selFiltroCre),
+                filtro_unidade: valorFiltroLotacao(selFiltroUnidade),
+                numero_processo: inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : '',
+                filtro_certo: selFiltroCerto ? normalizarCertoUrl(selFiltroCerto.value) : 'todos'
+            };
+        }
+
+        function valorFiltroLotacao(select) {
+
+            var valor = 'todos';
+
+            if (select && select.value) {
+                valor = String(select.value).trim();
+            }
+
+            if (!valor || valor === 'todos') {
+                return 'todos';
+            }
+
+            if (!/^\d+$/.test(valor)) {
+                return 'todos';
+            }
+
+            return valor;
+        }
+
+        function selectTemValor(select, valor) {
+
+            if (!select) {
+                return false;
+            }
+
+            for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === valor) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        function totalOpcao(valor) {
+            var n = Number(valor);
+            if (!isFinite(n) || n < 0) return 0;
+            return Math.floor(n);
+        }
+
+        function rotuloComTotal(nome, total) {
+            return String(nome) + ' (' + totalOpcao(total) + ')';
+        }
+
+        function preencherSelectFiltroAtribuicao(opcoes) {
+            if (!selFiltroAtribuicao) return;
+            var atual = valorFiltroParaSelect(selFiltroAtribuicao, 'filtro_atribuicao', 'todos');
+            var porId = {};
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) return;
+                porId[String(item.id)] = item;
+            });
+            var ordem = ['todos', 'atribuidos', 'sem_atribuicao'];
+            var rotulos = {
+                todos: 'Todos',
+                atribuidos: 'Atribuídos',
+                sem_atribuicao: 'Sem atribuição'
+            };
+            selFiltroAtribuicao.innerHTML = '';
+            ordem.forEach(function(id) {
+                var item = porId[id] || { total: 0 };
+                var opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = rotuloComTotal(rotulos[id], item.total);
+                selFiltroAtribuicao.appendChild(opt);
+            });
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) {
+                    return;
+                }
+                var id = String(item.id);
+                if (id.indexOf('pessoa:') !== 0) {
+                    return;
+                }
+                var opt = document.createElement('option');
+                opt.value = id;
+                var nome = item.nome != null ? String(item.nome) : id;
+                opt.textContent = rotuloComTotal(nome, item.total);
+                selFiltroAtribuicao.appendChild(opt);
+            });
+            selFiltroAtribuicao.value = selectTemValor(selFiltroAtribuicao, atual)
+                ? atual
+                : 'todos';
+        }
+
+        function preencherSelectLotacao(select, opcoes, totalTodos, valorForcado) {
+
+            if (!select) {
+                return;
+            }
+
+            var atual = valorForcado != null && valorForcado !== ''
+                ? String(valorForcado)
+                : (select.value || 'todos');
+
+            select.innerHTML = '';
+
+            var optTodos = document.createElement('option');
+            optTodos.value = 'todos';
+            optTodos.textContent = rotuloComTotal('Todos', totalTodos);
+            select.appendChild(optTodos);
+
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) {
+                    return;
+                }
+                var opt = document.createElement('option');
+                opt.value = String(item.id);
+                var nome = item.nome != null ? String(item.nome) : '';
+                opt.textContent = rotuloComTotal(nome || String(item.id), item.total);
+                select.appendChild(opt);
+            });
+
+            select.value = selectTemValor(select, atual) ? atual : 'todos';
+        }
+
+        function unidadesDaCre(creId) {
+
+            if (!creId || creId === 'todos') {
+                return unidadeOpcoesLotacao;
+            }
+
+            return unidadeOpcoesLotacao.filter(function(item) {
+                return item && String(item.cre_id) === String(creId);
+            });
+        }
+
+        function preencherSelectsLotacao(creOpcoes, unidades, totalCre, totalUnidade) {
+
+            unidadeOpcoesLotacao = unidades || [];
+            totalUnidadeLotacao = totalOpcao(totalUnidade);
+            var creForcado = filtroRestaurado ? filtroRestaurado.filtro_cre : null;
+            var unidadeForcada = filtroRestaurado ? filtroRestaurado.filtro_unidade : null;
+            preencherSelectLotacao(selFiltroCre, creOpcoes, totalCre, creForcado);
+            var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
+            if (unidadeForcada && !unidadePertenceACre(unidadeForcada, creAtual)) {
+                unidadeForcada = 'todos';
+            }
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadesDaCre(creAtual),
+                totalUnidadeLotacao,
+                unidadeForcada
+            );
+        }
+
+        function unidadePertenceACre(unidadeId, creId) {
+
+            if (!unidadeId || unidadeId === 'todos') {
+                return true;
+            }
+
+            return unidadesDaCre(creId).some(function(item) {
+                return item && String(item.id) === String(unidadeId);
+            });
+        }
+
+        function aoMudarCre() {
+
+            filtroRestaurado = null;
+            var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
+            var unidadeAtual = valorFiltroLotacao(selFiltroUnidade);
+
+            if (!unidadePertenceACre(unidadeAtual, creAtual) && selFiltroUnidade) {
+                selFiltroUnidade.value = 'todos';
+            }
+
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadesDaCre(creAtual),
+                totalUnidadeLotacao
+            );
+            state.page = 1;
+            recarregarDoServidor();
+        }
+
+        function preencherSelectStatus(opcoes) {
+
+            if (!selFiltroStatus) {
+                return;
+            }
+
+            var atual = valorFiltroParaSelect(selFiltroStatus, 'filtro_status', STATUS_PADRAO);
+
+            selFiltroStatus.innerHTML = '';
+
+            function addOpt(value, label) {
+                var opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = label;
+                selFiltroStatus.appendChild(opt);
+            }
+
+            addOpt('todos', 'Todos');
+            addOpt('validos_com_ficha', 'Válidos com ficha');
+
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) {
+                    return;
+                }
+                addOpt(String(item.id), item.status != null ? String(item.status) : String(item.id));
+            });
+
+            var existe = false;
+            for (var i = 0; i < selFiltroStatus.options.length; i++) {
+                if (selFiltroStatus.options[i].value === atual) {
+                    existe = true;
+                    break;
+                }
+            }
+
+            selFiltroStatus.value = existe ? atual : STATUS_PADRAO;
+        }
+
+        function agendarRecarregarPorBusca() {
+
+            if (debounceBuscaTimer) {
+                clearTimeout(debounceBuscaTimer);
+            }
+
+            debounceBuscaTimer = setTimeout(function() {
+
+                debounceBuscaTimer = null;
+                recarregarPeloUsuario();
+            }, DEBOUNCE_BUSCA_MS);
+        }
+
+        function renderSkeleton() {
+
+            destruirDicasPosicao();
+            tbody.replaceChildren();
+
+            for (var r = 0; r < 10; r++) {
+
+                var tr = document.createElement('tr');
+                tr.className = 'lp-skeleton-row';
+
+                for (var c = 0; c < NUM_COLS_TABELA; c++) {
+                    var td = document.createElement('td');
+                    var glow = document.createElement('span');
+                    glow.className = 'placeholder-glow d-block';
+                    var skel = document.createElement('span');
+                    skel.className = 'placeholder lp-skeleton col-10';
+                    glow.appendChild(skel);
+                    td.appendChild(glow);
+                    tr.appendChild(td);
+                }
+
+                tbody.appendChild(tr);
+            }
+        }
+
+        function atualizarBotoesNavegacao() {
+
+            if (btnPrev) {
+                btnPrev.disabled = state.page <= 1;
+            }
+
+            if (btnNext) {
+                btnNext.disabled = !(state.total > 0 && state.page * PER_PAGE < state.total);
+            }
+        }
+
+        function atualizarUiPaginacao() {
+
+            var per = PER_PAGE;
+
+            var inicio = state.total === 0 ?
+                0 :
+                (state.page - 1) * per + 1;
+
+            var fim = Math.min(state.total, state.page * per);
+
+            if (resumo && state.carregouAlgumaVez) {
+
+                resumo.classList.remove('d-none');
+
+                resumo.textContent = state.total === 0 ?
+                    'Nenhum processo encontrado.' :
+                    'Mostrando ' + inicio + '–' + fim + ' de ' + state.total + ' processo(s).';
+            }
+
+            if (!nav || !spanPaginas) return;
+
+            if (state.total <= 0 && state.carregouAlgumaVez) {
+
+                nav.classList.add('d-none');
+                return;
+            }
+
+            if (!state.carregouAlgumaVez) {
+
+                nav.classList.add('d-none');
+                return;
+            }
+
+            nav.classList.remove('d-none');
+
+            var paginasTotal = Math.max(
+                1,
+                Math.ceil(state.total / per)
+            );
+
+            spanPaginas.textContent =
+                'Página ' + state.page + ' de ' + paginasTotal;
+
+            atualizarBotoesNavegacao();
+        }
+
+        function atribuicaoProcessoPreenchida(val) {
+
+            if (val == null) {
+                return false;
+            }
+
+            var s = String(val);
+            var t = s.replace(/^\s+|\s+$/g, '');
+
+            if (t === '' || t === '\xa0' || t === ' ') {
+                return false;
+            }
+
+            return true;
+        }
+
+        function mapaAtribuicao() {
+
+            var map = {};
+
+            function registrar(chave, usuario) {
+
+                if (!chave) {
+                    return;
+                }
+
+                map[String(chave).toUpperCase()] = usuario;
+            }
+
+            (state.usuariosAtribuicao || []).forEach(function(u) {
+
+                if (!u) {
+                    return;
+                }
+
+                if (u.id_sei != null && String(u.id_sei).trim() !== '') {
+                    registrar(String(u.id_sei).trim(), u);
+                }
+
+                if (u.sigla != null && String(u.sigla).trim() !== '') {
+                    registrar(String(u.sigla).trim(), u);
+                }
+
+                if (u.nome != null && String(u.nome).trim() !== '') {
+                    registrar(String(u.nome).trim(), u);
+                }
+            });
+
+            return map;
+        }
+
+        function resolverAtribuicao(valor, mapa) {
+
+            var s = valor != null ? String(valor).replace(/^\s+|\s+$/g, '') : '';
+
+            if (!s) {
+                return { nome: '', acesso_ao_sistema: true };
+            }
+
+            var u = (mapa || mapaAtribuicao())[s.toUpperCase()];
+
+            if (u) {
+                return {
+                    nome: u.nome != null ? String(u.nome).replace(/^\s+|\s+$/g, '') : s,
+                    acesso_ao_sistema: u.acesso_ao_sistema !== false
+                };
+            }
+
+            return { nome: s, acesso_ao_sistema: true };
+        }
+
+        var historicoSeq = 0;
+        var modalHistoricoEl = document.getElementById('lp-historico-modal');
+        var modalHistorico = (modalHistoricoEl && window.bootstrap) ?
+            new bootstrap.Modal(modalHistoricoEl) :
+            null;
+        var modalEditarEl = document.getElementById('lp-editar-vazios-modal');
+        var modalEditar = (modalEditarEl && window.bootstrap) ?
+            new bootstrap.Modal(modalEditarEl) :
+            null;
+        var modalBuscaEl = document.getElementById('modal-busca-vinculo');
+        var modalBusca = (modalBuscaEl && window.bootstrap) ?
+            new bootstrap.Modal(modalBuscaEl) :
+            null;
+
+        function mostrarAvisoEditar(texto) {
+            var aviso = document.getElementById('lp-editar-aviso');
+            if (!aviso) return;
+            if (!texto) {
+                aviso.textContent = '';
+                aviso.classList.add('d-none');
+                return;
+            }
+            aviso.textContent = texto;
+            aviso.classList.remove('d-none');
+        }
+
+        function mostrarAvisoBusca(texto) {
+            var aviso = document.getElementById('lp-analise-vinculo-alerta');
+            if (!aviso) return;
+            if (!texto) {
+                aviso.textContent = '';
+                aviso.classList.add('d-none');
+                return;
+            }
+            aviso.textContent = texto;
+            aviso.classList.remove('d-none');
+        }
+
+        function recarregarSePedido(data) {
+            if (data && data.reload) {
+                window.location.reload();
+                return true;
+            }
+            return false;
+        }
+
+        function abrirBuscaServidor() {
+            mostrarAvisoBusca('');
+            if (!modalBusca) return;
+            modalBusca.show();
+        }
+
+        function preencherSelectEdicao(select, opcoes, valorAtual, textoVazio) {
+            if (!select) return;
+            select.replaceChildren();
+            if (textoVazio != null) {
+                var vazio = document.createElement('option');
+                vazio.value = '';
+                vazio.textContent = textoVazio;
+                select.appendChild(vazio);
+            }
+            opcoes.forEach(function(opcao) {
+                var item = document.createElement('option');
+                item.value = String(opcao.valor);
+                item.textContent = opcao.texto;
+                select.appendChild(item);
+            });
+            select.value = valorAtual == null || valorAtual === '' ? '' : String(valorAtual);
+            if (valorAtual != null && valorAtual !== '' && select.value !== String(valorAtual)) {
+                var extra = document.createElement('option');
+                extra.value = String(valorAtual);
+                extra.textContent = String(valorAtual);
+                select.appendChild(extra);
+                select.value = String(valorAtual);
+            }
+        }
+
+        function ordenarEventosEdicao(eventos) {
+
+            var prioridade = {
+                evento_requerimento: 0,
+                evento_ficha_analise: 1
+            };
+
+            return (eventos || []).slice().sort(function(a, b) {
+
+                var chaveA = a && a.chave ? a.chave : '';
+                var chaveB = b && b.chave ? b.chave : '';
+                var ordemA = Object.prototype.hasOwnProperty.call(prioridade, chaveA) ? prioridade[chaveA] : 2;
+                var ordemB = Object.prototype.hasOwnProperty.call(prioridade, chaveB) ? prioridade[chaveB] : 2;
+
+                return ordemA - ordemB;
+            });
+        }
+
+        function montarEventosEdicao(eventos) {
+            var caixa = document.getElementById('lp-editar-eventos');
+            if (!caixa) return;
+            caixa.replaceChildren();
+            var titulo = document.createElement('p');
+            titulo.className = 'form-label mb-2';
+            titulo.textContent = 'Eventos';
+            caixa.appendChild(titulo);
+            var grade = document.createElement('div');
+            grade.className = 'row g-2';
+            ordenarEventosEdicao(eventos).forEach(function(evento) {
+                var coluna = document.createElement('div');
+                coluna.className = 'col-md-6';
+                var chave = evento.chave || '';
+                var label = document.createElement('label');
+                label.className = 'form-label small mb-1';
+                label.htmlFor = chave ? 'lp-editar-evento-' + chave : '';
+                label.textContent = evento.rotulo || chave;
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'form-control form-control-sm lp-editar-evento';
+                input.dataset.chave = chave;
+                input.value = evento.numero || '';
+                if (chave) input.id = 'lp-editar-evento-' + chave;
+                coluna.appendChild(label);
+                coluna.appendChild(input);
+                grade.appendChild(coluna);
+            });
+            caixa.appendChild(grade);
+        }
+
+        function rotuloVinculo(id) {
+            if (id == null || id === '') return 'Sem vínculo';
+            return 'Vínculo ' + id;
+        }
+
+        function prepararModalEditar(edicao) {
+            edicaoOriginal = edicao || {};
+            vinculoEscolhido = edicaoOriginal.vinculo_id == null ? '' : String(edicaoOriginal.vinculo_id);
+            var tituloProcesso = document.getElementById('lp-editar-processo');
+            var inputMeses = document.getElementById('lp-editar-meses-input');
+            var inputData = document.getElementById('lp-editar-data-input');
+            var rotulo = document.getElementById('lp-editar-vinculo-atual');
+            if (tituloProcesso) tituloProcesso.textContent = processoEmEdicao;
+            if (inputMeses) {
+                inputMeses.value = edicaoOriginal.qtd_meses_concedido == null
+                    ? ''
+                    : String(edicaoOriginal.qtd_meses_concedido);
+            }
+            if (inputData) inputData.value = edicaoOriginal.data_inicial_gozo || '';
+            if (rotulo) rotulo.textContent = rotuloVinculo(vinculoEscolhido);
+            preencherSelectEdicao(
+                document.getElementById('lp-editar-status'),
+                (state.statusOpcoes || []).map(function(opcao) {
+                    return { valor: opcao.id, texto: opcao.status };
+                }),
+                edicaoOriginal.status_id,
+                null
+            );
+            preencherSelectEdicao(
+                document.getElementById('lp-editar-atribuicao'),
+                (state.usuariosAtribuicao || []).filter(function(usuario) {
+                    return usuario && usuario.usuario_id != null;
+                }).map(function(usuario) {
+                    return { valor: usuario.usuario_id, texto: usuario.nome || String(usuario.usuario_id) };
+                }),
+                edicaoOriginal.analista_id,
+                'Sem atribuição'
+            );
+            montarEventosEdicao(edicaoOriginal.eventos || []);
+            mostrarAvisoEditar('');
+            mostrarConfirmaNaoLp(false);
+        }
+
+        function mostrarConfirmaNaoLp(visivel) {
+            var caixa = document.getElementById('lp-editar-nao-lp-confirma');
+            if (!caixa) return;
+            caixa.classList.toggle('d-none', !visivel);
+        }
+
+        function marcarNaoLp() {
+            var btn = document.getElementById('lp-editar-nao-lp-confirmar');
+            if (!processoEmEdicao || !urlMarcarNaoLp) {
+                mostrarAvisoEditar('Não foi possível marcar.');
+                return;
+            }
+            if (btn) btn.disabled = true;
+            postJson(urlMarcarNaoLp, { processo: processoEmEdicao })
+                .then(function(result) {
+                    if (recarregarSePedido(result.data)) return;
+                    mostrarAvisoEditar(
+                        (result.data && result.data.message) || 'Não foi possível marcar.'
+                    );
+                })
+                .catch(function() {
+                    mostrarAvisoEditar('Não foi possível marcar.');
+                })
+                .finally(function() {
+                    if (btn) btn.disabled = false;
+                });
+        }
+
+        var seqServidorEdicao = 0;
+
+        function textoServidorEdicao(valor) {
+
+            var texto = valor == null ? '' : String(valor).trim();
+
+            if (!texto || texto === '-') {
+                return '—';
+            }
+
+            return texto;
+        }
+
+        function pintarServidorEdicao(dados) {
+
+            var campos = {
+                'lp-editar-nome': dados && dados.nome,
+                'lp-editar-cpf': dados && dados.cpf,
+                'lp-editar-cargo': dados && dados.cargo,
+                'lp-editar-funcao': dados && dados.funcao
+            };
+
+            Object.keys(campos).forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = textoServidorEdicao(campos[id]);
+            });
+        }
+
+        function carregarServidorEdicao(vinculoId, fallback) {
+
+            var base = fallback || {};
+            var seq = ++seqServidorEdicao;
+
+            pintarServidorEdicao(base);
+
+            if (!vinculoId || !urlDadosServidor) {
+                return;
+            }
+
+            postJson(urlDadosServidor, { vinculo_id: Number(vinculoId) })
+                .then(function(result) {
+
+                    if (seq !== seqServidorEdicao) {
+                        return;
+                    }
+
+                    var data = result.data && result.data.data ? result.data.data : null;
+
+                    if (!result.ok || !data || result.data.status !== 'success') {
+                        return;
+                    }
+
+                    pintarServidorEdicao({
+                        nome: data.nome || base.nome,
+                        cpf: data.cpf || base.cpf,
+                        cargo: data.cargo_atual,
+                        funcao: data.funcao
+                    });
+                })
+                .catch(function() {});
+        }
+
+        function abrirEdicaoLinha(row) {
+            processoEmEdicao = row && row.processo != null ? String(row.processo) : '';
+            if (!processoEmEdicao) return;
+            prepararModalEditar((row && row.edicao) || {});
+            carregarServidorEdicao(vinculoEscolhido, {
+                nome: row && row.interessados,
+                cpf: row && row.cpf
+            });
+            if (modalEditar) modalEditar.show();
+        }
+
+        function postJson(url, corpo) {
+            return fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(corpo)
+            }).then(function(res) {
+                return res.json().catch(function() { return {}; }).then(function(data) {
+                    return { ok: res.ok, data: data || {} };
+                });
+            });
+        }
+
+        function valorOriginal(campo) {
+            if (!edicaoOriginal || edicaoOriginal[campo] == null) return '';
+            return String(edicaoOriginal[campo]);
+        }
+
+        function confirmarEdicao() {
+            var inputMeses = document.getElementById('lp-editar-meses-input');
+            var inputData = document.getElementById('lp-editar-data-input');
+            var selectStatus = document.getElementById('lp-editar-status');
+            var selectAtribuicao = document.getElementById('lp-editar-atribuicao');
+            var btn = document.getElementById('lp-editar-confirmar');
+            var corpo = { processo: processoEmEdicao };
+            var meses = inputMeses ? String(inputMeses.value || '').trim() : '';
+            var mesesOriginal = valorOriginal('qtd_meses_concedido');
+            if (meses !== mesesOriginal) corpo.qtd_meses_concedido = meses;
+            var dataGozo = inputData ? String(inputData.value || '').trim() : '';
+            if (dataGozo !== (edicaoOriginal && edicaoOriginal.data_inicial_gozo ? edicaoOriginal.data_inicial_gozo : '')) {
+                corpo.data_inicial_gozo = dataGozo;
+            }
+            var statusId = selectStatus ? selectStatus.value : '';
+            if (statusId && statusId !== valorOriginal('status_id')) corpo.status_id = Number(statusId);
+            var analistaId = selectAtribuicao ? selectAtribuicao.value : '';
+            if (analistaId !== valorOriginal('analista_id')) {
+                corpo.analista_id = analistaId === '' ? null : Number(analistaId);
+            }
+            if (vinculoEscolhido !== valorOriginal('vinculo_id')) {
+                corpo.vinculo_id = vinculoEscolhido === '' ? null : Number(vinculoEscolhido);
+            }
+            var eventos = {};
+            var mudouEvento = false;
+            document.querySelectorAll('.lp-editar-evento').forEach(function(input) {
+                var chave = input.dataset.chave;
+                if (!chave) return;
+                var atual = String(input.value || '').trim();
+                var original = '';
+                ((edicaoOriginal && edicaoOriginal.eventos) || []).forEach(function(evento) {
+                    if (evento.chave === chave) original = evento.numero || '';
+                });
+                if (atual !== original) {
+                    eventos[chave] = atual;
+                    mudouEvento = true;
+                }
+            });
+            if (mudouEvento) corpo.eventos = eventos;
+            var temAlteracao = Object.keys(corpo).length > 1;
+            if (!temAlteracao) {
+                mostrarAvisoEditar('Nenhuma alteração.');
+                return;
+            }
+            if (!urlPreencher) {
+                mostrarAvisoEditar('Não foi possível gravar.');
+                return;
+            }
+            if (btn) btn.disabled = true;
+            postJson(urlPreencher, corpo)
+                .then(function(result) {
+                    if (result.data && result.data.alterou === false) {
+                        mostrarAvisoEditar(result.data.message || 'Nenhuma alteração.');
+                        return;
+                    }
+                    if (recarregarSePedido(result.data)) return;
+                    mostrarAvisoEditar(
+                        (result.data && result.data.message) || 'Não foi possível gravar.'
+                    );
+                })
+                .catch(function() {
+                    mostrarAvisoEditar('Não foi possível gravar.');
+                })
+                .finally(function() {
+                    if (btn) btn.disabled = false;
+                });
+        }
+
+        function usarVinculoEscolhido() {
+            var select = document.getElementById('select-vinculo');
+            var opt = select ? select.options[select.selectedIndex] : null;
+            var vinculoId = opt ? String(opt.getAttribute('data-vinculo-id') || '').trim() : '';
+            if (!vinculoId) {
+                mostrarAvisoBusca('Selecione um vínculo.');
+                return;
+            }
+            vinculoEscolhido = vinculoId;
+            seqServidorEdicao += 1;
+            var nomeBusca = document.getElementById('nome-servidor');
+            var nomeTexto = nomeBusca ? String(nomeBusca.textContent || '') : '';
+            nomeTexto = nomeTexto.replace(/^Servidor\(a\):\s*/, '');
+            pintarServidorEdicao({
+                nome: nomeTexto,
+                cpf: (document.getElementById('detalhe-servidor-cpf') || {}).textContent,
+                cargo: (document.getElementById('detalhe-vinculo-cargo') || {}).textContent,
+                funcao: (document.getElementById('detalhe-funcao') || {}).textContent
+            });
+            var rotulo = document.getElementById('lp-editar-vinculo-atual');
+            if (rotulo) rotulo.textContent = opt.textContent || rotuloVinculo(vinculoId);
+            mostrarAvisoBusca('');
+            voltandoAoEditar = true;
+            if (modalBusca) modalBusca.hide();
+            if (modalEditar) modalEditar.show();
+        }
+
+        var btnConfirmarEdicao = document.getElementById('lp-editar-confirmar');
+        if (btnConfirmarEdicao) {
+            btnConfirmarEdicao.addEventListener('click', confirmarEdicao);
+        }
+        var btnAbrirSeiEditar = document.getElementById('lp-editar-abrir-sei');
+        if (btnAbrirSeiEditar) {
+            btnAbrirSeiEditar.addEventListener('click', function() {
+                abrirProcessoNoSEI(processoEmEdicao, btnAbrirSeiEditar);
+            });
+        }
+        var btnNaoLp = document.getElementById('lp-editar-nao-lp');
+        if (btnNaoLp) {
+            btnNaoLp.addEventListener('click', function() {
+                mostrarAvisoEditar('');
+                mostrarConfirmaNaoLp(true);
+            });
+        }
+        var btnNaoLpCancelar = document.getElementById('lp-editar-nao-lp-cancelar');
+        if (btnNaoLpCancelar) {
+            btnNaoLpCancelar.addEventListener('click', function() {
+                mostrarConfirmaNaoLp(false);
+            });
+        }
+        var btnNaoLpConfirmar = document.getElementById('lp-editar-nao-lp-confirmar');
+        if (btnNaoLpConfirmar) {
+            btnNaoLpConfirmar.addEventListener('click', marcarNaoLp);
+        }
+        var btnBuscarNoEditar = document.getElementById('lp-editar-buscar');
+        var aposFecharEditar = null;
+        var voltandoAoEditar = false;
+        if (btnBuscarNoEditar) {
+            btnBuscarNoEditar.addEventListener('click', function() {
+                if (!modalEditar || !modalEditarEl) {
+                    abrirBuscaServidor();
+                    return;
+                }
+                aposFecharEditar = 'busca';
+                modalEditar.hide();
+            });
+        }
+        if (modalEditarEl) {
+            modalEditarEl.addEventListener('hidden.bs.modal', function() {
+                if (aposFecharEditar === 'busca') {
+                    aposFecharEditar = 'fila';
+                    abrirBuscaServidor();
+                    return;
+                }
+                if (aposFecharEditar !== 'fila') return;
+                aposFecharEditar = null;
+                var linha = typeof linhaDaFila === 'function' ? linhaDaFila() : null;
+                if (!linha || !modalFila) return;
+                modalFila.show();
+                if (typeof carregarDespacho === 'function') carregarDespacho(linha);
+            });
+        }
+        var btnAssociarConsulta = document.getElementById('lp-consulta-associar-vinculo');
+        if (btnAssociarConsulta) {
+            btnAssociarConsulta.addEventListener('click', usarVinculoEscolhido);
+        }
+        if (modalBuscaEl) {
+            modalBuscaEl.addEventListener('shown.bs.modal', function() {
+                var inputTermo = document.getElementById('input-termo');
+                if (inputTermo) inputTermo.focus();
+            });
+            modalBuscaEl.addEventListener('hidden.bs.modal', function() {
+                if (voltandoAoEditar) {
+                    voltandoAoEditar = false;
+                    return;
+                }
+                if (aposFecharEditar !== 'fila') return;
+                aposFecharEditar = null;
+                var linha = typeof linhaDaFila === 'function' ? linhaDaFila() : null;
+                if (!linha || !modalFila) return;
+                modalFila.show();
+                if (typeof carregarDespacho === 'function') carregarDespacho(linha);
+            });
+        }
+
+        function textoOuTraco(valor) {
+            if (valor == null) {
+                return '—';
+            }
+            var texto = String(valor).trim();
+            return texto || '—';
+        }
+
+        function escreverMensagemHistorico(texto, ehErro) {
+            var corpo = document.getElementById('lp-historico-corpo');
+            if (!corpo) {
+                return;
+            }
+            corpo.replaceChildren();
+            var p = document.createElement('p');
+            p.className = ehErro ? 'text-danger mb-0' : 'text-muted mb-0';
+            p.textContent = texto;
+            corpo.appendChild(p);
+        }
+
+        function montarTabelaHistorico(linhas) {
+            var corpo = document.getElementById('lp-historico-corpo');
+            if (!corpo) {
+                return;
+            }
+            corpo.replaceChildren();
+            var tabela = document.createElement('table');
+            tabela.className = 'table table-sm align-middle mb-0';
+            var thead = document.createElement('thead');
+            var trHead = document.createElement('tr');
+            ['Quando', 'Quem', 'Ação', 'Status anterior', 'Status novo'].forEach(function(rotulo) {
+                var th = document.createElement('th');
+                th.scope = 'col';
+                th.textContent = rotulo;
+                trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+            var tbodyHist = document.createElement('tbody');
+            linhas.forEach(function(linha) {
+                var item = linha || {};
+                var tr = document.createElement('tr');
+                [item.criado_em, item.usuario, item.acao_label || item.acao, item.status_anterior, item.status_novo].forEach(function(valor) {
+                    var td = document.createElement('td');
+                    td.textContent = textoOuTraco(valor);
+                    tr.appendChild(td);
+                });
+                tbodyHist.appendChild(tr);
+            });
+            tabela.appendChild(thead);
+            tabela.appendChild(tbodyHist);
+            corpo.appendChild(tabela);
+        }
+
+        function aplicarHistoricoNoModal(data) {
+            if (!data || data.status !== 'success') {
+                escreverMensagemHistorico(
+                    (data && data.message) ? data.message : 'Não foi possível carregar o histórico.',
+                    true
+                );
+                return;
+            }
+            if (!data.entrou_no_fluxo) {
+                escreverMensagemHistorico('Ainda não entrou no fluxo de licença prêmio.', false);
+                return;
+            }
+            var linhas = data.historico || [];
+            if (!linhas.length) {
+                escreverMensagemHistorico('Nenhum registro.', false);
+                return;
+            }
+            montarTabelaHistorico(linhas);
+        }
+
+        function abrirHistorico(numero) {
+            if (!numero || !modalHistorico) {
+                return;
+            }
+            var seq = ++historicoSeq;
+            var titulo = document.getElementById('lp-historico-titulo');
+            if (titulo) {
+                titulo.textContent = 'Histórico — ' + numero;
+            }
+            escreverMensagemHistorico('Carregando…', false);
+            modalHistorico.show();
+            if (!urlHistorico) {
+                escreverMensagemHistorico('Não foi possível carregar o histórico.', true);
+                return;
+            }
+            fetch(urlHistorico, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: numero })
+            })
+            .then(function(res) {
+                return res.json().catch(function() { return {}; }).then(function(data) {
+                    return { ok: res.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                if (seq !== historicoSeq) {
+                    return;
+                }
+                var data = result.data || {};
+                if (!result.ok && data.status !== 'success') {
+                    escreverMensagemHistorico(
+                        data.message || 'Não foi possível carregar o histórico.',
+                        true
+                    );
+                    return;
+                }
+                aplicarHistoricoNoModal(data);
+            })
+            .catch(function() {
+                if (seq !== historicoSeq) {
+                    return;
+                }
+                escreverMensagemHistorico('Não foi possível carregar o histórico.', true);
+            });
+        }
+
+        {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
+
+        function preencherLinhas(rows) {
+
+            destruirDicasPosicao();
+            tbody.replaceChildren();
+
+            if (!rows || !rows.length) {
+
+                var trEmpty = document.createElement('tr');
+                var tdEmpty = document.createElement('td');
+                tdEmpty.colSpan = NUM_COLS_TABELA;
+                tdEmpty.className = 'text-center text-muted py-3';
+                tdEmpty.textContent = 'Nenhum registro nesta página.';
+                trEmpty.appendChild(tdEmpty);
+                tbody.appendChild(trEmpty);
+                return;
+            }
+
+            var tplLinha = document.getElementById('tpl-lp-linha').content;
+            var mapa = mapaAtribuicao();
+
+            rows.forEach(function(row) {
+
+                var r = row || {};
+                var tr = tplLinha.cloneNode(true).querySelector('tr');
+                var tds = tr.querySelectorAll('td');
+
+                // Processo (abre no SEI ou traço)
+                var procRaw = r.processo != null ? String(r.processo) : '';
+                if (procRaw) {
+                    var btnProc = document.createElement('button');
+                    btnProc.type = 'button';
+                    btnProc.className = 'lp-processo-abrir-sei';
+                    btnProc.title = 'Abrir processo no SEI';
+                    btnProc.setAttribute('aria-label', 'Abrir processo no SEI');
+                    btnProc.dataset.numeroEnc = encodeURIComponent(procRaw);
+                    btnProc.textContent = procRaw;
+                    var ico = document.createElement('i');
+                    ico.className = 'bi bi-box-arrow-up-right lp-processo-abrir-sei-ico';
+                    ico.setAttribute('aria-hidden', 'true');
+                    btnProc.appendChild(ico);
+                    tds[0].appendChild(btnProc);
+                } else {
+                    var dash = document.createElement('span');
+                    dash.className = 'text-muted';
+                    dash.textContent = '—';
+                    tds[0].appendChild(dash);
+                }
+
+                // Status (ProcessoLP vigente; sem linha → traço)
+                var textoStatus = r.status != null ? String(r.status).trim() : '';
+                if (textoStatus) {
+                    tds[1].textContent = textoStatus;
+                } else {
+                    var dashStatus = document.createElement('span');
+                    dashStatus.className = 'text-muted';
+                    dashStatus.textContent = '—';
+                    tds[1].appendChild(dashStatus);
+                }
+
+                // Posição no ranking do painel (sem filtro de tela)
+                var tdPosicao = tds[2];
+                pintarNumeroPosicao(tdPosicao, r.posicao_rank, r.criterios_posicao);
+                if (procRaw) {
+                    var btnHist = document.createElement('button');
+                    btnHist.type = 'button';
+                    btnHist.className = 'lp-abrir-historico';
+                    btnHist.title = 'Ver histórico do processo';
+                    btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
+                    btnHist.dataset.processo = procRaw;
+                    var icoHist = document.createElement('i');
+                    icoHist.className = 'bi bi-clock-history';
+                    icoHist.setAttribute('aria-hidden', 'true');
+                    btnHist.appendChild(icoHist);
+                    btnHist.addEventListener('click', function() {
+                        abrirHistorico(btnHist.dataset.processo);
+                    });
+                    tdPosicao.appendChild(btnHist);
+                }
+
+                // Servidor
+                var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
+                var LIMITE_CHARS_INT = 80;
+
+                var containerInt = document.createElement('div');
+                containerInt.className = 'lp-interessados-container';
+
+                if (textoInt.length > LIMITE_CHARS_INT) {
+
+                    var spanInt = document.createElement('span');
+                    spanInt.className = 'lp-interessados-texto';
+                    spanInt.textContent = textoInt;
+
+                    var btnExpandir = document.createElement('button');
+                    btnExpandir.type = 'button';
+                    btnExpandir.className = 'lp-interessados-expandir d-block';
+                    btnExpandir.textContent = 'ver mais';
+
+                    btnExpandir.addEventListener('click', function() {
+                        spanInt.classList.toggle('lp-interessados-texto');
+                        var expandido = !spanInt.classList.contains('lp-interessados-texto');
+                        containerInt.classList.toggle('expandido', expandido);
+                        btnExpandir.textContent = expandido ? 'ver menos' : 'ver mais';
+                    });
+
+                    containerInt.appendChild(spanInt);
+                    containerInt.appendChild(btnExpandir);
+
+                } else {
+                    containerInt.textContent = textoInt;
+                }
+
+                tds[3].appendChild(containerInt);
+
+                // CPF
+                tds[4].textContent = r.cpf != null ? String(r.cpf) : '';
+
+                // Marcadores
+                tds[5].textContent = r.marcadores != null ? String(r.marcadores) : '';
+
+                // Observação
+                tds[6].textContent = r.observacao != null ? String(r.observacao) : '';
+
+                // Atribuição
+                var tdAtrib = tds[7];
+                var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
+                    ? String(r.atribuicao_nome).trim()
+                    : '';
+                if (!nomeAtrib && atribuicaoProcessoPreenchida(r.atribuicao)) {
+                    nomeAtrib = resolverAtribuicao(r.atribuicao, mapa).nome || '';
+                }
+                if (nomeAtrib) {
+                    var spanAtrib = document.createElement('span');
+                    spanAtrib.className = 'small lp-atribuicao-lida';
+                    spanAtrib.textContent = nomeAtrib;
+                    tdAtrib.appendChild(spanAtrib);
+                }
+                tds[8].textContent = r.certo ? 'Sim' : 'Não';
+                if (procRaw) {
+                    var btnDespacho = document.createElement('button');
+                    btnDespacho.type = 'button';
+                    btnDespacho.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
+                    btnDespacho.textContent = 'Despacho';
+                    btnDespacho.addEventListener('click', function() {
+                        abrirDespachoNaLinha(r);
+                    });
+                    tds[9].appendChild(btnDespacho);
+                }
+
+                tbody.appendChild(tr);
+            });
+            iniciarDicasPosicao();
+        }
+
+        function valorPosicao(row) {
+
+            var bruto = row ? row.posicao_rank : null;
+            if (bruto == null || bruto === '') {
+                return null;
+            }
+
+            var numero = Number(bruto);
+            return isNaN(numero) ? null : numero;
+        }
+
+        function nomeServidorLista(row) {
+
+            if (!row || row.interessados == null) {
+                return '';
+            }
+
+            return String(row.interessados).trim();
+        }
+
+        function ordenarPorServidor(rows) {
+
+            return rows.slice().sort(function(a, b) {
+
+                var nomeA = nomeServidorLista(a);
+                var nomeB = nomeServidorLista(b);
+
+                if (!nomeA && !nomeB) {
+                    return 0;
+                }
+
+                if (!nomeA) {
+                    return 1;
+                }
+
+                if (!nomeB) {
+                    return -1;
+                }
+
+                return nomeA.localeCompare(nomeB, 'pt-BR', { sensitivity: 'base' });
+            });
+        }
+
+        function filtrarPorCerto(rows) {
+
+            var filtro = 'todos';
+
+            if (filtroRestaurado && filtroRestaurado.filtro_certo) {
+                filtro = filtroRestaurado.filtro_certo;
+            } else if (selFiltroCerto) {
+                filtro = normalizarCertoUrl(selFiltroCerto.value);
+            }
+
+            if (filtro === 'todos') {
+                return rows.slice();
+            }
+
+            var querSim = filtro === 'sim';
+
+            return rows.filter(function(row) {
+                return !!row.certo === querSim;
+            });
+        }
+
+        function ordenarPorPosicao(rows, direcao) {
+
+            return rows.slice().sort(function(a, b) {
+
+                var posicaoA = valorPosicao(a);
+                var posicaoB = valorPosicao(b);
+
+                if (posicaoA == null && posicaoB == null) {
+                    return 0;
+                }
+
+                if (posicaoA == null) {
+                    return 1;
+                }
+
+                if (posicaoB == null) {
+                    return -1;
+                }
+
+                return direcao === 'desc' ? posicaoB - posicaoA : posicaoA - posicaoB;
+            });
+        }
+
+        function atualizarRotuloPosicao() {
+
+            if (!btnOrdenarPosicao || !thPosicao) {
+                return;
+            }
+
+            if (state.ordemPosicao === 'asc') {
+                btnOrdenarPosicao.textContent = 'Posição ↑';
+                thPosicao.setAttribute('aria-sort', 'ascending');
+                return;
+            }
+
+            if (state.ordemPosicao === 'desc') {
+                btnOrdenarPosicao.textContent = 'Posição ↓';
+                thPosicao.setAttribute('aria-sort', 'descending');
+                return;
+            }
+
+            btnOrdenarPosicao.textContent = 'Posição';
+            thPosicao.setAttribute('aria-sort', 'none');
+        }
+
+        function aplicarOrdemPosicao() {
+
+            var base = filtrarPorCerto(state.rowsBase || []);
+            state.rowsAll = state.ordemPosicao ?
+                ordenarPorPosicao(base, state.ordemPosicao) :
+                ordenarPorServidor(base);
+            state.total = state.rowsAll.length;
+            atualizarRotuloPosicao();
+        }
+
+        function mostrarPagina(desiredPage) {
+
+            var per = PER_PAGE;
+            var total = state.total || 0;
+            var maxPage = total > 0 ? Math.max(1, Math.ceil(total / per)) : 1;
+            var p = parseInt(desiredPage, 10);
+
+            if (isNaN(p) || p < 1) {
+                p = 1;
+            }
+
+            if (p > maxPage) {
+                p = maxPage;
+            }
+
+            state.page = p;
+            gravarPaginaNaUrl(p);
+
+            var start = (p - 1) * per;
+            var all = state.rowsAll || [];
+            var slice = all.slice(start, start + per);
+
+            preencherLinhas(slice);
+            atualizarUiPaginacao();
+            atualizarBotoesNavegacao();
+        }
+
+        function aplicarRespostaLista(data) {
+
+            if (!data || data.status !== 'success') {
+
+                setErro(
+                    (data && data.message) ?
+                    data.message :
+                    'Resposta inválida do servidor.'
+                );
+
+                return;
+            }
+
+            limparErro();
+
+            preencherSelectStatus(data.status_opcoes);
+            preencherSelectFiltroAtribuicao(data.atribuicao_opcoes);
+            preencherSelectsLotacao(
+                data.cre_opcoes,
+                data.unidade_opcoes,
+                data.total_cre,
+                data.total_unidade
+            );
+
+            if (filtroRestaurado) {
+                var pedido = filtroRestaurado;
+                filtroRestaurado = null;
+                var agora = filtrosListagem();
+                gravarFiltrosNaUrl(agora);
+                if (!filtrosIguais(pedido, agora)) {
+                    recarregarDoServidor();
+                    return;
+                }
+            }
+
+            state.rowsBase = data.rows || [];
+            state.statusOpcoes = data.status_opcoes || [];
+            state.usuariosAtribuicao = data.usuarios_atribuicao || [];
+            state.niveisElegiveisAtribuicao = data.niveis_elegiveis_atribuicao || [];
+            state.carregouAlgumaVez = true;
+            aplicarOrdemPosicao();
+
+            mostrarPagina(state.page);
+        }
+
+        function recarregarDoServidor() {
+
+            limparErro();
+
+            renderSkeleton();
+
+            var filtros = filtrosListagem();
+
+            if (!filtroRestaurado) {
+                gravarFiltrosNaUrl(filtros);
+            }
+
+            var seq = ++listaSeq;
+
+            return fetch(urlListar, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filtro_atribuicao: filtros.filtro_atribuicao,
+                        filtro_status: filtros.filtro_status,
+                        filtro_cre: filtros.filtro_cre,
+                        filtro_unidade: filtros.filtro_unidade,
+                        numero_processo: filtros.numero_processo
+                    }),
+                })
+
+                .then(function(res) {
+
+                    return res.json()
+                        .catch(function() {
+                            return {};
+                        })
+
+                        .then(function(data) {
+
+                            if (!res.ok) {
+
+                                var msg = data && data.message ?
+                                    data.message :
+                                    ('HTTP ' + res.status);
+
+                                throw new Error(msg);
+                            }
+
+                            return data;
+                        });
+                })
+
+                .then(function(data) {
+                    if (seq !== listaSeq) return;
+                    aplicarRespostaLista(data);
+                })
+
+                .catch(function(err) {
+                    if (seq !== listaSeq) return;
+
+                    setErro(
+                        err && err.message ?
+                        err.message :
+                        'Falha na requisição.'
+                    );
+
+                    var trErr = document.createElement('tr');
+                    var tdErr = document.createElement('td');
+                    tdErr.colSpan = NUM_COLS_TABELA;
+                    tdErr.className = 'text-center text-danger py-4';
+                    tdErr.textContent = 'Erro ao carregar dados.';
+                    trErr.appendChild(tdErr);
+                    destruirDicasPosicao();
+                    tbody.replaceChildren(trErr);
+                })
+
+                .finally(function() {
+                    atualizarBotoesNavegacao();
+                });
+        }
+
+        function recarregarPeloUsuario() {
+
+            filtroRestaurado = null;
+            state.page = 1;
+            recarregarDoServidor();
+        }
+
+        function limparFiltros() {
+
+            filtroRestaurado = null;
+
+            if (debounceBuscaTimer) {
+                clearTimeout(debounceBuscaTimer);
+                debounceBuscaTimer = null;
+            }
+
+            if (selFiltroAtribuicao) selFiltroAtribuicao.value = 'todos';
+            if (selFiltroStatus) selFiltroStatus.value = STATUS_PADRAO;
+            if (selFiltroCerto) selFiltroCerto.value = 'todos';
+            if (selFiltroCre) selFiltroCre.value = 'todos';
+            if (inputBuscaProcesso) inputBuscaProcesso.value = '';
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadeOpcoesLotacao,
+                totalUnidadeLotacao,
+                'todos'
+            );
+            state.page = 1;
+            recarregarDoServidor();
+        }
+
+        if (btnOrdenarPosicao) {
+
+            btnOrdenarPosicao.addEventListener('click', function() {
+
+                state.ordemPosicao = state.ordemPosicao === 'asc' ? 'desc' : 'asc';
+                aplicarOrdemPosicao();
+                mostrarPagina(1);
+            });
+        }
+
+        if (btnPrev) {
+
+            btnPrev.addEventListener('click', function() {
+
+                if (state.page <= 1) return;
+
+                mostrarPagina(state.page - 1);
+            });
+        }
+
+        if (btnNext) {
+
+            btnNext.addEventListener('click', function() {
+
+                mostrarPagina(state.page + 1);
+            });
+        }
+
+        if (selFiltroAtribuicao) {
+
+            selFiltroAtribuicao.addEventListener('change', function() {
+
+                recarregarPeloUsuario();
+            });
+        }
+
+        if (selFiltroStatus) {
+
+            selFiltroStatus.addEventListener('change', function() {
+
+                recarregarPeloUsuario();
+            });
+        }
+
+        if (selFiltroCerto) {
+
+            selFiltroCerto.addEventListener('change', function() {
+
+                filtroRestaurado = null;
+                state.page = 1;
+                if (state.carregouAlgumaVez) {
+                    aplicarOrdemPosicao();
+                    mostrarPagina(1);
+                }
+                gravarFiltrosNaUrl(filtrosListagem());
+            });
+        }
+
+        if (selFiltroCre) {
+
+            selFiltroCre.addEventListener('change', function() {
+
+                aoMudarCre();
+            });
+        }
+
+        if (selFiltroUnidade) {
+
+            selFiltroUnidade.addEventListener('change', function() {
+
+                recarregarPeloUsuario();
+            });
+        }
+
+        if (inputBuscaProcesso) {
+
+            inputBuscaProcesso.addEventListener('paste', function(ev) {
+
+                ev.preventDefault();
+
+                var clipboard = ev.clipboardData || window.clipboardData;
+                var colado = clipboard ? clipboard.getData('text') : '';
+                var digitosColados = String(colado).replace(/\D/g, '');
+
+                var start = inputBuscaProcesso.selectionStart || 0;
+                var end = inputBuscaProcesso.selectionEnd || 0;
+                var atual = inputBuscaProcesso.value || '';
+                var novo = soDigitosBusca(
+                    atual.substring(0, start) + digitosColados + atual.substring(end)
+                );
+
+                inputBuscaProcesso.value = novo;
+
+                var posCursor = Math.min(start + digitosColados.length, novo.length);
+                inputBuscaProcesso.setSelectionRange(posCursor, posCursor);
+
+                agendarRecarregarPorBusca();
+            });
+
+            inputBuscaProcesso.addEventListener('input', function() {
+
+                aplicarSoDigitosNoCampoBusca();
+                agendarRecarregarPorBusca();
+            });
+
+            inputBuscaProcesso.addEventListener('keydown', function(ev) {
+
+                if (ev.key === 'Enter') {
+
+                    ev.preventDefault();
+
+                    if (debounceBuscaTimer) {
+                        clearTimeout(debounceBuscaTimer);
+                        debounceBuscaTimer = null;
+                    }
+
+                    recarregarPeloUsuario();
+                }
+            });
+        }
+
+        if (btnBuscarProcesso) {
+
+            btnBuscarProcesso.addEventListener('click', function() {
+
+                if (debounceBuscaTimer) {
+                    clearTimeout(debounceBuscaTimer);
+                    debounceBuscaTimer = null;
+                }
+
+                aplicarSoDigitosNoCampoBusca();
+                recarregarPeloUsuario();
+            });
+        }
+
+        if (btnLimparFiltros) {
+
+            btnLimparFiltros.addEventListener('click', limparFiltros);
+        }
+
+        var indiceFila = -1;
+        var preparoFila = null;
+        var modalFilaEl = document.getElementById('lp-fila-despacho');
+        var modalFila = (modalFilaEl && typeof bootstrap !== 'undefined' && bootstrap.Modal)
+            ? bootstrap.Modal.getOrCreateInstance(modalFilaEl)
+            : null;
+        var avisoFila = document.getElementById('lp-fila-despacho-aviso');
+        var erroFila = document.getElementById('lp-fila-despacho-erro');
+        var passo1Fila = document.getElementById('lp-fila-despacho-passo1');
+        var previewFila = document.getElementById('lp-fila-despacho-preview');
+        var inputReqFila = document.getElementById('lp-fila-requerimento');
+        var inputFichaFila = document.getElementById('lp-fila-ficha');
+        var inputAnteriorFila = document.getElementById('lp-fila-anterior');
+        var wrapAnteriorFila = document.getElementById('lp-fila-anterior-wrap');
+        var btnVoltarFila = document.getElementById('lp-fila-voltar');
+        var btnVisualizarFila = document.getElementById('lp-fila-visualizar');
+        var btnOkFila = document.getElementById('lp-fila-ok');
+        var btnEnviarSeiFila = document.getElementById('lp-fila-enviar-sei');
+        var confirmaSeiFila = document.getElementById('lp-fila-confirma-sei');
+        var btnSeiCancelar = document.getElementById('lp-fila-sei-cancelar');
+        var btnSeiConfirmar = document.getElementById('lp-fila-sei-confirmar');
+        var btnProximoFila = document.getElementById('lp-fila-proximo');
+        var enderecamentoFila = document.getElementById('lp-fila-enderecamento');
+        var corpoFila = document.getElementById('lp-fila-corpo');
+
+        function linhaDaFila() {
+            var lista = state.rowsAll || [];
+            if (indiceFila < 0 || indiceFila >= lista.length) return null;
+            return lista[indiceFila];
+        }
+
+        function textoAlertaFila(el, texto) {
+            if (!el) return;
+            var msg = String(texto || '').trim();
+            el.textContent = msg;
+            el.classList.toggle('d-none', !msg);
+        }
+
+        function htmlSecaoDespacho(secoes, nome) {
+            if (!Array.isArray(secoes)) return '';
+            for (var i = 0; i < secoes.length; i++) {
+                var item = secoes[i] || {};
+                if (String(item.Nome || '') === nome) return String(item.Conteudo || '');
+            }
+            return '';
+        }
+
+        function mostrarConfirmaSei(visivel) {
+            if (confirmaSeiFila) confirmaSeiFila.classList.toggle('d-none', !visivel);
+        }
+
+        function mostrarBotoesFila(estado) {
+            if (btnVoltarFila) btnVoltarFila.classList.toggle('d-none', estado !== 'preview');
+            if (btnVisualizarFila) btnVisualizarFila.classList.toggle('d-none', estado !== 'passo1');
+            if (btnOkFila) btnOkFila.classList.toggle('d-none', estado !== 'preview');
+            if (btnEnviarSeiFila) btnEnviarSeiFila.classList.toggle('d-none', estado !== 'preview');
+            if (estado !== 'preview') mostrarConfirmaSei(false);
+        }
+
+        function mostrarEstadoFila(estado) {
+            if (passo1Fila) passo1Fila.classList.toggle('d-none', estado !== 'passo1');
+            if (previewFila) previewFila.classList.toggle('d-none', estado !== 'preview');
+            mostrarBotoesFila(estado);
+        }
+
+        function preencherPasso1(preparo) {
+            if (inputReqFila) inputReqFila.value = preparo.evento_requerimento || '';
+            if (inputFichaFila) inputFichaFila.value = preparo.evento_ficha_analise || '';
+            if (inputAnteriorFila) inputAnteriorFila.value = preparo.evento_despacho_concessorio || '';
+            if (wrapAnteriorFila) {
+                wrapAnteriorFila.classList.toggle('d-none', !preparo.exige_concessorio_anterior);
+            }
+        }
+
+        function pintarPreviewFila(secoes) {
+            if (enderecamentoFila) {
+                enderecamentoFila.innerHTML = htmlSecaoDespacho(secoes, 'Endereçamento-assunto');
+            }
+            if (corpoFila) {
+                corpoFila.innerHTML = htmlSecaoDespacho(secoes, 'Corpo do Texto');
+            }
+            mostrarEstadoFila('preview');
+        }
+
+        function numerosDigitadosFila() {
+            return {
+                evento_requerimento: inputReqFila ? String(inputReqFila.value || '').trim() : '',
+                evento_ficha_analise: inputFichaFila ? String(inputFichaFila.value || '').trim() : '',
+                evento_despacho_concessorio: inputAnteriorFila ? String(inputAnteriorFila.value || '').trim() : ''
+            };
+        }
+
+        function marcarCertoLocal(certo) {
+            var linha = linhaDaFila();
+            if (linha) linha.certo = !!certo;
+        }
+
+        function aplicarPreparacao(preparo) {
+            preparoFila = preparo || {};
+            textoAlertaFila(erroFila, '');
+            var titulo = document.getElementById('lp-fila-despacho-titulo');
+            var linha = linhaDaFila();
+            if (titulo) titulo.textContent = 'Despacho';
+            var linkProcesso = document.getElementById('lp-fila-processo');
+            var btnLink = document.getElementById('lp-fila-abrir-sei');
+            var numero = linha && linha.processo ? String(linha.processo) : '';
+            if (linkProcesso) linkProcesso.textContent = numero;
+            if (btnLink) btnLink.classList.toggle('d-none', !numero);
+            var nomeServidor = document.getElementById('lp-fila-servidor');
+            if (nomeServidor) {
+                nomeServidor.textContent = linha && linha.interessados != null
+                    ? String(linha.interessados).trim()
+                    : '';
+            }
+            var btnEditarFila = document.getElementById('lp-fila-editar');
+            if (btnEditarFila) {
+                btnEditarFila.classList.toggle('d-none', !(linha && linha.pode_editar && numero));
+            }
+            if (preparoFila.estado === 'aviso') {
+                textoAlertaFila(avisoFila, preparoFila.mensagem);
+                mostrarEstadoFila('aviso');
+                return;
+            }
+            textoAlertaFila(avisoFila, '');
+            preencherPasso1(preparoFila);
+            if (preparoFila.estado === 'passo1') {
+                mostrarEstadoFila('passo1');
+                return;
+            }
+            if (!preparoFila.tem_ranking) {
+                textoAlertaFila(erroFila, preparoFila.mensagem || 'Ranking LP não encontrado para o vínculo.');
+                mostrarEstadoFila('aviso');
+                return;
+            }
+            buscarPreviewFila();
+        }
+
+        function buscarPreviewFila() {
+            var linha = linhaDaFila();
+            if (!linha || !urlPreviewDespacho) {
+                textoAlertaFila(erroFila, 'Não foi possível montar o preview do despacho.');
+                mostrarEstadoFila('aviso');
+                return;
+            }
+            if (btnOkFila) btnOkFila.disabled = true;
+            postJson(urlPreviewDespacho, { processo: linha.processo })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') {
+                        textoAlertaFila(erroFila, data.message || 'Não foi possível montar o preview do despacho.');
+                        mostrarEstadoFila(preparoFila && preparoFila.estado === 'passo1' ? 'passo1' : 'aviso');
+                        return;
+                    }
+                    textoAlertaFila(erroFila, '');
+                    pintarPreviewFila(data.conteudo_secoes);
+                })
+                .catch(function() {
+                    textoAlertaFila(erroFila, 'Falha ao montar o preview do despacho.');
+                    mostrarEstadoFila('aviso');
+                })
+                .finally(function() {
+                    if (btnOkFila) btnOkFila.disabled = false;
+                });
+        }
+
+        function carregarDespacho(row) {
+            if (!row || !urlPreparar) {
+                textoAlertaFila(erroFila, 'Não foi possível abrir o despacho.');
+                mostrarEstadoFila('aviso');
+                return;
+            }
+            textoAlertaFila(erroFila, '');
+            textoAlertaFila(avisoFila, 'Carregando…');
+            mostrarEstadoFila('aviso');
+            postJson(urlPreparar, { processo: row.processo })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') {
+                        textoAlertaFila(avisoFila, '');
+                        textoAlertaFila(erroFila, data.message || 'Não foi possível abrir o despacho.');
+                        mostrarEstadoFila('aviso');
+                        return;
+                    }
+                    aplicarPreparacao(data);
+                })
+                .catch(function() {
+                    textoAlertaFila(avisoFila, '');
+                    textoAlertaFila(erroFila, 'Falha ao abrir o despacho.');
+                    mostrarEstadoFila('aviso');
+                });
+        }
+
+        function abrirDespachoNaLinha(row) {
+            if (!modalFila) return;
+            var lista = state.rowsAll || [];
+            var alvo = row && row.processo != null ? String(row.processo) : '';
+            indiceFila = -1;
+            for (var i = 0; i < lista.length; i++) {
+                if (String((lista[i] && lista[i].processo) || '') === alvo) {
+                    indiceFila = i;
+                    break;
+                }
+            }
+            if (indiceFila < 0) return;
+            modalFila.show();
+            carregarDespacho(lista[indiceFila]);
+        }
+
+        function avancarFila() {
+            var lista = state.rowsAll || [];
+            var proximo = indiceFila + 1;
+            if (proximo >= lista.length) {
+                if (modalFila) modalFila.hide();
+                return;
+            }
+            indiceFila = proximo;
+            var pagina = Math.floor(proximo / PER_PAGE) + 1;
+            if (pagina !== state.page) {
+                mostrarPagina(pagina);
+            }
+            carregarDespacho(lista[proximo]);
+        }
+
+        function visualizarFila() {
+            var linha = linhaDaFila();
+            if (!linha || !urlVisualizarDespacho) return;
+            var numeros = numerosDigitadosFila();
+            textoAlertaFila(erroFila, '');
+            if (btnVisualizarFila) btnVisualizarFila.disabled = true;
+            postJson(urlVisualizarDespacho, {
+                processo: linha.processo,
+                evento_requerimento: numeros.evento_requerimento,
+                evento_ficha_analise: numeros.evento_ficha_analise,
+                evento_despacho_concessorio: preparoFila && preparoFila.exige_concessorio_anterior
+                    ? numeros.evento_despacho_concessorio
+                    : ''
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (data.zerou_visto) marcarCertoLocal(false);
+                if (!result.ok || data.status !== 'success') {
+                    textoAlertaFila(erroFila, data.message || 'Número inválido.');
+                    mostrarEstadoFila('passo1');
+                    return;
+                }
+                if (preparoFila) {
+                    preparoFila.evento_requerimento = numeros.evento_requerimento;
+                    preparoFila.evento_ficha_analise = numeros.evento_ficha_analise;
+                    if (preparoFila.exige_concessorio_anterior) {
+                        preparoFila.evento_despacho_concessorio = numeros.evento_despacho_concessorio;
+                    }
+                    if (data.zerou_visto) preparoFila.certo = false;
+                }
+                pintarPreviewFila(data.conteudo_secoes);
+            })
+            .catch(function() {
+                textoAlertaFila(erroFila, 'Falha ao visualizar o despacho.');
+                mostrarEstadoFila('passo1');
+            })
+            .finally(function() {
+                if (btnVisualizarFila) btnVisualizarFila.disabled = false;
+            });
+        }
+
+        function confirmarCertoFila() {
+            var linha = linhaDaFila();
+            if (!linha) return;
+            if (preparoFila && preparoFila.certo) {
+                avancarFila();
+                return;
+            }
+            if (!urlConferir) return;
+            textoAlertaFila(erroFila, '');
+            if (btnOkFila) btnOkFila.disabled = true;
+            postJson(urlConferir, { processo: linha.processo })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') {
+                        textoAlertaFila(erroFila, data.message || 'Não foi possível marcar o despacho.');
+                        return;
+                    }
+                    marcarCertoLocal(true);
+                    if (preparoFila) preparoFila.certo = true;
+                    avancarFila();
+                })
+                .catch(function() {
+                    textoAlertaFila(erroFila, 'Falha ao marcar o despacho.');
+                })
+                .finally(function() {
+                    if (btnOkFila) btnOkFila.disabled = false;
+                });
+        }
+
+        function enviarSeiFila() {
+            var linha = linhaDaFila();
+            if (!linha || !urlEnviarSei) return;
+            textoAlertaFila(erroFila, '');
+            if (btnSeiConfirmar) btnSeiConfirmar.disabled = true;
+            if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = true;
+            postJson(urlEnviarSei, { processo: linha.processo })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') {
+                        textoAlertaFila(erroFila, data.message || 'Não foi possível enviar o despacho ao SEI.');
+                        return;
+                    }
+                    mostrarConfirmaSei(false);
+                    avancarFila();
+                })
+                .catch(function() {
+                    textoAlertaFila(erroFila, 'Falha ao enviar o despacho ao SEI.');
+                })
+                .finally(function() {
+                    if (btnSeiConfirmar) btnSeiConfirmar.disabled = false;
+                    if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = false;
+                });
+        }
+
+        if (btnVoltarFila) {
+            btnVoltarFila.addEventListener('click', function() {
+                textoAlertaFila(erroFila, '');
+                if (preparoFila) preencherPasso1(preparoFila);
+                mostrarEstadoFila('passo1');
+            });
+        }
+        if (btnVisualizarFila) btnVisualizarFila.addEventListener('click', visualizarFila);
+        if (btnOkFila) btnOkFila.addEventListener('click', confirmarCertoFila);
+        if (btnEnviarSeiFila) {
+            btnEnviarSeiFila.addEventListener('click', function() {
+                textoAlertaFila(erroFila, '');
+                mostrarConfirmaSei(true);
+            });
+        }
+        if (btnSeiCancelar) {
+            btnSeiCancelar.addEventListener('click', function() {
+                mostrarConfirmaSei(false);
+            });
+        }
+        if (btnSeiConfirmar) btnSeiConfirmar.addEventListener('click', enviarSeiFila);
+        if (btnProximoFila) btnProximoFila.addEventListener('click', avancarFila);
+        var btnAbrirSeiFila = document.getElementById('lp-fila-abrir-sei');
+        if (btnAbrirSeiFila) {
+            btnAbrirSeiFila.addEventListener('click', function() {
+                var linha = linhaDaFila();
+                if (!linha || linha.processo == null) return;
+                abrirProcessoNoSEI(String(linha.processo), btnAbrirSeiFila);
+            });
+        }
+        var btnEditarNoDespacho = document.getElementById('lp-fila-editar');
+        if (btnEditarNoDespacho) {
+            btnEditarNoDespacho.addEventListener('click', function() {
+                var linha = linhaDaFila();
+                if (!linha || !modalFila) return;
+                aposFecharEditar = 'editar';
+                modalFila.hide();
+            });
+        }
+        if (modalFilaEl) {
+            modalFilaEl.addEventListener('hidden.bs.modal', function() {
+                if (aposFecharEditar === 'editar') {
+                    aposFecharEditar = 'fila';
+                    abrirEdicaoLinha(linhaDaFila());
+                    return;
+                }
+                indiceFila = -1;
+                preparoFila = null;
+                recarregarDoServidor();
+            });
+        }
+
+        recarregarDoServidor();
+
+    })();
+</script>
+
+{% endblock %}

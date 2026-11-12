@@ -93,7 +93,7 @@ def ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publi
             "Judicial": "12",
             "Compulsória": "11",
             "Invalidez": "9",
-            "Incapacidade": "8"
+            "Incapacidade": "25"
         }
     
         valor_select = mapa_ocorrencia.get(tipo_aposentadoria)
@@ -186,10 +186,10 @@ def ocorrencia_modulacoes_lote(lista_ocorrencias):
             data_publicacao = item.get('data_publicacao')
             portaria = item.get('portaria')
 
-            if tipo_aposentadoria == 'Incapacidade':
-                print(f"Erro processo com tipo_aposentadoria: {tipo_aposentadoria}")
-                resultados.append({"processo": processo, "sucesso": False})
-                continue
+            # if tipo_aposentadoria == 'Incapacidade':
+            #     print(f"Erro processo com tipo_aposentadoria: {tipo_aposentadoria}")
+            #     resultados.append({"processo": processo, "sucesso": False})
+            #     continue
             
             try:
                 # cpf_ocorrencia = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo')))
@@ -263,7 +263,7 @@ def ocorrencia_modulacoes_lote(lista_ocorrencias):
                 # Tipo aposentadoria
                 mapa_ocorrencia = {
                     "Voluntária": "10", "Judicial": "12", "Compulsória": "11",
-                    "Invalidez": "9", "Incapacidade": "8"
+                    "Invalidez": "9", "Incapacidade": "25"
                 }
                 valor_select = mapa_ocorrencia.get(tipo_aposentadoria)
                 if not valor_select:

@@ -1,0 +1,62 @@
+# Licença Prêmio — Despachos Concessórios
+
+**Data:** 11/11/2026  
+**Repositórios:** `Portal-SGDP`
+
+## O que é
+
+Fila para o analista final rever o despacho concessório. **OK** grava só o visto Certo (`despacho_conferido_em` e `despacho_conferido_por_id`). A tela mostra **Sim** ou **Não**. Quem marcou e quando não aparecem. O texto do preview não é gravado e não vai ao SEI.
+
+A ficha da SUPLIC continua gerando o despacho concessório e incluindo no SEI. Essa ficha não mostra o visto.
+
+## Acesso
+
+| Item | Valor |
+|------|--------|
+| Card | **Despachos Concessórios**, na home, ao lado de Análise Final |
+| Quem vê o card | Analista Final (9) e Desenvolvedor (11) |
+| Quem não vê | SGDP (10), SUPLIC (2) e os demais. O 10 na URL direta toma a negação |
+| Helper | `acesso_despachos_concessorios_lp()` |
+| Negação | `O usuário não possui permissão para os despachos concessórios.` Flash e volta para a home. No POST, JSON 403 sem reload |
+
+O mapa dos cards está em [atribuicao-por-perfil.md](atribuicao-por-perfil.md).
+
+## Lista
+
+`GET /sistema_de_licenca_premio/despachos_concessorios`
+
+O formato é o da Consulta, sem Data Autuação e sem Data Envio: Processo, Status, Posição, Servidor, CPF, Marcadores, Observação, Atribuição, mais **Certo** e o botão **Despacho**. O botão abre o modal com o preview. O link do processo no SEI, o nome do servidor e o botão **Editar** ficam nesse modal.
+
+A ordem padrão é o nome do servidor, de A a Z, sem diferenciar acento nem maiúscula. Nome vazio fica no fim. Empate no nome mantém a ordem em que a lista chegou. O clique em Posição continua trocando só a ordem do ranking.
+
+Filtros de atribuição, coordenação, unidade e número continuam. O status abre em **8** (Despacho Concessório). **Válidos com ficha** (`validos_com_ficha`) substitui o status: vigente, fora de Não é LP, com `evento_ficha_analise` preenchido, em qualquer status. Ao lado de Status, **Certo** restringe no navegador as linhas já carregadas: Todos (padrão), Sim e Não. O valor fica na URL (`certo=sim` ou `certo=nao`). Limpar filtros volta para Todos. Marcar OK no meio da fila não tira a linha na hora; o filtro vale de novo quando a lista recarrega.
+
+A fila do modal é no cliente, nessa lista já filtrada e ordenada, a partir da linha clicada. A página seguinte é a próxima página dessa mesma lista. O número da página fica na URL (`pagina`). Atualizar e fechar o modal recarregam a lista e permanecem nessa página. Trocar filtro volta para a página 1. No último, o modal fecha e a lista recarrega. No cabeçalho, abaixo do título e junto do número do processo, aparece o nome da coluna Servidor. Sem nome, essa linha fica vazia.
+
+## Editar
+
+O botão **Editar**, no modal do despacho, abre o mesmo modal da Consulta (status, atribuição, meses, data de início do gozo, vínculo, eventos, Não é LP). No topo aparecem nome, CPF, cargo e função do vínculo. Sem vínculo, nome e CPF vêm da lista e cargo e função ficam vazios. Trocar o vínculo atualiza os quatro. O link do número, no mesmo modal, abre o processo no SEI. O gate é o desta página: 9 e 11. A Consulta não mostra Editar para o analista final.
+
+Confirmar zera as duas colunas do visto. Não é LP tira o processo desta lista, como na Consulta.
+
+## Modal Despacho
+
+| Estado | Quando | Botões |
+|--------|--------|--------|
+| Aviso | Sem data de início do gozo, sem meses concedidos ou sem vínculo | Fechar, Próximo |
+| Passo 1 | Falta requerimento, ficha de análise ou, na prorrogação, o concessório anterior | Fechar, Visualizar, Próximo |
+| Preview | Os dados acima estão preenchidos e há ranking | Fechar, Voltar, OK, Enviar ao SEI, Próximo. Texto só leitura |
+
+Sem ranking, o preview não abre. A mensagem fica no modal.
+
+**Visualizar** grava os números válidos do passo 1 (`evento_requerimento`, `evento_ficha_analise` e, na prorrogação, `evento_despacho_concessorio`). Número inválido não grava e o preview não abre. Se algum número mudou, o visto volta para Não. Fechar, Próximo e Voltar não gravam o que foi digitado.
+
+**OK** grava quem e quando e abre a próxima linha. Se Certo já está Sim, OK só avança, sem trocar o registro. **Próximo** não grava. Erro de OK ou de Visualizar fica no modal, sem reload.
+
+**Enviar ao SEI** aparece no preview. O clique abre um alerta pedindo certeza. Confirmar inclui o texto do preview no processo e abre a próxima linha. Cancelar volta ao preview. Erro de envio fica no modal, sem reload. O processo precisa estar no status Despacho Concessório. Se o concessório desta etapa já foi incluído, o envio recusa.
+
+O preview reutiliza a geração do despacho concessório. Não há Citar documento e não há edição do texto.
+
+## Fora desta tela
+
+Não há botão de desmarcar. O visto só zera no Editar ou quando um número do passo 1 muda. Não há histórico das marcas apagadas.

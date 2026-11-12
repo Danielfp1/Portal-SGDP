@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from typing import Any, Optional
@@ -55,11 +56,25 @@ def _sufixo_lista(indice: int, total: int) -> str:
     return ";"
 
 
-def _paragrafo_item(texto: str, sufixo: str) -> str:
-    return f"{CLASSE_PARAGRAFO_LISTA}- {texto}{sufixo}</p>"
+def _paragrafo_item(texto: str, sufixo: str, *, revisao_concessorio: bool) -> str:
+    """
+    Item da lista. Sem `revisao_concessorio`, a saída é a de sempre (Times 12 pt).
+    No concessório, Inter 11 pt e a classe azul só no intervalo de datas.
+    """
+    if not revisao_concessorio:
+        return f"{CLASSE_PARAGRAFO_LISTA}- {texto}{sufixo}</p>"
+    corpo = (
+        f'<span class="lp-revisao-sistema">{html.escape(texto, quote=True)}</span>'
+    )
+    return (
+        '<p class="Texto_Justificado_Recuo_Primeira_Linha" '
+        "style=\"font-family:'Inter',sans-serif;font-weight:300;font-size:11pt;"
+        'line-height:1.5;">'
+        f"- {corpo}{sufixo}</p>"
+    )
 
 
-def html_lista_quinquenios(quinquenios: Any) -> str:
+def html_lista_quinquenios(quinquenios: Any, *, revisao_concessorio: bool = False) -> str:
     """Lista de períodos aquisitivos (`inicio`/`fim`). Sem itens → string vazia."""
     if not isinstance(quinquenios, list):
         return ""
@@ -77,11 +92,22 @@ def html_lista_quinquenios(quinquenios: Any) -> str:
         return ""
     partes: list[str] = []
     for indice, (inicio, fim) in enumerate(linhas):
-        partes.append(_paragrafo_item(f"{inicio} a {fim}", _sufixo_lista(indice, total)))
+        partes.append(
+            _paragrafo_item(
+                f"{inicio} a {fim}",
+                _sufixo_lista(indice, total),
+                revisao_concessorio=revisao_concessorio,
+            )
+        )
     return "".join(partes)
 
 
-def html_lista_periodos(inicio_gozo: Any, qtd_meses: Any) -> str:
+def html_lista_periodos(
+    inicio_gozo: Any,
+    qtd_meses: Any,
+    *,
+    revisao_concessorio: bool = False,
+) -> str:
     """
     Lista de gozo em frações de até 3 meses a partir de `inicio_gozo`.
     Sem data ou sem meses → string vazia. Não usa datas aquisitivas.
@@ -108,7 +134,13 @@ def html_lista_periodos(inicio_gozo: Any, qtd_meses: Any) -> str:
     partes: list[str] = []
     for indice, (ini, fim) in enumerate(periodos):
         texto = f"{ini.strftime('%d/%m/%Y')} a {fim.strftime('%d/%m/%Y')}"
-        partes.append(_paragrafo_item(texto, _sufixo_lista(indice, total)))
+        partes.append(
+            _paragrafo_item(
+                texto,
+                _sufixo_lista(indice, total),
+                revisao_concessorio=revisao_concessorio,
+            )
+        )
     return "".join(partes)
 
 
