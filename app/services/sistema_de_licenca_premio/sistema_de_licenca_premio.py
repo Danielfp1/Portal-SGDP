@@ -1443,7 +1443,7 @@ def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dic
         response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=dados_requerimento["eventos_json"]["evento_despacho_suplic"], sinRetornarPublicacao="S", sinRetornarCampos="S")
         response = response.json()
         if response.get("status") != "success":
-            raise ConnectionError("Não foi possível consultar os dados da certidão realizada pela CORSET.")
+            raise ConnectionError("Não foi possível consultar os dados do despacho da SUPLIC.")
         data = response.get("data")
         dados_requerimento["despacho_suplic"] = {
             "numero_despacho": data.get("Numero"),
