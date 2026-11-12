@@ -28,8 +28,9 @@ class AcertoTipos(db.Model):
     __tablename__ = 'SGDP_ACERTOS_TIPOS'
 
     # Define as colunas da tabela
-    id:                         Mapped[int] = mapped_column(primary_key=True) # Código do acerto tipo. Consulte em MDL > Manter Acertos Tipos.
-    tipo:                       Mapped[str] = mapped_column(String(100)) # Descrição do acerto tipo. Consulte em MDL > Manter Acertos Tipos.
+    id:                         Mapped[int] = mapped_column(primary_key=True) # ID do acerto tipo.
+    codigo_ocorrencia:          Mapped[int] = mapped_column(String(10)) # Código da ocorrência.
+    descricao:                  Mapped[str] = mapped_column(String(100)) # Descrição da ocorrência.
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
