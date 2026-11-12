@@ -1314,14 +1314,11 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
     )
     return dados
 
-def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: int | str, interessado: str):
+def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: str, interessado: str, interessado_corpo: str):
     try:
         nro_processo = int(nro_processo)
-        modelo = int(modelo)
         
-        # To-do: Modelo HTML do Despacho para a inclusão no SEI
-            # Talvez precise de mais dados na requisição, a depender do modelo
-        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto="Solicitação de Licença-prêmio.", corpoTexto="", assinatura="")
+        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto=interessado_corpo, corpoTexto=modelo, assinatura="")
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
@@ -1441,6 +1438,16 @@ def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dic
         dados_requerimento["certidao_corset"] = {
             "numero_certidao": data.get("Numero"),
             "data_certidao": data.get("Data")
+        }
+
+        response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=dados_requerimento["eventos_json"]["evento_despacho_suplic"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os dados da certidão realizada pela CORSET.")
+        data = response.get("data")
+        dados_requerimento["despacho_suplic"] = {
+            "numero_despacho": data.get("Numero"),
+            "evento_sei": dados_requerimento.get("eventos_json").get("evento_despacho_suplic")
         }
 
     except Exception as e:

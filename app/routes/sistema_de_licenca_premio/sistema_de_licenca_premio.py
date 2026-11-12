@@ -1888,11 +1888,12 @@ def inserir_sei_documento_indeferido():
         nro_processo = request_json.get("nro_processo")
         modelo = request_json.get("modelo")
         interessado = request_json.get("interessado")
+        interessado_corpo = request_json.get("interessado_corpo")
 
         if not nro_processo or not modelo or not interessado:
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado)
+        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado, interessado_corpo=interessado_corpo)
         if response.get("status") == "success":
             return response, 200
         return response, 500
