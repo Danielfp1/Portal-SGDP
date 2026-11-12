@@ -1848,21 +1848,33 @@ def set_data_termino_lote_suspe():
 # ======================================================================
 # Página GEFOP
 # ======================================================================
+# ======================================================================
+# Menu Principal GEFOP (Página Intermediária)
+# ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/gefop_page", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def gefop_page():
-    
-    api_base_url = os.getenv('API_BASE_URL')
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/menu_gefop/menu_gefop.html",
+        title="Menu GEFOP",
+        hide_btn_voltar=True
+    )
 
+# ======================================================================
+# Página GEFOP (Lista de Processos - Movida para cá)
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/gefop_processos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_processos():
+    api_base_url = os.getenv('API_BASE_URL')
     usuario_logado = session["servidor"]["id"]
     
-    # 1. LÓGICA DE REFERÊNCIA PADRÃO
     hoje = datetime.now()
     mes_padrao = hoje.month
     ano_padrao = hoje.year
 
-    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
     if hoje.day > 10:
         if mes_padrao == 12:
             mes_padrao = 1
@@ -1870,7 +1882,6 @@ def gefop_page():
         else:
             mes_padrao += 1
     
-    # Busca os valores da página (filtros da URL)
     mes = request.args.get("mes", default=mes_padrao, type=int)
     ano = request.args.get("ano", default=ano_padrao, type=int)
     query = request.args.get("query", default=None, type=str)
@@ -1880,7 +1891,6 @@ def gefop_page():
     if not status:
         status = ["todos"]
 
-    # Monta o payload para enviar para a API
     payload = {
         "mes": mes,
         "ano": ano,
@@ -1892,7 +1902,6 @@ def gefop_page():
         "usuario_logado": usuario_logado
     }
 
-    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
     lista_processos = []
     templates_dict = {}
     paginas_total = 1
@@ -1900,7 +1909,6 @@ def gefop_page():
     usuarios_lista = []
 
     try:
-        # Chama a API usando requests_session
         response = requests_session.post(
             f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
             json=payload
@@ -1914,10 +1922,8 @@ def gefop_page():
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
-
                 processos_novos = response_data.get('processos_novos_alert', [])
                 tem_processo_novo = len(processos_novos) > 0
-
             else:
                 flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
                 processos_novos = []
@@ -1928,15 +1934,14 @@ def gefop_page():
             tem_processo_novo = False
             
     except Exception as e:
-        logging.error(f"Erro em gefop_page: {e}\n{traceback.format_exc()}")
+        logging.error(f"Erro em gefop_processos: {e}\n{traceback.format_exc()}")
         flash(f"Erro de conexão com a API: {str(e)}", "error")
         processos_novos = []
         tem_processo_novo = False
 
-    # Retornamos todos os dados para a página HTML
     return render_template(
         "sistema_de_cadastro_de_processos/gefop/gefop.html",
-        title="Módulo GEFOP",
+        title="Módulo GEFOP - Processos",
         processos=lista_processos,
         mes_padrao=mes_padrao,
         mes=mes,
@@ -1951,10 +1956,9 @@ def gefop_page():
         status=status,
         query=query,
         templates=templates_dict,
-
         processos_novos=processos_novos, 
         tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True
+        hide_btn_voltar=True
     )
 
 # ==============================================================================

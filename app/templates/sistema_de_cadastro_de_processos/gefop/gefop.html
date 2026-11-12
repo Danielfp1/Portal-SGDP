@@ -42,7 +42,7 @@
                 <!-- 2. CENTRO: BARRA DE BUSCA -->
                 <div class="flex-grow-1 d-flex justify-content-center">
                     <div style="width: 100%; max-width: 1100px;">
-                        <form action="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', **request.args) }}" method="GET">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
 
                                 <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
@@ -254,10 +254,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -265,7 +265,7 @@
 
     {# --- BOTÕES DE AÇÃO INFERIORES --- #}
     <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
             <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
             <span>Voltar</span>
         </a>

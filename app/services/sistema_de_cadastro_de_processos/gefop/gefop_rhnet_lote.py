@@ -15,11 +15,62 @@ from selenium.webdriver.common.alert import Alert
 from selenium import webdriver
 from app.config.socketio import socketio
 
+# def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
+#     # Acessa a página de login
+#     driver.get("https://aplicacoes.expresso.go.gov.br/")
+
+#     time.sleep(2)
+
+#     # Verifica se já estava logado
+#     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+
+#         # Retorna True se o login foi realizado com sucesso
+#         return True
+    
+#     usuario = os.getenv("usuario_Expresso")
+#     senha = os.getenv("senha_Expresso")
+
+#     # Envia o usuário
+#     clear(driver, (By.ID, "usernameUserInput"))
+#     send_keys(driver, (By.ID, "usernameUserInput"), usuario)
+
+#     # Envia a senha
+#     clear(driver, (By.ID, "password"))
+#     send_keys(driver, (By.ID, "password"), senha)
+
+#     # Clica no botão de login
+#     click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+
+#     # Verifica se o login foi realizado com sucesso
+#     WebDriverWait(driver, 5).until(EC.any_of(
+#         EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+#         EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+
+#     # Verifica se o login foi realizado com sucesso
+#     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+
+#         # Retorna True se o login foi realizado com sucesso
+#         return True
+    
+#     # Envia mensagem de erro para o frontend de acordo com a flag socket
+#     if socket:
+#         socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+
+#     # Se o login falhou, lança exceção
+#     if exception:
+#         raise Exception("Erro ao realizar login no sistema Expresso.")
+    
+#     # Retorna False se o login falhou
+#     return False
+
 def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     # Acessa a página de login
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    time.sleep(2)
+    # Espera a página carregar: ou já está logado, ou aparece o campo de usuário
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+        EC.presence_of_element_located((By.ID, "usernameUserInput"))))
 
     # Verifica se já estava logado
     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
@@ -41,8 +92,8 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     # Clica no botão de login
     click(driver, (By.XPATH, '//*[text()="Entrar"]'))
 
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 5).until(EC.any_of(
+    # Espera o "Sistema de Frequência" aparecer após o login (ou a mensagem de falha)
+    WebDriverWait(driver, 30).until(EC.any_of(
         EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
         EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 
