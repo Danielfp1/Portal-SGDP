@@ -72,12 +72,18 @@ async function abrirModalConfirmacao(acao) {
 
     acaoPendente = acao;
 
+    // A lixeira só age na parcela de vínculo encerrado ou sem lotação que ainda não tem documento no SEI.
+    const motivoIgnoradas = acao === 'excluir'
+        ? `não ${ignoradas > 1 ? 'podem' : 'pode'} ser excluída${ignoradas > 1 ? 's' : ''} por aqui`
+        : `${ignoradas > 1 ? 'estão' : 'está'} em outra etapa`;
+
     el('confirmacaoTitulo').textContent = rotulo.toUpperCase();
     el('confirmacaoTexto').textContent =
         `${verbo} de ${aptas} solicita${aptas > 1 ? 'ções' : 'ção'}?`
         + (ignoradas > 0
-            ? ` ${ignoradas} selecionada${ignoradas > 1 ? 's estão' : ' está'} em outra etapa e ser${ignoradas > 1 ? 'ão' : 'á'} ignorada${ignoradas > 1 ? 's' : ''}.`
+            ? ` ${ignoradas} selecionada${ignoradas > 1 ? 's' : ''} ${motivoIgnoradas} e ser${ignoradas > 1 ? 'ão' : 'á'} ignorada${ignoradas > 1 ? 's' : ''}.`
             : '')
+        + (acao === 'excluir' ? ` ${aptas > 1 ? 'As excluídas saem' : 'A excluída sai'} da esteira e fica${aptas > 1 ? 'm' : ''} como "Excluído".` : '')
         + textoBloco;
     el('btnConfirmarAcao').textContent = rotulo;
 
@@ -481,6 +487,8 @@ async function executarAcao(acao) {
                 // mostra o id: o resumo identifica a linha pelo processo e pelo servidor.
                 if (resultado.resultado === 'sucesso') {
                     tr.querySelector('.selecao-linha').checked = false;
+                    // A excluída saiu da esteira: a linha some da tabela.
+                    if (acao === 'excluir') tr.remove();
                 } else {
                     const texto = (coluna) => tr.querySelector(`[data-celula="${coluna}"]`)?.textContent.trim() || '-';
                     mensagensDeErro.push(`${texto('processo')} · ${texto('servidor')}: ${resultado.mensagem}`);

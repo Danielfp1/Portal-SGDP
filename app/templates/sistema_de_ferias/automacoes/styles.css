@@ -60,6 +60,9 @@ font-size: 13px;
 .etapa--aviso{ color: var(--amber-text); display: block; }
 .etapa-vazia{ color: var(--text-muted); }
 
+/* Motivo do vínculo com erro, abaixo do número: quebra linha, para não alargar a coluna */
+.cell-vinculo .etapa{ white-space: normal; min-width: 110px; font-size: 12px; }
+
 /* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda.
    Fica presa no topo na rolagem, como a barra de ações no rodapé */
 .toolbar--bloco{
@@ -236,6 +239,12 @@ justify-content: center;
 gap: 12px;
 }
 
+/* Lixeira na terceira coluna, encostada na ponta direita, espelhando o Voltar */
+.barra-acoes__lixeira{
+grid-column: 3;
+justify-self: end;
+}
+
 .barra-acoes__voltar,
 .barra-acoes__voltar:hover{
 grid-column: 1;
@@ -248,6 +257,12 @@ text-decoration: none;
 .btn-toolbar--verde-claro{ background: #86EFAC; color: #14532D; }
 .btn-toolbar--verde-claro:hover{ background: #4ADE80; }
 .btn-toolbar--verde-claro:focus-visible{ box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* Lixeira: vermelha, porque tira as parcelas da esteira, e só com o ícone, na mesma altura das etapas */
+.btn-toolbar--vermelho{ background: var(--rejected-text); color: #fff; }
+.btn-toolbar--vermelho:hover{ background: #991B1B; }
+.btn-toolbar--vermelho:focus-visible{ box-shadow: 0 0 0 3px var(--rejected-bg); }
+.btn-toolbar--icone{ padding: 11px; }
 
 /* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
 .btn-toolbar.btn-toolbar--inativo:disabled{ cursor: not-allowed; }

@@ -435,6 +435,13 @@ def _executar_concessao(solicitacao, automacoes):
     """
 
     def incluir():
+        # Vínculo encerrado ou sem lotação, como a API diz: nenhuma concessão entra no SEI, e a parcela, sem documento, sai
+        # da esteira pela lixeira.
+        if solicitacao.get("erro_vinculo"):
+            raise RuntimeError(
+                f"{solicitacao['erro_vinculo']}: a concessão não foi gerada. Exclua a parcela pela lixeira da barra de botões."
+            )
+
         # Campos que o documento exige, com o nome usado na mensagem de erro.
         _exigir_dados(solicitacao, (
             ("nome", "nome do servidor"),
@@ -808,6 +815,8 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
             etapa = "assinatura_concessao" if status == "aguardando_assinatura_concessao" else "assinatura_despacho"
         elif acao == "encaminhar":
             etapa = "encaminhamento"
+        elif acao == "excluir":
+            etapa = "exclusao"
         else:
             etapa = acao
 
@@ -828,6 +837,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
                     resultado, mensagem, extras = _executar_atribuicao(solicitacao)
                 elif etapa == "encaminhamento":
                     resultado, mensagem, extras = _executar_encaminhamento(solicitacao, automacoes)
+                elif etapa == "exclusao":
+                    # Sem documento no SEI, não há o que apagar: a API grava a parcela como "Excluído".
+                    resultado, mensagem, extras = "sucesso", f"Excluída: {solicitacao.get('erro_vinculo')}", None
                 else:
                     resultado, mensagem, extras = _executar_rhnet(solicitacao, driver)
 
