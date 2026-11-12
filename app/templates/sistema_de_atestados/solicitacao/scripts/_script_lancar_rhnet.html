@@ -11,9 +11,10 @@
         }
 
         // Verifica se as credenciais estão preenchidas
-        if (!await getCredentials('Expresso'))
-        {
-            return;
+        if (typeof getCredentials === 'function') {
+            if (!await getCredentials('Expresso')) {
+                return;
+            }
         }
 
         // 2. Extrai os dados da TR pai de cada checkbox
@@ -88,7 +89,9 @@
                 if (data.status === 'success') {
                     alert(data.message || 'Solicitações lançadas com sucesso!');
                     window.location.reload();
-                } else {
+                } else if (data.status === 'portal') {
+                    window.location.reload();
+                }  else {
                     alert(data.message || 'Ocorreu um erro ao processar o lançamento.');
                 }
             })
@@ -327,6 +330,7 @@
                             if (dados.parentesco === 'pai') document.getElementById('modal-parentesco').innerText = 'Mãe/Pai';
                             else if (dados.parentesco === 'conjuge') document.getElementById('modal-parentesco').innerText = 'Cônjuge';
                             else if (dados.parentesco === 'filho') document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade';
+                            else if (dados.parentesco === 'dependente') document.getElementById('modal-parentesco').innerText = 'Dependente legal';
 
                             containerParentesco.classList.remove('d-none');
 

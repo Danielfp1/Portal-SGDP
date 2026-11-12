@@ -86,8 +86,10 @@ def automate_Despacho(cpf_number, process_number,
 
         response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
 
+        # Erro do SEI devolve False, para o despacho não ser contado como gerado
         if response.status_code != 200:
-            return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
+            logging.error(f"Erro ao criar o Despacho no SEI ({response.status_code}): {response.text}")
+            return False
 
         data_resp = response.json()
         
@@ -146,7 +148,8 @@ def automate_Despacho(cpf_number, process_number,
             return True
 
         else:
-            return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
+            logging.error(f"Erro ao criar o Despacho no SEI: {data_resp.get('message')}")
+            return False
         
     except Exception as e:
         logging.error(f"Failed to edit Apostila: {str(e)}")

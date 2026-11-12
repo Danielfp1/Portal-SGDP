@@ -1,0 +1,335 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<!-- CSS para padronizar o tamanho da fonte da tabela e formulário -->
+<style>
+    .container {max-width: 90%;}
+    .font-standard { font-size: 0.85rem; }
+    .table-standard td, .table-standard th { font-size: 0.82rem; }
+    .rubrica-option-btn.active {
+        background-color: #0d6efd !important;
+        color: #fff !important;
+        border-color: #0d6efd !important;
+    }
+</style>
+
+    <h1 class="text-center fw-bold my-3">MÓDULO GEFOP - CADASTRAR ACERTO</h1>
+
+    <div class="">
+
+        <div class="card shadow border border-secondary-subtle rounded-3 h-100 mb-3"> 
+            
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                
+                <!-- 1. LADO ESQUERDO: Badge -->
+                <div style="width: 120px;">
+                    <span class="badge bg-light text-dark border font-standard" id="rowCountBadge">{{ processos | length }} registros</span>
+                </div>
+                
+                <!-- 2. CENTRO: BARRA DE BUSCA -->
+                <div class="flex-grow-1 d-flex justify-content-center">
+                    <div style="width: 100%; max-width: 1100px;">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_cadastrar_acerto') }}" method="GET">
+                            <div class="input-group input-group-sm w-100">
+
+                                <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
+                                    {% for m in range(1, 13) %}
+                                        <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <input type="number" class="form-control" name="ano" id="inputAno" style="max-width: 80px;" value="{{ ano }}" required onchange="this.form.submit()">
+
+                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
+
+                                <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
+                                    <i class="bi bi-search"></i>
+                                </button>
+
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro" 
+                                        onclick="window.location.href = window.location.pathname;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
+
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                    
+                <!-- 3. LADO DIREITO: Div vazia -->
+                <div style="width: 120px;"></div>
+                
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle table-standard">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input" id="checkAllProcessos">
+                                </th>
+                                <th>Processo</th>
+                                <th>Ref.</th>
+                                <th>Servidor</th>
+                                <th>Cargo</th>
+                                <th class="text-center">13º sal.</th>
+                                <th class="text-center">Férias</th>
+                                <th class="text-center">Devolução</th>
+                                <th class="text-center">Bônus</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in processos if p.status == 'calculado' %}
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}">
+                                </td>
+                                <td class="fw-bold text-dark">{{ p.processo }}</td>
+                                <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
+                                <td>
+                                    <div class="fw-bold">{{ p.servidor_nome }}</div>
+                                    <small class="text-muted">{{ p.servidor_cpf }}</small>
+                                </td>
+                                <td>
+                                    <div class="display-flex">{{ p.cargo }} [{{ p.vinculo }}]</div>
+                                </td>
+                                
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+
+                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                            title="Cadastrar Ocorrência - 13° Salário"
+                                            onclick="abrirModalCadastrarOcorrencia({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, '13_salario')">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+
+                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                            title="Cadastrar Ocorrência - Férias"
+                                            onclick="abrirModalCadastrarOcorrencia({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, 'ferias')">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+
+                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                            title="Cadastrar Ocorrência - Devolução"
+                                            onclick="abrirModalCadastrarOcorrencia({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, 'devolucao')">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+
+                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                            title="Cadastrar Ocorrência - Bônus"
+                                            onclick="abrirModalCadastrarOcorrencia({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, 'bonus')">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
+                                <!-- STATUS COLUMN -->
+                                <td class="text-center">
+                                    <span class="badge bg-primary text-white"><i class="bi bi-calculator me-1"></i>Calculado</span>
+                                </td>
+
+                                <!-- ACTIONS COLUMN -->
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if p.is_novo %}
+                                            <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        {% endif %}
+
+                                        <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm"
+                                            title="Visualizar Dados de Devolução"
+                                            onclick="abrirModalDadosDevolucao('{{ p.vinculo }}', '{{ p.processo }}', '{{ p.servidor_nome }}', '{{ p.servidor_cpf }}')">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="rowEmpty">
+                                <td colspan="12" class="text-center py-4 text-muted">
+                                    Nenhum processo com status "Calculado" encontrado para esta referência.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_cadastrar_acerto', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_cadastrar_acerto', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    <!-- MODAL: CADASTRAR OCORRÊNCIA POR RUBRICA -->
+    <div class="modal fade" id="modalCadastrarOcorrencia" tabindex="-1" aria-labelledby="modalCadastrarOcorrenciaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <div class="modal-header bg-primary text-white py-2">
+                    <h5 class="modal-title fw-bold fs-6" id="modalCadastrarOcorrenciaLabel">
+                        <i class="bi bi-plus-circle me-2"></i>Cadastrar Ocorrência por Rubrica
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+
+                <div class="modal-body bg-body-tertiary">
+                    <!-- Dados do Processo / Servidor -->
+                    <div class="bg-white border rounded p-2 mb-3 d-flex flex-wrap justify-content-between gap-2 small shadow-sm">
+                        <div><strong>Processo:</strong> <span id="cadModalProcesso">-</span></div>
+                        <div><strong>Servidor:</strong> <span id="cadModalServidor">-</span></div>
+                        <div><strong>CPF:</strong> <span id="cadModalCpf">-</span></div>
+                        <div><strong>Vínculo:</strong> <span id="cadModalVinculo" class="badge text-bg-secondary">-</span></div>
+                        <div><strong>Portaria:</strong> <span id="cadModalPortaria">-</span></div>
+                        <div><strong>Data Pub.:</strong> <span id="cadModalDataPub">-</span></div>
+                    </div>
+
+                    <input type="hidden" id="cadModalSuperintendenteId">
+                    <input type="hidden" id="cadModalClassificacao">
+                    <input type="hidden" id="cadModalReferencia">
+
+                    <div class="row g-3">
+                        <!-- Coluna Esquerda: Seleção da Rubrica -->
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-secondary text-white py-2">
+                                    <span class="fw-bold small"><i class="bi bi-list-ul me-1"></i>1. Selecione a Rubrica</span>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div id="listaBotoesRubricas" class="d-grid gap-2">
+                                        <!-- Botões gerados dinamicamente a partir de RUBRICAS_CONFIG -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Coluna Direita: Campos Dinâmicos da Rubrica Selecionada -->
+                        <div class="col-md-8">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold small" id="tituloRubricaSelecionada">
+                                        <i class="bi bi-pencil-square me-1"></i>2. Dados da Ocorrência
+                                    </span>
+                                    <span class="badge bg-white text-primary d-none" id="badgeCodigoRubrica"></span>
+                                </div>
+                                <div class="card-body p-3">
+                                    <form id="formCadastrarOcorrenciaRubrica" onsubmit="event.preventDefault(); salvarOcorrenciaRubrica();">
+                                        <div id="containerInputsRubrica">
+                                            <div class="text-center text-muted py-5 small">
+                                                <i class="bi bi-arrow-left-circle fs-3 d-block mb-2"></i>
+                                                Selecione uma rubrica ao lado para exibir os campos de preenchimento.
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-sm btn-success fw-bold d-none" id="btnSalvarOcorrenciaRubrica" onclick="salvarOcorrenciaRubrica()">
+                        <i class="bi bi-check-lg me-1"></i>Cadastrar Ocorrência
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Passa os templates do banco para o JavaScript -->
+<script>
+    const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+</script>
+
+{% include 'sistema_de_cadastro_de_processos/gefop/cadastrar_acerto/_scripts.html' ignore missing %}
+
+{% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_modal_dados_devolucao/_modal_dados_devolucao.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_modal_dados_devolucao/_scripts.html' ignore missing %}
+
+{% endblock %}

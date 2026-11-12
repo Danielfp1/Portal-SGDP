@@ -8,36 +8,38 @@ import pandas as pd
 import os
 from time import sleep
 from pathlib import Path
-# Imports de terceiros
+# Imports de terceiros 
 from flask import flash, redirect, request, url_for, render_template, session, jsonify
 from selenium.webdriver.common.by import By
 
 # Imports locais
  
 from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find
+from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find, switch_to_window, WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia, ErroLiquidarEmpenho
 from app.utils.expresso_utils import realizar_login_with_credentials
-from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia
+from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia, enviar_dare_sei
 from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
 from app.scripts.gerof.liquidar import liquidar_empenhos 
-# from app.scripts.gerof.enviar_documentos_sei import buscar_rascunhos_processos, baixar_rascunho, enviar_rascunho_sei
+from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
+from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha
+from app.utils.sei_API_utils import requisicao_incluir_anexo
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
-
+PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
+PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
+PASTA_CONTROLE_LIQUIDAR_FILAS= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar\Filas Liquidar")
 #============================================
 # SERVICE GERAR DARE (FOLHA)
 #============================================
 
-PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
-PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
-
-def buscar_registros(arquivo, query, status, competencia):
+def buscar_registros(arquivo, query, status, competencia, tabela):
    try:
         registros=[]
-        df_todos= pd.read_excel(arquivo,"BASE")
+        df_todos= pd.read_excel(arquivo, tabela)
         df_todos.columns= df_todos.columns.str.strip()
 
         if status != "Todos":
@@ -112,12 +114,11 @@ def gerar_dare_financeiro (data_vencimento_dares, data_vencimento_liquido, proce
                         gerar_dares_eco(driver_eco ,data_vencimento_dares, "Total_Outros", servidor["Total_Outros"], servidor, pasta_destino)        
 
                 # Unir PDF's para os demais gerados dessa linha
-                unir_pdfs(pasta_destino, servidor["MÊS"])
+                pdf_final= unir_pdfs(pasta_destino, servidor["MÊS"])
+                competencia= pd.to_datetime(servidor["MÊS"]).strftime("%m-%Y")
+                response= requisicao_incluir_anexo("05733", "R", servidor["PROCESSO"], "1100", f"DARE - {competencia}.pdf", f"DARE - {competencia}", pdf_final)
+                response= response.json()
                 
-                # Atualizar o status
-
-                print(f"Processo {servidor['PROCESSO']} -> Enviado")
-
             except ErroAoGerarDareLiquido as erro:
                 servidor["Status"] = "Erro"
                 print(f"Erro no DARE líquido do processo {servidor['PROCESSO']}: {erro}")
@@ -214,11 +215,12 @@ def liquidar_folha_service (empenhos):
         if driver_liquidar_folha:
             driver_liquidar_folha.quit()
 
-#===========================================
+#===========================================    
 # SERVICE LIQUIDAR (GERAL)
 #===========================================
 def liquidar_empenhos_service(empenhos):
-    
+
+    filas_liquidar=[]
     erros_liquidar= []
     driver_liquidar= None
 
@@ -243,12 +245,23 @@ def liquidar_empenhos_service(empenhos):
             if str(empenho.get("Situação", "")).strip().lower() != "ok"
         ]
 
-        for empenho in empenhos_liquidar:
+        for indice, empenho in enumerate(empenhos_liquidar, start=1):
             try:
-                # Chama a automação 
-                liquidar_empenhos(driver_liquidar, empenho)
-            
+
+                fila= liquidar_empenhos(driver_liquidar, empenho)
+                
+                filas_liquidar.append({
+                    "Exercicio": empenho["Exercício"],
+                    "Sequencial": empenho["Sequencial"],
+                    "Empenho": empenho["Empenho"],
+                    "Valor": empenho["Valor"],
+                    "Documento": empenho["DocLiquidação"],
+                    "Fila": fila
+                })
+
             except ErroLiquidarEmpenho as erro:
+                print(f">>> ERRO: {erro}")
+
                 erros_liquidar.append({
                     "Exercicio": empenho["Exercício"],
                     "Sequencial": empenho["Sequencial"],
@@ -259,108 +272,134 @@ def liquidar_empenhos_service(empenhos):
                 })
                 continue
 
+            except Exception as erro:
+                print(
+                    f"\nERRO INESPERADO NO EMPENHO "
+                    f"{empenho.get('Empenho')}"
+                    f"{type(erro).__name__}: {erro}" 
+                )
+
+                erros_liquidar.append({
+                    "Exercicio": empenho["Exercício"],
+                    "Sequencial": empenho["Sequencial"],
+                    "Empenho": empenho["Empenho"],
+                    "Valor": empenho["Valor"],
+                    "Tipo Documento": empenho["TipoDOC"],
+                    "Erro": f"{type(erro).__name__}: {erro}"
+                })
+                
+                continue
+
         if erros_liquidar:
-
             PASTA_CONTROLE_LIQUIDAR.mkdir(parents=True, exist_ok=True)
-
             df= pd.DataFrame(erros_liquidar)
             nome= f"Empenhos com erros {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx"
-            df.to_excel(PASTA_CONTROLE_LIQUIDAR / nome, index=False)
-    
-    finally:
+
+            df.to_excel(
+                PASTA_CONTROLE_LIQUIDAR / nome,
+                index=False
+            )
+
+        # Cria a planilha para as filas 
+        if filas_liquidar:
+            PASTA_CONTROLE_LIQUIDAR_FILAS.mkdir(parents=True, exist_ok=True)
+            df_filas= pd.DataFrame(filas_liquidar)
+            analista = str(empenhos_liquidar[0].get("Analista", "")).strip()
+            nome_filas=(f"Filas Liquidacoes {analista} {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx")
+            df_filas.to_excel(PASTA_CONTROLE_LIQUIDAR_FILAS / nome_filas, index=False)
+
+    finally:   
         if driver_liquidar:
             driver_liquidar.quit()
 
+#============================================
+# SERVICE GERAR DARE (GERAL)
+#============================================
+def gerar_dare_service(data_vencimento, processos):
+
+    driver_dare= None
+
+    try:
+        driver_dare= iniciar_chrome(download_path=r"Z:\SPF\GOF\Automações Gerof\Controle Dares\Download Dares")
+        driver_dare.maximize_window()
+        driver_dare.get("https://arr.economia.go.gov.br/arr-www/view/entradaContribuinte.jsf")
+
+        click(driver_dare, (By.ID, "frmEntradaContribuinte:entradaContribuinte2:10:botaoEmissaoDARE"))
+        switch_to_window(driver_dare, -1)
+        click(driver_dare, (By.XPATH, '//*[text()="Não Inscrito no Cadastro de Contribuintes do Estado de Goiás"]'))
+        click(driver_dare, (By.ID, "frmEmissao:apContribuinte:radioCPFCNPJ:0"))
+
+        processos_pendentes= [
+            processo
+            for processo in processos
+            if str(processo.get("Status", "")).strip().upper() != "ENVIADO"
+        ]
+
+        cont= 0
+        for processo in processos_pendentes:
+            try:
+                pasta_destino= PASTA_BASE_DARE
+                if cont == 0:
+                    preencher_contribuinte_dare(driver_dare, processo)
+                    cont= 1
+
+                caminho_dare= (pasta_destino / f"Dare_INSS_{processo["PROCESSO"]}.pdf")
+                if not caminho_dare.exists():
+                    gerar_dare(driver_dare, data_vencimento, processo["Valor"], processo, pasta_destino)
+
+                processo["Status"]= "Enviado"
+
+            except ErroGerarDaresEconomia as erro:
+                processo["Status"]= "Erro"
+                continue
+        return{
+            "message": "Geraação dos DAREs concluída.",
+            "status": "success",
+            "processos": processos
+        }
+    except Exception as erro:
+        return{
+            "message": f"Erro ao gerar DAREs: {erro}",
+            "status": "error",
+            "processos": processos
+        }
+
+    finally:
+        if driver_dare:
+            driver_dare.quit()
 
 
-#===========================================
-# Services Rascunho de OP
-#===========================================
+#=================================================
+# SERVICE GERAR ORDEM DE PAGAMENTO FOLHA
+#=================================================
+def gerar_rascunho_folha_service(rascunhos):
 
-# def service_buscar_rascop(processo):
+    driver_rascunho= None
 
-#     driver_rascop= None
+    try:
+        driver_rascunho= iniciar_chrome()
+        driver_rascunho.maximize_window()
+        realizar_login_with_credentials(driver_rascunho, "matheuslemes", "matheus25")
 
-#     try:
-#         driver_rascop= iniciar_chrome()
-#         driver_rascop.maximize_window()
+        driver_rascunho.switch_to.default_content()
+        click(driver_rascunho, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        sleep(20)
 
-#         # Por enquanto usando senha do matheus
-#         realizar_login_with_credentials(driver_rascop, "matheuslemes", "matheus25")
-#         driver_rascop.switch_to.default_content()
-#         click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-#         sleep(15)
-#         click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]')) 
+        click(driver_rascunho, (By.XPATH, '//*[text()="Ex.Financeira"]'), delay=2)
+        click(driver_rascunho, (By.XPATH, '//*[text()="Efetuar Ordem de Pagamento"]'))
 
-#         # Trocar o frame
-#         driver_rascop.switch_to.default_content()
-#         switch_to_frame(driver_rascop, (By.NAME, "principal"))
+        rascunhos_pendentes=[
+            rascunho for rascunho in rascunhos
+            if str(rascunho.get("Situação", "")).strip().lower() != "ok"
+        ]
 
-#         click(driver_rascop, (By.NAME, "txtOrgao"))
-#         send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
-#         click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
+        for rascunho in rascunhos_pendentes:
+            try:
+                gerar_rascunho_folha(driver_rascunho, rascunho)
 
-#         try:
-#             rascunhos= buscar_rascunhos_processos(driver_rascop, processo)
-#             print(rascunhos)
-#             return rascunhos
+            except Exception as erro:
+                print(f"Erro ao gerar Rascunho: {erro}")
 
-#         except Exception as e:
-#             raise Exception(f"erro ao encontrar rascunhos: {str(e)}")
-
-#     finally:
-#         if driver_rascop:
-#             driver_rascop.quit()
-
-
-# def service_baixar_rascops(rascunhos):
-
-#     driver_rascop= None
-#     try:
-#         driver_rascop= iniciar_chrome()
-#         driver_rascop.maximize_window()
-
-#         realizar_login_with_credentials(driver_rascop, "matheuslemes", "matheus25")
-#         sleep(2)
-
-#         driver_rascop.switch_to.default_content()
-#         click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-#         sleep(15)
-
-#         click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]'))
-#         driver_rascop.switch_to.default_content()
-#         switch_to_frame(driver_rascop, (By.NAME, "principal"))
-#         click(driver_rascop, (By.NAME, "txtOrgao"))
-#         send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
-#         click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
-
-#         # Percorre os rascunhos vindo da rota
-#         for rascunho in rascunhos:
-#             baixar_rascunho(driver_rascop, rascunho)
-
-#     finally:
-#         if driver_rascop:
-#             driver_rascop.quit()
-
-# def service_enviar_rascop(rascunhos):
-
-#     resultados= []
-
-#     for rascunho in rascunhos:
-#         try:
-#             resultado= enviar_rascunho_sei(rascunho)
-#             resultados.append(resultado)
-
-#         except Exception as erro:
-#             resultados.append({
-#                 "status": "error",
-#                 "rascunho": rascunho.get("Rascunho"),
-#                 "processo": rascunho.get("Processo"),
-#                 "message": str(erro)
-#             })
-
-#     return resultados
+    finally:
+        if driver_rascunho:
+            driver_rascunho.quit()

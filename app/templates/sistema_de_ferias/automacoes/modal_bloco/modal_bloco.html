@@ -1,22 +1,93 @@
 <div class="custom-modal-overlay" id="modalBlocoOverlay">
-  <div class="custom-modal custom-modal--sm">
+  <div class="custom-modal custom-modal--sm custom-modal--colorido custom-modal--bloco">
 
-    <!-- Cabeçalho -->
+    <!-- Cabeçalho: faixa violeta com a pena do bloco de assinatura. O script
+         escreve o número do bloco no título. -->
     <div class="modal-header">
-      <h2 id="blocoTitulo">BLOCO</h2>
+      <div class="modal-titulo">
+        <span class="modal-titulo__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+            <line x1="16" y1="8" x2="2" y2="22"></line>
+            <line x1="17.5" y1="15" x2="9" y2="15"></line>
+          </svg>
+        </span>
+        <h2 id="blocoTitulo">BLOCO</h2>
+      </div>
       <button type="button" class="modal-close-icon" onclick="fecharModalBloco()">&times;</button>
     </div>
 
     <div class="modal-body">
       <!-- Resumo do consultarBloco; os valores são preenchidos pelo script -->
       <dl class="bloco-resumo" id="blocoResumo">
-        <dt>Descrição</dt>              <dd data-campo="descricao">-</dd>
-        <dt>Tipo</dt>                   <dd data-campo="tipo">-</dd>
-        <dt>Estado</dt>                 <dd data-campo="estado">-</dd>
-        <dt>Unidade</dt>                <dd data-campo="unidade">-</dd>
-        <dt>Disponibilizado para</dt>   <dd data-campo="unidades_disponibilizacao">-</dd>
-        <dt>Atribuído a</dt>            <dd data-campo="usuario_atribuicao">-</dd>
-        <dt>Documentos</dt>             <dd data-campo="documentos">-</dd>
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="17" y1="10" x2="3" y2="10"></line>
+            <line x1="21" y1="6" x2="3" y2="6"></line>
+            <line x1="21" y1="14" x2="3" y2="14"></line>
+            <line x1="17" y1="18" x2="3" y2="18"></line>
+          </svg>
+          Descrição
+        </dt>
+        <dd data-campo="descricao">-</dd>
+
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+          </svg>
+          Tipo
+        </dt>
+        <dd data-campo="tipo">-</dd>
+
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          Estado
+        </dt>
+        <dd data-campo="estado">-</dd>
+
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          Unidade
+        </dt>
+        <dd data-campo="unidade">-</dd>
+
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          Disponibilizado para
+        </dt>
+        <dd data-campo="unidades_disponibilizacao">-</dd>
+
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Atribuído a
+        </dt>
+        <dd data-campo="usuario_atribuicao">-</dd>
+
+        <dt>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          Documentos
+        </dt>
+        <dd data-campo="documentos">-</dd>
       </dl>
 
       <p class="form-hint" id="hintBloco" aria-live="polite"></p>
@@ -24,9 +95,19 @@
 
     <!-- Rodapé -->
     <div class="modal-footer">
-      <button type="button" class="btn-fechar" onclick="fecharModalBloco()">FECHAR</button>
-      <!-- Disponibilizar ou cancelar a disponibilização, conforme o estado do bloco -->
-      <button type="button" class="btn-fechar btn-salvar" id="btnDisponibilidadeBloco" hidden>DISPONIBILIZAR</button>
+      <button type="button" class="btn-fechar btn-fechar--ghost" onclick="fecharModalBloco()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>FECHAR</span>
+      </button>
+      <!-- Retira de uma vez os documentos que já têm as assinaturas mínimas, como os que ficaram presos
+           no bloco quando a retirada da verificação falhou. O script escreve a quantidade no texto. -->
+      <button type="button" class="btn-fechar btn-retirar-assinados" id="btnRetirarAssinados" hidden>RETIRAR ASSINADOS</button>
+      <!-- Disponibilizar ou cancelar a disponibilização, conforme o estado do bloco. O script
+           reescreve o texto, então o ícone vem do CSS, pelo data-operacao. -->
+      <button type="button" class="btn-fechar btn-salvar btn-salvar--violeta btn-disponibilidade" id="btnDisponibilidadeBloco" hidden>DISPONIBILIZAR</button>
     </div>
 
   </div>

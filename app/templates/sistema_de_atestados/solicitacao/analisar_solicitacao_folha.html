@@ -99,6 +99,8 @@
                         <span>Cônjuge</span>
                         {% elif dados_analisar.parentesco[0] == 'filho' %}
                         <span>Filho(a) menor de idade</span>
+                        {% elif dados_analisar.parentesco[0] == 'dependente' %}
+                        <span>Dependente legal</span>
                         {% endif %}
                     </div>
                 </div>
@@ -227,12 +229,29 @@
                 </div>
             </div>
 
-            {% if dados_analisar.entrega_fora_do_prazo[0] == 'True' %}
+            {% if dados_analisar.atestado_mesma_data %}
             <div class="row g-3 mt-1">
                 <div class="col-12">
-                    <div class="p-2 border border-warning rounded bg-warning-subtle fw-semibold text-warning-emphasis">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        <span>Atestado Entregue Fora do Prazo Regulamentar</span>
+                    <div class="p-3 border border-danger-subtle rounded bg-danger-subtle fw-semibold text-danger-emphasis d-flex align-items-center shadow-sm">
+                        <i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i>
+                        <div>
+                            <span class="d-block fw-bold">Conflito de Datas Detectado</span>
+                            <span class="text-muted text-danger-emphasis opacity-75">O servidor já possui outro atestado cadastrado para a mesma data de início.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if dados_analisar.entrega_fora_do_prazo[0] == 'True' or dados_analisar.entrega_fora_do_prazo[0] == true %}
+            <div class="row g-3 mt-1">
+                <div class="col-12">
+                    <div class="p-3 border border-warning-subtle rounded bg-warning-subtle fw-semibold text-warning-emphasis d-flex align-items-center shadow-sm">
+                        <i class="bi bi-clock-history fs-4 me-3"></i>
+                        <div>
+                            <span class="d-block fw-bold">Prazo Regulamentar Excedido</span>
+                            <span class="text-muted text-warning-emphasis opacity-75">Este atestado foi entregue fora do prazo Regulamentar.</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -253,7 +272,7 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-12 col-md-6 order-1">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Nome do Profissional</label>
+                    <label class="form-label d-block fw-bold text-secondary mb-2">Nome do Profissional da Saúde</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-person-badge text-primary me-2"></i>
                         <span>{{ dados_analisar.nome_profissional[0] }}</span>
@@ -440,31 +459,6 @@
             </div>
         </div>
     </form>
-</div>
-
-<!-- Modal Único para Visualização de Arquivos PDF em Desktop -->
-<div class="modal fade" id="modalArquivo" tabindex="-1">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal-arquivo-title">Documento</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body">
-                <iframe id="iframeArquivo" width="100%" height="700" style="border:none"></iframe>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="bi bi-arrow-left me-2"></i>
-                    Voltar
-                </button>
-            </div>
-
-        </div>
-    </div>
 </div>
 
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_analisar_solicitacao.html' %}

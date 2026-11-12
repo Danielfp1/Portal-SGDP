@@ -1,0 +1,55 @@
+<script>
+    const progressoLeitura = document.getElementById('progresso-leitura');
+    const progressoLeituraMensagem = document.getElementById('progresso-leitura-mensagem');
+
+    // Mostra o progresso da leitura dos documentos enviado pelo servidor
+    socket.on('importacao_promove_progresso', (data) => {
+        progressoLeituraMensagem.textContent = data.mensagem;
+    });
+
+    // Lê os documentos PROMOVE do processo no SEI e abre a seleção de documentos
+    document.getElementById('form-ler-documentos').addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        // Verifica pelas credenciais do SEI (abre o modal de credenciais se não houver)
+        if (!await getCredentials('SEI')) {
+            return;
+        }
+
+        const processo = document.getElementById('processo').value.trim();
+        progressoLeituraMensagem.textContent = 'Iniciando...';
+        progressoLeitura.classList.remove('d-none');
+        travarPagina();
+
+        try {
+            const response = await fetch("{{ url_for('sistema_de_progressao_promove.ler_documentos_importacao') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo })
+            });
+            if (!response.ok) {
+                throw new Error('Erro ao ler os documentos do processo.');
+            }
+
+            const data = await response.json();
+            if (data.status !== 'success') {
+                throw new Error(data.message);
+            }
+
+            window.location.href = "{{ url_for('sistema_de_progressao_promove.importar_progressao') }}?token=" + encodeURIComponent(data.token);
+        }
+        catch (error) {
+            progressoLeitura.classList.add('d-none');
+            destravarPagina();
+            modalAviso('error', 'Erro', error.message);
+        }
+    });
+
+    // Trava a página durante a extração dos dados
+    const formEscolherDocumentos = document.getElementById('form-escolher-documentos');
+    if (formEscolherDocumentos) {
+        formEscolherDocumentos.addEventListener('submit', function() {
+            travarPagina();
+        });
+    }
+</script>

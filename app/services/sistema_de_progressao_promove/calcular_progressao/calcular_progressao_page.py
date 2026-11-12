@@ -61,17 +61,18 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
                 servidor["dt_inicio_pontos"] = dt_inicio_pontos
                 servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
 
-                pontuacao_ultima_evolucao = data.get("pontos") if data.get("pontos") else 0
-                response = read_intersticio_ultima_evolucao(vinculo=servidor["vinculo_vinculo"])
-                match response:
-                    case 18:
-                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
-                    case 15:
-                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
-                    case 12:
-                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 96), 4))
-                    case _:
-                        servidor["pontos_excedentes"] = 0
+                # pontuacao_ultima_evolucao = data.get("pontos") if data.get("pontos") else 0
+                # response = read_intersticio_ultima_evolucao(vinculo=servidor["vinculo_vinculo"])
+                # match response:
+                    # case 18:
+                        # servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
+                    # case 15:
+                        # servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
+                    # case 12:
+                        # servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 96), 4))
+                    # case _:
+                        # servidor["pontos_excedentes"] = 0
+                servidor["pontos_excedentes"] = read_pontuacao_excedente_service(vinculo_servidor=servidor["vinculo_vinculo"])
 
                 # Pontuações realizadas em aceleradores
                 pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
@@ -172,12 +173,13 @@ def buscar_servidor_service(servidor_cpf: str) -> dict:
         return response
 
 
-def buscar_afastamentos_servidor_service(vinculo_id: int, dt_inicio_pontos: str) -> dict:
+def buscar_afastamentos_servidor_service(vinculo_id: int, dt_inicio_pontos: str, vinculo_servidor: int = "") -> dict:
     try:
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_afastamentos_servidor",
                                         params={
                                             "vinculo_id": vinculo_id,
-                                            "dt_inicio_pontos": dt_inicio_pontos
+                                            "dt_inicio_pontos": dt_inicio_pontos,
+                                            "vinculo_servidor": vinculo_servidor
                                         },
                                         timeout=300
                                     )
@@ -522,21 +524,42 @@ def read_intersticio_ultima_evolucao(vinculo: str | int) -> int:
         return data
 
 
-def gerar_relatorio_calculo_pdf_service(dados_form: dict):
-    try:
-        pontuacao_total, req_nao_atingidos, dados_progressao, soma_titulacoes_carreira, soma_assuncoes_carreira, pontos_nivel = calcular_progressao(dados_form)
+# def gerar_relatorio_calculo_pdf_service(dados_form: dict):
+    # try:
+        # pontuacao_total, req_nao_atingidos, dados_progressao, soma_titulacoes_carreira, soma_assuncoes_carreira, pontos_nivel = calcular_progressao(dados_form)
 
-        html = render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html",
-                                dados_form=dados_form,
-                                dados_progressao=dados_progressao
-                            )
-        response = _html_para_pdf(html=html, mensagem_erro="Erro em converter HTML para PDF.")
+        # html = render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html",
+                                # dados_form=dados_form,
+                                # dados_progressao=dados_progressao
+                            # )
+        # response = _html_para_pdf(html=html, mensagem_erro="Erro em converter HTML para PDF.")
 
-        caminho = r"C:\Users\04278166109\Documents\relatorios_promove\relatorio.pdf"
-        with open(caminho, "wb") as f:
-            f.write(response)
+        # caminho = r""
+        # with open(caminho, "wb") as f:
+            # f.write(response)
+
+    # except Exception as e:
+        # pass
+    # else:
+        # pass
+
+
+def read_pontuacao_excedente_service(vinculo_servidor: int | str) -> float:
+    try: 
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/pontuacao_excedente_progressao",
+                                        params={
+                                            "vinculo_servidor": vinculo_servidor
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            logging.error("Erro Service: read_intersticio_ultima_evolucao. Erro: Não foi possível consultar o interstício da última evolução do servidor da requisição.")
+            raise ValueError("Não foi possível buscar o interstício da última evolução do servidor.")
+        data = response.get("data")
 
     except Exception as e:
-        pass
+        logging.error("Service error: read_pontuacao_excedente_service. Erro: %s", e)
+        raise
     else:
-        pass
+        return data

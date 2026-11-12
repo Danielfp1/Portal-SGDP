@@ -64,6 +64,8 @@ from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import siste
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
+from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
+
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -84,37 +86,37 @@ def configure_flask(app) -> None:
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
-    app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Férias'] = '0.0.1'
-    app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
-    app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
-    app.config['Sistema de Frequência'] = '2'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
-    app.config['Sistema de Dossiê'] = '0.1.0'
-    app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.8.3' # Sistema de Cadastro de Processos
-    app.config['Sistema de Declarações'] = '0.1.0'
-    app.config['Sistema de Ressarcimentos'] = '0.1.0'
-    app.config['Sistema de Férias Coletivas'] = '1.10.2'
+    app.config['Sistema de Agendamentos'] = '1.0.0'
+    app.config['Sistema de Aposentadoria'] = '1.9.1' # Sistema de Cadastro de Processos
+    app.config['Sistema de Atestados'] = '1.4.1'
+    app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.6'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.3'
-    app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
-    app.config['Sistema de Gestão de Riscos'] = '2'
-    app.config['Sistema de Empenhos'] = '1.0.2'
-    app.config['Sistema de Referências'] = '0.0.1'
-    app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
-    app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
+    app.config['Sistema de Contratos'] = '0.1.0'
+    app.config['Sistema de Declarações'] = '0.1.0'
+    app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
+    app.config['Sistema de Documentos SEI'] = '0.2.6'
+    app.config['Sistema de Dossiê'] = '0.1.0'
+    app.config['Sistema de Empenhos'] = '1.0.2'
+    app.config['Sistema de Estágio Probatório'] = '0.0.0'
+    app.config['Sistema de Férias'] = '1.2.0'
+    app.config['Sistema de Férias Coletivas'] = '1.10.2'
+    app.config['Sistema de Finanças'] = '1.0.6'
+    app.config['Sistema de Frequência'] = '2'
+    app.config['Sistema de Gestão de Riscos'] = '2'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
+    app.config['Sistema de Licença Prêmio'] = '0.1.5'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
+    app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
-    app.config['Sistema de Atestados'] = '1.2.0'
-    app.config['Sistema de Documentos SEI'] = '0.2.3'
-    app.config['Sistema de Finanças'] = '1.0.3'
-    app.config['Sistema de Licença Prêmio'] = '0.1.4'
+    app.config['Sistema de Referências'] = '0.0.1'
+    app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
+    app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
+    app.config['Sistema de Ressarcimentos'] = '1.0.0'
+    app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
 
 def configure_blueprints(app) -> None:
     """
@@ -156,6 +158,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
+    app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
     
 
 def configure_dotenv() -> dict:
@@ -373,6 +376,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_acessos.Sistema import Sistema
     from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+    from app.models.sistema_de_acessos.PerfilAcesso import PerfilAcesso
     from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
@@ -463,11 +467,14 @@ def initialize_models():
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
+    from app.models.sistema_de_progressao_promove.MembroComissao import MembroComissao
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
@@ -483,12 +490,23 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.OcupacaoComissionados import OcupacaoComissionados
     from app.models.sistema_de_folha_de_pagamento.RemanejamentoComissionados import RemanejamentoComissionados
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
+    from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
+    from app.models.base.CodigoOcorrencia import CodigoOcorrencia
+    from app.models.sistema_de_folha_de_pagamento.EsquemaVersaoFrequencia import EsquemaVersaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.ExecucaoFrequencia import ExecucaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.FotoFrequencia import FotoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
+    from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
     from app.models.base.EscolaEstrutura import EscolaEstrutura
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
+    from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
+    from app.models.base.AcertoEfetivo import AcertoEfetivo
+
 
 def configure_db(app) -> None:
     """

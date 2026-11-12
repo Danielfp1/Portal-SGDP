@@ -283,6 +283,34 @@ def requisicao_consultar_documento(idUnidade, protocoloDocumento, sinRetornarAnd
     return response
 
 
+def requisicao_excluir_documento(idUnidade, protocoloDocumento):
+    """
+    Exclui um documento do processo: ele some da árvore. O SEI recusa a exclusão do documento que já não pode sumir,
+    em geral o assinado; esse só pode ser cancelado (requisicao_cancelar_documento).
+    """
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/excluir_documento',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloDocumento": protocoloDocumento
+        },
+    )
+    return response
+
+
+def requisicao_cancelar_documento(idUnidade, protocoloDocumento, motivo):
+    """Cancela um documento do processo: ele continua na árvore, marcado como cancelado, com o motivo informado."""
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/cancelar_documento',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloDocumento": protocoloDocumento,
+            "Motivo": motivo
+        },
+    )
+    return response
+
+
 def requisicao_incluir_parecer(idUnidade, processo, nome, assunto, corpoTexto, descricao="Parecer inserido via API"):
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
@@ -426,15 +454,16 @@ def requisicao_incluir_termo_de_efetivo_exercicio_professor(idUnidade, processo,
     return response
 
 
-def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArquivo, nomeArvore, caminhoArquivo):
+def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArquivo, nomeArvore, caminhoArquivo, base64_string = False):
     
-    if not os.path.exists(caminhoArquivo):
-        raise Exception(f"Arquivo não encontrado: {caminhoArquivo}")
+    if not base64_string:
+        if not os.path.exists(caminhoArquivo):
+            raise Exception(f"Arquivo não encontrado: {caminhoArquivo}")
 
-    # Monta a string em base 64 a partir do arquivo 
-    with open(caminhoArquivo, "rb") as f:
-        file_content = f.read()
-    base64_string = base64.b64encode(file_content).decode("utf-8")
+        # Monta a string em base 64 a partir do arquivo 
+        with open(caminhoArquivo, "rb") as f:
+            file_content = f.read()
+        base64_string = base64.b64encode(file_content).decode("utf-8")
 
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 

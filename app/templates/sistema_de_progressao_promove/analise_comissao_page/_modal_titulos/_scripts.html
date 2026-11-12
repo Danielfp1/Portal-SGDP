@@ -1,5 +1,8 @@
 <script>
-    async function abrirModalTitulosValidacaoCsef(id_solicitacao){
+    async function abrirModalTitulosValidacaoCsef(id_solicitacao, status){
+        // Após gerar a documentação da comissão a validação fica travada
+        document.getElementById("btnEditarTitulo").classList.toggle("d-none", status !== "AGUARDANDO ANÁLISE - COMISSÃO");
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}&acelerador=Titulação+Acadêmica`,{
             method: "GET",
@@ -65,10 +68,10 @@
                         <td class="align-middle">
                             <div class="d-flex justify-content-center align-items-center h-100">
                                 <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                    <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="val_${titulo.id + 1}" value="validado" autocomplete="off" ${titulo.validacao_csef === "validado" ? "checked" : ""}>
+                                    <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="val_${titulo.id + 1}" value="True" autocomplete="off" ${titulo.validacao_csef === "True" ? "checked" : ""}>
                                     <label class="btn btn-outline-success" for="val_${titulo.id + 1}">Validado</label>
 
-                                    <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="inval_${titulo.id + 1}" value="invalidado" autocomplete="off" ${titulo.validacao_csef === "invalidado" ? "checked" : ""}>
+                                    <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="inval_${titulo.id + 1}" value="False" autocomplete="off" ${titulo.validacao_csef === "False" ? "checked" : ""}>
                                     <label class="btn btn-outline-danger" for="inval_${titulo.id + 1}">Invalidado</label>
                                 </div>
                             </div>
@@ -125,6 +128,8 @@
                                         </div>
 
                                         <div class="col-md-4">
+                                            <a href="#" onclick="abrirDocumentoNoSEI(${titulo.documento_formatado_anexo}); return false;">Ver Comprovante</a>
+
                                             <button
                                                 type="button"
                                                 class="btn bg-azul-escuro btn-sm"
@@ -149,6 +154,7 @@
     }
 
     document.getElementById('form_edit_titulos').addEventListener('submit', function (e) {
+        const progressao_id = document.getElementById("progressao_id_titulos").value;
         e.preventDefault();
 
         // Pega as linhas do form e inicia as listas
@@ -175,7 +181,7 @@
                 return
             }
 
-            if (validacao === 'invalidado' && justificativa === '') {
+            if (validacao === 'False' && justificativa === '') {
                 textarea.classList.add('is-invalid');
                 erros.push(`Preencha a justificativa do item ${numeroItem}.`);
                 return
@@ -190,7 +196,7 @@
             return; 
         }
 
-        enviarValidacoes(payload, "Titulação Acadêmica", "modalValidarTitulos");
+        enviarValidacoes(payload, progressao_id, "Titulação Acadêmica", "modalValidarTitulos");
     });
     
 </script>

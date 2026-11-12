@@ -5,9 +5,9 @@
 # Imports padrão (stdlib)
 import asyncio
 import base64
-import io
 import logging
 import os
+import io
 import re
 import traceback
 import unicodedata
@@ -16,6 +16,19 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from urllib import response
+
+from io import BytesIO
+from pathlib import Path
+import pandas as pd
+from flask import send_file,  jsonify, request
+
+from reportlab.lib import colors
+from reportlab.lib.enums import (TA_CENTER, TA_LEFT,TA_RIGHT,)
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import (Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,)
 
 
 # Imports de terceiros
@@ -195,22 +208,28 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
             "erro": str(e)
         }
         
-def autocomplete_service(termo: str, tipo: str):
+
+def autocomplete_service(termo: str, tipo: str, tipo_cessao: str):
 
     params = {
         "q": termo,
-        "tipo": tipo
+        "tipo": tipo,
+        "tipo_cessao": tipo_cessao
     }
 
-    response = requests.get(
+    response = requests_session.get(
         f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/autocomplete',
         params=params,
         timeout=5
     )
 
+    print("STATUS API:", response.status_code)
+    print("RESPOSTA API:", response.text)
+
     response.raise_for_status()
 
     return response.json()
+
 
 
 # =================================================================================================================================================================
@@ -268,7 +287,8 @@ def cadastrar_cessao_service(data):
         "num_casa_civil": data.get("numCasaCivil"),
         "data_casa_civil": data.get("dataCasaCivil"),
 
-        "observacao": data.get("observacao")
+        "observacao": data.get("observacao"),
+        "tipo_publicacao_cadastro": data.get("tipoPublicacao"),
     }
 
     try:
@@ -487,53 +507,107 @@ def salvar_alteracao_cessao_service(data):
 # FINALIZAR CESSÃO
 # =================================================================================================================================================================
 
-def finalizar_cessao_service(id_cessao, data_retorno, processo_ato_retorno=None, numero_ato_retorno=None, ato_retorno=None):
-    
-    """
-    Finaliza uma cessão.
-
-    Envia a data de retorno do servidor para a API.
-
-    Args:
-        id_cessao (int):
-            ID da cessão.
-
-        data_retorno (str):
-            Data de retorno.
-
-    Returns:
-        dict:
-            Resultado da operação.
-    """
+def finalizar_cessao_service(
+    id_cessao,
+    data_retorno,
+    processo_ato_retorno=None,
+    numero_ato_retorno=None,
+    ato_retorno=None,
+    data_publicacao_retorno=None,
+    tipo_publicacao_retorno=None,
+    numero_diario_oficial_retorno=None
+):
+    """Envia a solicitação de finalização para a API."""
 
     try:
         response = requests_session.patch(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/finalizar_cessao',
-            headers={"Content-Type": "application/json"},
+            (f'{os.getenv("API_BASE_URL")}''/api/sistema_de_ressarcimentos/finalizar_cessao'),
             json={
                 "id_cessao": id_cessao,
                 "data_retorno": data_retorno,
                 "processo_retorno": processo_ato_retorno,
                 "numero_ato_retorno": numero_ato_retorno,
-                "ato_retorno": ato_retorno
+                "ato_retorno": ato_retorno,
+                "data_publicacao_retorno": data_publicacao_retorno,
+                "tipo_publicacao_retorno": tipo_publicacao_retorno,
+                "numero_diario_oficial_retorno": (
+                    numero_diario_oficial_retorno
+                )
             }
         )
+
+        try:
+            dados_resposta = response.json()
+        except ValueError:
+            dados_resposta = {}
 
         if not response.ok:
             return {
                 "status": "error",
-                "message": response.text
+                "message": dados_resposta.get(
+                    "message",
+                    "Não foi possível finalizar a cessão."
+                )
             }
 
-        return {
-            "status": "success",
-            "data": response.json()
-        }
+        return dados_resposta
 
-    except Exception as e:
+    except Exception:
+        logging.exception("Erro ao chamar a API para finalizar a cessão %s", id_cessao)
+
         return {
             "status": "error",
-            "message": str(e)
+            "message": "Erro de comunicação com a API."
+        }
+        
+def editar_dados_retorno_front_service(
+    id_cessao,
+    data_retorno=None,
+    processo_ato_retorno=None,
+    numero_ato_retorno=None,
+    ato_retorno=None,
+    data_publicacao_retorno=None,
+    tipo_publicacao_retorno=None,
+    numero_diario_oficial_retorno=None
+):
+    """Envia os dados corrigidos do retorno para a API."""
+
+    try:
+        response = requests_session.patch((f'{os.getenv("API_BASE_URL")}''/api/sistema_de_ressarcimentos/editar_dados_retorno'),
+            json={
+                "id_cessao": id_cessao,
+                "data_retorno": data_retorno,
+                "processo_retorno": processo_ato_retorno,
+                "numero_ato_retorno": numero_ato_retorno,
+                "ato_retorno": ato_retorno,
+                "data_publicacao_retorno": (data_publicacao_retorno),
+                "tipo_publicacao_retorno": (tipo_publicacao_retorno),
+                "numero_diario_oficial_retorno": (numero_diario_oficial_retorno)
+            }
+        )
+
+        try:
+            dados_resposta = response.json()
+        except ValueError:
+            dados_resposta = {}
+
+        if not response.ok:
+            return {
+                "status": "error",
+                "message": dados_resposta.get(
+                    "message",
+                    "Não foi possível editar os dados do retorno."
+                )
+            }
+
+        return dados_resposta
+
+    except Exception:
+        logging.exception("Erro ao comunicar com a API para editar a cessão %s", id_cessao)
+
+        return {
+            "status": "error",
+            "message": "Erro de comunicação com a API."
         }
 
 
@@ -541,33 +615,56 @@ def finalizar_cessao_service(id_cessao, data_retorno, processo_ato_retorno=None,
 # NOMES DISPONÍVEIS
 # =================================================================================================================================================================
 
-def nomes_disponiveis_service():
-    
+def nomes_disponiveis_service(ano=None):
     """
     Busca nomes e anos disponíveis para cálculo.
 
-    Utilizado para alimentar selects e filtros da tela
+    Utilizado para alimentar os selects da tela
     de cálculo de ressarcimento.
-
-    Returns:
-        dict:
-            sucesso (bool)
-            dados (list)
     """
 
     try:
-        api_url = f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/nomes_anos'
 
-        response = requests_session.get(api_url, timeout=10)
+        api_url = (
+            f'{os.getenv("API_BASE_URL")}'
+            '/api/sistema_de_ressarcimentos/nomes_anos'
+        )
+
+        response = requests_session.get(api_url, params={"ano": ano} if ano else {})
+
+        # print("========================================")
+        # print("SERVICE FRONT - /nomes_anos")
+        # print("URL:", api_url)
+        # print("Ano:", ano)
+        # print("Status:", response.status_code)
+        # print("Resposta:", response.text)
+        # print("========================================")
 
         if response.status_code != 200:
+
+            try:
+                erro_api = response.json()
+            except Exception:
+                erro_api = {}
+
             return {
                 "sucesso": False,
-                "erro": "Falha ao consultar nomes",
+                "erro": erro_api.get(
+                    "erro",
+                    "Falha ao consultar nomes"
+                ),
                 "status_code": response.status_code
             }
 
         data = response.json()
+
+        if not isinstance(data, list):
+
+            return {
+                "sucesso": False,
+                "erro": "A API não retornou uma lista de servidores.",
+                "status_code": response.status_code
+            }
 
         return {
             "sucesso": True,
@@ -575,6 +672,11 @@ def nomes_disponiveis_service():
         }
 
     except Exception as e:
+
+        import traceback
+
+        traceback.print_exc()
+
         return {
             "sucesso": False,
             "erro": str(e)
@@ -622,8 +724,7 @@ def atualizar_cessao_service(data):
     """
 
     try:
-        response = requests_session.post(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/atualizar_cessao',
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/atualizar_cessao',
             headers={"Content-Type": "application/json"},
             json=data
         )
@@ -681,14 +782,14 @@ def calcular_ressarcimento_servidor(data):
             json=data
         )
         
-        if not response.ok:
-            return {
-                "erro": "Erro na API externa",
-                "status": response.status_code,
-                "resposta": response.text
+        try:
+            resultado = response.json()
+        except ValueError:
+            resultado = {
+                "erro": "Resposta inválida da API externa."
             }
 
-        return response.json()
+        return resultado, response.status_code
 
         # if not response.ok:
         #     return {
@@ -705,105 +806,44 @@ def calcular_ressarcimento_servidor(data):
 
     except Exception as e:
         return {
-            "sucesso": False,
             "erro": str(e)
-        }
+        }, 500
 
 
 # =================================================================================================================================================================
 # GERAR PDF
 # =================================================================================================================================================================
 
+
 def gerar_pdf_service(data):
-    
     """
     Gera PDF do relatório de cálculo de ressarcimento.
 
     Fluxo:
-        1. Recebe dados do servidor via front-end.
-        2. Consulta a API de cálculo.
-        3. Organiza os dados recebidos.
-        4. Renderiza HTML usando template Jinja.
-        5. Converte HTML em PDF usando Playwright.
-
-    Args:
-        data (dict):
-            Dados recebidos da tela:
-
-            nome, cpf, vinculo, cargo, lotacao, origem, cessionario, ata_inicio, data_fim, ano_buscado, tipo
-
-    Returns:
-        dict:
-
-            sucesso (bool)
-
-            pdf (bytes):
-                Arquivo PDF gerado.
-
-            erro (str)
+        1. Recebe do front-end os dados já calculados.
+        2. Organiza os valores recebidos.
+        3. Monta o PDF diretamente com ReportLab.
     """
-    
+
     try:
-        url = f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor'
 
-        response = requests_session.post(
-            url,
-            json=data,
-            timeout=30
-        )
+        # ============================================================
+        # 1. DADOS JÁ CALCULADOS
+        # ============================================================
 
-        # print("STATUS API:", response.status_code)
-        # print("TEXTO:", response.text[:500])
-
-        # 1. valida status primeiro
-        if response.status_code != 200:
-            try:
-                erro_json = response.json()
-            except:
-                erro_json = {"erro": response.text}
-
-            return {
-                "sucesso": False,
-                "erro": erro_json.get("erro", "Erro na API"),
-                "detalhe": erro_json
-            }
-
-        # =========================
-        # 2. tenta JSON
-        # =========================
-        try:
-            calculo = response.json()
-        except Exception:
-            return {
-                "sucesso": False,
-                "erro": "API não retornou JSON válido"
-            }
-
-        # =========================
-        # 3. erro vindo dentro do 200
-        # =========================
-        if isinstance(calculo, dict) and calculo.get("erro"):
-            return {
-                "sucesso": False,
-                "erro": calculo.get("erro"),
-                "detalhe": calculo.get("detalhe")
-            }
-
-        # =========================
-        # 4. dados seguros
-        # =========================
-        dados_limpos = calculo.get("dados") or []
-        total_geral = calculo.get("total_geral") or 0
+        dados_limpos = data.get("valores") or []
+        total_geral = data.get("total_geral") or 0
 
         if not isinstance(dados_limpos, list):
             return {
                 "sucesso": False,
-                "erro": "Formato inválido: dados não é lista"
+                "erro": "Formato inválido: valores não é lista"
             }
 
-        # =========================
-        # 5. servidor
-        # =========================
+        # ============================================================
+        # 2. DADOS DO SERVIDOR
+        # ============================================================
+
         servidor = {
             "nome": data.get("nome"),
             "cpf": data.get("cpf"),
@@ -814,85 +854,813 @@ def gerar_pdf_service(data):
             "cessionario": data.get("cessionario"),
             "data_inicio": data.get("data_inicio"),
             "data_fim": data.get("data_fim"),
+            "ferias": data.get("ferias"),
             "diario_oficial": data.get("diario_oficial"),
         }
-        
-        # print("=" * 80)
-        # print("TIPO RECEBIDO:", data.get("tipo"))
-        # print("PRIMEIRO ITEM:")
-        # from pprint import pprint
-        # pprint(dados_limpos[0] if dados_limpos else {})
-        # print("=" * 80)
 
-        # 6. logo
-        # from pathlib import Path
-        # import base64
+        tipo = data.get("tipo")
 
-        caminho_logo = (
-            Path(current_app.root_path)
-            / "app"
-            / "static"
-            / "logos"
-            / "images.png"
+        # ============================================================
+        # 3. LOGO
+        # ============================================================
+
+        caminho_logo = (Path(current_app.root_path)/ "app"/ "static"/ "logos"/ "images.png")
+
+        # ============================================================
+        # 4. CRIA PDF
+        # ============================================================
+
+        buffer = BytesIO()
+
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=landscape(A4),
+            rightMargin=15 * mm,
+            leftMargin=15 * mm,
+            topMargin=15 * mm,
+            bottomMargin=15 * mm,
         )
 
-        # print("CAMINHO LOGO:", caminho_logo)
+        # ============================================================
+        # 5. ESTILOS
+        # ============================================================
 
+        estilos = getSampleStyleSheet()
 
-        logo_base64 = ""
+        estilo_titulo = ParagraphStyle(
+            "Titulo",
+            parent=estilos["Title"],
+            fontName="Helvetica-Bold",
+            fontSize=15,
+            leading=18,
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#1b4f72"),
+            spaceAfter=8,
+        )
 
+        estilo_normal = ParagraphStyle(
+            "NormalCustom",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8.5,
+            leading=10,
+        )
+
+        estilo_centralizado = ParagraphStyle(
+            "Centralizado",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            alignment=TA_CENTER,
+        )
+
+        estilo_direita = ParagraphStyle(
+            "Direita",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=7,
+            alignment=TA_RIGHT,
+        )
+
+        estilo_cabecalho = ParagraphStyle(
+            "Cabecalho",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=7,
+            alignment=TA_CENTER,
+            textColor=colors.white,
+        )
+
+        estilo_grupo = ParagraphStyle(
+            "Grupo",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            alignment=TA_CENTER,
+            textColor=colors.white,
+        )
+
+        elementos = []
+
+        # ============================================================
+        # 6. CABEÇALHO
+        # ============================================================
 
         if caminho_logo.exists():
-
-            logo_bytes = caminho_logo.read_bytes()
-
-            logo_base64 = base64.b64encode(
-                logo_bytes
-            ).decode("utf-8")
-
-            print("LOGO CARREGADA COM SUCESSO")
-
+            logo = Image(str(caminho_logo))
+            logo.drawHeight = 15 * mm
+            logo.drawWidth = 24 * mm
         else:
-            print("LOGO NÃO ENCONTRADA")
+            logo = ""
 
-        # =========================
-        # 7. HTML
-        # =========================
-        html = render_template(
-            "sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
-            tipo=data.get("tipo"),
-            **servidor,
-            valores=dados_limpos,
-            total_geral=total_geral,
-            logo=logo_base64
+        cabecalho_texto = [
+            Paragraph(
+                "<b>SECRETARIA DE ESTADO DA EDUCAÇÃO DE GOIÁS</b>",
+                ParagraphStyle("CabecalhoTitulo",
+                    parent=estilos["Normal"],
+                    fontName="Helvetica-Bold",
+                    fontSize=11,
+                    textColor=colors.HexColor("#1b4f72"),
+                )
+            ),
+            Paragraph(
+                "Sistema de Controle de Ressarcimento",
+                ParagraphStyle("CabecalhoSubtitulo",
+                    parent=estilos["Normal"],
+                    fontSize=8,
+                    textColor=colors.HexColor("#666666"),
+                )
+            ),
+        ]
+
+        if logo:
+            tabela_cabecalho = Table(
+                [[logo, cabecalho_texto]],
+                colWidths=[
+                    25 * mm,
+                    230 * mm
+                ]
+            )
+        else:
+            tabela_cabecalho = Table(
+                [["", cabecalho_texto]],
+                colWidths=[
+                    25 * mm,
+                    230 * mm
+                ]
+            )
+
+        tabela_cabecalho.setStyle(
+            TableStyle([
+                (
+                    "VALIGN",
+                    (0, 0),
+                    (-1, -1),
+                    "MIDDLE"
+                ),
+                (
+                    "LINEBELOW",
+                    (0, 0),
+                    (-1, -1),
+                    1.5,
+                    colors.HexColor("#1b4f72")
+                ),
+                (
+                    "LEFTPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    1
+                ),
+                (
+                    "RIGHTPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    1
+                ),
+                (
+                    "TOPPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    2
+                ),
+                (
+                    "BOTTOMPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    2
+                ),
+            ])
         )
-        
-        # =========================
-        # 8. PDF
-        # =========================
-        from playwright.sync_api import sync_playwright
 
-        with sync_playwright() as p:
+        elementos.append(tabela_cabecalho)
+        elementos.append(Spacer(1, 8))
 
-            browser = p.chromium.launch(headless=True)
+        # ============================================================
+        # 7. TÍTULO
+        # ============================================================
 
-            page = browser.new_page()
+        elementos.append(
+            Paragraph(
+                f"RELATÓRIO DE CÁLCULO - {str(tipo or '').upper()}",
+                estilo_titulo
+            )
+        )
 
-            page.set_content(
-                html,
-                wait_until="domcontentloaded",
-                timeout=60000
+        # ============================================================
+        # 8. FUNÇÕES AUXILIARES
+        # ============================================================
+
+        def moeda(valor):
+            try:
+                valor = float(valor or 0)
+            except (TypeError, ValueError):
+                valor = 0
+                
+            if valor == 0:
+                return "-"
+
+            return (
+                f"R$ {valor:,.2f}"
+                .replace(",", "X")
+                .replace(".", ",")
+                .replace("X", ".")
             )
 
-            page.wait_for_timeout(1000)
+        def formatar_data(valor):
+            if not valor:
+                return ""
 
-            pdf = page.pdf(
-                format="A4",
-                landscape=True,
-                print_background=True
+            valor = str(valor)
+
+            if len(valor) >= 10 and valor[4] == "-":
+                return (
+                    f"{valor[8:10]}/"
+                    f"{valor[5:7]}/"
+                    f"{valor[0:4]}"
+                )
+
+            return valor
+
+        # ============================================================
+        # 9. INFORMAÇÕES DO SERVIDOR
+        # ============================================================
+
+        dados_servidor = [
+            [
+                Paragraph(f"<b>Nome:</b> {servidor.get('nome') or ''}", estilo_normal),
+                Paragraph(f"<b>CPF:</b> {servidor.get('cpf') or ''}",estilo_normal),
+                Paragraph(f"<b>Vínculo:</b> {servidor.get('vinculo') or ''}", estilo_normal),
+            ],
+            [
+                Paragraph(f"<b>Cargo:</b> {servidor.get('cargo') or ''}", estilo_normal),
+                Paragraph(f"<b>Lotação:</b> {servidor.get('lotacao') or ''}", estilo_normal),
+                Paragraph(f"<b>Admissão:</b> "
+                        f"{formatar_data(servidor.get('data_inicio'))}", estilo_normal),
+            ],
+            [
+                Paragraph(f"<b>Origem:</b> {servidor.get('origem') or ''}", estilo_normal),
+                Paragraph(f"<b>Cessionário:</b> "
+                            f"{servidor.get('cessionario') or ''}", estilo_normal),
+                Paragraph(f"<b>Término:</b> "
+                          f"{formatar_data(servidor.get('data_fim'))}", estilo_normal),
+            ],
+            [
+                Paragraph(f"<b>Férias disponíveis:</b> "
+                          f"{servidor.get('ferias') or '0 dias'}", estilo_normal),
+                "",
+                "",
+            ],
+        ]
+
+        tabela_servidor = Table(
+            dados_servidor,
+            colWidths=[
+                100 * mm,
+                100 * mm,
+                78 * mm,
+            ],
+        )
+
+        tabela_servidor.setStyle(
+            TableStyle([
+                (
+                    "BOX",
+                    (0, 0),
+                    (-1, -1),
+                    0.7,
+                    colors.HexColor("#cccccc")
+                ),
+                (
+                    "INNERGRID",
+                    (0, 0),
+                    (-1, -1),
+                    0.3,
+                    colors.HexColor("#dddddd")
+                ),
+                (
+                    "BACKGROUND",
+                    (0, 0),
+                    (-1, -1),
+                    colors.HexColor("#fafafa")
+                ),
+                (
+                    "VALIGN",
+                    (0, 0),
+                    (-1, -1),
+                    "MIDDLE"
+                ),
+                (
+                    "LEFTPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    7
+                ),
+                (
+                    "RIGHTPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    7
+                ),
+                (
+                    "TOPPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    5
+                ),
+                (
+                    "BOTTOMPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    5
+                ),
+            ])
+        )
+
+        elementos.append(tabela_servidor)
+        elementos.append(Spacer(1, 10))
+
+        # ============================================================
+        # 10. TABELA DE PROVENTOS
+        # ============================================================
+
+        if tipo == "proventos":
+
+            dados_proventos = [
+                [
+                    Paragraph("Ref", estilo_cabecalho),
+                    Paragraph("Bruto", estilo_cabecalho),
+                    Paragraph("Férias", estilo_cabecalho),
+                    Paragraph("13º", estilo_cabecalho),
+                    Paragraph("Patronal", estilo_cabecalho),
+                    Paragraph("Pat. 13º", estilo_cabecalho),
+                    Paragraph("Total", estilo_cabecalho),
+                ]
+            ]
+
+            for item in dados_limpos:
+
+                referencia = item.get("referencia") or {}
+
+                mes = referencia.get("mes", "")
+                ano = referencia.get("ano", "")
+
+                dados_proventos.append([
+                    Paragraph(f"{mes}/{ano}", estilo_centralizado),
+                    Paragraph(moeda(item.get("valor")), estilo_direita),
+                    Paragraph(moeda(item.get("ferias")), estilo_direita),
+                    Paragraph(moeda(item.get("decimo_bruto")), estilo_direita),
+                    Paragraph(moeda(item.get("patronal")), estilo_direita),
+                    Paragraph(moeda(item.get("patronal_13")), estilo_direita),
+                    Paragraph(moeda(item.get("total")), estilo_direita),
+                ])
+
+            tabela = Table(
+                dados_proventos,
+                colWidths=[
+                    27 * mm,
+                    37 * mm,
+                    32 * mm,
+                    32 * mm,
+                    37 * mm,
+                    37 * mm,
+                    37 * mm,
+                ],
+                repeatRows=1,
             )
 
-            browser.close()
+            tabela.setStyle(
+                TableStyle([
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, 0),
+                        colors.HexColor("#666666")
+                    ),
+                    (
+                        "TEXTCOLOR",
+                        (0, 0),
+                        (-1, 0),
+                        colors.white
+                    ),
+                    (
+                        "GRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        colors.HexColor("#cccccc")
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE"
+                    ),
+                    (
+                        "ALIGN",
+                        (0, 0),
+                        (0, -1),
+                        "CENTER"
+                    ),
+                    (
+                        "FONTNAME",
+                        (0, 0),
+                        (-1, 0),
+                        "Helvetica-Bold"
+                    ),
+                    (
+                        "FONTSIZE",
+                        (0, 0),
+                        (-1, -1),
+                        8
+                    ),
+                    (
+                        "BACKGROUND",
+                        (0, 1),
+                        (-1, -1),
+                        colors.white
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        4
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        4
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        4
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        4
+                    ),
+                ])
+            )
+
+            elementos.append(tabela)
+
+        # ============================================================
+        # 11. DESCONTOS
+        # ============================================================
+
+        elif tipo == "descontos":
+
+            # --------------------------------------------------------
+            # PROVENTOS
+            # --------------------------------------------------------
+
+            tabela_proventos = [
+                [
+                    Paragraph("Ref", estilo_cabecalho),
+                    Paragraph("Líquido", estilo_cabecalho),
+                    Paragraph("Férias", estilo_cabecalho),
+                    Paragraph("13º", estilo_cabecalho),
+                    Paragraph("Total", estilo_cabecalho),
+                ]
+            ]
+
+            for item in dados_limpos:
+
+                referencia = item.get("referencia") or {}
+
+                mes = referencia.get("mes", "")
+                ano = referencia.get("ano", "")
+
+                tabela_proventos.append([
+                    Paragraph(f"{mes}/{ano}", estilo_centralizado),
+                    Paragraph(moeda(item.get("liquido")), estilo_direita),
+                    Paragraph(moeda(item.get("ferias")), estilo_direita),
+                    Paragraph(moeda(item.get("decimo_liquido")), estilo_direita),
+                    Paragraph(moeda(item.get("total_proventos_desc")), estilo_direita),
+                ])
+
+            tabela_proventos_obj = Table(
+                tabela_proventos,
+                colWidths=[
+                    12 * mm,
+                    16 * mm,
+                    13 * mm,
+                    13 * mm,
+                    16 * mm,
+                ],
+                repeatRows=1,
+            )
+
+            # --------------------------------------------------------
+            # PREVIDÊNCIA
+            # --------------------------------------------------------
+
+            tabela_previdencia = [
+                [
+                    Paragraph("Civil Prev.", estilo_cabecalho),
+                    Paragraph("Civil 13º", estilo_cabecalho),
+                    Paragraph("Patronal", estilo_cabecalho),
+                    Paragraph("Pat. 13º", estilo_cabecalho),
+                    Paragraph("Total", estilo_cabecalho),
+                ]
+            ]
+
+            for item in dados_limpos:
+
+                tabela_previdencia.append([
+                    Paragraph(moeda(item.get("civil_prev")), estilo_direita),
+                    Paragraph(moeda(item.get("civil_prev_13")), estilo_direita),
+                    Paragraph(moeda(item.get("patronal")), estilo_direita),
+                    Paragraph(moeda(item.get("patronal_13")), estilo_direita),
+                    Paragraph(moeda(item.get("total_previdencia")), estilo_direita),
+                ])
+
+            tabela_previdencia_obj = Table(
+                tabela_previdencia,
+                colWidths=[
+                    15 * mm,
+                    13 * mm,
+                    15 * mm,
+                    13 * mm,
+                    16 * mm,
+                ],
+                repeatRows=1,
+            )
+
+            # --------------------------------------------------------
+            # IRRF
+            # --------------------------------------------------------
+
+            tabela_irrf = [
+                [
+                    Paragraph("IRRF", estilo_cabecalho),
+                    Paragraph("IRRF 13º", estilo_cabecalho),
+                    Paragraph("Total", estilo_cabecalho),
+                ]
+            ]
+
+            for item in dados_limpos:
+
+                tabela_irrf.append([
+                    Paragraph(moeda(item.get("irrf")), estilo_direita),
+                    Paragraph(moeda(item.get("irrf_13")), estilo_direita),
+                    Paragraph(moeda(item.get("total_irrf")), estilo_direita
+                    ),
+                ])
+
+            tabela_irrf_obj = Table(
+                tabela_irrf,
+                colWidths=[
+                    15 * mm,
+                    13 * mm,
+                    17 * mm,
+                ],
+                repeatRows=1,
+            )
+
+            # --------------------------------------------------------
+            # DESCONTOS DIVERSOS
+            # --------------------------------------------------------
+
+            tabela_diversos = [
+                [
+                    Paragraph("Ipasgo", estilo_cabecalho),
+                    Paragraph("Sintego", estilo_cabecalho),
+                    Paragraph("Empre.", estilo_cabecalho),
+                    Paragraph("Seguro", estilo_cabecalho),
+                    Paragraph("Total", estilo_cabecalho),
+                ]
+            ]
+
+            for item in dados_limpos:
+
+                tabela_diversos.append([
+                    Paragraph(moeda(item.get("ipasgo")), estilo_direita),
+                    Paragraph(moeda(item.get("sintego")), estilo_direita),
+                    Paragraph(moeda(item.get("emprestimo")), estilo_direita),
+                    Paragraph(moeda(item.get("seguro")), estilo_direita),
+                    Paragraph(moeda(item.get("total_diversos")), estilo_direita),
+                ])
+
+            tabela_diversos_obj = Table(
+                tabela_diversos,
+                colWidths=[
+                    15 * mm,
+                    13 * mm,
+                    15 * mm,
+                    13 * mm,
+                    16 * mm,
+                ],
+                repeatRows=1,
+            )
+
+            # --------------------------------------------------------
+            # TOTAL MÊS
+            # --------------------------------------------------------
+
+            tabela_total = [
+                [
+                    Paragraph(
+                        "Total Mês",
+                        estilo_cabecalho
+                    )
+                ]
+            ]
+
+            for item in dados_limpos:
+
+                tabela_total.append([Paragraph(moeda(item.get("total_mes")), estilo_direita)])
+
+            tabela_total_obj = Table(
+                tabela_total,
+                colWidths=[
+                    20 * mm
+                ],
+                repeatRows=1,
+            )
+
+            # --------------------------------------------------------
+            # TABELA PRINCIPAL COM AS 5 TABELAS
+            # --------------------------------------------------------
+
+            tabela_descontos = Table(
+                [[
+                    tabela_proventos_obj,
+                    tabela_previdencia_obj,
+                    tabela_irrf_obj,
+                    tabela_diversos_obj,
+                    tabela_total_obj,
+                ]],
+                colWidths=[
+                    70 * mm,
+                    72 * mm,
+                    45 * mm,
+                    72 * mm,
+                    19 * mm,
+                ],
+            )
+
+            tabela_descontos.setStyle(
+                TableStyle([
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "TOP"
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        2
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        2
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0
+                    ),
+                ])
+            )
+
+            # --------------------------------------------------------
+            # ESTILOS DAS TABELAS INTERNAS
+            # --------------------------------------------------------
+
+            for tabela in [
+                tabela_proventos_obj,
+                tabela_previdencia_obj,
+                tabela_irrf_obj,
+                tabela_diversos_obj,
+                tabela_total_obj,
+            ]:
+
+                tabela.setStyle(
+                    TableStyle([
+                        (
+                            "BACKGROUND",
+                            (0, 0),
+                            (-1, 0),
+                            colors.HexColor("#666666")
+                        ),
+                        (
+                            "GRID",
+                            (0, 0),
+                            (-1, -1),
+                            0.4,
+                            colors.HexColor("#cccccc")
+                        ),
+                        (
+                            "VALIGN",
+                            (0, 0),
+                            (-1, -1),
+                            "MIDDLE"
+                        ),
+                        (
+                            "FONTNAME",
+                            (0, 0),
+                            (-1, 0),
+                            "Helvetica-Bold"
+                        ),
+                        (
+                            "LEFTPADDING",
+                            (0, 0),
+                            (-1, -1),
+                            2
+                        ),
+                        (
+                            "RIGHTPADDING",
+                            (0, 0),
+                            (-1, -1),
+                            2
+                        ),
+                        (
+                            "TOPPADDING",
+                            (0, 0),
+                            (-1, -1),
+                            3
+                        ),
+                        (
+                            "BOTTOMPADDING",
+                            (0, 0),
+                            (-1, -1),
+                            3
+                        ),
+                    ])
+                )
+
+            elementos.append(tabela_descontos)
+
+        # ============================================================
+        # 12. TOTAL GERAL
+        # ============================================================
+
+        elementos.append(Spacer(1, 10))
+
+        total_geral_tabela = Table(
+            [[
+                Paragraph(
+                    f"<b>TOTAL GERAL: {moeda(total_geral)}</b>",
+                    ParagraphStyle(
+                        "TotalGeral",
+                        parent=estilos["Normal"],
+                        fontName="Helvetica-Bold",
+                        fontSize=11,
+                        alignment=TA_RIGHT,
+                        textColor=colors.HexColor("#1b4f72"),
+                    )
+                )
+            ]],
+            colWidths=[
+                275 * mm
+            ]
+        )
+
+        total_geral_tabela.setStyle(
+            TableStyle([
+                (
+                    "LINEABOVE",
+                    (0, 0),
+                    (-1, -1),
+                    1,
+                    colors.HexColor("#1b4f72")
+                ),
+                (
+                    "TOPPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    6
+                ),
+            ])
+        )
+
+        elementos.append(total_geral_tabela)
+
+        # ============================================================
+        # 13. GERA PDF
+        # ============================================================
+
+        doc.build(elementos)
+
+        pdf = buffer.getvalue()
+
+        buffer.close()
 
         return {
             "sucesso": True,
@@ -900,7 +1668,9 @@ def gerar_pdf_service(data):
         }
 
     except Exception as e:
+
         traceback.print_exc()
+
         return {
             "sucesso": False,
             "erro": str(e)
@@ -1075,154 +1845,888 @@ def relatorio_ressarcimentos_service():
 
 
 def gerar_pdf_relatorio_ressarcimentos_service(servidores):
+    """
+    Gera o relatório de ressarcimentos em PDF utilizando ReportLab.
+    """
 
     try:
+        # ==========================================================================================
+        # IMPORTS DO REPORTLAB
+        # ==========================================================================================
 
+        from io import BytesIO
+        from pathlib import Path
 
-        # LOGO
-        caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
+        from flask import current_app
 
-        with open(caminho_logo, "rb") as img:
-            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
-            
-            
-        # REGRAS PROCESSOS
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ( ParagraphStyle, getSampleStyleSheet,)
+        from reportlab.lib.units import mm
+        from reportlab.platypus import (Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,)
+
+        # ==========================================================================================
+        # DADOS
+        # ==========================================================================================
+
+        servidores = servidores or []
+
         hoje = datetime.now().date()
-        
+
         processos_ativos = []
         processos_finalizados = []
-        
-        servidores_agrupados = defaultdict(list)
-        
-        for servidor in servidores:
-            
-            orgao = servidor.get("orgao_destino") or "Sem Órgão"
-            servidores_agrupados[orgao].append(servidor)
 
+        servidores_agrupados = defaultdict(list)
+
+        # ==========================================================================================
+        # PROCESSAMENTO DOS SERVIDORES
+        # ==========================================================================================
+
+        for servidor in servidores:
+
+            orgao = (servidor.get("orgao_destino") or "Sem Órgão")
+            servidores_agrupados[orgao].append(servidor)
             data_fim = servidor.get("data_fim_cessao")
             data_retorno = servidor.get("data_retorno")
-            orgao_destino = servidor.get("orgao_destino")
-            
 
-            # (opcional, mas recomendado) garante que existe no objeto
-            servidor["orgao_destino"] = orgao_destino or "Não informado"
+            # Garante que o campo exista no objeto.
+            servidor["orgao_destino"] = (servidor.get("orgao_destino") or "Não informado")
 
-            # converte dd/mm/yyyy -> date
+            # ------------------------------------------------------------------
+            # Converte data final
             if data_fim:
-                data_fim = datetime.strptime(data_fim, "%d/%m/%Y").date()
+
+                try:
+                    data_fim = datetime.strptime(data_fim, "%d/%m/%Y").date()
+
+                except (ValueError, TypeError):
+
+                    data_fim = None
+
+            # ------------------------------------------------------------------
+            # Converte data de retorno
+            # ------------------------------------------------------------------
 
             if data_retorno:
-                data_retorno = datetime.strptime(data_retorno, "%d/%m/%Y").date()
-  
-            # DEFINE DATA DE REFERÊNCIA
-            data_ref = data_retorno if data_retorno else data_fim
 
-            # CLASSIFICAÇÃO ÚNICA
+                try:
+                    data_retorno = datetime.strptime(data_retorno, "%d/%m/%Y").date()
+
+                except (ValueError, TypeError):
+
+                    data_retorno = None
+
+            # ------------------------------------------------------------------
+            # Data de referência
+            # Retorno tem prioridade sobre fim.
+            # ------------------------------------------------------------------
+
+            data_ref = (data_retorno
+                if data_retorno
+                else data_fim
+            )
+
+            # ------------------------------------------------------------------
+            # Classificação
+            # ------------------------------------------------------------------
+
             if data_ref and data_ref < hoje:
+
                 processos_finalizados.append(servidor)
 
             elif data_ref and data_ref >= hoje:
+
                 processos_ativos.append(servidor)
-                
-        
 
-        # =========================
-        # GRÁFICO - PROCESSOS POR MÊS (TODOS OS ANOS)
-        # =========================
+        # ==========================================================================================
+        # PDF
+        # ==========================================================================================
 
-        # inicializa todos os meses (garante zero também)
-        # dados_meses = {i: 0 for i in range(1, 13)}
+        arquivo = BytesIO()
 
-        # for s in servidores:
-
-        #     data = s.get("data_inicio_cessao")
-
-        #     if not data:
-        #         continue
-
-        #     try:
-        #         mes = datetime.strptime(data, "%d/%m/%Y").month
-        #         dados_meses[mes] += 1
-
-        #     except Exception:
-        #         continue
-
-
-        # # nomes dos meses
-        # meses_map = {
-        #     1: "Jan", 2: "Fev", 3: "Mar", 4: "Abr",
-        #     5: "Mai", 6: "Jun", 7: "Jul", 8: "Ago",
-        #     9: "Set", 10: "Out", 11: "Nov", 12: "Dez"
-        # }
-
-
-        # # ordena corretamente Jan → Dez
-        # dados_formatados = {
-        #     meses_map[k]: dados_meses[k]
-        #     for k in range(1, 13)
-        # }
-
-        # grafico_processos = gerar_grafico_processos(dados_formatados)
-
-
-        # =========================
-        # HTML
-        # =========================
-        html = render_template("sistema_de_ressarcimentos/relatorios/relatorio_ressarcimento/relatorio_ressarcimento.html",
-
-            servidores=servidores,
-            servidores_agrupados=servidores_agrupados,
-            
-            processos_ativos=processos_ativos,
-            processos_finalizados=processos_finalizados,
-
-            total_servidores=len(servidores),
-            total_ativos=len(processos_ativos),
-            total_finalizados=len(processos_finalizados),
-
-            current_date=datetime.now().strftime("%d/%m/%Y"),
-            current_time=datetime.now().strftime("%H:%M:%S"),
-
-            logo_principal=logo_base64,
-
-            # grafico_processos=grafico_processos
+        documento = SimpleDocTemplate(
+            arquivo,
+            pagesize=A4,
+            rightMargin=12 * mm,
+            leftMargin=12 * mm,
+            topMargin=10 * mm,
+            bottomMargin=10 * mm,
+            title="Relatório de Ressarcimentos",
+            author="Sistema SGDP",
         )
 
+        # ==========================================================================================
+        # CORES
+        # ==========================================================================================
 
-        # =========================
-        # PDF (Playwright)
-        # =========================
-        with sync_playwright() as p:
+        verde = colors.HexColor("#08830E")
+        verde_claro = colors.HexColor("#f1f8f2")
 
-            browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
+        cinza_fundo = colors.HexColor("#f6f8f7")
+        cinza_borda = colors.HexColor("#e3e7e4")
 
-            page.set_content(html, wait_until="networkidle")
+        cinza_texto = colors.HexColor("#555555")
+        cinza_escuro = colors.HexColor("#252525")
 
-            pdf = page.pdf(format="A4", print_background=True)
+        vermelho = colors.HexColor("#b42318")
 
-            browser.close()
+        branco = colors.white
 
+        # ==========================================================================================
+        # ESTILOS
+        # ==========================================================================================
+
+        estilos = getSampleStyleSheet()
+
+        estilo_titulo = ParagraphStyle(
+            "TituloRelatorio",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=15,
+            leading=18,
+            textColor=cinza_escuro,
+            alignment=TA_LEFT,
+        )
+
+        estilo_subtitulo = ParagraphStyle("SubtituloRelatorio",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            leading=10,
+            textColor=cinza_texto,
+        )
+
+        estilo_codigo = ParagraphStyle("CodigoRelatorio",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=7,
+            leading=9,
+            textColor=verde,
+            alignment=TA_RIGHT,
+        )
+
+        estilo_data = ParagraphStyle("DataRelatorio",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            leading=10,
+            textColor=cinza_texto,
+            alignment=TA_RIGHT,
+        )
+
+        estilo_secao = ParagraphStyle("SecaoRelatorio",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=11,
+            leading=13,
+            textColor=cinza_escuro,
+        )
+
+        estilo_texto = ParagraphStyle("TextoRelatorio",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            leading=11,
+            textColor=cinza_escuro,
+        )
+
+        estilo_centro = ParagraphStyle("TextoCentro",
+            parent=estilo_texto,
+            alignment=TA_CENTER,
+        )
+
+        estilo_tabela = ParagraphStyle("TextoTabela",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=7.5,
+            leading=9,
+            textColor=cinza_escuro,
+        )
+
+        estilo_tabela_cabecalho = ParagraphStyle("CabecalhoTabela",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=7.5,
+            leading=9,
+            textColor=branco,
+            alignment=TA_CENTER,
+        )
+
+        estilo_grupo = ParagraphStyle("GrupoTabela",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            leading=10,
+            textColor=verde,
+        )
+        
+        estilo_numero = ParagraphStyle("NumeroCard",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=16,
+            leading=18,
+            textColor=cinza_escuro,
+            alignment=TA_CENTER,
+        )
+
+        elementos = []
+
+        # ==========================================================================================
+        # LOGO
+        # ==========================================================================================
+
+        caminhos_logo = [(Path(current_app.root_path)/ "app"/ "static"/ "logos"/ "images.png"),]
+
+        caminho_logo = None
+
+        for caminho in caminhos_logo:
+
+            if caminho.exists():
+                caminho_logo = caminho
+                break
+
+        if caminho_logo:
+
+            logo = Image(
+                str(caminho_logo),
+                width=35 * mm,
+                height=13 * mm,
+                kind="proportional",
+            )
+
+        else:
+
+            logo = Paragraph("<b>SGDP</b>",
+                ParagraphStyle("LogoFallback",
+                    parent=estilo_titulo,
+                    fontSize=16,
+                    textColor=verde,
+                ),
+            )
+
+        # ==========================================================================================
+        # CABEÇALHO
+        # ==========================================================================================
+
+        cabecalho = Table(
+            [
+                [
+                    logo,
+
+                    [
+                        Paragraph("RELATÓRIO DE RESSARCIMENTOS", estilo_titulo,),
+                        Paragraph("Sistema SGDP • Secretaria de Estado da Educação", estilo_subtitulo,),
+                    ],
+
+                    [
+                        Paragraph("REF-SGDP-001", estilo_codigo,),
+                        Spacer(1, 2 * mm),
+                        Paragraph("<b>Data de emissão</b>", estilo_data,),
+                        Paragraph(datetime.now().strftime("%d/%m/%Y"), estilo_data,
+                        ),
+                    ],
+                ]
+            ],
+            colWidths=[
+                40 * mm,
+                100 * mm,
+                44 * mm,
+            ],
+        )
+
+        cabecalho.setStyle(
+            TableStyle(
+                [
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(cabecalho)
+        elementos.append(Spacer(1, 3 * mm))
+
+        # Linha verde.
+
+        linha = Table(
+            [[""]],
+            colWidths=[184 * mm],
+            rowHeights=[1.2 * mm],
+        )
+
+        linha.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        verde,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(linha)
+        elementos.append(Spacer(1, 5 * mm))
+
+        # ==========================================================================================
+        # INFORMAÇÕES DO DOCUMENTO
+        # ==========================================================================================
+
+        informacoes = Table(
+            [
+                [
+                    Paragraph("<b>Sistema</b><br/>SGDP", estilo_texto,),
+                    Paragraph("<b>Módulo</b><br/>Ressarcimentos", estilo_texto,),
+                    Paragraph("<b>Órgão</b><br/>SEDUC", estilo_texto,),
+                    Paragraph("<b>Emissão</b><br/>" + datetime.now().strftime("%d/%m/%Y"), estilo_texto,),
+                ]
+            ],
+            colWidths=[
+                46 * mm,
+                46 * mm,
+                46 * mm,
+                46 * mm,
+            ],
+        )
+
+        informacoes.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        cinza_fundo,
+                    ),
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "LINEBEFORE",
+                        (0, 0),
+                        (0, 0),
+                        3,
+                        verde,
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(informacoes)
+        elementos.append(Spacer(1, 5 * mm))
+
+        # ==========================================================================================
+        # CARDS
+        # ==========================================================================================
+
+        cards = Table(
+            [
+                [
+                    Paragraph(
+                        f"<b>Servidores</b><br/><br/>"
+                        f"<font size='16'><b>"
+                        f"{len(servidores)}"
+                        f"</b></font>",
+                        estilo_texto,
+                    ),
+
+                    Paragraph(
+                        f"<b>Cessões Ativas</b><br/><br/>"
+                        f"<font size='16'><b>"
+                        f"{len(processos_ativos)}"
+                        f"</b></font>",
+                        estilo_texto,
+                    ),
+
+                    Paragraph(
+                        f"<b>Cessões Encerradas</b><br/><br/>"
+                        f"<font color='#b42318' size='16'>"
+                        f"<b>{len(processos_finalizados)}</b>"
+                        f"</font>",
+                        estilo_texto,
+                    ),
+
+                    Paragraph(
+                        "<b>Órgão SEDUC</b><br/><br/>"
+                        "<font size='11'>SEDUC</font>",
+                        estilo_texto,
+                    ),
+                ]
+            ],
+            colWidths=[
+                46 * mm,
+                46 * mm,
+                46 * mm,
+                46 * mm,
+            ],
+        )
+
+        cards.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "INNERGRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(cards)
+        elementos.append(Spacer(1, 5 * mm))
+
+        # ==========================================================================================
+        # RESUMO
+        # ==========================================================================================
+
+        resumo = Table(
+            [
+                [
+                    Paragraph(
+                        "<b>Resumo executivo</b><br/>"
+                        "Consolidação dos dados de servidores "
+                        "em cessão com ressarcimento no Sistema SGDP.",
+                        estilo_texto,
+                    )
+                ]
+            ],
+            colWidths=[184 * mm],
+        )
+
+        resumo.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        verde_claro,
+                    ),
+                    (
+                        "LINEBEFORE",
+                        (0, 0),
+                        (0, 0),
+                        3,
+                        verde,
+                    ),
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        10,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        10,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(resumo)
+        elementos.append(Spacer(1, 6 * mm))
+
+        # ==========================================================================================
+        # VISÃO GERAL
+        # ==========================================================================================
+
+        elementos.append(Paragraph("Visão Geral",estilo_secao,))
+        
+        visao_geral = Table(
+            [
+                [
+                    Paragraph("<b>Origem</b><br/>" "Secretaria de Estado da Educação - Centralizada", estilo_texto,),
+                    Paragraph("<b>Data de geração</b><br/>" + datetime.now().strftime("%d/%m/%Y"), estilo_texto,),
+                ]
+            ],
+            colWidths=[
+                92 * mm,
+                92 * mm,
+            ],
+        )
+
+        visao_geral.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        cinza_fundo,
+                    ),
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "INNERGRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(visao_geral)
+        elementos.append(Spacer(1, 6 * mm))
+
+        # ==========================================================================================
+        # TABELA
+        # ==========================================================================================
+
+        elementos.append(Paragraph("Processos Encontrados", estilo_secao,))
+        elementos.append(Paragraph("Relação de servidores e períodos de cessão",estilo_subtitulo,))
+        elementos.append(Spacer(1, 3 * mm))
+
+        dados_tabela = [
+            [
+                Paragraph("Processo", estilo_tabela_cabecalho,),
+                Paragraph("Servidor", estilo_tabela_cabecalho,),
+                Paragraph("Início", estilo_tabela_cabecalho,),
+                Paragraph("Fim", estilo_tabela_cabecalho,),
+                Paragraph("Retorno", estilo_tabela_cabecalho,),
+            ]
+        ]
+
+        linhas_grupo = []
+
+        for orgao, lista_servidores in servidores_agrupados.items():
+
+            # Guarda a linha do agrupamento.
+
+            linhas_grupo.append(len(dados_tabela))
+
+            dados_tabela.append(
+                [
+                    Paragraph(f"<b>Órgão de Cessão: {orgao}</b>", estilo_grupo,),
+                    "",
+                    "",
+                    "",
+                    "",
+                ]
+            )
+
+            for servidor in lista_servidores:
+
+                processo = (servidor.get("processo_cessao")or "—")
+                nome = (servidor.get("nome")or "—")
+                data_inicio = (servidor.get("data_inicio_cessao")or "—")
+                data_fim = (servidor.get("data_fim_cessao")or "—")
+                data_retorno = (servidor.get("data_retorno")or "—")
+                dados_tabela.append(
+                    [
+                        Paragraph(str(processo), estilo_tabela,),
+                        Paragraph(str(nome), estilo_tabela,),
+                        Paragraph(str(data_inicio), estilo_centro,),
+                        Paragraph(str(data_fim), estilo_centro,),
+                        Paragraph(str(data_retorno), estilo_centro,),
+                    ]
+                )
+
+        if len(dados_tabela) == 1:
+
+            dados_tabela.append(
+                [
+                    Paragraph("Nenhum registro encontrado.", estilo_tabela,),
+                    "",
+                    "",
+                    "",
+                    "",
+                ]
+            )
+
+        tabela = Table(dados_tabela,
+            colWidths=[
+                40 * mm,
+                57 * mm,
+                29 * mm,
+                29 * mm,
+                29 * mm,
+            ],
+            repeatRows=1,
+        )
+
+        estilos_tabela = [
+            (
+                "BACKGROUND",
+                (0, 0),
+                (-1, 0),
+                verde,
+            ),
+            (
+                "TEXTCOLOR",
+                (0, 0),
+                (-1, 0),
+                branco,
+            ),
+            (
+                "BOX",
+                (0, 0),
+                (-1, -1),
+                0.5,
+                cinza_borda,
+            ),
+            (
+                "INNERGRID",
+                (0, 0),
+                (-1, -1),
+                0.35,
+                cinza_borda,
+            ),
+            (
+                "VALIGN",
+                (0, 0),
+                (-1, -1),
+                "MIDDLE",
+            ),
+            (
+                "LEFTPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+            (
+                "RIGHTPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+            (
+                "TOPPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+            (
+                "BOTTOMPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+        ]
+
+        # Formata as linhas de agrupamento.
+
+        for linha in linhas_grupo:
+
+            estilos_tabela.extend(
+                [
+                    (
+                        "SPAN",
+                        (0, linha),
+                        (-1, linha),
+                    ),
+                    (
+                        "BACKGROUND",
+                        (0, linha),
+                        (-1, linha),
+                        verde_claro,
+                    ),
+                ]
+            )
+
+        tabela.setStyle(TableStyle(estilos_tabela))
+
+        elementos.append(tabela)
+
+        elementos.append(
+            Spacer(1, 8 * mm)
+        )
+
+        # ==========================================================================================
+        # RODAPÉ
+        # ==========================================================================================
+
+        elementos.append(
+            Paragraph("Relatório gerado automaticamente pelo "
+                "Sistema SGDP • Secretaria de Estado da Educação",
+                ParagraphStyle(
+                    "Rodape",
+                    parent=estilo_subtitulo,
+                    alignment=TA_CENTER,
+                    fontSize=7,
+                ),
+            )
+        )
+
+        # ==========================================================================================
+        # GERA O PDF
+        # ==========================================================================================
+
+        documento.build(elementos)
+
+        arquivo.seek(0)
 
         return {
             "sucesso": True,
-            "pdf": pdf
+            "pdf": arquivo.getvalue(),
         }
-
 
     except Exception as e:
 
-        logging.exception("Erro ao gerar PDF")
+        logging.exception(
+            "Erro ao gerar PDF de ressarcimentos"
+        )
 
         return {
             "sucesso": False,
-            "erro": str(e)
+            "erro": str(e),
         }
         
 
 def relatorio_requisitados_service():
 
     try:
+
         response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/relatorio_requisitados')
 
         response.raise_for_status()
@@ -1230,23 +2734,47 @@ def relatorio_requisitados_service():
         return response.json()
 
     except Exception:
-        
-        logging.exception("Erro ao buscar relatório de requisitados")
-        
+
+        logging.exception(
+            "Erro ao buscar relatório de requisitados"
+        )
+
         return []
 
 
-
 def gerar_pdf_relatorio_requisitados_service(servidores):
+    """
+    Gera o relatório de requisitantes em PDF utilizando ReportLab.
+
+    O relatório é destinado aos servidores requisitados de origem
+    externa, mantendo o mesmo padrão visual do relatório de
+    ressarcimentos.
+    """
 
     try:
 
-        caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
+        # ==========================================================================================
+        # IMPORTS
+        # ==========================================================================================
 
-        with open(caminho_logo, "rb") as img:
-            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
-            
-        # REGRAS PROCESSOS
+        # from io import BytesIO
+        # from pathlib import Path
+
+        # from flask import current_app
+
+        # from reportlab.lib import colors
+        # from reportlab.lib.enums import (TA_CENTER, TA_LEFT,TA_RIGHT,)
+        # from reportlab.lib.pagesizes import A4
+        # from reportlab.lib.styles import (ParagraphStyle,getSampleStyleSheet,)
+        # from reportlab.lib.units import mm
+        # from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,)
+
+        # ==========================================================================================
+        # DADOS
+        # ==========================================================================================
+
+        servidores = servidores or []
+
         hoje = datetime.now().date()
 
         processos_ativos = []
@@ -1254,76 +2782,1061 @@ def gerar_pdf_relatorio_requisitados_service(servidores):
 
         servidores_agrupados = defaultdict(list)
 
+        # ==========================================================================================
+        # PROCESSAMENTO DOS SERVIDORES
+        # ==========================================================================================
+
         for servidor in servidores:
 
-            orgao = servidor.get("orgao_origem") or "Sem Órgão"
+            # ------------------------------------------------------------------
+            # Órgão de origem
+            # ------------------------------------------------------------------
+
+            orgao = (servidor.get("orgao_origem") or "Não informado")
+
             servidores_agrupados[orgao].append(servidor)
 
+            # ------------------------------------------------------------------
+            # Datas
+            # ------------------------------------------------------------------
+
             data_fim = servidor.get("data_fim_cessao")
+
             data_retorno = servidor.get("data_retorno")
 
-            data_fim = (
-                datetime.strptime(data_fim, "%d/%m/%Y").date()
-                if data_fim else None
+            # ------------------------------------------------------------------
+            # Converte data final
+            # ------------------------------------------------------------------
+
+            if data_fim:
+
+                try:
+
+                    data_fim = datetime.strptime(data_fim, "%d/%m/%Y",).date()
+
+                except (ValueError, TypeError,):
+
+                    data_fim = None
+
+            # ------------------------------------------------------------------
+            # Converte data de retorno
+            # ------------------------------------------------------------------
+
+            if data_retorno:
+
+                try:
+
+                    data_retorno = datetime.strptime(data_retorno, "%d/%m/%Y",).date()
+
+                except (ValueError, TypeError,):
+
+                    data_retorno = None
+
+            # ------------------------------------------------------------------
+            # Data de referência
+            #
+            # O retorno possui prioridade sobre a data de fim.
+            # ------------------------------------------------------------------
+
+            data_ref = (
+                data_retorno
+                if data_retorno
+                else data_fim
             )
 
-            data_retorno = (
-                datetime.strptime(data_retorno, "%d/%m/%Y").date()
-                if data_retorno else None
-            )
-
-            data_ref = data_retorno or data_fim
+            # ------------------------------------------------------------------
+            # Classificação
+            # ------------------------------------------------------------------
 
             if not data_ref:
+
                 processos_ativos.append(servidor)
 
             elif data_ref < hoje:
+
                 processos_finalizados.append(servidor)
 
             else:
+
                 processos_ativos.append(servidor)
 
-        servidores_agrupados = dict(servidores_agrupados)
-                    
+        # ==========================================================================================
+        # PDF
+        # ==========================================================================================
 
-        html = render_template(
-            "sistema_de_ressarcimentos/relatorios/relatorio_requisitado/relatorio_requisitado.html",
-            
-            servidores=servidores,
-            servidores_agrupados=servidores_agrupados,
-            
-            processos_ativos=processos_ativos,
-            processos_finalizados=processos_finalizados,
-            
-            total_servidores=len(servidores),
-            total_ativos=len(processos_ativos),
-            total_finalizados=len(processos_finalizados),
-            
-            current_date=datetime.now().strftime("%d/%m/%Y"),
-            current_time=datetime.now().strftime("%H:%M:%S"),
-            
-            logo_principal=logo_base64,
+        arquivo = BytesIO()
+
+        documento = SimpleDocTemplate(
+            arquivo,
+            pagesize=A4,
+            rightMargin=12 * mm,
+            leftMargin=12 * mm,
+            topMargin=10 * mm,
+            bottomMargin=10 * mm,
+            title="Relatório de Requisitantes",
+            author="Sistema SGDP",
         )
 
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
-            page.set_content(html, wait_until="networkidle")
+        # ==========================================================================================
+        # CORES
+        # ==========================================================================================
 
-            pdf = page.pdf(format="A4", print_background=True)
+        verde = colors.HexColor("#C46A00")
 
-            browser.close()
+        verde_claro = colors.HexColor("#f1f8f2")
+
+        cinza_fundo = colors.HexColor("#f6f8f7")
+        cinza_borda = colors.HexColor("#e3e7e4")
+        cinza_texto = colors.HexColor("#555555")
+        cinza_escuro = colors.HexColor("#252525")
+        vermelho = colors.HexColor("#b42318")
+        branco = colors.white
+
+        # ==========================================================================================
+        # ESTILOS
+        # ==========================================================================================
+
+        estilos = getSampleStyleSheet()
+
+        # ------------------------------------------------------------------
+        # Título
+        # ------------------------------------------------------------------
+
+        estilo_titulo = ParagraphStyle(
+            "TituloRelatorioRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=15,
+            leading=18,
+            textColor=cinza_escuro,
+            alignment=TA_LEFT,
+        )
+
+        # ------------------------------------------------------------------
+        # Subtítulo
+        # ------------------------------------------------------------------
+
+        estilo_subtitulo = ParagraphStyle(
+            "SubtituloRelatorioRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            leading=10,
+            textColor=cinza_texto,
+        )
+
+        # ------------------------------------------------------------------
+        # Código do relatório
+        # ------------------------------------------------------------------
+
+        estilo_codigo = ParagraphStyle(
+            "CodigoRelatorioRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=7,
+            leading=9,
+            textColor=verde,
+            alignment=TA_RIGHT,
+        )
+
+        # ------------------------------------------------------------------
+        # Data
+        # ------------------------------------------------------------------
+
+        estilo_data = ParagraphStyle(
+            "DataRelatorioRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            leading=10,
+            textColor=cinza_texto,
+            alignment=TA_RIGHT,
+        )
+
+        # ------------------------------------------------------------------
+        # Seção
+        # ------------------------------------------------------------------
+
+        estilo_secao = ParagraphStyle(
+            "SecaoRelatorioRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=11,
+            leading=13,
+            textColor=cinza_escuro,
+        )
+
+        # ------------------------------------------------------------------
+        # Texto
+        # ------------------------------------------------------------------
+
+        estilo_texto = ParagraphStyle(
+            "TextoRelatorioRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=8,
+            leading=11,
+            textColor=cinza_escuro,
+        )
+
+        # ------------------------------------------------------------------
+        # Texto centralizado
+        # ------------------------------------------------------------------
+
+        estilo_centro = ParagraphStyle(
+            "TextoCentroRequisitantes",
+            parent=estilo_texto,
+            alignment=TA_CENTER,
+        )
+
+        # ------------------------------------------------------------------
+        # Texto pequeno
+        # ------------------------------------------------------------------
+
+        estilo_pequeno = ParagraphStyle(
+            "TextoPequenoRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=7,
+            leading=9,
+            textColor=cinza_texto,
+        )
+
+        # ------------------------------------------------------------------
+        # Tabela
+        # ------------------------------------------------------------------
+
+        estilo_tabela = ParagraphStyle(
+            "TextoTabelaRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica",
+            fontSize=7.5,
+            leading=9,
+            textColor=cinza_escuro,
+        )
+
+        # ------------------------------------------------------------------
+        # Cabeçalho da tabela
+        # ------------------------------------------------------------------
+
+        estilo_tabela_cabecalho = ParagraphStyle(
+            "CabecalhoTabelaRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=7.5,
+            leading=9,
+            textColor=branco,
+            alignment=TA_CENTER,
+        )
+
+        # ------------------------------------------------------------------
+        # Grupo da tabela
+        # ------------------------------------------------------------------
+
+        estilo_grupo = ParagraphStyle(
+            "GrupoTabelaRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            leading=10,
+            textColor=verde,
+        )
+
+        # ------------------------------------------------------------------
+        # Número dos cards
+        # ------------------------------------------------------------------
+
+        estilo_numero = ParagraphStyle(
+            "NumeroCardRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=16,
+            leading=18,
+            textColor=cinza_escuro,
+            alignment=TA_CENTER,
+        )
+
+        # ------------------------------------------------------------------
+        # Número vermelho
+        # ------------------------------------------------------------------
+
+        estilo_numero_vermelho = ParagraphStyle(
+            "NumeroCardVermelhoRequisitantes",
+            parent=estilos["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=16,
+            leading=18,
+            textColor=vermelho,
+            alignment=TA_CENTER,
+        )
+
+        elementos = []
+
+        # ==========================================================================================
+        # LOGO
+        # ==========================================================================================
+
+        caminhos_logo = [
+            (Path(current_app.root_path)/ "static"/ "logos"/ "images.png"),
+            (Path(current_app.root_path)/ "app"/ "static"/ "logos"/ "images.png"),
+        ]
+
+        caminho_logo = None
+
+        for caminho in caminhos_logo:
+
+            if caminho.exists():
+
+                caminho_logo = caminho
+
+                break
+
+        if caminho_logo:
+
+            logo = Image(
+                str(caminho_logo),
+                width=35 * mm,
+                height=13 * mm,
+                kind="proportional",
+            )
+
+        else:
+
+            logo = Paragraph("<b>SGDP</b>", ParagraphStyle("LogoFallbackRequisitantes",
+                    parent=estilo_titulo,
+                    fontSize=16,
+                    textColor=verde,
+                ),
+            )
+
+        # ==========================================================================================
+        # CABEÇALHO
+        # ==========================================================================================
+
+        cabecalho = Table(
+            [
+                [
+                    logo,
+
+                    [
+                        Paragraph("RELATÓRIO DE REQUISITANTES", estilo_titulo,),
+                        Paragraph("Sistema SGDP • Secretaria de Estado da Educação", estilo_subtitulo,),
+                    ],
+
+                    [
+                        Paragraph("REF-SGDP-REQ-001", estilo_codigo,),
+                        Spacer(
+                            1,
+                            2 * mm,
+                        ),
+                        Paragraph("<b>Data de emissão</b>", estilo_data,),
+                        Paragraph(datetime.now().strftime("%d/%m/%Y"), estilo_data,),
+                    ],
+                ]
+            ],
+            colWidths=[
+                40 * mm,
+                100 * mm,
+                44 * mm,
+            ],
+        )
+
+        cabecalho.setStyle(
+            TableStyle(
+                [
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        0,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(cabecalho)
+
+        elementos.append(
+            Spacer(
+                1,
+                3 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # LINHA VERDE
+        # ==========================================================================================
+
+        linha = Table(
+            [[""]],
+            colWidths=[
+                184 * mm
+            ],
+            rowHeights=[
+                1.2 * mm
+            ],
+        )
+
+        linha.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        verde,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(linha)
+
+        elementos.append(
+            Spacer(
+                1,
+                5 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # INFORMAÇÕES DO DOCUMENTO
+        # ==========================================================================================
+
+        informacoes = Table(
+            [
+                [
+                    Paragraph("<b>Sistema</b><br/>SGDP", estilo_texto,),
+                    Paragraph("<b>Módulo</b><br/>Requisitantes", estilo_texto,),
+                    Paragraph("<b>Origem</b><br/>Externo", estilo_texto,),
+                    Paragraph("<b>Emissão</b><br/>" + datetime.now().strftime("%d/%m/%Y"), estilo_texto,),
+                ]
+            ],
+            colWidths=[
+                46 * mm,
+                46 * mm,
+                46 * mm,
+                46 * mm,
+            ],
+        )
+
+        informacoes.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        cinza_fundo,
+                    ),
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "LINEBEFORE",
+                        (0, 0),
+                        (0, 0),
+                        3,
+                        verde,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(informacoes)
+
+        elementos.append(
+            Spacer(
+                1,
+                5 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # CARDS
+        # ==========================================================================================
+
+        cards = Table(
+            [
+                [
+                    Paragraph(
+                        f"<b>Servidores</b><br/><br/>"
+                        f"<font size='16'><b>"
+                        f"{len(servidores)}"
+                        f"</b></font>",
+                        estilo_texto,
+                    ),
+
+                    Paragraph(
+                        f"<b>Processos Ativos</b><br/><br/>"
+                        f"<font size='16'><b>"
+                        f"{len(processos_ativos)}"
+                        f"</b></font>",
+                        estilo_texto,
+                    ),
+
+                    Paragraph(
+                        f"<b>Processos Finalizados</b><br/><br/>"
+                        f"<font color='#b42318' size='16'>"
+                        f"<b>{len(processos_finalizados)}</b>"
+                        f"</font>",
+                        estilo_texto,
+                    ),
+
+                    Paragraph(
+                        "<b>Órgão de Origem</b><br/><br/>"
+                        "<font size='11'>EXTERNO</font>",
+                        estilo_texto,
+                    ),
+                ]
+            ],
+            colWidths=[
+                46 * mm,
+                46 * mm,
+                46 * mm,
+                46 * mm,
+            ],
+        )
+
+        cards.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "INNERGRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(cards)
+
+        elementos.append(
+            Spacer(
+                1,
+                5 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # RESUMO EXECUTIVO
+        # ==========================================================================================
+
+        resumo = Table(
+            [
+                [
+                    Paragraph(
+                        "<b>Resumo executivo</b><br/>"
+                        "Consolidação dos dados de servidores "
+                        "requisitados de origem externa "
+                        "no Sistema SGDP.",
+                        estilo_texto,
+                    )
+                ]
+            ],
+            colWidths=[
+                184 * mm
+            ],
+        )
+
+        resumo.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        verde_claro,
+                    ),
+                    (
+                        "LINEBEFORE",
+                        (0, 0),
+                        (0, 0),
+                        3,
+                        verde,
+                    ),
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        10,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        10,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        7,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(resumo)
+
+        elementos.append(
+            Spacer(
+                1,
+                6 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # VISÃO GERAL
+        # ==========================================================================================
+
+        elementos.append(Paragraph("Visão Geral", estilo_secao,))
+
+        visao_geral = Table(
+            [
+                [
+                    Paragraph("<b>Origem</b><br/>Externo", estilo_texto,),
+                    Paragraph("<b>Tipo de pagamento</b><br/>" "Requisitante",estilo_texto,),
+                ]
+            ],
+            colWidths=[
+                92 * mm,
+                92 * mm,
+            ],
+        )
+
+        visao_geral.setStyle(
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, -1),
+                        cinza_fundo,
+                    ),
+                    (
+                        "BOX",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "INNERGRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.5,
+                        cinza_borda,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "MIDDLE",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        8,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                ]
+            )
+        )
+
+        elementos.append(visao_geral)
+
+        elementos.append(
+            Spacer(
+                1,
+                6 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # TABELA
+        # ==========================================================================================
+
+        elementos.append(Paragraph("Requisitantes Encontrados", estilo_secao,))
+        elementos.append(Paragraph("Relação de servidores e períodos de requisição.", estilo_subtitulo,))
+
+        elementos.append(
+            Spacer(
+                1,
+                3 * mm,
+            )
+        )
+
+        dados_tabela = [
+            [
+                Paragraph("Processo",estilo_tabela_cabecalho,),
+                Paragraph("Servidor",estilo_tabela_cabecalho,),
+                Paragraph("Início",estilo_tabela_cabecalho,),
+                Paragraph("Fim",estilo_tabela_cabecalho,),
+                Paragraph("Retorno",estilo_tabela_cabecalho,),
+            ]
+        ]
+
+        linhas_grupo = []
+
+        # ==========================================================================================
+        # GRUPOS POR ÓRGÃO
+        # ==========================================================================================
+
+        for orgao, lista_servidores in servidores_agrupados.items():
+
+            linhas_grupo.append(
+                len(dados_tabela)
+            )
+
+            dados_tabela.append(
+                [
+                    Paragraph(f"<b>Órgão de Origem: {orgao}</b>", estilo_grupo,),
+                    "",
+                    "",
+                    "",
+                    "",
+                ]
+            )
+
+            for servidor in lista_servidores:
+
+                processo = (servidor.get("processo_cessao")or "—")
+                nome = (servidor.get("nome") or "—")
+                data_inicio = (servidor.get("data_inicio_cessao") or "—")
+                data_fim = (servidor.get("data_fim_cessao")or "—")
+                data_retorno = (servidor.get("data_retorno") or "—")
+                dados_tabela.append(
+                    [
+                        Paragraph(str(processo), estilo_tabela,),
+                        Paragraph(str(nome), estilo_tabela,),
+                        Paragraph(str(data_inicio), estilo_centro,),
+                        Paragraph(str(data_fim), estilo_centro,),
+                        Paragraph(str(data_retorno), estilo_centro,),
+                    ]
+                )
+
+        # ==========================================================================================
+        # SEM REGISTROS
+        # ==========================================================================================
+
+        if len(dados_tabela) == 1:
+
+            dados_tabela.append(
+                [
+                    Paragraph("Nenhum registro encontrado.", estilo_tabela,),
+                    "",
+                    "",
+                    "",
+                    "",
+                ]
+            )
+
+        # ==========================================================================================
+        # TABELA
+        # ==========================================================================================
+
+        tabela = Table(
+            dados_tabela,
+            colWidths=[
+                40 * mm,
+                57 * mm,
+                29 * mm,
+                29 * mm,
+                29 * mm,
+            ],
+            repeatRows=1,
+        )
+
+        estilos_tabela = [
+            (
+                "BACKGROUND",
+                (0, 0),
+                (-1, 0),
+                verde,
+            ),
+            (
+                "TEXTCOLOR",
+                (0, 0),
+                (-1, 0),
+                branco,
+            ),
+            (
+                "BOX",
+                (0, 0),
+                (-1, -1),
+                0.5,
+                cinza_borda,
+            ),
+            (
+                "INNERGRID",
+                (0, 0),
+                (-1, -1),
+                0.35,
+                cinza_borda,
+            ),
+            (
+                "VALIGN",
+                (0, 0),
+                (-1, -1),
+                "MIDDLE",
+            ),
+            (
+                "LEFTPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+            (
+                "RIGHTPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+            (
+                "TOPPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+            (
+                "BOTTOMPADDING",
+                (0, 0),
+                (-1, -1),
+                5,
+            ),
+        ]
+
+        # ==========================================================================================
+        # FORMATAÇÃO DOS GRUPOS
+        # ==========================================================================================
+
+        for linha in linhas_grupo:
+
+            estilos_tabela.extend(
+                [
+                    (
+                        "SPAN",
+                        (0, linha),
+                        (-1, linha),
+                    ),
+                    (
+                        "BACKGROUND",
+                        (0, linha),
+                        (-1, linha),
+                        verde_claro,
+                    ),
+                ]
+            )
+
+        tabela.setStyle(TableStyle(estilos_tabela))
+        elementos.append(tabela)
+        elementos.append(
+            Spacer(
+                1,
+                8 * mm,
+            )
+        )
+
+        # ==========================================================================================
+        # RODAPÉ
+        # ==========================================================================================
+
+        def desenhar_rodape(canvas, doc,):
+
+            canvas.saveState()
+
+            # --------------------------------------------------------------
+            # Linha
+            # --------------------------------------------------------------
+
+            canvas.setStrokeColor(verde)
+            canvas.setLineWidth(0.8)
+
+            canvas.line(
+                12 * mm,
+                10 * mm,
+                A4[0] - 12 * mm,
+                10 * mm,
+            )
+
+            # --------------------------------------------------------------
+            # Texto
+            # --------------------------------------------------------------
+
+            canvas.setFont("Helvetica", 7,)
+            canvas.setFillColor(cinza_texto)
+            canvas.drawString(
+                12 * mm,
+                6 * mm,
+                "Relatório gerado automaticamente pelo "
+                "Sistema SGDP • Secretaria de Estado da Educação",
+            )
+
+            # --------------------------------------------------------------
+            # Página
+            # --------------------------------------------------------------
+
+            canvas.drawRightString(
+                A4[0] - 12 * mm,
+                6 * mm,
+                f"Página {doc.page}",
+            )
+
+            canvas.restoreState()
+
+        # ==========================================================================================
+        # GERA O PDF
+        # ==========================================================================================
+
+        documento.build(elementos,
+            onFirstPage=desenhar_rodape,
+            onLaterPages=desenhar_rodape,
+        )
+
+        arquivo.seek(0)
 
         return {
             "sucesso": True,
-            "pdf": pdf
+            "pdf": arquivo.getvalue(),
         }
 
     except Exception as e:
-        logging.exception("Erro ao gerar PDF requisitados")
+
+        logging.exception("Erro ao gerar PDF de requisitantes")
+
         return {
             "sucesso": False,
-            "erro": str(e)
+            "erro": str(e),
         }
         
   
@@ -1366,26 +3879,117 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             "erro": str(e)
         }
         
+def exportar_servidores_excel_service(
+    status=None,
+    pesquisa=None,
+    cessionario=None
+):
+    try:
+
+        params = {}
+
+        if status:
+            params["status"] = status
+
+        if pesquisa:
+            params["pesquisa"] = pesquisa
+
+        if cessionario:
+            params["cessionario"] = cessionario
+
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/servidores_com_prazo_route',
+            params=params,
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+
+        if not response.ok:
+            return jsonify({
+                "sucesso": False,
+                "erro": response.text
+            }), response.status_code
+
+        dados = response.json()
+
+        if not dados.get("sucesso"):
+            return jsonify({
+                "sucesso": False,
+                "erro": dados.get(
+                    "erro",
+                    "Erro ao consultar servidores"
+                )
+            }), 500
+
+        servidores = dados.get("servidores", [])
+
+        if not servidores:
+            return jsonify({
+                "sucesso": False,
+                "erro": "Nenhum servidor encontrado."
+            }), 404
+
+        # Aqui pegamos TODOS os nomes
+        nomes = []
+
+        for servidor in servidores:
+            nomes.append({
+                "Nome": servidor.get("nome") or "-"
+            })
+
+        df = pd.DataFrame(nomes)
+
+        arquivo = io.BytesIO()
+
+        with pd.ExcelWriter(arquivo, engine="openpyxl") as writer:
+
+            df.to_excel(
+                writer,
+                index=False,
+                sheet_name="Servidores"
+            )
+
+        arquivo.seek(0)
+
+        return send_file(
+            arquivo,
+            as_attachment=True,
+            download_name="servidores.xlsx",
+            mimetype=(
+                "application/vnd.openxmlformats-officedocument."
+                "spreadsheetml.sheet"
+            )
+        )
+
+    except Exception as e:
+
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
+        }), 500
+        
         
 def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa):
     try:
-        
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_servidores_ressarcidos',
-                                        params={
-                                            "ano": ano,
-                                            "situacao": situacao,
-                                            "pesquisa": pesquisa
-                                        },
-                                        headers={"Content-Type": "application/json"},
-                                        timeout=30)
-        
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_servidores_ressarcidos',
+            params={
+                "ano": ano,
+                "situacao": situacao,
+                "pesquisa": pesquisa
+            },
+            headers={"Content-Type": "application/json"},
+        )
+
         response.raise_for_status()
-        
+
         return response.json()
-    
+
     except Exception as e:
-        
-        return {"sucesso": False, "mensagem":str(e)}
+        return {
+            "sucesso": False,
+            "mensagem": str(e)
+        }
     
     
 def planilha_ressarcimentos_service(filtros):
@@ -1414,27 +4018,17 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
         # Logo
         # =========================
 
-        caminho_logo = (
-            Path(current_app.root_path)
-            / "app"
-            / "static"
-            / "logos"
-            / "images.png"
-        )
+        caminho_logo = (Path(current_app.root_path)/ "app"/ "static"/ "logos"/ "images.png")
 
 
-        print("CAMINHO LOGO:", caminho_logo)
-        print("LOGO EXISTE:", caminho_logo.exists())
-
+        # print("CAMINHO LOGO:", caminho_logo)
+        # print("LOGO EXISTE:", caminho_logo.exists())
 
         logo_base64 = ""
 
-
         if caminho_logo.exists():
 
-            logo_base64 = base64.b64encode(
-                caminho_logo.read_bytes()
-            ).decode("utf-8")
+            logo_base64 = base64.b64encode(caminho_logo.read_bytes()).decode("utf-8")
 
 
         # =========================
@@ -1449,34 +4043,15 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
             "planilha_ressarcimentos.html",
 
 
-            servidores=dados.get(
-                "servidores",
-                []
-            ),
+            servidores=dados.get("servidores", []),
 
-
-            totais=dados.get(
-                "totais",
-                {}
-            ),
-
+            totais=dados.get("totais",{}),
 
             ano=datetime.now().year,
 
-
-            data_geracao=datetime.now().strftime(
-                "%d/%m/%Y"
-            ),
-
-
-            current_date=datetime.now().strftime(
-                "%d/%m/%Y"
-            ),
-
-
-            current_time=datetime.now().strftime(
-                "%H:%M:%S"
-            ),
+            data_geracao=datetime.now().strftime("%d/%m/%Y"),
+            current_date=datetime.now().strftime("%d/%m/%Y"),
+            current_time=datetime.now().strftime("%H:%M:%S"),
 
 
             logo_principal=logo_base64
@@ -1491,94 +4066,123 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
         with sync_playwright() as p:
 
 
-            browser = p.chromium.launch(
-                headless=True
-            )
-
-
+            browser = p.chromium.launch(headless=True)
             page = browser.new_page()
 
 
-            page.set_content(
-                html,
-                wait_until="domcontentloaded",
-                timeout=60000
-            )
+            page.set_content(html, wait_until="domcontentloaded", timeout=60000)
 
 
             page.wait_for_timeout(1000)
 
 
             pdf = page.pdf(
-
                 format="A4",
-
                 landscape=True,
-
                 print_background=True,
-
                 scale=1.10
-
             )
-
 
             browser.close()
 
-
         return {
-
             "sucesso": True,
-
             "pdf": pdf
-
         }
 
 
     except Exception as e:
 
 
-        logging.exception(
-            "Erro ao gerar PDF da planilha de ressarcimentos"
+        logging.exception("Erro ao gerar PDF da planilha de ressarcimentos")
+
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+        
+
+
+def salvar_vinculo_service(vinculos):
+    """
+    Envia os vínculos informados no front-end para a API.
+    """
+    try:
+        response = requests_session.post(
+            (
+                f'{os.getenv("API_BASE_URL")}'
+                '/api/sistema_de_ressarcimentos/salvar_vinculo_route'
+            ),
+            headers={"Content-Type": "application/json"},
+            json={"vinculos": vinculos},
+            timeout=30
         )
 
+        try:
+            dados = response.json()
+        except ValueError:
+            dados = {}
 
-        return {
-
-            "sucesso": False,
-
-            "erro": str(e)
-
-        }
-        
-        
-def salvar_vinculo_service(vinculos):
-    
-    try:
-        
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_vinculo_route',
-                                         headers= {"Content-Type": "application/json"},
-                                         json= {"vinculos": vinculos},
-                                         timeout = 30)
-        
-        
-        #Tratar erro http
         if not response.ok:
             return {
-                "sucesso": False,
-                "status_code": response.status_code,
-                "erro": response.text
-            }
-        
-        return{
-            "sucesso": True,
-            "dados": response.json()
+                "success": False,
+                "message": dados.get(
+                    "message",
+                    "Não foi possível salvar os vínculos."
+                ),
+                "status_code": response.status_code
+            }, response.status_code
+
+        if not dados.get("success", False):
+            return {
+                "success": False,
+                "message": dados.get(
+                    "message",
+                    "A API não conseguiu salvar os vínculos."
+                )
+            }, 400
+
+        return {
+            "success": True,
+            "message": dados.get(
+                "message",
+                "Vínculo(s) salvo(s) com sucesso."
+            )
         }
-                
+
     except Exception as e:
-        return{
-            "sucesso": False,
-            "erro": str(e)
-        }
+        print(f"Erro ao enviar vínculos para a API: {e}")
+
+        return {
+            "success": False,
+            "message": "Erro de comunicação ao salvar os vínculos."
+        }, 500
+      
+# def salvar_vinculo_service(vinculos):
     
-    except exceptions as e:
-        return
+#     try:
+        
+#         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_vinculo_route',
+#                                          headers= {"Content-Type": "application/json"},
+#                                          json= {"vinculos": vinculos},
+#                                          timeout = 30)
+        
+        
+#         #Tratar erro http
+#         if not response.ok:
+#             return {
+#                 "sucesso": False,
+#                 "status_code": response.status_code,
+#                 "erro": response.text
+#             }
+        
+#         return{
+#             "sucesso": True,
+#             "dados": response.json()
+#         }
+                
+#     except Exception as e:
+#         return{
+#             "sucesso": False,
+#             "erro": str(e)
+#         }

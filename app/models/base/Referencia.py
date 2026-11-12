@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
     from app.models.sistema_de_licenca_premio.ProcessoLP import ProcessoLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
 
@@ -63,5 +64,6 @@ class Referencia(db.Model):
     estruturas_salariais:       Mapped[List["EstruturaSalarial"]] = db.relationship("EstruturaSalarial", back_populates='referencia')
     ressarcimentos:             Mapped[List["Ressarcimento"]] = db.relationship("Ressarcimento", back_populates='referencia' )
     solicitacoes:               Mapped[List["SolicitacaoAtestado"]] = db.relationship("SolicitacaoAtestado", back_populates='referencia')
+    devolucoes:                 Mapped[List["Devolucao"]] = db.relationship("Devolucao", back_populates='referencia')
     processos_lp:               Mapped[List["ProcessoLP"]] = db.relationship("ProcessoLP", back_populates="referencia")
     ferias_lancadas:            Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='referencia')

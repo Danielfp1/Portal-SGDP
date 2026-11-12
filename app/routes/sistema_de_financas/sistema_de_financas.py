@@ -15,8 +15,7 @@ from pathlib import Path
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service
-
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service
 ################################################################################################################################################################################################
 # Globais
 ################################################################################################################################################################################################
@@ -25,10 +24,11 @@ from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_fina
 sistema_de_financas_blueprint = Blueprint('sistema_de_financas', __name__)
 
 # Caminhos planilhas
-CAMINHO_PLANILHA_DARE= Path(r"Z:\SPF\GOF\Dares Folha\ControleEmissãoDARE.xlsx")
+CAMINHO_PLANILHA_DARE_RESSARCIMENTO= Path(r"Z:\SPF\GOF\Dares Folha\ControleEmissãoDARE.xlsx")
+CAMINHO_PLALINHA_DARE= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Dares\Dares\ControleDareGeral.xlsx")
 CAMINHO_PLANILHA_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha\ControleLiquidarFolha.xlsx")
 CAMINHO_PLANILHA_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar\ControleLiquidar.xlsx") 
-
+CAMINHO_PLANILHA_RASCUNHAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\ControleRascunhoFolha\PlanilhaControleRascunhoFolha.xlsx")
 # Caminhos Planilha Modelos
 CAMINHO_PLANILHA_MODELO_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Planilhas Modelo\ControleLiquidarGeral.xlsx")
 
@@ -50,9 +50,9 @@ def menu():
     except Exception as e:
         return render_template("base/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
     
-###################
-# Rotas Gerar Dare
-###################
+##################################
+# Rotas Gerar Dare Ressarcimento
+##################################
 
 @sistema_de_financas_blueprint.route("/gerar_dare_reassarcimento",methods=["GET","POST"])
 @login_requerido()
@@ -76,18 +76,18 @@ def gerar_dare_ressarcimento_page():
 
         if not diretorio or diretorio.filename == "":
             flash("Selecione um arquivo para importar.", "warning")
-            return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html",registros=[], data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+            return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html",registros=[], data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
 
         diretorio = request.files.get("caminho_planilha_ressarcimento")
 
-        caminho_planilha = CAMINHO_PLANILHA_DARE
+        caminho_planilha = CAMINHO_PLANILHA_DARE_RESSARCIMENTO
 
         diretorio.save(caminho_planilha)
 
 
-        registros = buscar_registros(caminho_planilha, "", "Pendente", "")
+        registros = buscar_registros(caminho_planilha, "", "Pendente", "", "BASE")
         session["caminho_planilha_ressarcimento"]= diretorio.filename
-        return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, nome_arq=diretorio.filename, status_lista=status_lista)
+        return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, nome_arq=diretorio.filename, status_lista=status_lista)
 
     data_liq= request.args.get("data_vencimento_liquido")
     data_dares= request.args.get("data_vencimento_dares")
@@ -95,9 +95,9 @@ def gerar_dare_ressarcimento_page():
     status= request.args.get("filtro-status", "Pendente") 
     competencia= request.args.get("filtro-mes")
 
-    registros = buscar_registros(CAMINHO_PLANILHA_DARE, query, status, competencia)
+    registros = buscar_registros(CAMINHO_PLANILHA_DARE_RESSARCIMENTO, query, status, competencia, "BASE")
 
-    return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
      
 
 @sistema_de_financas_blueprint.route("/gerar_dare_ress_automacao",methods=["POST"])
@@ -108,7 +108,7 @@ def gerar_dare_ress_automacao():
     ids_filtrados = request.form.getlist("buscar-ids")
     print("IDS FILTRADOS:", ids_filtrados)
 
-    caminho_planilha = CAMINHO_PLANILHA_DARE
+    caminho_planilha = CAMINHO_PLANILHA_DARE_RESSARCIMENTO
 
     data_vencimento_liquido = request.form.get("data_vencimento_liquido")
     data_vencimento_dares = request.form.get("data_vencimento_dares")
@@ -232,10 +232,20 @@ def liquidar_automacao():
     df= pd.read_excel(CAMINHO_PLANILHA_LIQUIDAR, "BASE")
     df.columns= df.columns.str.strip()
     df= df[df["Situação"].fillna("").str.lower() != "ok"]
+    print("\n===== PLANILHA COMPLETA ======")
+    print(df)
+    print(f"Quantidade antes do filtros: {len(df)}")
 
-    # Transforma a planilha em uma lista
     empenhos= df.to_dict("records")
 
+    print("\n===== EMPENHOS ENVIADOS AO SERVICE ======")
+    for i, empenho in enumerate(empenhos, start=1):
+        print(
+            f"{i}/{len(empenhos)} | "
+            f"Sequencial: {empenho.get('Sequencial')}"
+            f"Empenho: {empenho.get('Empenho')}"
+        )
+    
     # Chama o service pra LIQUIDAR
     liquidar_empenhos_service(empenhos)
     flash("Liquidação concluída", "success")
@@ -254,137 +264,125 @@ def baixar_modelo_liquidar():
     return send_file(CAMINHO_PLANILHA_MODELO_LIQUIDAR, as_attachment=True, download_name="Modelo_Liquidar.xlsx")
 
 
-################################
-# Rotas Rascunho de OP
-################################
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei", methods=["GET","POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def enviar_documentos_sei_page():
-
-#     # Recupera os rascunhos adicionados anteriormente
-#     registros= session.get("rascunhos_sei", [])
-
-#     if request.method == "POST":
-#         # Pega o número do processo no campo
-#         processo= request.form.get("processo")
-
-#         # Recebeu o processo
-#         if processo:
-#             processo= processo.strip()
-#             print("PROCESSO RECEBIDO:", processo)
-
-#         try:
-#             # Chama o service
-#             # Consua o SIOF e retorna a lista dos Rascunhos para aquele processo
-#             rascunhos_encontrados= service_buscar_rascop(processo)
-#             print("RASCUNHOS RETORNADOS PELO SERVICE:")
-#             print(rascunhos_encontrados)  
-
-#             if not rascunhos_encontrados:
-#                 flash(f"Nenhum rascunho encontrado para o processo: {processo}", "warning")
-
-#                 return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-#             # Junta os rascunhos encontrados aos que ja foram adicionados à lista
-#             registros.extend(rascunhos_encontrados)
-
-#             # Atualiza a sessão para manter salvo os rascunhos
-#             session["rascunhos_sei"]= registros
-#             flash(f"{len(rascunhos_encontrados)} rascunho(s) encontrados para o processo", "success")
-
-#         except Exception as e:
-#             print("ERRO AO BUSCAR RASCUNHOS:", e)
-#             flash(f"Erro au buscar rascunhos para o processo {processo}: {str(e)}", "danger")
-
-#          # evita que o form seja enviado novamente apos atualizar
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-#     return render_template("sistema_de_financas/enviar_documentos_sei/enviar_documentos_sei.html", registros=registros)
 
 
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei/baixar", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def baixar_rascop():
-#     # Buscar os rascunhos que estão atualmente
-#     rascunhos= session.get("rascunhos_sei", [])
+##############################
+# Rotas Gerar Dare Geral
+############################## 
 
-#     if not rascunhos:
-#         flash("Nenhum rascunho foi adicionado para download.", "warning")
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+@sistema_de_financas_blueprint.route("/gerar_dare",methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_dare_page():
 
-#     try:
-#         print(f"INICIANDO DOWNLOAD DE {len(rascunhos)} RASCUNHO(S)")
-#         # Envia a lista de rascunho para o service:
-#         service_baixar_rascops(rascunhos)
+    status_lista=[
+        "Pendente",
+        "Enviado",
+        "Todos"
+    ]
 
-#         for rascunho in rascunhos:
-#             rascunho["Baixado"]= True
+    if request.method == "POST":
+        diretorio= request.files.get("caminho_planilha_dare")
 
-#         session["rascunhos_sei"]= rascunhos
-#         flash(f"{len(rascunhos)} rascunho(s) baixado(s) com sucesso.", "success")
+        if not diretorio or diretorio.filename == "":
+            flash("Selecione um arquivo para importar.", "warning")
+            return redirect(url_for("sistema_de_financas.gerar_dare_page"))
 
-#     except Exception as e:
-#         print("ERRO AO BAIXAR RASCUNHOS:", str(e))
-#         flash(f"Erro ao baixar os rascunhos: {str(e)}", "danger")
+        caminho_planilha= CAMINHO_PLALINHA_DARE
+        diretorio.save(caminho_planilha)
 
-#     return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+        session["caminho_planilha_dare"]= diretorio.filename
+        flash("Planilha importada com sucesso!", "success")
+        return redirect(url_for("sistema_de_financas.gerar_dare_page"))
 
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei/enviar", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def enviar_rascop():
+    # GET
+    data_dares= request.args.get("data_vencimento_dares")
+    query= request.args.get("filtro-busca", "")
+    status= request.args.get("filtro-status", "Pendente")
 
-#     rascunhos= session.get("rascunhos_sei", [])
+    registros= buscar_registros(CAMINHO_PLALINHA_DARE, query, status, "","DareGeral")
+    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"))
 
-#     if not rascunhos:
-#         flash("Nenhum rascunho foi adicionara para ser enviado!", "warning")
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+@sistema_de_financas_blueprint.route("/gerar_dare_automacao",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_dare_automacao():
+    caminho_planilha= CAMINHO_PLALINHA_DARE
+    data_vencimento= request.form.get("data_vencimento_dares")
 
-#     # Verifica se tem algum rascunho sem ser baixado
-#     if any(not rascunho.get("Baixado") for rascunho in rascunhos):
-#         flash("Existem rascunhos que ainda não foram baixados.", "warning")
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+    if not data_vencimento:
+        flash("Preencha o campo de data antes de gerar os DAREs.", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_dare_page"))
 
-#     # Envia os rascunhos para enviar
-#     resultados= service_enviar_rascop(rascunhos)
-#     print("\nRESULTADO DOS ENVIOS:")
-#     for resultado in resultados:
-#         print(resultado)
+    ids_filtrados= request.form.getlist("buscar-ids")
+    if not ids_filtrados:
+        flash("Nenhum processo foi selecionado para gerar DARE.", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_dare_page"))
 
-#     rascunhos_enviados={
-#         str(resultado["rascunho"])
-#         for resultado in resultados
-#         if resultado["status"] == "success"
-#     }
+    ids_filtrados=[
+        int(id)
+        for id in ids_filtrados
+    ]
 
-#     for numero_rascunho in rascunhos_enviados:
-#         caminho_pdf=(rf"Z:\SPF\GOF\Automações Gerof\ControleEnviarRascop\rascunhos baixados\{numero_rascunho}.pdf")
+    df= pd.read_excel(caminho_planilha, "DareGeral")
+    df.columns= df.columns.str.strip()
 
-#         if os.path.exists(caminho_pdf):
-#             os.remove(caminho_pdf)
-#             print(f"PDF Removido:{caminho_pdf}")
+    processos= []
+    for linha_excel in ids_filtrados:
+        row= df.iloc[linha_excel - 2]
+        processo= row.to_dict()
+        processo["id"]= linha_excel
+
+        processos.append(processo)
+
+    # chama o service
+    resultado= gerar_dare_service(data_vencimento, processos)
+    flash(resultado["message"], resultado["status"])
+
+    return redirect(url_for("sistema_de_financas.gerar_dare_page"))
+
+#####################################
+# Rotas Gerar Rascunho OP FOLHA
+#####################################
+@sistema_de_financas_blueprint.route("/gerar_rascunho_folha",methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_rascunho_folha_page():
+
+    rascunhos= []
+    if request.method == "POST":
+        
+        arquivo= request.files.get("arquivo")
+
+        if not arquivo or arquivo.filename == "":
+            flash("Selecione um arquivo para importar!!!", "warning")
+            return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
+
+        arquivo.save(str(CAMINHO_PLANILHA_RASCUNHAR_FOLHA))
+        df= pd.read_excel(CAMINHO_PLANILHA_RASCUNHAR_FOLHA, "Rascunhos")
+        df.columns= df.columns.str.strip()
+        df= df[df["Situação"].fillna("").str.lower().str.strip() != "ok"]
+
+        rascunhos= df.to_dict(orient="records")
+
+    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
 
 
-#     # Guarda os rascunhos que não foram enviados para recarregar nas pagina
-#     rascunhos_restantes= [
-#         rascunhos 
-#         for rascunho in rascunhos
-#         if str(rascunho["Rascunho"]) not in rascunhos_enviados
-#     ]
+@sistema_de_financas_blueprint.route("/gerar_rascunho_folha/automacao",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_rascunho_folha_automacao():
 
-#     # Atualiza a sessão
-#     session["rascunhos_sei"]= rascunhos_restantes
-    
-#     flash(f"{len(rascunhos)} rascunho(s) enviado(s) com sucesso.", "success")
-#     return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+    df= pd.read_excel(CAMINHO_PLANILHA_RASCUNHAR_FOLHA, "Rascunhos")
+    df.columns= df.columns.str.strip()
+    df= df[df["Situação"].fillna("").str.lower().str.strip() != "ok"]
 
+    rascunhos= df.to_dict(orient="records")
 
-# # ROTA LIMPAR LISTA
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei/limpar", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def limpar_rascunhos_sei():
-#     session.pop("rascunhos_sei", None)
-#     return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+    if not rascunhos:
+        flash("Nenhum rascunho pendente para gerar.", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_rascunho_folha_page"))
+
+    gerar_rascunho_folha_service(rascunhos)
+    flash("Geração dos rascunhos concluída.", "success")
+    return redirect(url_for("sistema_de_financas.gerar_rascunho_folha_page"))

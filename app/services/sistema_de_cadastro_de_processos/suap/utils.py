@@ -11,7 +11,6 @@ logging.getLogger('WDM').setLevel(logging.WARNING)
 BASE_PATH_FOR_SAVING = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\txt_processos"
 
 FAILED_PROCESSES_FILE = os.path.join(BASE_PATH_FOR_SAVING, "failed_processes.txt")
-SUCCESSFUL_PROCESSES_FILE = os.path.join(BASE_PATH_FOR_SAVING, "successful_processes.txt")
 
 def start_new_driver_session(download_dir=None):
     """
@@ -47,30 +46,8 @@ def start_new_driver_session(download_dir=None):
 
     return driver
 
-def load_failed_processes():
-    """Load failed process numbers from the .txt file."""
-    try:
-        with open(FAILED_PROCESSES_FILE, "r") as f:
-            return set(line.strip() for line in f)
-    except FileNotFoundError:
-        return set()
-
 def save_failed_process(process_number):
     """Append a failed process number to the .txt file."""
     with open(FAILED_PROCESSES_FILE, "a") as f:
         f.write(f"{process_number}\n")
         logging.info(f"Process {process_number} added to failed processes.")
-
-def load_successful_processes():
-    """Load successful process numbers from the .txt file."""
-    try:
-        with open(SUCCESSFUL_PROCESSES_FILE, "r") as f:
-            return set(line.strip() for line in f)
-    except FileNotFoundError:
-        return set()
-
-def save_successful_process(process_number):
-    """Append a successful process number to the .txt file."""
-    with open(SUCCESSFUL_PROCESSES_FILE, "a") as f:
-        f.write(f"{process_number}\n")
-        logging.info(f"Process {process_number} added to successful processes.")

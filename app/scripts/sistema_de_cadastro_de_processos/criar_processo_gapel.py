@@ -22,6 +22,7 @@ import time
 import logging
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # Imports locais (Adaptado para seu ambiente)
 try:
@@ -50,7 +51,10 @@ logging.basicConfig(
 EXCEL_PATH = r"C:\Users\70462036103\Documents\processos_cre.xlsx"
 
 # Base URL
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
+load_dotenv()
 BASE_URL = "https://sgdp.educacao.go.gov.br/api/sei_api"
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # IDs Fixos
 ID_UNIDADE = "16079"        # Unidade onde o processo é criado
@@ -183,7 +187,7 @@ def passo_1_gerar_processo(row):
     }
 
     try:
-        token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+        token = TOKEN
 
         requests_session = requests.Session()
         requests_session.headers.update({
@@ -191,7 +195,7 @@ def passo_1_gerar_processo(row):
             'Authorization': 'Bearer ' + token
         })
 
-        resp = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento", json=payload)
+        resp = requests_session.post(f"{BASE_URL}/gerar_procedimento", json=payload)
         if resp.status_code == 200:
             data = resp.json()
             if data.get("status") == "success":
@@ -255,7 +259,7 @@ def passo_2_incluir_documento(numero_processo, row):
     }
 
     try:
-        token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+        token = TOKEN
 
         requests_session = requests.Session()
         requests_session.headers.update({
@@ -287,7 +291,7 @@ def passo_3_incluir_bloco(protocolo_documento):
         "ProtocoloDocumento": str(protocolo_documento)
     }
     try:
-        token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+        token = TOKEN
 
         requests_session = requests.Session()
         requests_session.headers.update({

@@ -143,53 +143,29 @@ a{
     transition: .3s ease;
 }
 
-
-
-/* =====================================================
-   HEADER
-===================================================== */
-
-
+/* HEADER */
 .sidebar-header {
-
     padding: 28px 24px;
     border-bottom: 1px solid #edf1f4;
-
 }
 
-
-
 /* LOGO */
-
 .sidebar-logo {
-
     font-size: 22px;
     font-weight: 700;
     letter-spacing: 2px;
     color: var(--primary);
     text-transform: uppercase;
-
 }
 
-
-
 /* SUBTITULO */
-
 .sidebar-subtitle {
-
     margin-top: 6px;
     font-size: 12px;
     color: #8b949e;
-
 }
 
-
-
-/* =====================================================
-   MENU
-===================================================== */
-
-
+/* MENU */
 .sidebar-menu {
 
     padding: 18px;
@@ -198,15 +174,8 @@ a{
 
 }
 
-
-
-/* =====================================================
-   SEÇÕES
-===================================================== */
-
-
+/* SEÇÕES */
 .sidebar-section h2 {
-
     margin: 24px 0 10px;
     padding-left: 12px;
     font-size: 11px;
@@ -214,18 +183,10 @@ a{
     letter-spacing: 1.5px;
     color: #9aa5b1;
     text-transform: uppercase;
-
 }
 
-
-
-/* =====================================================
-   LINKS
-===================================================== */
-
-
+/* LINKS */
 .sidebar-link {
-
     position: relative;
     display:flex;
     align-items:center;
@@ -242,16 +203,11 @@ a{
 
 }
 
-
-
 /* HOVER */
-
 .sidebar-link:hover {
-
     background:#f3f8f4;
     color:var(--primary);
     transform:translateX(5px);
-
 }
 
 
@@ -259,7 +215,6 @@ a{
 /* ITEM ATIVO */
 
 .sidebar-link.active {
-
     background:
         linear-gradient(
             90deg,
@@ -270,8 +225,6 @@ a{
 
     color:var(--primary);
     font-weight:700;
-
-
 }
 
 
@@ -279,8 +232,6 @@ a{
 /* BARRA LATERAL DO ATIVO */
 
 .sidebar-link.active::before {
-
-
     content:"";
     position:absolute;
     left:-18px;
@@ -289,18 +240,10 @@ a{
     height:32px;
     border-radius:10px;
     background:var(--primary);
-
 }
 
-
-
-/* =====================================================
-   ICONES
-===================================================== */
-
-
+/* ICONES */
 .sidebar-link i {
-
     width:38px;
     height:38px;
     display:flex;
@@ -311,8 +254,6 @@ a{
     color:#6b7280;
     font-size:18px;
     transition:.25s ease;
-
-
 }
 
 
@@ -320,8 +261,6 @@ a{
 /* ICONE ATIVO */
 
 .sidebar-link.active i {
-
-
     background:
         linear-gradient(
             135deg,
@@ -334,17 +273,12 @@ a{
     box-shadow:
 
         0 8px 18px rgba(20,179,28,.30);
-
-
 }
 
 
 
 /* HOVER ICONE */
-
 .sidebar-link:hover i {
-
-
     transform:
         scale(1.08)
         rotate(-5deg);
@@ -352,64 +286,23 @@ a{
 }
 
 
-
-/* =====================================================
-   FOOTER SIDEBAR (CASO USE)
-===================================================== */
-
-
+/* FOOTER SIDEBAR (CASO USE) */
 .sidebar-footer {
-
     padding:18px;
     border-top:1px solid #edf1f4;
-
 }
 
-
-
-/* =====================================================
-   SCROLLBAR
-===================================================== */
-
-
-.sidebar-menu::-webkit-scrollbar {
-    width:6px;
-}
-
-
-
-.sidebar-menu::-webkit-scrollbar-track {
-
-    background:transparent;
-
-}
-
-
-
+/* SCROLLBAR */
+.sidebar-menu::-webkit-scrollbar {width:6px;}
+.sidebar-menu::-webkit-scrollbar-track {background:transparent;}
 .sidebar-menu::-webkit-scrollbar-thumb {
-
-
     background:#d5dadd;
     border-radius:10px;
-
-
 }
+.sidebar-menu::-webkit-scrollbar-thumb:hover {background:var(--primary);}
 
 
-
-.sidebar-menu::-webkit-scrollbar-thumb:hover {
-
-    background:var(--primary);
-
-}
-
-
-
-/* =====================================================
-   RESPONSIVIDADE
-===================================================== */
-
-
+/* RESPONSIVIDADE */
 @media(max-width:998px){
 
 
@@ -452,6 +345,8 @@ a{
 .content{
     flex:1;
     margin-left:0;
+    padding-top: 40px;
+    padding-left: 30px;
 }
 
 .container{
@@ -767,130 +662,104 @@ a{
     color: white;
 }
 
-/* Cards do accordion */
-.accordion-item{
+/* =====================================================
+   ACCORDION
+   ===================================================== */
+/* Accordion - títulos: Dados do servidor, Cessão, etc. */
+.accordion-item {
     position: relative;
     border: 1px solid #ebe7e5 !important;
     border-radius: 16px !important;
     overflow: hidden;
     margin-bottom: 10px;
-    box-shadow: 0 .125rem .25rem rgba(0,0,0,.08);
+    box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .08);
 }
 
-/* Barra lateral com degradê */
-.accordion-item::before{
+/* Título do accordion */
+.accordion-button {
+    background-color: #207518;
+    color: rgb(255, 255, 255);
+    font-weight: 200;
+}
+
+/* Quando estiver aberto */
+.accordion-button:not(.collapsed) {
+    background-color: #1eac19;
+    color: #e5ebe5;
+    box-shadow: none;
+}
+
+/* Remove efeito azul do Bootstrap */
+.accordion-button:focus {
+    box-shadow: none;
+    border-color: transparent;
+}
+
+/* Seta branca */
+.accordion-button::after {
+    filter: brightness(0) invert(1);
+}
+
+/* ACCORDION - LARGURA */
+#accordionCadastro {width: 100%;}
+
+/* =====================================================
+   BARRA LATERAL
+   ===================================================== */
+
+.accordion-item::before {
     content: "";
     position: absolute;
     left: 0;
     top: 0;
-
     width: 8px;
     height: 100%;
-
     border-radius: 16px 0 0 16px;
-
-    /* background: linear-gradient(
-        180deg,
-        #f1d015 0%, 
-        #c0a012 50%,
-        #83770e 100%
-    ); */
 }
 
+</style>
+
+<!-- CAMPO OBRIGATORIO -->
+ <style>
+.campo-obrigatorio {
+    color: #d32f2f;
+    font-weight: bold;
+}
+ </style>
 
 
+<style>
 
-/* =====================================================
-   DARK MODE EXTRA
-===================================================== */
+.autocomplete-container {
+    position: absolute;
 
-body.dark-mode .accordion-item,
-body.dark-mode .card,
-body.dark-mode .card-sgdp,
-body.dark-mode .kpi-card{
-    background:var(--surface);
-    color:var(--text);
-    border-color:var(--border) !important;
+    top: 100%;
+    left: 0;
+    right: 0;
+
+    max-height: 200px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    background-color: #ffffff;
+
+    border: 1px solid #ccc;
+    border-radius: 4px;
+
+    z-index: 1000;
 }
 
-body.dark-mode .form-control,
-body.dark-mode .form-select{
-    background:var(--input-bg);
-    color:var(--text);
-    border-color:var(--input-border);
+.autocomplete-opcao {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    background-color: #ffffff;
+    border: none;
+    border-bottom: 1px solid #eeeeee;
+    text-align: left;
+    cursor: pointer;
 }
 
-body.dark-mode .form-control:focus,
-body.dark-mode .form-select:focus{
-    background:var(--input-bg);
-    color:var(--text);
-    border-color:#4b5563;
-    box-shadow:none;
-}
-
-body.dark-mode .notification-btn{
-    background:#1f2937;
-    color:var(--text);
-}
-
-body.dark-mode table,
-body.dark-mode .table{
-    color:var(--text);
-}
-
-body.dark-mode .table{
-    --bs-table-bg:transparent;
-    --bs-table-color:var(--text);
-}
-
-body.dark-mode tbody tr{
-    border-color:var(--border);
-}
-
-body.dark-mode .dataTables_wrapper{
-    color:var(--text);
-}
-
-body.dark-mode .dataTables_wrapper .dataTables_filter input,
-body.dark-mode .dataTables_wrapper .dataTables_length select{
-    background:var(--input-bg);
-    color:var(--text);
-    border:1px solid var(--input-border);
-}
-
-body.dark-mode .accordion-body{
-    background:var(--surface);
-    color:var(--text);
-}
-
-body.dark-mode .btn-outline-secondary{
-    color:var(--text);
-    border-color:var(--border);
-}
-
-body.dark-mode .btn-outline-secondary:hover{
-    background:#374151;
-    color:white;
-}
-
-body.dark-mode .bg-soft-success{
-    background:#14532d;
-    color:#86efac;
-}
-
-body.dark-mode .bg-soft-warning{
-    background:#78350f;
-    color:#fde68a;
-}
-
-body.dark-mode .bg-soft-danger{
-    background:#7f1d1d;
-    color:#fca5a5;
-}
-
-body.dark-mode .bg-soft-primary{
-    background:#1e3a8a;
-    color:#93c5fd;
-}
-
+.autocomplete-opcao:hover {background-color: #f5f5f5;}
 </style>

@@ -1,0 +1,87 @@
+{% block content %}
+    <div class="modal fade pp-modal" id="modalConfirmarExclusao" tabindex="-1" aria-labelledby="modalConfirmarExclusaoLabel" aria-hidden="true">
+
+        <style>
+            .pp-modal {
+                --pp-header-bg: #747373;
+                --pp-border: #e2e8f0;
+                --pp-radius: 12px;
+            }
+
+            .pp-modal .modal-content {
+                border: 1px solid var(--pp-border);
+                border-radius: var(--pp-radius);
+                overflow: hidden;
+            }
+
+            .pp-modal .modal-header {
+                background: var(--pp-header-bg);
+                border-bottom: none;
+                padding: 1rem 1.25rem;
+            }
+
+            .pp-modal .modal-title {
+                color: #ffffff;
+                font-weight: 600;
+                font-size: 1.05rem;
+            }
+
+            .pp-modal .btn-close {
+                filter: brightness(0) invert(1);
+                opacity: 0.85;
+            }
+
+            .pp-modal .modal-body {
+                padding: 1.5rem 1.25rem;
+            }
+
+            .pp-modal .modal-body p {
+                margin-bottom: 0.75rem;
+            }
+
+            .pp-modal .modal-body p:last-child {
+                margin-bottom: 0;
+            }
+
+            .pp-modal .modal-body .text-danger {
+                background: #fdecec;
+                border-radius: 8px;
+                padding: 0.6rem 0.85rem;
+                font-size: 0.88rem;
+            }
+
+            .pp-modal .modal-footer {
+                border-top: 1px solid var(--pp-border);
+                padding: 1rem 1.25rem;
+            }
+
+            .pp-modal .btn-secondary,
+            .pp-modal .btn-danger {
+                border-radius: 8px;
+            }
+        </style>
+
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalConfirmarExclusaoLabel"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="textoConfirmarExclusao"></p>
+                    <p class="text-danger"><strong>Esta ação não poderá ser desfeita.</strong></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <form id="formExcluir" method="POST" action="">
+                        <input type="text" id="servidor_id_confirmar_exclusao" name="servidor_id_confirmar_exclusao" hidden>
+                        <input type="text" id="mdl" name="mdl" value="{{ unidade_atual }}" hidden>
+                        <button type="submit" class="btn btn-danger">Excluir</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% include 'sistema_de_atestados/controle_permissoes/_modal_confirmacao_exclusao/_scripts.html' %}

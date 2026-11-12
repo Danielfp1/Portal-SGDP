@@ -4,16 +4,64 @@
 
     {# --- ESTILOS CSS PERSONALIZADOS --- #}
     <style>
-        /* Define a fonte Calibri e tamanho 15px para toda a tabela */
+        .container, .container-fluid {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+        }
+
         .tabela-customizada {
             font-family: 'Calibri', sans-serif !important;
-            font-size: 15px !important;
+            font-size: 13px !important;
+            width: 100% !important;
         }
-        
-        /* Garante que o cabeçalho também siga a regra */
-        .tabela-customizada th, .tabela-customizada td {
+
+        .tabela-customizada th {
             font-family: 'Calibri', sans-serif !important;
-            font-size: 15px !important;
+            font-size: 13px !important;
+            padding: 6px 8px !important;
+            background-color: #f8f9fa;
+        }
+
+        .tabela-customizada td {
+            font-family: 'Calibri', sans-serif !important;
+            font-size: 13px !important;
+            padding: 6px 8px !important;
+            vertical-align: middle;
+        }
+
+        /* Primary Row (Row 1) - Border Top */
+        .row-principal td {
+            border-top: 2px solid #dee2e6 !important;
+            border-bottom: none !important;
+            font-weight: 600;
+        }
+
+        /* Sub-Row (Row 2) - Detail Row */
+        .row-detalhe td {
+            border-top: none !important;
+            border-bottom: 2px solid #ced4da !important;
+            background-color: #fafafa;
+            padding: 6px 12px !important;
+        }
+
+        /* Inline badge styling */
+        .col-cpf .badge {
+            font-size: 11px !important;
+            padding: 2px 6px !important;
+            letter-spacing: -0.3px !important;
+        }
+
+        .detalhe-item {
+            font-size: 13px;
+            color: #333;
+        }
+
+        .detalhe-label {
+            font-weight: bold;
+            color: #495057;
+            margin-right: 4px;
         }
     </style>
 
@@ -34,8 +82,9 @@
             {% endfor %}
         </select>
 
-        <!-- Adicione isso junto aos seus outros botões de filtro na home.html -->
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', query=query, filtro_ano=filtro_ano, filtro_mes=filtro_mes, filtro_dia=filtro_dia, filtro_novos=filtro_novos, filtro_unidade=filtro_unidade, filtro_sem_cpf='true') }}" 
+        {# Filtro "Sem CPF": vai junto quando outro filtro é enviado; o botão liga e desliga #}
+        <input type="hidden" name="filtro_sem_cpf" value="{{ filtro_sem_cpf }}">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', query=query, filtro_ano=filtro_ano, filtro_mes=filtro_mes, filtro_dia=filtro_dia, filtro_novos=filtro_novos, filtro_unidade=filtro_unidade, filtro_sem_cpf='' if filtro_sem_cpf == 'true' else 'true') }}"
         class="btn btn-sm {% if filtro_sem_cpf == 'true' %}btn-danger{% else %}btn-outline-danger{% endif %} ms-2" 
         title="Filtrar processos que ainda não possuem CPF registrado">
             <i class="bi bi-person-x-fill"></i> Sem CPF
@@ -233,25 +282,27 @@
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
                 <a class="page-link text-custom-green-3" 
                    href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', 
-                            page=page-1, 
-                            query=query, 
-                            filtro_ano=filtro_ano, 
-                            filtro_mes=filtro_mes, 
-                            filtro_dia=filtro_dia, 
-                            filtro_novos=filtro_novos, 
-                            filtro_unidade=filtro_unidade) }}" 
+                            page=page-1,
+                            query=query,
+                            filtro_ano=filtro_ano,
+                            filtro_mes=filtro_mes,
+                            filtro_dia=filtro_dia,
+                            filtro_novos=filtro_novos,
+                            filtro_unidade=filtro_unidade,
+                            filtro_sem_cpf=filtro_sem_cpf) }}"
                    tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
                 <a class="page-link text-custom-green-3" 
                    href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', 
-                            page=page+1, 
-                            query=query, 
-                            filtro_ano=filtro_ano, 
-                            filtro_mes=filtro_mes, 
-                            filtro_dia=filtro_dia, 
-                            filtro_novos=filtro_novos, 
-                            filtro_unidade=filtro_unidade) }}">Próxima página &raquo;</a>
+                            page=page+1,
+                            query=query,
+                            filtro_ano=filtro_ano,
+                            filtro_mes=filtro_mes,
+                            filtro_dia=filtro_dia,
+                            filtro_novos=filtro_novos,
+                            filtro_unidade=filtro_unidade,
+                            filtro_sem_cpf=filtro_sem_cpf) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

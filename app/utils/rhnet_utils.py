@@ -14,11 +14,11 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPresentException
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, UnexpectedAlertPresentException
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.exceptions import ErroFolhaBloqueada, ErroTirarPrintContracheque
+from app.utils.exceptions import ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto, ErroTirarPrintContracheque
 from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present, switch_to_window, find, remove_implicit_wait_for
 
 # =================================================================================================================================================================
@@ -524,12 +524,16 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     send_keys(driver, (By.NAME, "txtCPF"), cpf)
     click(driver, (By.XPATH, "/html/body/form/table/tbody/tr[1]/td[2]/input[2]"))
 
-    # Aguarda até o alerta ou a linha do vínculo ativo aparecer
-    linha_do_vinculo = f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'
-    for _ in range(20):
-        if alert_is_present(driver) or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linha_do_vinculo)) > 0:
-            break
+    # Aguarda até o alerta ou a linha do vínculo aparecer, em qualquer situação
+    linhas_do_vinculo = f'//tr[td[4][normalize-space(text())="{vinculo}"]]'
+    espera = 0
+    while not alert_is_present(driver) and len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linhas_do_vinculo)) == 0:
         time.sleep(0.1)
+
+        # Desiste depois de 30 segundos para quem chamou tentar o servidor de novo. Com o RHNet lento, a busca demora
+        espera += 1
+        if espera > 300:
+            raise Exception(f"O vínculo {vinculo} do CPF {cpf} não apareceu na busca do RHNet.")
 
     # Verifica por alerta
     if alert_is_present(driver):
@@ -544,16 +548,20 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
             "observacao": text
         }]
 
-    # Seleciona o vínculo que está ATIVO
-    if not remove_implicit_wait_for(driver, click, driver, (By.XPATH, linha_do_vinculo), 1, 0, False, False):
+    # Vínculo que aparece na busca sem nenhuma linha "Ativo"
+    linha_ativa = f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linha_ativa)) == 0:
         return [{
             "periodo_aquisitivo": None,
             "data_de_inicio": None,
             "data_de_termino": None,
             "numero_de_parcelas": None,
             "gozos": [],
-            "observacao": f"Vínculo '{vinculo}' não está ativo ou não foi localizado."
+            "observacao": "Vínculo inativo no RHNet."
         }]
+
+    # Seleciona o vínculo que está ATIVO
+    click(driver, (By.XPATH, linha_ativa))
     click(driver, (By.NAME, 'Consultar'))
 
     #  Verifica os períodos
@@ -580,8 +588,14 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     # Coloca todos os períodos aquisitivos em uma página só e aguarda a tabela carregar
     select_option(driver, (By.XPATH, '//*[@id="frmSolicitacaoFerias:tblPeriodos_paginator_bottom"]/select'), option_value="50")
     time.sleep(0.3)
+    espera = 0
     while find(driver, (By.ID, "ajaxStatusPanelGeral_start")).is_displayed():
         time.sleep(0.1)
+
+        # Desiste depois de 30 segundos para quem chamou tentar o servidor de novo
+        espera += 1
+        if espera > 300:
+            raise Exception(f"A tabela de períodos aquisitivos do CPF {cpf} não carregou.")
 
     # Lê a tabela de períodos aquisitivos de uma vez, marcando quais linhas têm parcelas de gozo para abrir
     linhas = driver.execute_script("""
@@ -715,7 +729,7 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     return aquisitivos
 
 
-def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisitivo: str, fim_aquisitivo: str, inicio_gozo: str, dias) -> str:
+def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisitivo: str, fim_aquisitivo: str, inicio_gozo: str, dias, somente_conferir: bool = False) -> str:
     """
     Lança uma parcela de gozo na programação de férias do servidor.
 
@@ -727,6 +741,7 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
         fim_aquisitivo: Fim do período aquisitivo, em dd/mm/aaaa.
         inicio_gozo: Data de início do gozo, em dd/mm/aaaa.
         dias: Quantidade de dias da parcela.
+        somente_conferir: True só confere se o gozo já está lançado, sem lançar; o gozo que não está no RHNet é erro.
 
     Returns:
         str: o que foi feito, para a esteira registrar.
@@ -799,26 +814,44 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
             None
         )
         if indice is None:
+
+            # O RHNet só abre o período seguinte quando o anterior completa os 30 dias: o período que começa depois do
+            # último da tabela ainda vai abrir, e a parcela fica pendente. O que não bate com nenhum é dado errado no cadastro
+            periodos = []
+            for linha in linhas:
+                try:
+                    periodos.append((datetime.strptime(linha["celulas"][1], "%d/%m/%Y"), linha["celulas"][1], linha["celulas"][2]))
+                except (IndexError, ValueError):
+                    continue
+
+            if periodos and datetime.strptime(inicio_aquisitivo, "%d/%m/%Y") > max(periodos)[0]:
+                _, inicio_do_ultimo, fim_do_ultimo = max(periodos)
+                raise ErroPeriodoAquisitivoNaoAberto(
+                    f"O período aquisitivo de {inicio_aquisitivo} a {fim_aquisitivo} ainda não abriu no RHNet. O último período "
+                    f"no RHNet é de {inicio_do_ultimo} a {fim_do_ultimo}: o próximo só aparece quando ele completa os 30 dias."
+                )
+
             raise Exception(f"O período aquisitivo de {inicio_aquisitivo} a {fim_aquisitivo} não existe no RHNet.")
 
-        # Abre a linha do período, quando ainda não estiver aberta, e devolve as datas de início dos gozos lançados
-        seletor_das_parcelas = f"[id^='frmSolicitacaoFerias:tblPeriodos:{indice}:'][id*='_data']"
+        # Abre uma linha da tabela de períodos, quando ainda não estiver aberta, e devolve as datas de início dos gozos
+        # lançados nela, ou None quando a tabela de parcelas não abre
+        def gozos_lancados(indice_da_linha):
 
-        def gozos_lancados():
+            seletor_das_parcelas = f"[id^='frmSolicitacaoFerias:tblPeriodos:{indice_da_linha}:'][id*='_data']"
 
             if driver.execute_script(f"return document.querySelectorAll(\"{seletor_das_parcelas}\").length;") == 0:
 
-                tr_aquisitivo = find(driver, (By.XPATH, f"//*[@id='frmSolicitacaoFerias:tblPeriodos_data']/tr[@data-ri='{indice}']"))
+                tr_aquisitivo = find(driver, (By.XPATH, f"//*[@id='frmSolicitacaoFerias:tblPeriodos_data']/tr[@data-ri='{indice_da_linha}']"))
                 driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", tr_aquisitivo)
                 tr_aquisitivo.find_elements(By.TAG_NAME, "td")[0].click()
 
-                # Desiste depois de 5 segundos para quem chamou tentar o servidor de novo
+                # Desiste depois de 5 segundos
                 espera = 0
                 while driver.execute_script(f"return document.querySelectorAll(\"{seletor_das_parcelas}\").length;") == 0:
                     time.sleep(0.05)
                     espera += 1
                     if espera > 100:
-                        raise Exception(f"A tabela de parcelas de gozo do CPF {cpf} não abriu.")
+                        return None
 
             # A linha de gozo começa com a parcela e a data de início; as linhas das outras tabelas caem fora
             return driver.execute_script(f"""
@@ -833,9 +866,26 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
                 return datas;
             """)
 
+        # A linha do período só ganha o botão de expandir, na primeira célula, quando tem gozo lançado
+        def tem_gozo_lancado(indice_da_linha):
+            botao_expandir = f"//*[@id='frmSolicitacaoFerias:tblPeriodos_data']/tr[@data-ri='{indice_da_linha}']/td[1]/div"
+            return len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, botao_expandir)) > 0
+
         # Parcela já lançada não entra de novo: é o que torna segura a nova tentativa depois de uma falha
-        if inicio_gozo in gozos_lancados():
-            return "Já lançado no RHNet"
+        if tem_gozo_lancado(indice):
+            gozos = gozos_lancados(indice)
+
+            # Sem ler os gozos não dá para saber se a parcela já entrou, e lançar de novo a duplicaria: desiste para
+            # quem chamou tentar o servidor de novo
+            if gozos is None:
+                raise Exception(f"A tabela de parcelas de gozo do CPF {cpf} não abriu.")
+
+            if inicio_gozo in gozos:
+                return "Já lançado no RHNet"
+
+        # Quem lança a extemporânea é a SEAD: aqui só se confere, e o gozo que não está no RHNet é erro
+        if somente_conferir:
+            raise Exception(f"O gozo de {inicio_gozo} ainda não foi lançado no RHNet.")
 
         # Com a folha bloqueada o RHNet desabilita os botões da linha e avisa na tela. Não é falha da
         # parcela: basta repetir quando a folha abrir.
@@ -865,23 +915,36 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
         """, find(driver, (By.ID, "frmSolicitacaoFerias:dataInicioGozo_input")), inicio_gozo)
         aguardar_ajax()
 
+        # Parcela única (30 dias) é o padrão do modal: o campo de dias já vem com 30 e desabilitado, então não há o que digitar.
+        # Só a parcela menor que 30 exige marcar "Férias parceladas: Sim", que habilita o campo.
         if dias < 30:
             click(driver,(By.XPATH, '//*[@id="frmSolicitacaoFerias:feriasParcelada"]/tbody/tr/td[1]/div/div[2]'))
 
-        # A quantidade de dias tem máscara, e por isso o valor digitado não bate com o que fica no campo.
-        # A data fim o RHNet calcula sozinho, e o campo "Informação" fica em branco.
-        send_keys(driver, (By.ID, "frmSolicitacaoFerias:numeroDiasGozo"), str(dias), check_value=False)
+            # A quantidade de dias tem máscara, e por isso o valor digitado não bate com o que fica no campo.
+            # A data fim o RHNet calcula sozinho, e o campo "Informação" fica em branco.
+            send_keys(driver, (By.ID, "frmSolicitacaoFerias:numeroDiasGozo"), str(dias), check_value=False)
 
         # Inclui a parcela
         click(driver, (By.ID, "frmSolicitacaoFerias:incluirGozoFerias"))
         aguardar_ajax()
 
-        # Confere na tabela que o gozo entrou mesmo, que é a única prova real da inclusão
-        if inicio_gozo not in gozos_lancados():
-            erro = remove_implicit_wait_for(driver, driver.find_elements, By.CLASS_NAME, "ui-messages-error-summary")
-            raise Exception(erro[0].text if erro else f"O gozo de {inicio_gozo} não apareceu na programação depois da inclusão.")
+        # Confere na tabela que o gozo entrou mesmo, que é a única prova real da inclusão. Olha as duas primeiras linhas:
+        # a parcela que fecha os 30 dias faz o RHNet abrir o período seguinte no topo, e o período lançado desce para a segunda.
+        # O RHNet ainda redesenha a tabela depois do AJAX e a segunda linha costuma já ter gozo de antes, então a leitura
+        # se repete até o gozo aparecer. A linha que o redesenho tira da página no meio da leitura só gera nova tentativa
+        prazo = time.time() + 10
+        while time.time() < prazo:
+            try:
+                if any(tem_gozo_lancado(indice_da_linha) and inicio_gozo in (gozos_lancados(indice_da_linha) or []) for indice_da_linha in ("0", "1")):
+                    return "Lançado no RHNet"
 
-        return "Lançado no RHNet"
+            except StaleElementReferenceException:
+                pass
+
+            time.sleep(0.2)
+
+        erro = remove_implicit_wait_for(driver, driver.find_elements, By.CLASS_NAME, "ui-messages-error-summary")
+        raise Exception(erro[0].text if erro else f"O gozo de {inicio_gozo} não apareceu na programação depois da inclusão.")
 
     finally:
 

@@ -154,7 +154,7 @@ def finalizacao_portaria_html():
     <br><p style='text-indent: 50px; font-family: Calibri; font-size:12pt'>Art. 3º Esta Portaria inicia sua vigência consoante a data estipulada no Art. 2º do presente.</p>
     <br><p style='text-indent: 50px; font-family: Calibri; font-size:12pt'><b>REGISTRE-SE, PUBLIQUE-SE E CUMPRA-SE.</b></p>
     <br><p style='text-indent: 50px; font-family: Calibri; font-size:12pt'>GABINETE DA SECRETARIA DE ESTADO DA EDUCAÇÃO, em Goiânia, <b>data da assinatura eletrônica.</b></p>
-    <br><p style='text-align: center; font-family: Calibri; font-size:12pt'>Helena da Costa Bezerra</p><p style='text-align: center;'>Secretária de Estado de Educação</p><br></body>
+    <br><p style='text-align: center; font-family: Calibri; font-size:12pt'>Aparecida de Fátima Gavioli Soares Pereira</p><p style='text-align: center;'>Secretária de Estado de Educação</p><br></body>
     """
     return string_final
 
@@ -309,7 +309,7 @@ def gerar_arquivo_docx(processo_sei, nportaria):
     i.add_run("data da assinatura eletrônica.").bold = True
     i.paragraph_format.first_line_indent = Cm(1.25)
 
-    j = doc.add_paragraph("HELENA DA COSTA BEZERRA")
+    j = doc.add_paragraph("APARECIDA DE FÁTIMA GAVIOLI SOARES PEREIRA")
     j.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     k = doc.add_paragraph("Secretária de Estado de Educação")

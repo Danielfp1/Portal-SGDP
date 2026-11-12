@@ -45,7 +45,10 @@ def selecionar_documento(driver, doc):
 
 def liquidar_empenhos(driver, empenho):
 
-       
+
+    click(driver, (By.ID, "txtExercicio"))
+    send_keys(driver, (By.ID, "txtExercicio"), int(empenho["Exercício"]), check_value=False)
+
     click(driver, (By.ID, "txtOrgao"))
     send_keys(driver, (By.ID, "txtOrgao"),"2401")
 
@@ -57,7 +60,9 @@ def liquidar_empenhos(driver, empenho):
 
     click(driver, (By.NAME, "botao1"))
 
-    if empenho['SIGMATE'].lower() == "sim":
+    sigmate= str(empenho.get("SIGMATE", "")).strip().lower()
+
+    if sigmate == "sim":
         nota_fiscal= str(empenho["DocLiquidação"]).strip()
         linha= driver.find_element(By.XPATH, f"//tr[td[normalize-space()='{nota_fiscal}']]")
         opcao= linha.find_element(By.XPATH, ".//input[@type='radio']")
@@ -76,11 +81,11 @@ def liquidar_empenhos(driver, empenho):
             raise ErroLiquidarEmpenho(texto)
         
     except TimeoutException:
-        print("Nenhum alerta encontrado")
+        pass
 
     data_hoje = datetime.today().strftime("%d/%m/%Y").split("/")
     # Selecionar o tipo de docmunto
-    if empenho['SIGMATE'] != "Sim":
+    if sigmate != "sim":
         selecionar_documento(driver, str(empenho["TipoDOC"]).strip())
 
         click(driver, (By.NAME, "numeroDocumento"))
@@ -106,7 +111,7 @@ def liquidar_empenhos(driver, empenho):
     send_keys(driver, (By.NAME, "txtAnoAtesto"), data_hoje[2])
 
     # Nota Fiscal ele possue campos especificos para preencher
-    if empenho['TipoDOC'] == "Nota Fiscal" or empenho['SIGMATE'].lower()== "sim":
+    if empenho['TipoDOC'] == "Nota Fiscal" or sigmate == "sim":
         
         click(driver, (By.ID, "serie"))
         send_keys(driver, (By.ID, "serie"), "999999999")
@@ -115,7 +120,7 @@ def liquidar_empenhos(driver, empenho):
         send_keys(driver, (By.ID, "modelo"), "99999")
 
         # Pegar o ultimo dia do ano
-        if empenho['TipoDOC'] == "Nota Fiscal" and empenho['SIGMATE'].lower() != "sim":
+        if empenho['TipoDOC'] == "Nota Fiscal" and sigmate != "sim":
             ultimo_dia= date.today().replace(month=12, day=31).strftime("%d/%m/%Y").split("/")
             click(driver, (By.NAME, "diaValidade"))
             send_keys(driver, (By.NAME, "diaValidade"), ultimo_dia[0])
@@ -141,20 +146,31 @@ def liquidar_empenhos(driver, empenho):
 
     sleep(1)
     click(driver, (By.NAME, "botao3"))
+
+    # Captura a fila
+    campo_fila = WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH,"//input[starts-with(@id, 'idFilaOrdemCronologica')]/preceding-sibling::td[1]")))
+    fila= campo_fila.text.strip()
+    print(f"Fila encontrada: {fila}")
+
     
     try: 
 
         alert= WebDriverWait(driver, 3).until(EC.alert_is_present())
         texto= alert.text.strip()
         alert.accept()
+
         click(driver, (By.NAME, "botao5"))
 
         # Caso encontre o alerta guarda o erro e vai para o proximo empenho
         if not texto.startswith("Liquidação efetuada com sucesso na"):
             raise ErroLiquidarEmpenho(texto)
-    
+
+
     except TimeoutException:
-        print("Nenhum alerta encontrado")
+        pass
 
     sleep(2)
     click(driver,(By.NAME, "botao8"))
+    return fila
+
+

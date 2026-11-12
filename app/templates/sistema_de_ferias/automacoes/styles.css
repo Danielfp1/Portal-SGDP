@@ -26,6 +26,23 @@ outline-offset: 2px;
 tbody tr.is-selecionada,
 tbody tr.is-selecionada:hover{ background: var(--accent-soft); }
 
+/* Painel mais largo que o das outras telas de férias, para as 12 colunas caberem.
+   Numa janela estreita demais, o painel cresce com a tabela e a página rola de lado */
+.container{ max-width: min(1720px, 96vw); }
+.panel{ max-width: 1720px; min-width: min-content; }
+
+/* Sem a rolagem lateral do design system: dentro dela o cabeçalho não acompanharia a rolagem da página */
+.table-wrap{ overflow: visible; }
+
+/* Nomes das colunas presos logo abaixo da toolbar do bloco, cuja altura o script põe em --altura-toolbar.
+   A linha de baixo vem do box-shadow, porque com border-collapse a borda não acompanha o sticky */
+thead th{
+position: sticky;
+top: var(--altura-toolbar, 0px);
+z-index: 1;
+box-shadow: inset 0 -1px 0 var(--border);
+}
+
 /* Status e etapas quebram linha, como no esboço, para caber em telas de 1366px */
 .cell-status .badge{ white-space: normal; line-height: 1.3; }
 
@@ -43,8 +60,18 @@ font-size: 13px;
 .etapa--aviso{ color: var(--amber-text); display: block; }
 .etapa-vazia{ color: var(--text-muted); }
 
-/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda */
-.toolbar--bloco{ justify-content: flex-start; }
+/* Motivo do vínculo com erro, abaixo do número: quebra linha, para não alargar a coluna */
+.cell-vinculo .etapa{ white-space: normal; min-width: 110px; font-size: 12px; }
+
+/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda.
+   Fica presa no topo na rolagem, como a barra de ações no rodapé */
+.toolbar--bloco{
+justify-content: flex-start;
+position: sticky;
+top: 0;
+z-index: 1;
+background: var(--surface);
+}
 
 .toolbar-rotulo{
 font-size: 13px;
@@ -54,31 +81,100 @@ color: var(--text-secondary);
 
 .toolbar--bloco .select-wrap select{ min-width: 260px; }
 
+/* Filtro da referência encostado na ponta direita da mesma linha do bloco */
+.toolbar-referencia{ margin-left: auto; }
+
 /* Disponibilizado: o SEI recusa novas concessões enquanto o bloco estiver assim */
 .badge.disponibilizado{ background: var(--rejected-bg); color: var(--rejected-text); }
 
 /* O .badge define display, que vence o [hidden] da folha do navegador */
 .badge[hidden]{ display: none; }
 
-/* Modal do bloco: rótulo à esquerda, valor à direita */
+/* Modal do bloco: tema violeta do .custom-modal--colorido (faixa, ícones dos
+   rótulos e hints de informação) e os ícones da ação de disponibilidade */
+.custom-modal--bloco{
+--cabecalho-inicio: var(--violet);
+--cabecalho-fim: #A21CAF;
+--secao-cor: var(--violet);
+--secao-destaque: var(--violet);
+--secao-suave: var(--violet-soft);
+--icone-disponibilizar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='22' y1='2' x2='11' y2='13'/%3E%3Cpolygon points='22 2 15 22 11 13 2 9 22 2'/%3E%3C/svg%3E");
+--icone-cancelar-disponibilizacao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='1 4 1 10 7 10'/%3E%3Cpath d='M3.51 15a9 9 0 1 0 2.13-9.36L1 10'/%3E%3C/svg%3E");
+}
+
+/* Resumo do bloco: uma linha por campo, rótulo com ícone à esquerda e valor à direita */
 .bloco-resumo{
 display: grid;
 grid-template-columns: max-content 1fr;
-gap: 8px 16px;
-margin: 0 0 12px;
+margin: 0;
 font-size: 14px;
+border: 1px solid var(--border);
+border-radius: var(--radius-md);
+overflow: hidden;
 }
 
+/* O espaço entre o resumo e o hint é do hint, que vazio não ocupa lugar */
+.bloco-resumo + .form-hint:not(:empty){ margin-top: 12px; }
+
+.bloco-resumo dt,
+.bloco-resumo dd{
+display: flex;
+align-items: center;
+margin: 0;
+padding: 9px 14px;
+border-bottom: 1px solid var(--border);
+}
+
+.bloco-resumo dt:last-of-type,
+.bloco-resumo dd:last-of-type{ border-bottom: none; }
+
 .bloco-resumo dt{
+gap: 10px;
 font-weight: 600;
 color: var(--text-secondary);
+background: #FAF8FF;
+}
+
+/* Ícone do rótulo num quadradinho violeta claro */
+.bloco-resumo dt svg{
+flex-shrink: 0;
+width: 24px;
+height: 24px;
+padding: 4px;
+border-radius: 6px;
+background: var(--violet-soft);
+color: var(--violet);
 }
 
 .bloco-resumo dd{
-margin: 0;
 color: var(--text-primary);
 overflow-wrap: anywhere;
 }
+
+/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone vem
+   do ::before, pelo data-operacao (envio para disponibilizar, seta para cancelar) */
+.btn-disponibilidade{ --icone: var(--icone-disponibilizar); }
+.btn-disponibilidade[data-operacao="cancelar_disponibilizacao"]{ --icone: var(--icone-cancelar-disponibilizacao); }
+
+.btn-disponibilidade::before{
+content: "";
+flex-shrink: 0;
+width: 16px;
+height: 16px;
+background: currentColor;
+-webkit-mask: var(--icone) center / contain no-repeat;
+mask: var(--icone) center / contain no-repeat;
+}
+
+/* Retirar assinados: ação secundária do modal do bloco, contornada em violeta para não competir com o Disponibilizar */
+.btn-retirar-assinados{
+background: #fff;
+color: var(--violet);
+box-shadow: inset 0 0 0 1px var(--violet);
+}
+
+.btn-retirar-assinados:hover{ background: var(--violet-soft); }
+.btn-retirar-assinados:disabled{ opacity: .65; cursor: progress; }
 
 /* Modal de resumo: os totais são o conteúdo principal, não uma nota de campo */
 .resumo-corpo .form-hint{
@@ -125,12 +221,48 @@ font-weight: 600;
 color: var(--text-secondary);
 }
 
+/* Uma fileira na largura toda, em três colunas: o Voltar na primeira e as etapas centralizadas na do meio.
+   As colunas laterais têm a mesma largura (1fr), então o centro das etapas é o centro da barra. */
 .barra-acoes__botoes{
+display: grid;
+grid-template-columns: 1fr auto 1fr;
+align-items: center;
+align-self: stretch;
+gap: 12px;
+}
+
+.barra-acoes__etapas{
+grid-column: 2;
 display: flex;
 flex-wrap: wrap;
 justify-content: center;
 gap: 12px;
 }
+
+/* Lixeira na terceira coluna, encostada na ponta direita, espelhando o Voltar */
+.barra-acoes__lixeira{
+grid-column: 3;
+justify-self: end;
+}
+
+.barra-acoes__voltar,
+.barra-acoes__voltar:hover{
+grid-column: 1;
+justify-self: start;
+color: var(--text-primary);
+text-decoration: none;
+}
+
+/* Verificar assinatura: verde claro, com texto verde escuro para manter o contraste, para se destacar das etapas em azul */
+.btn-toolbar--verde-claro{ background: #86EFAC; color: #14532D; }
+.btn-toolbar--verde-claro:hover{ background: #4ADE80; }
+.btn-toolbar--verde-claro:focus-visible{ box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* Lixeira: vermelha, porque tira as parcelas da esteira, e só com o ícone, na mesma altura das etapas */
+.btn-toolbar--vermelho{ background: var(--rejected-text); color: #fff; }
+.btn-toolbar--vermelho:hover{ background: #991B1B; }
+.btn-toolbar--vermelho:focus-visible{ box-shadow: 0 0 0 3px var(--rejected-bg); }
+.btn-toolbar--icone{ padding: 11px; }
 
 /* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
 .btn-toolbar.btn-toolbar--inativo:disabled{ cursor: not-allowed; }

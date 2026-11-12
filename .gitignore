@@ -276,6 +276,11 @@ pyrightconfig.json
 ### Claude ###
 .claude
 CLAUDE.md
+prompt_refatoracao.md
+
+### Dados sensíveis ###
+*.xlsx
+*.xls
 
 ### VisualStudioCode ###
 .vscode/*
