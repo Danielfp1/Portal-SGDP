@@ -33,6 +33,7 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
     MontagemDespachoSuplicError,
     conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
+    montar_preview_despacho_concessorio,
     resolver_template_preview_despacho,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (

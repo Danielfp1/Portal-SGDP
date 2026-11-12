@@ -235,6 +235,55 @@ def _meses_positivos(valor: Any) -> int:
     return meses
 
 
+def montar_preview_despacho_concessorio(
+    processo: str,
+    nome_analista: str | None = None,
+) -> tuple[list[dict[str, Any]], str]:
+    """
+    Gera o HTML do despacho concessório já gravado no processo.
+
+    Não altera banco e não inclui no SEI. Sem ranking, recusa o preview.
+    """
+    from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
+        preparar_despacho_concessorio_lp_bff_service,
+    )
+
+    preparo = preparar_despacho_concessorio_lp_bff_service(processo)
+    if preparo.get("status") != "success":
+        raise MontagemDespachoSuplicError(
+            str(preparo.get("message") or "Não foi possível preparar o despacho.")
+        )
+    if preparo.get("estado") == "aviso":
+        raise MontagemDespachoSuplicError(
+            str(preparo.get("mensagem") or "Informe os dados no Editar antes de ver o despacho.")
+        )
+    if preparo.get("estado") == "passo1":
+        raise MontagemDespachoSuplicError(
+            "Informe os números dos documentos antes de visualizar."
+        )
+    if not preparo.get("tem_ranking") or not str(preparo.get("template_id") or "").strip():
+        raise MontagemDespachoSuplicError(
+            str(preparo.get("mensagem") or MENSAGEM_SEM_RANKING_CONCESSORIO)
+        )
+    if not preparo.get("vinculo_id"):
+        raise MontagemDespachoSuplicError(
+            "Informe o vínculo no Editar antes de ver o despacho."
+        )
+
+    template_id = str(preparo.get("template_id") or "").strip()
+    secoes = montar_conteudo_secoes_despacho_suplic(
+        preparo["vinculo_id"],
+        nome_analista=nome_analista,
+        template_id=template_id,
+        evento_requerimento=str(preparo.get("evento_requerimento") or "").strip() or None,
+        evento_ficha=str(preparo.get("evento_ficha_analise") or "").strip() or None,
+        evento_concessorio=str(preparo.get("evento_despacho_concessorio") or "").strip() or None,
+        processo=processo,
+        usar_gozo_do_processo=True,
+    )
+    return secoes, template_id
+
+
 def resolver_template_preview_despacho(dados: dict[str, Any]) -> tuple[str, str | None, bool]:
     """
     Devolve template, início do gozo informado no modal e se o gozo sai do processo.
