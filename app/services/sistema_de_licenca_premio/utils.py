@@ -166,6 +166,15 @@ def acesso_analise_final_lp() -> bool:
     )
 
 
+def acesso_despachos_concessorios_lp() -> bool:
+    """Despachos Concessórios: Analista Final (9) e Desenvolvedor (11). SGDP (10) não entra."""
+    return acesso_exclusivo_lp(USUARIO_LP_ANALISTA_FINAL)
+
+
+def mensagem_negacao_despachos_concessorios_lp() -> str:
+    return "O usuário não possui permissão para os despachos concessórios."
+
+
 def pode_registrar_parecer_analise_final_lp() -> bool:
     """Favorável / Desfavorável: perfil Analista Final (9)."""
     return _nivel_lp_sessao() == USUARIO_LP_ANALISTA_FINAL

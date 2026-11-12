@@ -28,10 +28,11 @@ O ID 4 (`Usuário 3`) **não é mais** Atribuidor.
 | Ficha de análise | 2, 3 |
 | Processos Atribuídos a Mim | 2, 3, 6, 8 |
 | Análise Final | 9, 10 |
+| Despachos Concessórios | 9 |
 | Ocorrência GEVAN | 6 |
 | Ocorrência GEFOP | 7 |
 
-Helpers: `acesso_consulta_processo_lp()`, `acesso_processos_atribuidos_a_mim_lp()`, `acesso_acoes_despacho_suplic_lp()`, `acesso_analise_final_lp()`, `acesso_exclusivo_lp(3)` (Atribuir).
+Helpers: `acesso_consulta_processo_lp()`, `acesso_processos_atribuidos_a_mim_lp()`, `acesso_acoes_despacho_suplic_lp()`, `acesso_analise_final_lp()`, `acesso_despachos_concessorios_lp()`, `acesso_exclusivo_lp(3)` (Atribuir).
 
 ### Quem cada atribuidor pode selecionar
 

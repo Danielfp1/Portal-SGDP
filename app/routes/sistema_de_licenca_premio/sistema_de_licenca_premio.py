@@ -20,11 +20,13 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
     acesso_consulta_processo_lp,
+    acesso_despachos_concessorios_lp,
     acesso_exclusivo_lp,
     acesso_processos_atribuidos_a_mim_lp,
     pode_usar_debug_sandbox_lp,
     formatar_data_br,
     mensagem_negacao_analise_final_lp,
+    mensagem_negacao_despachos_concessorios_lp,
     pode_registrar_parecer_analise_final_lp,
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
@@ -167,6 +169,7 @@ def home_page():
         pode_ficha_analise=acesso_acoes_despacho_suplic_lp(),
         pode_atribuidos_a_mim=acesso_processos_atribuidos_a_mim_lp(),
         pode_analise_final=acesso_analise_final_lp(),
+        pode_despachos_concessorios=acesso_despachos_concessorios_lp(),
     )
 
 
