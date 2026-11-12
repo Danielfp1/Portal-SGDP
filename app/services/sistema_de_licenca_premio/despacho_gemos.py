@@ -6,7 +6,6 @@ import html
 import os
 import re
 import unicodedata
-from datetime import timedelta
 from typing import Any
 
 from requests import RequestException
@@ -20,7 +19,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
 )
 from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
     _parse_data,
-    _somar_meses,
+    html_lista_periodos,
 )
 from app.services.sistema_de_licenca_premio.utils import (
     formatar_data_br,
@@ -79,8 +78,7 @@ CHAVES_HTML_DESPACHO_GEMOS = frozenset(
         "ha_nao_ha",
         "componente_curricular",
         "ramo_confirmacao_cre",
-        "data_inicial_concedido",
-        "data_final_concedido",
+        "periodos",
     }
 )
 EVENTO_PARA_PREENCHER = "[evento]"
@@ -107,8 +105,6 @@ TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER = (
     ", que requer Licença Prêmio, pelo período de [DATA INICIAL] a [DATA FINAL]"
 )
 COMPONENTE_CURRICULAR_PARA_PREENCHER = "[COMPONENTE CURRICULAR]"
-DATA_INICIAL_CONCEDIDO_PARA_PREENCHER = "[DATA_INICIAL_CONCEDIDO]"
-DATA_FINAL_CONCEDIDO_PARA_PREENCHER = "[DATA_FINAL_CONCEDIDO]"
 COLCHETE_FUNDAMENTOS_DIVERGENCIA_CRE = (
     "[descrever o fundamento concreto da divergência: "
     "inexistência de efetivo habilitado disponível no município; professor indicado "
@@ -419,28 +415,6 @@ def _trecho_periodo_requerimento(
     return TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER
 
 
-def _datas_concedidas(
-    data_inicial_gozo: Any,
-    qtd_meses_concedido: Any,
-) -> tuple[str, str]:
-    """
-    Um único intervalo: início + meses (critério SUPLIC) − 1 dia.
-    Só com os dois dados; senão literais para o analista.
-    """
-    inicio = _parse_data(data_inicial_gozo)
-    try:
-        meses = int(qtd_meses_concedido)
-    except (TypeError, ValueError):
-        meses = 0
-    if inicio is None or meses <= 0:
-        return (
-            DATA_INICIAL_CONCEDIDO_PARA_PREENCHER,
-            DATA_FINAL_CONCEDIDO_PARA_PREENCHER,
-        )
-    fim = _somar_meses(inicio, meses) - timedelta(days=1)
-    return inicio.strftime("%d/%m/%Y"), fim.strftime("%d/%m/%Y")
-
-
 def _fundamentos_divergencia_cre(fundamentos: Any) -> list[str]:
     """Lista limpa dos fundamentos marcados no modal (ordem do payload)."""
     if not isinstance(fundamentos, list):
@@ -496,12 +470,12 @@ def _valores_professor(
         else "há"
     )
     habilitacao = _texto(estado.get("habilitacao"))
-    data_inicial, data_final = _datas_concedidas(
+    lista = html_lista_periodos(
         estado.get("data_inicial_gozo"),
         estado.get("qtd_meses_concedido"),
+        revisao_concessorio=True,
     )
-    datas_pendentes = data_inicial == DATA_INICIAL_CONCEDIDO_PARA_PREENCHER
-    return {
+    valores = {
         "ha_nao_ha": _html_revisao(ha_nao_ha, pendente=False),
         "componente_curricular": _html_revisao(
             habilitacao or COMPONENTE_CURRICULAR_PARA_PREENCHER,
@@ -511,15 +485,10 @@ def _valores_professor(
             confirmacao_cre,
             fundamentos_divergencia_cre,
         ),
-        "data_inicial_concedido": _html_revisao(
-            data_inicial,
-            pendente=datas_pendentes,
-        ),
-        "data_final_concedido": _html_revisao(
-            data_final,
-            pendente=datas_pendentes,
-        ),
     }
+    if lista:
+        valores["periodos"] = lista
+    return valores
 
 
 def _consultar_documento_gravado(processo: str, vinculo_id: int, numero: str) -> dict[str, str]:

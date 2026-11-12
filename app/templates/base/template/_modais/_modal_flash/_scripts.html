@@ -9,6 +9,11 @@ Exibe o modal de flash das categorias error, warning e success enviado pelo serv
         modalElements.forEach(function(modalElement) {
             var flashModal = new bootstrap.Modal(modalElement);
             flashModal.show();
+            var ms = Number(modalElement.getAttribute("data-fechar-ms"));
+            if (!ms) return;
+            window.setTimeout(function() {
+                flashModal.hide();
+            }, ms);
         });
     });
 </script>
