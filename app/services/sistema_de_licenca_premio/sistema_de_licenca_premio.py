@@ -213,6 +213,84 @@ def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[st
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def _post_api_lp(caminho: str, payload: Dict[str, Any], mensagem_falha: str) -> Dict[str, Any]:
+    """POST no BFF da API de Licença Prêmio. Devolve o JSON e, em falha, http_status."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/{caminho}",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", f"{mensagem_falha} (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def listar_despachos_concessorios_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a listagem da fila de despachos concessórios."""
+    return _post_api_lp(
+        "despachos_concessorios/listar",
+        payload,
+        "Falha ao listar despachos concessórios",
+    )
+
+
+def preparar_despacho_concessorio_lp_bff_service(processo: str) -> Dict[str, Any]:
+    """Encaminha o estado do modal. Não grava."""
+    return _post_api_lp(
+        "despachos_concessorios/preparar",
+        {"processo": (processo or "").strip()},
+        "Falha ao preparar o despacho concessório",
+    )
+
+
+def gravar_numeros_despacho_concessorio_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a gravação dos números do passo 1. Não inclui no SEI."""
+    return _post_api_lp(
+        "despachos_concessorios/visualizar",
+        payload,
+        "Falha ao gravar os números do despacho",
+    )
+
+
+def conferir_despacho_concessorio_lp_bff_service(processo: str) -> Dict[str, Any]:
+    """Encaminha o visto Certo."""
+    return _post_api_lp(
+        "despachos_concessorios/conferir",
+        {"processo": (processo or "").strip()},
+        "Falha ao marcar o despacho como certo",
+    )
+
+
+def enviar_despacho_concessorio_sei_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Inclui o despacho concessório no SEI. O timeout cobre a chamada ao SEI."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/despachos_concessorios/enviar_sei",
+        json=payload or {},
+        timeout=130,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao enviar o despacho ao SEI.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def marcar_nao_lp_consulta_lp_bff_service(processo: str) -> Dict[str, Any]:
     """Encaminha a marca Não é LP da Consulta para a linha vigente."""
     response = requests_session.post(
