@@ -495,6 +495,303 @@ def consulta_processo_marcar_nao_lp():
     }), http
 
 
+def _resposta_despachos_concessorios_negada(json_response: bool):
+    mensagem = mensagem_negacao_despachos_concessorios_lp()
+    if json_response:
+        return jsonify({"status": "error", "message": mensagem}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
+def _json_bff_lp(resultado: dict, mensagem_padrao: str):
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    if resultado.get("status") != "success" and not resultado.get("message"):
+        resultado["message"] = mensagem_padrao
+    return jsonify(resultado), http
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios():
+    """Fila para o analista final rever o despacho concessório."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=False)
+    return render_template(
+        "sistema_de_licenca_premio/home/despachos_concessorios.html",
+        url_listar=url_for("sistema_de_licenca_premio.despachos_concessorios_listar"),
+        url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        url_historico=url_for("sistema_de_licenca_premio.historico_processo_lp"),
+        url_associar=url_for("sistema_de_licenca_premio.associar_vinculo_processo"),
+        url_preencher_vazios=url_for(
+            "sistema_de_licenca_premio.despachos_concessorios_preencher_vazios"
+        ),
+        url_marcar_nao_lp=url_for(
+            "sistema_de_licenca_premio.despachos_concessorios_marcar_nao_lp"
+        ),
+        url_preparar=url_for("sistema_de_licenca_premio.despachos_concessorios_preparar"),
+        url_preview=url_for("sistema_de_licenca_premio.despachos_concessorios_preview"),
+        url_visualizar=url_for("sistema_de_licenca_premio.despachos_concessorios_visualizar"),
+        url_conferir=url_for("sistema_de_licenca_premio.despachos_concessorios_conferir"),
+        url_enviar_sei=url_for("sistema_de_licenca_premio.despachos_concessorios_enviar_sei"),
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios/listar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_listar():
+    """Proxy da listagem. O status vazio abre em 8."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = listar_despachos_concessorios_lp_bff_service({
+            "filtro_atribuicao": payload.get("filtro_atribuicao"),
+            "numero_processo": payload.get("numero_processo"),
+            "filtro_status": payload.get("filtro_status"),
+            "filtro_cre": payload.get("filtro_cre"),
+            "filtro_unidade": payload.get("filtro_unidade"),
+        })
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+    return _json_bff_lp(resultado, "Erro ao listar despachos concessórios.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios/preparar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_preparar():
+    """Estado do modal. Erro fica no modal, sem reload."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = preparar_despacho_concessorio_lp_bff_service(payload.get("processo"))
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao preparar o despacho concessório.",
+        }), 500
+    return _json_bff_lp(resultado, "Erro ao preparar o despacho concessório.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios/preview", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_preview():
+    """HTML só leitura do concessório. Não grava o que foi digitado."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = str(dados.get("processo") or "").strip()
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+    try:
+        nome_analista = (session.get("servidor") or {}).get("nome")
+        secoes, template_id = montar_preview_despacho_concessorio(processo, nome_analista)
+    except MontagemDespachoSuplicError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception:
+        return jsonify({"status": "error", "message": "Erro ao montar o preview do despacho."}), 500
+    return jsonify({
+        "status": "success",
+        "conteudo_secoes": secoes,
+        "template_id": template_id,
+    })
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios/visualizar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_visualizar():
+    """Grava números válidos e, se o preview fechar, devolve o erro sem reload."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = str(dados.get("processo") or "").strip()
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+    try:
+        gravado = gravar_numeros_despacho_concessorio_lp_bff_service({
+            "processo": processo,
+            "evento_requerimento": dados.get("evento_requerimento"),
+            "evento_ficha_analise": dados.get("evento_ficha_analise"),
+            "evento_despacho_concessorio": dados.get("evento_despacho_concessorio"),
+        })
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao gravar os números do despacho.",
+        }), 500
+    if gravado.get("status") != "success":
+        http = gravado.pop("http_status", None) or 400
+        return jsonify({
+            "status": "error",
+            "message": gravado.get("message") or "Número inválido.",
+        }), http
+    try:
+        nome_analista = (session.get("servidor") or {}).get("nome")
+        secoes, template_id = montar_preview_despacho_concessorio(processo, nome_analista)
+    except MontagemDespachoSuplicError as error:
+        return jsonify({
+            "status": "error",
+            "message": str(error),
+            "gravou": gravado.get("gravou"),
+            "zerou_visto": gravado.get("zerou_visto"),
+        }), 400
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao montar o preview do despacho.",
+            "gravou": gravado.get("gravou"),
+        }), 500
+    return jsonify({
+        "status": "success",
+        "conteudo_secoes": secoes,
+        "template_id": template_id,
+        "gravou": gravado.get("gravou"),
+        "zerou_visto": gravado.get("zerou_visto"),
+    })
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios/conferir", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_conferir():
+    """OK grava quem e quando. Erro fica no modal, sem reload."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = conferir_despacho_concessorio_lp_bff_service(payload.get("processo"))
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao marcar o despacho como certo.",
+        }), 500
+    return _json_bff_lp(resultado, "Erro ao marcar o despacho como certo.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/despachos_concessorios/enviar_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_enviar_sei():
+    """Inclui o preview do concessório no SEI. Erro fica no modal, sem reload."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = str(dados.get("processo") or "").strip()
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+    try:
+        preparo = preparar_despacho_concessorio_lp_bff_service(processo)
+        if preparo.get("status") != "success":
+            return jsonify({
+                "status": "error",
+                "message": preparo.get("message") or "Não foi possível preparar o despacho.",
+            }), preparo.get("http_status") or 400
+        nome_analista = (session.get("servidor") or {}).get("nome")
+        secoes, template_id = montar_preview_despacho_concessorio(processo, nome_analista)
+        resultado = enviar_despacho_concessorio_sei_bff_service({
+            "processo": processo,
+            "vinculo_id": preparo.get("vinculo_id"),
+            "evento_requerimento": preparo.get("evento_requerimento"),
+            "evento_ficha_analise": preparo.get("evento_ficha_analise"),
+            "evento_despacho_concessorio": preparo.get("evento_despacho_concessorio"),
+            "template_id": template_id,
+            "conteudo_secoes": secoes,
+        })
+    except MontagemDespachoSuplicError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao enviar o despacho ao SEI.",
+        }), 500
+    return _json_bff_lp(resultado, "Erro ao enviar o despacho ao SEI.")
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/despachos_concessorios/preencher_vazios",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_preencher_vazios():
+    """O mesmo Editar da Consulta, com o gate desta página."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = preencher_vazios_consulta_lp_bff_service(payload)
+    except Exception:
+        flash("Erro ao gravar os dados do processo.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao gravar os dados do processo.",
+            "reload": True,
+        }), 500
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
+    if resultado.get("alterou") is False:
+        return jsonify({
+            "status": "success",
+            "message": mensagem,
+            "alterou": False,
+            "reload": False,
+        }), 200
+    if resultado.get("status") == "success":
+        flash(mensagem, "success")
+    else:
+        flash(mensagem, "error")
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/despachos_concessorios/marcar_nao_lp",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def despachos_concessorios_marcar_nao_lp():
+    """Não é LP pela fila. O processo sai desta lista, como na Consulta."""
+    if not acesso_despachos_concessorios_lp():
+        return _resposta_despachos_concessorios_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = marcar_nao_lp_consulta_lp_bff_service(payload.get("processo"))
+    except Exception:
+        flash("Erro ao marcar processo como não é LP.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao marcar processo como não é LP.",
+            "reload": True,
+        }), 500
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao marcar processo como não é LP."
+    if resultado.get("status") == "success":
+        flash(mensagem, "success")
+    else:
+        flash(mensagem, "error")
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
+
+
 @sistema_de_licenca_premio_blueprint.route("/historico_processo_lp", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")

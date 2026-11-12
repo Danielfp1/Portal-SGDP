@@ -39,6 +39,10 @@
         {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
     {% endif %}
 
+    {% if pode_despachos_concessorios %}
+        {{ option('Despachos Concessórios', url_for('sistema_de_licenca_premio.despachos_concessorios')) }}
+    {% endif %}
+
     {% if pode_gevan or pode_desenvolvedor %}
         {{ option('Cadastrar Ocorrência GEVAN', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gevan')) }}
     {% endif %}
