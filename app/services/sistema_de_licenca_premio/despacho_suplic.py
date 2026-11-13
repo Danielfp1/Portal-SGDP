@@ -238,6 +238,7 @@ def _meses_positivos(valor: Any) -> int:
 def montar_preview_despacho_concessorio(
     processo: str,
     nome_analista: str | None = None,
+    processo_lp_id: Any = None,
 ) -> tuple[list[dict[str, Any]], str]:
     """
     Gera o HTML do despacho concessório já gravado no processo.
@@ -248,7 +249,7 @@ def montar_preview_despacho_concessorio(
         preparar_despacho_concessorio_lp_bff_service,
     )
 
-    preparo = preparar_despacho_concessorio_lp_bff_service(processo)
+    preparo = preparar_despacho_concessorio_lp_bff_service(processo, processo_lp_id)
     if preparo.get("status") != "success":
         raise MontagemDespachoSuplicError(
             str(preparo.get("message") or "Não foi possível preparar o despacho.")

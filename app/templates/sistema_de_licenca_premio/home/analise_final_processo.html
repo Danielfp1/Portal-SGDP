@@ -222,6 +222,7 @@
 <div class="lp-af"
      id="lp-final-pagina"
      data-processo="{{ processo | e }}"
+     data-processo-lp-id="{{ processo_lp_id | e }}"
      data-url-link="{{ url_link_processo | e }}"
      data-url-decidir="{{ url_decidir | e }}"
      data-url-listagem="{{ url_listagem | e }}">
@@ -471,6 +472,7 @@
     var pagina = document.getElementById('lp-final-pagina');
     if (!pagina) return;
     var processo = pagina.getAttribute('data-processo') || '';
+    var processoLpId = pagina.getAttribute('data-processo-lp-id') || '';
     var urlLink = pagina.getAttribute('data-url-link') || '';
     var urlDecidir = pagina.getAttribute('data-url-decidir') || '';
     var urlListagem = pagina.getAttribute('data-url-listagem') || '';
@@ -538,7 +540,11 @@
             fetch(urlDecidir, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ processo: processo, decisao: decisaoPendente })
+                body: JSON.stringify({
+                    processo: processo,
+                    processo_lp_id: processoLpId,
+                    decisao: decisaoPendente
+                })
             })
                 .then(function (resp) { return resp.json(); })
                 .then(function (data) {

@@ -127,7 +127,7 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 
 ### Colunas da tabela
 
-Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, **Vínculo**, Assunto, Observação, **Ação**. Cada linha ativa do analista entra, mesmo com número repetido. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar.
 
 **Interessados** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados` e o CPF fica vazio. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
 

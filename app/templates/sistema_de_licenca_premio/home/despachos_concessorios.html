@@ -648,7 +648,7 @@
                                 </th>
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Atribuição</th>
                                 <th class="text-center" scope="col">Certo</th>
@@ -995,6 +995,7 @@
         var syncEmAndamento = false;
         var listaSeq = 0;
         var processoEmEdicao = '';
+        var processoLpEmEdicao = '';
         var edicaoOriginal = null;
         var vinculoEscolhido = '';
         var DEBOUNCE_BUSCA_MS = 400;
@@ -1897,7 +1898,7 @@
                 return;
             }
             if (btn) btn.disabled = true;
-            postJson(urlMarcarNaoLp, { processo: processoEmEdicao })
+            postJson(urlMarcarNaoLp, { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao })
                 .then(function(result) {
                     if (recarregarSePedido(result.data)) return;
                     mostrarAvisoEditar(
@@ -1976,6 +1977,7 @@
 
         function abrirEdicaoLinha(row) {
             processoEmEdicao = row && row.processo != null ? String(row.processo) : '';
+            processoLpEmEdicao = row && row.processo_lp_id != null ? row.processo_lp_id : '';
             if (!processoEmEdicao) return;
             prepararModalEditar((row && row.edicao) || {});
             carregarServidorEdicao(vinculoEscolhido, {
@@ -2009,7 +2011,7 @@
             var selectStatus = document.getElementById('lp-editar-status');
             var selectAtribuicao = document.getElementById('lp-editar-atribuicao');
             var btn = document.getElementById('lp-editar-confirmar');
-            var corpo = { processo: processoEmEdicao };
+            var corpo = { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao };
             var meses = inputMeses ? String(inputMeses.value || '').trim() : '';
             var mesesOriginal = valorOriginal('qtd_meses_concedido');
             if (meses !== mesesOriginal) corpo.qtd_meses_concedido = meses;
@@ -2042,7 +2044,7 @@
                 }
             });
             if (mudouEvento) corpo.eventos = eventos;
-            var temAlteracao = Object.keys(corpo).length > 1;
+            var temAlteracao = Object.keys(corpo).length > 2;
             if (!temAlteracao) {
                 mostrarAvisoEditar('Nenhuma alteração.');
                 return;
@@ -2249,7 +2251,7 @@
             montarTabelaHistorico(linhas);
         }
 
-        function abrirHistorico(numero) {
+        function abrirHistorico(numero, processoLpId) {
             if (!numero || !modalHistorico) {
                 return;
             }
@@ -2268,7 +2270,7 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ processo: numero })
+                body: JSON.stringify({ processo: numero, processo_lp_id: processoLpId || '' })
             })
             .then(function(res) {
                 return res.json().catch(function() { return {}; }).then(function(data) {
@@ -2280,7 +2282,12 @@
                     return;
                 }
                 var data = result.data || {};
+                if (data.reload) {
+                    window.location.reload();
+                    return;
+                }
                 if (!result.ok && data.status !== 'success') {
+                    if (modalHistorico) modalHistorico.hide();
                     escreverMensagemHistorico(
                         data.message || 'Não foi possível carregar o histórico.',
                         true
@@ -2368,12 +2375,13 @@
                     btnHist.title = 'Ver histórico do processo';
                     btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
                     btnHist.dataset.processo = procRaw;
+                    if (r.processo_lp_id != null) btnHist.dataset.processoLpId = String(r.processo_lp_id);
                     var icoHist = document.createElement('i');
                     icoHist.className = 'bi bi-clock-history';
                     icoHist.setAttribute('aria-hidden', 'true');
                     btnHist.appendChild(icoHist);
                     btnHist.addEventListener('click', function() {
-                        abrirHistorico(btnHist.dataset.processo);
+                        abrirHistorico(btnHist.dataset.processo, btnHist.dataset.processoLpId);
                     });
                     tdPosicao.appendChild(btnHist);
                 }
@@ -2415,8 +2423,7 @@
                 // CPF
                 tds[4].textContent = r.cpf != null ? String(r.cpf) : '';
 
-                // Marcadores
-                tds[5].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                tds[5].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
                 // Observação
                 tds[6].textContent = r.observacao != null ? String(r.observacao) : '';
@@ -3039,7 +3046,10 @@
                 return;
             }
             if (btnOkFila) btnOkFila.disabled = true;
-            postJson(urlPreviewDespacho, { processo: linha.processo })
+            postJson(urlPreviewDespacho, {
+                processo: linha.processo,
+                processo_lp_id: linha.processo_lp_id
+            })
                 .then(function(result) {
                     var data = result.data || {};
                     if (!result.ok || data.status !== 'success') {
@@ -3068,7 +3078,7 @@
             textoAlertaFila(erroFila, '');
             textoAlertaFila(avisoFila, 'Carregando…');
             mostrarEstadoFila('aviso');
-            postJson(urlPreparar, { processo: row.processo })
+            postJson(urlPreparar, { processo: row.processo, processo_lp_id: row.processo_lp_id })
                 .then(function(result) {
                     var data = result.data || {};
                     if (!result.ok || data.status !== 'success') {
@@ -3089,10 +3099,19 @@
         function abrirDespachoNaLinha(row) {
             if (!modalFila) return;
             var lista = state.rowsAll || [];
+            var alvoId = row && row.processo_lp_id != null ? String(row.processo_lp_id) : '';
             var alvo = row && row.processo != null ? String(row.processo) : '';
             indiceFila = -1;
             for (var i = 0; i < lista.length; i++) {
-                if (String((lista[i] && lista[i].processo) || '') === alvo) {
+                var item = lista[i] || {};
+                if (alvoId) {
+                    if (String(item.processo_lp_id || '') === alvoId) {
+                        indiceFila = i;
+                        break;
+                    }
+                    continue;
+                }
+                if (String(item.processo || '') === alvo) {
                     indiceFila = i;
                     break;
                 }
@@ -3125,6 +3144,7 @@
             if (btnVisualizarFila) btnVisualizarFila.disabled = true;
             postJson(urlVisualizarDespacho, {
                 processo: linha.processo,
+                processo_lp_id: linha.processo_lp_id,
                 evento_requerimento: numeros.evento_requerimento,
                 evento_ficha_analise: numeros.evento_ficha_analise,
                 evento_despacho_concessorio: preparoFila && preparoFila.exige_concessorio_anterior
@@ -3168,7 +3188,7 @@
             if (!urlConferir) return;
             textoAlertaFila(erroFila, '');
             if (btnOkFila) btnOkFila.disabled = true;
-            postJson(urlConferir, { processo: linha.processo })
+            postJson(urlConferir, { processo: linha.processo, processo_lp_id: linha.processo_lp_id })
                 .then(function(result) {
                     var data = result.data || {};
                     if (!result.ok || data.status !== 'success') {
@@ -3193,7 +3213,7 @@
             textoAlertaFila(erroFila, '');
             if (btnSeiConfirmar) btnSeiConfirmar.disabled = true;
             if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = true;
-            postJson(urlEnviarSei, { processo: linha.processo })
+            postJson(urlEnviarSei, { processo: linha.processo, processo_lp_id: linha.processo_lp_id })
                 .then(function(result) {
                     var data = result.data || {};
                     if (!result.ok || data.status !== 'success') {
