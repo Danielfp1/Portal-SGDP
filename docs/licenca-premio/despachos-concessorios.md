@@ -5,7 +5,7 @@
 
 ## O que é
 
-Fila para o analista final rever o despacho concessório. **OK** grava só o visto Certo (`despacho_conferido_em` e `despacho_conferido_por_id`). A tela mostra **Sim** ou **Não**. Quem marcou e quando não aparecem. O texto do preview não é gravado e não vai ao SEI.
+Fila para o analista final rever o despacho concessório. **OK** grava só o visto Certo (`despacho_conferido_em` e `despacho_conferido_por_id`). A tela mostra **Sim** ou **Não**. Quem marcou e quando não aparecem. A edição do preview não fica gravada. **Enviar ao SEI** manda o HTML que está na tela.
 
 A ficha da SUPLIC continua gerando o despacho concessório e incluindo no SEI. Essa ficha não mostra o visto.
 
@@ -27,9 +27,9 @@ O mapa dos cards está em [atribuicao-por-perfil.md](atribuicao-por-perfil.md).
 
 **Atualizar do SEI**, abaixo do título, inclui processos abertos na SUPLIC que ainda não têm linha em `ProcessoLP` e cujo tipo ou assunto contém licença prêmio (com ou sem ç, acento e hífen). O overlay é o de Atribuir Processo: spinner, “N de M”, página coberta. Cada número é uma request. Quem passa no filtro de documentos GEMOS/CORSET entra com status 8; o restante de licença prêmio entra com status 1. A linha nova grava `data_inicial_gozo`: professor em 18/01/2027, os demais (e quem não tem vínculo) em 11/01/2027. Professor é o tipo do ranking mais recente do vínculo em `prof` ou `professor`, ou o nome do cargo contendo `professor`. `qtd_meses_concedido` vem do Access (`REQUISICOES`, início em 2027, `qtd_licencas × 3`, primeira linha se o número repetir). Arquivo fechado, processo ausente ou quantidade vazia: meses vazios, e a linha entra assim mesmo. A data de gozo não sai do Access. Linha que já existe não muda de data nem de meses. Ranking e status não mudam por causa do Access. No fim, flash com a contagem e a lista recarrega. Com o filtro em 8, o status 1 não aparece aqui. Fora de licença prêmio é pulado.
 
-O formato é o da Consulta, sem Data Autuação e sem Data Envio: Processo, Status, Posição, Servidor, CPF, Marcadores, Observação, Atribuição, mais **Certo** e o botão **Despacho**. O botão abre o modal com o preview. O link do processo no SEI, o nome do servidor e o botão **Editar** ficam nesse modal.
+O formato é o da Consulta, sem Data Autuação, sem Data Envio e sem Observação: Processo, Status, Posição, Servidor, CPF, **Vínculo**, Atribuição, **Certo** e o botão **Despacho**. Consulta de Processo continua com Observação. Atribuição é o analista da linha. Ao lado do número, as mesmas duas marcas da Consulta (mais de um vínculo; outro processo válido não finalizado com este vínculo). Cada linha ativa entra, mesmo com número repetido. O botão abre o modal com o preview da linha clicada (`processo_lp_id`). O link do processo no SEI, o nome do servidor e o botão **Editar** ficam nesse modal.
 
-A ordem padrão é o nome do servidor, de A a Z, sem diferenciar acento nem maiúscula. Nome vazio fica no fim. Empate no nome mantém a ordem em que a lista chegou. O clique em Posição continua trocando só a ordem do ranking.
+A ordem padrão é o nome do servidor, de A a Z, sem diferenciar acento nem maiúscula. Nome vazio fica no fim. Empate no nome ordena pelo número do processo; o mesmo número, `processo_lp_id` maior primeiro. O clique em Posição continua trocando só a ordem do ranking.
 
 Filtros de atribuição, coordenação e unidade continuam. O número aceita um trecho: qualquer sequência de dígitos que apareça no processo. O status abre em **8** (Despacho Concessório). **Todos** fica na URL como `status=todos` e sobrevive ao recarregar, inclusive o do Atualizar do SEI. Sem `status` na query, a tela abre em 8. Limpar volta o status para 8. **Válidos com ficha** (`validos_com_ficha`) substitui o status: vigente, fora de Não é LP, com `evento_ficha_analise` preenchido, em qualquer status. Ao lado de Status, **Certo** restringe no navegador as linhas já carregadas: Todos (padrão), Sim e Não. O valor fica na URL (`certo=sim` ou `certo=nao`). Limpar filtros volta para Todos. Marcar OK no meio da fila não tira a linha na hora; o filtro vale de novo quando a lista recarrega.
 
@@ -47,7 +47,7 @@ Confirmar zera as duas colunas do visto. Não é LP tira o processo desta lista,
 |--------|--------|--------|
 | Aviso | Sem data de início do gozo, sem meses concedidos ou sem vínculo | Fechar, Próximo |
 | Passo 1 | Falta requerimento, ficha de análise ou, na prorrogação, o concessório anterior | Fechar, Visualizar, Próximo |
-| Preview | Os dados acima estão preenchidos e há ranking | Fechar, Voltar, OK, Enviar ao SEI, Próximo. Texto só leitura |
+| Preview | Os dados acima estão preenchidos e há ranking | Fechar, Voltar, OK, Enviar ao SEI, Próximo. Texto editável |
 
 Sem ranking, o preview não abre. A mensagem fica no modal.
 
@@ -57,7 +57,7 @@ Sem ranking, o preview não abre. A mensagem fica no modal.
 
 **Enviar ao SEI** aparece no preview. O clique abre um alerta pedindo certeza. Confirmar inclui o texto do preview no processo e abre a próxima linha. Cancelar volta ao preview. Erro de envio fica no modal, sem reload. O processo precisa estar no status Despacho Concessório. Se o concessório desta etapa já foi incluído, o envio recusa.
 
-O preview reutiliza a geração do despacho concessório. Não há Citar documento e não há edição do texto.
+O preview reutiliza a geração do despacho concessório. O analista edita o endereçamento e o corpo, cita documento (requerimento, ficha e, na prorrogação, o concessório anterior) e liga as cores da revisão. O azul marca o que o sistema preencheu e some no envio. OK só grava o visto. Enviar ao SEI manda o HTML editado, sem as classes de revisão. Próximo não grava a edição.
 
 ## Fora desta tela
 

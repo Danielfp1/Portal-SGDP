@@ -196,6 +196,30 @@
         margin: 0;
     }
 
+    #lp-analise-despacho-editor-corpo.lp-despacho-editor {
+        counter-reset: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri, sans-serif;
+        text-align: justify;
+        word-wrap: normal;
+        text-indent: 0;
+        margin: 6pt;
+        counter-increment: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1::before {
+        content: counter(item-n1) ".";
+        display: inline-block;
+        width: 25mm;
+        font-weight: normal;
+    }
+
     .lp-processo-abrir-sei {
         appearance: none;
         -webkit-appearance: none;
@@ -664,6 +688,7 @@
     id="lp-ficha-boot"
     data-vinculo-id="{{ vinculo_id or '' | e }}"
     data-processo="{{ processo or '' | e }}"
+    data-processo-lp-id="{{ processo_lp_id or '' | e }}"
     data-cpf="{{ cpf or '' | e }}"
     data-url-dados-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
     data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
@@ -718,6 +743,7 @@
 
     var vinculoId   = boot ? boot.getAttribute('data-vinculo-id') : '';
     var processo    = boot ? boot.getAttribute('data-processo')   : '';
+    var processoLpId = boot ? boot.getAttribute('data-processo-lp-id') : '';
     var cpfInicial  = boot ? boot.getAttribute('data-cpf')        : '';
     var urlDados    = boot ? boot.getAttribute('data-url-dados-ficha') : '';
     var urlEmitir   = boot ? boot.getAttribute('data-emitir-url')      : '';
@@ -1111,7 +1137,7 @@
         return fetch(urlAssociar, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo, vinculo_id: Number(id) }),
+            body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId, vinculo_id: Number(id) }),
         })
         .then(function (r) {
             return r.json().then(function (data) {
@@ -1203,10 +1229,14 @@
         fetch(urlDados, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ vinculo_id: vinculoId, processo: processo }),
+            body: JSON.stringify({ vinculo_id: vinculoId, processo: processo, processo_lp_id: processoLpId }),
         })
         .then(function (r) { return r.json(); })
         .then(function (resp) {
+            if (resp && resp.reload) {
+                window.location.reload();
+                return;
+            }
             if (resp.status !== 'success') {
                 if (gridServidor) {
                     gridServidor.innerHTML =
@@ -1257,7 +1287,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     vinculo_id: Number(vinculoId),
-                    processo: processo || '',
+                    processo: processo, processo_lp_id: processoLpId || '',
                     afastamentos_confirmados: confirmados.afastamentos || [],
                     lp_confirmadas: confirmados.lp || [],
                     averbacoes_ids: confirmados.averbacoes || [],
@@ -1298,6 +1328,7 @@
         payload.vinculo_id    = vinculoId;
         payload.processo      = processo;
         payload.numero_processo = processo;
+        if (processoLpId) payload.processo_lp_id = processoLpId;
         payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
         // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
         var movNomeia = document.getElementById('mov_nomeia');
@@ -1684,7 +1715,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                processo: processo,
+                processo: processo, processo_lp_id: processoLpId,
                 vinculo_id: Number(vinculoId),
             }),
         })
@@ -2086,7 +2117,7 @@
             return fetch(urlDetalharDocumentos, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ processo: processo, documentos: lote }),
+                body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId, documentos: lote }),
                 signal: signal,
             })
             .then(function (resp) {
@@ -2146,7 +2177,7 @@
         fetch(urlListarDocumentos, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo }),
+            body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId }),
             signal: signal,
         })
         .then(function (resp) {
@@ -2245,7 +2276,7 @@
         fetch(urlValidarEvento, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo, evento: evento }),
+            body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId, evento: evento }),
         })
         .then(function (resp) {
             return resp.json().then(function (data) {
@@ -2343,7 +2374,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    processo: processo,
+                    processo: processo, processo_lp_id: processoLpId,
                     evento: evento,
                     exigir_mesmo_processo: checarProcesso,
                 }),
@@ -2817,7 +2848,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                processo: processo,
+                processo: processo, processo_lp_id: processoLpId,
                 vinculo_id: Number(vinculoId),
                 template_id: campos.template_id,
                 evento_requerimento: campos.evento,
@@ -2891,7 +2922,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                processo: processo,
+                processo: processo, processo_lp_id: processoLpId,
                 vinculo_id: Number(vinculoId),
                 evento_requerimento: campos.evento,
                 template_id: campos.template_id,

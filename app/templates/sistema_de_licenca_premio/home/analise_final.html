@@ -216,6 +216,7 @@
                                 <th class="text-center" scope="col">Data início</th>
                                 <th class="text-center" scope="col">Interessados</th>
                                 <th class="text-center" scope="col">CPF</th>
+                                <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Ação</th>
@@ -224,7 +225,7 @@
                         <tbody id="lp-final-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(9) %}
+                                {% for j in range(10) %}
                                 <td><span class="placeholder-glow d-block"><span class="placeholder col-10"></span></span></td>
                                 {% endfor %}
                             </tr>
@@ -271,7 +272,7 @@
     var btnBuscarProcesso = document.getElementById('lp-final-btn-buscar');
 
     var PER_PAGE = 10;
-    var NUM_COLS = 9;
+    var NUM_COLS = 10;
     var btnOrdenarPosicao = document.getElementById('lp-final-ordenar-posicao');
     var thPosicao = document.getElementById('lp-final-th-posicao');
     var DEBOUNCE_BUSCA_MS = 400;
@@ -547,6 +548,7 @@
             .catch(function () { window.location.reload(); })
             .finally(function () { if (btn) btn.disabled = false; });
     }
+    {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
     {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
     function preencherLinhas(rows) {
@@ -582,6 +584,7 @@
                 btnProc.appendChild(ico);
                 btnProc.addEventListener('click', function () { abrirProcessoNoSEI(procRaw, btnProc); });
                 tdProc.appendChild(btnProc);
+                anexarMarcasNumeroProcesso(tdProc, r);
             } else {
                 tdProc.textContent = '—';
             }
@@ -604,6 +607,7 @@
             preencherInteressados(tdInt, r.interessados != null ? String(r.interessados).trim() : '');
             tr.appendChild(tdInt);
             tr.appendChild(tdTexto(r.cpf));
+            tr.appendChild(tdTexto(r.numero_vinculo));
             tr.appendChild(tdTexto(r.assunto, 'small'));
             tr.appendChild(tdTexto(r.observacao, 'small'));
 
@@ -612,7 +616,8 @@
             if (procRaw && urlAnalisar) {
                 var link = document.createElement('a');
                 link.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
-                link.href = urlAnalisar + '?processo=' + encodeURIComponent(procRaw);
+                link.href = urlAnalisar + '?processo=' + encodeURIComponent(procRaw)
+                    + (r.processo_lp_id != null ? ('&processo_lp_id=' + encodeURIComponent(String(r.processo_lp_id))) : '');
                 link.textContent = 'Analisar';
                 tdAcao.appendChild(link);
             } else {

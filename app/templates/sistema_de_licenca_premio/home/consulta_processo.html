@@ -574,7 +574,7 @@
                                 </th>
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Atribuição</th>
                             </tr>
@@ -821,6 +821,7 @@
         var NUM_COLS_TABELA = 10;
         var listaSeq = 0;
         var processoEmEdicao = '';
+        var processoLpEmEdicao = '';
         var edicaoOriginal = null;
         var vinculoEscolhido = '';
         var DEBOUNCE_BUSCA_MS = 400;
@@ -1650,7 +1651,7 @@
                 return;
             }
             if (btn) btn.disabled = true;
-            postJson(urlMarcarNaoLp, { processo: processoEmEdicao })
+            postJson(urlMarcarNaoLp, { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao })
                 .then(function(result) {
                     if (recarregarSePedido(result.data)) return;
                     mostrarAvisoEditar(
@@ -1667,6 +1668,7 @@
 
         function abrirEdicaoLinha(row) {
             processoEmEdicao = row && row.processo != null ? String(row.processo) : '';
+            processoLpEmEdicao = row && row.processo_lp_id != null ? row.processo_lp_id : '';
             if (!processoEmEdicao) return;
             prepararModalEditar((row && row.edicao) || {});
             if (modalEditar) modalEditar.show();
@@ -1696,7 +1698,7 @@
             var selectStatus = document.getElementById('lp-editar-status');
             var selectAtribuicao = document.getElementById('lp-editar-atribuicao');
             var btn = document.getElementById('lp-editar-confirmar');
-            var corpo = { processo: processoEmEdicao };
+            var corpo = { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao };
             var meses = inputMeses ? String(inputMeses.value || '').trim() : '';
             var mesesOriginal = valorOriginal('qtd_meses_concedido');
             if (meses !== mesesOriginal) corpo.qtd_meses_concedido = meses;
@@ -1729,7 +1731,7 @@
                 }
             });
             if (mudouEvento) corpo.eventos = eventos;
-            var temAlteracao = Object.keys(corpo).length > 1;
+            var temAlteracao = Object.keys(corpo).length > 2;
             if (!temAlteracao) {
                 mostrarAvisoEditar('Nenhuma alteração.');
                 return;
@@ -1900,7 +1902,7 @@
             montarTabelaHistorico(linhas);
         }
 
-        function abrirHistorico(numero) {
+        function abrirHistorico(numero, processoLpId) {
             if (!numero || !modalHistorico) {
                 return;
             }
@@ -1919,7 +1921,7 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ processo: numero })
+                body: JSON.stringify({ processo: numero, processo_lp_id: processoLpId || '' })
             })
             .then(function(res) {
                 return res.json().catch(function() { return {}; }).then(function(data) {
@@ -1931,7 +1933,12 @@
                     return;
                 }
                 var data = result.data || {};
+                if (data.reload) {
+                    window.location.reload();
+                    return;
+                }
                 if (!result.ok && data.status !== 'success') {
+                    if (modalHistorico) modalHistorico.hide();
                     escreverMensagemHistorico(
                         data.message || 'Não foi possível carregar o histórico.',
                         true
@@ -1948,6 +1955,7 @@
             });
         }
 
+        {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
         {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
         function preencherLinhas(rows) {
@@ -1997,6 +2005,7 @@
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
                     tds[2].appendChild(btnProc);
+                    anexarMarcasNumeroProcesso(tds[2], r);
                 } else {
                     var dash = document.createElement('span');
                     dash.className = 'text-muted';
@@ -2025,12 +2034,13 @@
                     btnHist.title = 'Ver histórico do processo';
                     btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
                     btnHist.dataset.processo = procRaw;
+                    if (r.processo_lp_id != null) btnHist.dataset.processoLpId = String(r.processo_lp_id);
                     var icoHist = document.createElement('i');
                     icoHist.className = 'bi bi-clock-history';
                     icoHist.setAttribute('aria-hidden', 'true');
                     btnHist.appendChild(icoHist);
                     btnHist.addEventListener('click', function() {
-                        abrirHistorico(btnHist.dataset.processo);
+                        abrirHistorico(btnHist.dataset.processo, btnHist.dataset.processoLpId);
                     });
                     tdPosicao.appendChild(btnHist);
                 }
@@ -2072,8 +2082,8 @@
                 // CPF
                 tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
 
-                // Marcadores
-                tds[7].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                // Vínculo da linha (Vinculo.vinculo). Sem vinculo_id, fica vazio.
+                tds[7].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
                 // Observação
                 tds[8].textContent = r.observacao != null ? String(r.observacao) : '';

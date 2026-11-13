@@ -9,7 +9,7 @@ from app.config.requests import requests_session
 import os
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -138,6 +138,38 @@ def _mensagem_flash_com_link(texto: str, link: str | None) -> Markup | str:
     )
 
 
+def _mensagem_flash_com_links(texto: str, links: list | None) -> Markup | str:
+    """Um link usa o formato de hoje. Vários links identificam o vínculo."""
+    pares = []
+    for item in links or []:
+        if isinstance(item, str):
+            href, rotulo = item, ""
+        elif isinstance(item, dict):
+            href = item.get("href") or ""
+            rotulo = item.get("rotulo") or ""
+        else:
+            continue
+        href = str(href).strip()
+        if href:
+            pares.append((href, str(rotulo).strip()))
+    if not pares:
+        return texto
+    if len(pares) == 1:
+        return _mensagem_flash_com_link(texto, pares[0][0])
+    partes = [escape(texto)]
+    for href, rotulo in pares:
+        ancora = "Abrir documento no SEI"
+        if rotulo:
+            ancora = f"Abrir documento no SEI ({rotulo})"
+        partes.append(
+            Markup(
+                f' <a href="{escape(href)}" target="_blank" rel="noopener noreferrer">'
+                f"{escape(ancora)}</a>."
+            )
+        )
+    return Markup("").join(partes)
+
+
 def _responder_pdf_inline(pdf_bytes: bytes, download_name: str):
     response = send_file(
         BytesIO(pdf_bytes),
@@ -185,6 +217,7 @@ def ficha_de_analise_page():
     vinculo = (request.args.get("vinculo") or "").strip()
     vinculo_id = (request.args.get("vinculo_id") or "").strip()
     processo = (request.args.get("processo") or "").strip()
+    processo_lp_id = (request.args.get("processo_lp_id") or "").strip()
     cpf = (request.args.get("cpf") or "").strip()
     nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
 
@@ -192,11 +225,26 @@ def ficha_de_analise_page():
     if processo:
         voltar_href = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
 
+    if processo and vinculo_id:
+        try:
+            previa = buscar_dados_ficha_bff_service(vinculo_id, processo, processo_lp_id)
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(voltar_href)
+        if previa.get("http_status") == 409:
+            flash(
+                previa.get("message")
+                or "Há mais de uma linha ativa para este processo. Escolha a linha na listagem.",
+                "warning",
+            )
+            return redirect(voltar_href)
+
     return render_template(
         "sistema_de_licenca_premio/home/pagina_ficha_de_analise.html",
         vinculo=vinculo,
         vinculo_id=vinculo_id,
         processo=processo,
+        processo_lp_id=processo_lp_id,
         cpf=cpf,
         nivel_acesso_id=nivel_acesso_id,
         pode_enviar_sei=bool(processo and vinculo_id),
@@ -218,8 +266,14 @@ def buscar_dados_ficha():
         resultado = buscar_dados_ficha_bff_service(
             vinculo_id=payload.get("vinculo_id"),
             processo=payload.get("processo"),
+            processo_lp_id=payload.get("processo_lp_id"),
         )
-        status_code = 200 if resultado.get("status") == "success" else 500
+        status_code = resultado.get("http_status") or (
+            200 if resultado.get("status") == "success" else 500
+        )
+        if status_code == 409:
+            flash(resultado.get("message") or "Não foi possível abrir a ficha.", "warning")
+            resultado["reload"] = True
         return jsonify(resultado), status_code
     except ValueError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
@@ -481,7 +535,10 @@ def consulta_processo_marcar_nao_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
-        resultado = marcar_nao_lp_consulta_lp_bff_service(payload.get("processo"))
+        resultado = marcar_nao_lp_consulta_lp_bff_service(
+            payload.get("processo"),
+            payload.get("processo_lp_id"),
+        )
     except Exception:
         flash("Erro ao marcar processo como não é LP.", "error")
         return jsonify({
@@ -546,6 +603,7 @@ def despachos_concessorios():
         url_visualizar=url_for("sistema_de_licenca_premio.despachos_concessorios_visualizar"),
         url_conferir=url_for("sistema_de_licenca_premio.despachos_concessorios_conferir"),
         url_enviar_sei=url_for("sistema_de_licenca_premio.despachos_concessorios_enviar_sei"),
+        url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_popular=url_for("sistema_de_licenca_premio.popular_processos_sei"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
@@ -581,7 +639,10 @@ def despachos_concessorios_preparar():
         return _resposta_despachos_concessorios_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
-        resultado = preparar_despacho_concessorio_lp_bff_service(payload.get("processo"))
+        resultado = preparar_despacho_concessorio_lp_bff_service(
+            payload.get("processo"),
+            payload.get("processo_lp_id"),
+        )
     except Exception:
         return jsonify({
             "status": "error",
@@ -603,7 +664,11 @@ def despachos_concessorios_preview():
         return jsonify({"status": "error", "message": "Processo não informado."}), 400
     try:
         nome_analista = (session.get("servidor") or {}).get("nome")
-        secoes, template_id = montar_preview_despacho_concessorio(processo, nome_analista)
+        secoes, template_id = montar_preview_despacho_concessorio(
+            processo,
+            nome_analista,
+            dados.get("processo_lp_id"),
+        )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
     except Exception:
@@ -629,6 +694,7 @@ def despachos_concessorios_visualizar():
     try:
         gravado = gravar_numeros_despacho_concessorio_lp_bff_service({
             "processo": processo,
+            "processo_lp_id": dados.get("processo_lp_id"),
             "evento_requerimento": dados.get("evento_requerimento"),
             "evento_ficha_analise": dados.get("evento_ficha_analise"),
             "evento_despacho_concessorio": dados.get("evento_despacho_concessorio"),
@@ -646,7 +712,11 @@ def despachos_concessorios_visualizar():
         }), http
     try:
         nome_analista = (session.get("servidor") or {}).get("nome")
-        secoes, template_id = montar_preview_despacho_concessorio(processo, nome_analista)
+        secoes, template_id = montar_preview_despacho_concessorio(
+            processo,
+            nome_analista,
+            dados.get("processo_lp_id"),
+        )
     except MontagemDespachoSuplicError as error:
         return jsonify({
             "status": "error",
@@ -678,7 +748,10 @@ def despachos_concessorios_conferir():
         return _resposta_despachos_concessorios_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
-        resultado = conferir_despacho_concessorio_lp_bff_service(payload.get("processo"))
+        resultado = conferir_despacho_concessorio_lp_bff_service(
+            payload.get("processo"),
+            payload.get("processo_lp_id"),
+        )
     except Exception:
         return jsonify({
             "status": "error",
@@ -699,16 +772,34 @@ def despachos_concessorios_enviar_sei():
     if not processo:
         return jsonify({"status": "error", "message": "Processo não informado."}), 400
     try:
-        preparo = preparar_despacho_concessorio_lp_bff_service(processo)
+        preparo = preparar_despacho_concessorio_lp_bff_service(
+            processo,
+            dados.get("processo_lp_id"),
+        )
         if preparo.get("status") != "success":
             return jsonify({
                 "status": "error",
                 "message": preparo.get("message") or "Não foi possível preparar o despacho.",
             }), preparo.get("http_status") or 400
         nome_analista = (session.get("servidor") or {}).get("nome")
-        secoes, template_id = montar_preview_despacho_concessorio(processo, nome_analista)
+        secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
+        if secoes_editadas is None:
+            secoes, template_id = montar_preview_despacho_concessorio(
+                processo,
+                nome_analista,
+                dados.get("processo_lp_id"),
+            )
+        else:
+            template_id = str(preparo.get("template_id") or "").strip()
+            if not template_id:
+                return jsonify({
+                    "status": "error",
+                    "message": "Modelo do despacho não encontrado.",
+                }), 400
+            secoes = secoes_editadas
         resultado = enviar_despacho_concessorio_sei_bff_service({
             "processo": processo,
+            "processo_lp_id": dados.get("processo_lp_id"),
             "vinculo_id": preparo.get("vinculo_id"),
             "evento_requerimento": preparo.get("evento_requerimento"),
             "evento_ficha_analise": preparo.get("evento_ficha_analise"),
@@ -780,7 +871,10 @@ def despachos_concessorios_marcar_nao_lp():
         return _resposta_despachos_concessorios_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
-        resultado = marcar_nao_lp_consulta_lp_bff_service(payload.get("processo"))
+        resultado = marcar_nao_lp_consulta_lp_bff_service(
+            payload.get("processo"),
+            payload.get("processo_lp_id"),
+        )
     except Exception:
         flash("Erro ao marcar processo como não é LP.", "error")
         return jsonify({
@@ -812,10 +906,16 @@ def historico_processo_lp():
         return _resposta_consulta_processo_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
-        resultado = historico_processo_lp_service(processo=payload.get("processo"))
+        resultado = historico_processo_lp_service(
+            processo=payload.get("processo"),
+            processo_lp_id=payload.get("processo_lp_id"),
+        )
         status_code = resultado.pop("http_status", None)
         if status_code is None:
             status_code = 200 if resultado.get("status") == "success" else 500
+        if status_code == 409:
+            flash(resultado.get("message") or "Não foi possível abrir o histórico.", "warning")
+            resultado["reload"] = True
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
@@ -952,16 +1052,28 @@ def _http_bff_lp(resultado: dict) -> int:
     return resultado.get("http_status") or 500
 
 
-def _linha_analise_final(processo: str):
-    """Localiza o processo na fila do status 6. Devolve (linha, erro, http)."""
+def _linha_analise_final(processo: str, processo_lp_id: str = ""):
+    """Localiza a linha do status 6. Devolve (linha, erro, http)."""
     resultado = listar_analise_final_service()
     http = _http_bff_lp(resultado)
     if resultado.get("status") != "success":
         mensagem = resultado.get("message") or "Erro ao consultar a Análise Final."
         return None, mensagem, http
-    for row in resultado.get("rows") or []:
-        if str((row or {}).get("processo") or "") == processo:
-            return row, None, 200
+    iguais = [
+        row for row in (resultado.get("rows") or [])
+        if str((row or {}).get("processo") or "") == processo
+    ]
+    if processo_lp_id:
+        for row in iguais:
+            if str((row or {}).get("processo_lp_id") or "") == processo_lp_id:
+                return row, None, 200
+        return None, "Processo não está na Análise Final.", 404
+    if len(iguais) > 1:
+        return None, (
+            "Há mais de uma linha ativa para este processo. Escolha a linha na listagem."
+        ), 409
+    if len(iguais) == 1:
+        return iguais[0], None, 200
     return None, "Processo não está na Análise Final.", 404
 
 
@@ -1015,14 +1127,18 @@ def analise_final_processo():
         return _resposta_analise_final_negada(json_response=False)
 
     processo = (request.args.get("processo") or "").strip()
+    processo_lp_id = (request.args.get("processo_lp_id") or "").strip()
     if not processo:
         flash("Processo não informado.", "error")
         return redirect(url_for("sistema_de_licenca_premio.analise_final"))
 
-    linha, mensagem, http = _linha_analise_final(processo)
+    linha, mensagem, http = _linha_analise_final(processo, processo_lp_id)
     if http == 403:
         flash(mensagem, "error")
         return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    if http == 409:
+        flash(mensagem, "warning")
+        return redirect(url_for("sistema_de_licenca_premio.analise_final"))
     if not linha:
         flash(mensagem, "error")
         return redirect(url_for("sistema_de_licenca_premio.analise_final"))
@@ -1033,7 +1149,11 @@ def analise_final_processo():
     erro_ficha = ""
     if tem_vinculo:
         try:
-            resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+            resposta = buscar_dados_ficha_bff_service(
+                vinculo_id,
+                processo,
+                processo_lp_id,
+            )
             if resposta.get("status") != "success":
                 raise RuntimeError(resposta.get("message") or "Erro ao buscar a ficha.")
             form = montar_form_ficha_gravada(resposta.get("data") or {})
@@ -1045,6 +1165,7 @@ def analise_final_processo():
     return render_template(
         "sistema_de_licenca_premio/home/analise_final_processo.html",
         processo=processo,
+        processo_lp_id=str((linha or {}).get("processo_lp_id") or processo_lp_id),
         tem_vinculo=tem_vinculo,
         ficha=ficha,
         erro_ficha=erro_ficha,
@@ -1091,7 +1212,11 @@ def analise_final_decidir():
         }), 400
 
     try:
-        resultado = decidir_analise_final_service(processo, decisao)
+        resultado = decidir_analise_final_service(
+            processo,
+            decisao,
+            dados.get("processo_lp_id"),
+        )
     except Exception:
         flash("Erro ao registrar o parecer.", "error")
         return jsonify({
@@ -1498,7 +1623,10 @@ def verificar_encaminhar_processo():
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
 
     try:
-        resultado = verificar_encaminhar_processo_lp_service(processo)
+        resultado = verificar_encaminhar_processo_lp_service(
+            processo,
+            dados.get("processo_lp_id"),
+        )
         if resultado.get("documento_nao_encontrado") or resultado.get("code") == "DOCUMENTO_ORFAO":
             return _resposta_documento_orfao_bff(resultado)
         if resultado.get("status") != "success":
@@ -1506,6 +1634,11 @@ def verificar_encaminhar_processo():
             flash(mensagem, "error")
             http_status = resultado.get("http_status") or 400
             return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+        if resultado.get("travado"):
+            mensagem = resultado.get("message") or "O processo não foi encaminhado."
+            flash(_mensagem_flash_com_links(mensagem, resultado.get("links")), "warning")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
 
         link = resultado.get("link") or ""
         if resultado.get("encaminhado"):
@@ -1570,7 +1703,11 @@ def get_link_processo():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def get_link_documento():
     """Proxy BFF: obtém LinkAcesso do documento via API SGDP (LP). Em erro, grava flash."""
-    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
+    if not (
+        acesso_acoes_despacho_suplic_lp()
+        or acesso_acoes_gemos_lp()
+        or acesso_despachos_concessorios_lp()
+    ):
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     inline = bool(dados.get("inline"))
@@ -2293,6 +2430,7 @@ def enviar_ficha_de_analise():
             processo=processo,
             vinculo_id=vinculo_id_int,
             conteudo_pdf=conteudo_pdf,
+            processo_lp_id=payload.get("processo_lp_id"),
         )
         if resultado.get("status") == "success":
             mensagem_base = resultado.get("message") or (

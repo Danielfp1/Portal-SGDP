@@ -1,0 +1,17 @@
+function anexarMarcasNumeroProcesso(td, row) {
+    if (!td || !row) return;
+    if (row.marca_varios_vinculos) {
+        var aviso = document.createElement('i');
+        aviso.className = 'bi bi-exclamation-triangle-fill text-warning ms-1';
+        aviso.title = 'Este número de processo tem mais de um vínculo.';
+        aviso.setAttribute('aria-label', aviso.title);
+        td.appendChild(aviso);
+    }
+    if (row.marca_outro_processo) {
+        var outro = document.createElement('i');
+        outro.className = 'bi bi-files text-primary ms-1';
+        outro.title = 'Há outro processo válido, ainda não finalizado, com este vínculo.';
+        outro.setAttribute('aria-label', outro.title);
+        td.appendChild(outro);
+    }
+}

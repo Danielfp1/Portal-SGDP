@@ -15,8 +15,17 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
 )
 from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
     html_lista_periodos,
+    html_lista_periodos_fruicao,
     html_lista_quinquenios,
+    html_lista_quinquenios_pendentes,
+    listar_quinquenios_pendentes,
+    meses_concessao_extenso,
+    palavra_quinquenio,
+    texto_ordinais_o,
+    trecho_periodos_aquisitivos,
     trecho_quinquenios_interrompidos,
+    trecho_referencia_quinquenios,
+    trecho_restaram_quinquenios,
 )
 from app.services.sistema_de_licenca_premio.utils import formatar_data_br, mascarar_cpf_sigla
 
@@ -44,6 +53,10 @@ IDS_CONCESSORIO = frozenset({
     "concessorio_administrativo",
     "concessorio_prorrogacao",
 })
+IDS_CONCESSORIO_TEXTO_NOVO = frozenset({
+    "concessorio_professor",
+    "concessorio_administrativo",
+})
 STATUS_DESPACHO_CONCESSORIO = 8
 MENSAGEM_SEM_RANKING_CONCESSORIO = (
     "Ranking LP não encontrado para o vínculo. "
@@ -62,8 +75,26 @@ CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
     "assunto",
     "inicio_gozo",
     "qtd_meses",
+    "qtd_meses_extenso",
     "nome_servidor",
     "quinquenios_ordinais",
+    "formulado",
+    "identificado",
+    "prep_servidor",
+    "artigo_interessado",
+    "prep_interessado",
+    "submetido",
+    "de_interessado",
+    "de_servidor",
+    "artigo_servidor",
+    "a_servidor",
+    "ordinais_o",
+    "palavra_quinquenio",
+    "trecho_restaram",
+    "trecho_implementacao",
+    "trecho_referencia",
+    "destino_cre",
+    "demanda_contratacao",
 })
 CLASSE_REVISAO_SISTEMA = "lp-revisao-sistema"
 CLASSE_REVISAO_PENDENTE = "lp-revisao-pendente"
@@ -116,6 +147,64 @@ def _nome_cre_curto(cre: str | None) -> str:
     if upper.startswith("CRE "):
         return texto[4:].strip() or texto
     return texto
+
+
+def _destino_cre_encaminhamento(cre: str | None) -> str:
+    """Cidade da CRE no encaminhamento. Sem regional, fica 'de jurisdição'."""
+    curto = _nome_cre_curto(cre)
+    if not curto or curto == "-":
+        return "Coordenação Regional de Educação de jurisdição"
+    if curto.casefold() == "centralizada":
+        return "Centralizada"
+    if curto.casefold().startswith("coordenação regional"):
+        return curto
+    return f"Coordenação Regional de Educação de {curto}"
+
+
+def _flexao_pessoa(sexo: Any) -> dict[str, str]:
+    """
+    Concordância do concessório novo.
+    Sem M ou F, usa servidor(a) para o texto sair fechado.
+    """
+    codigo = str(sexo or "").strip().casefold()
+    if codigo in {"f", "feminino"}:
+        return {
+            "formulado": "formulada",
+            "identificado": "identificada",
+            "prep_servidor": "pela servidora",
+            "artigo_interessado": "a interessada",
+            "prep_interessado": "pela interessada",
+            "submetido": "submetida",
+            "de_interessado": "da interessada",
+            "de_servidor": "da servidora",
+            "artigo_servidor": "a servidora",
+            "a_servidor": "à servidora",
+        }
+    if codigo in {"m", "masculino"}:
+        return {
+            "formulado": "formulado",
+            "identificado": "identificado",
+            "prep_servidor": "pelo servidor",
+            "artigo_interessado": "o interessado",
+            "prep_interessado": "pelo interessado",
+            "submetido": "submetido",
+            "de_interessado": "do interessado",
+            "de_servidor": "do servidor",
+            "artigo_servidor": "o servidor",
+            "a_servidor": "ao servidor",
+        }
+    return {
+        "formulado": "formulado",
+        "identificado": "identificado(a)",
+        "prep_servidor": "pelo(a) servidor(a)",
+        "artigo_interessado": "o(a) interessado(a)",
+        "prep_interessado": "pelo(a) interessado(a)",
+        "submetido": "submetido(a)",
+        "de_interessado": "do(a) interessado(a)",
+        "de_servidor": "do(a) servidor(a)",
+        "artigo_servidor": "o(a) servidor(a)",
+        "a_servidor": "ao(à) servidor(a)",
+    }
 
 
 def _formatar_nome_cre(cre: str | None, template_id: str) -> str:
@@ -238,6 +327,7 @@ def _meses_positivos(valor: Any) -> int:
 def montar_preview_despacho_concessorio(
     processo: str,
     nome_analista: str | None = None,
+    processo_lp_id: Any = None,
 ) -> tuple[list[dict[str, Any]], str]:
     """
     Gera o HTML do despacho concessório já gravado no processo.
@@ -248,7 +338,7 @@ def montar_preview_despacho_concessorio(
         preparar_despacho_concessorio_lp_bff_service,
     )
 
-    preparo = preparar_despacho_concessorio_lp_bff_service(processo)
+    preparo = preparar_despacho_concessorio_lp_bff_service(processo, processo_lp_id)
     if preparo.get("status") != "success":
         raise MontagemDespachoSuplicError(
             str(preparo.get("message") or "Não foi possível preparar o despacho.")
@@ -367,15 +457,81 @@ def _substituir_placeholders_despacho(html_template: str, valores: dict[str, str
     return saida
 
 
-def _substituir_placeholders_concessorio(html_template: str, valores: dict[str, str]) -> str:
-    """Substitui placeholders do concessório e marca @token@ que sobrou."""
+def _substituir_placeholders_concessorio(
+    html_template: str,
+    valores: dict[str, str],
+    *,
+    marcar_sobra: bool = True,
+) -> str:
+    """Substitui placeholders do concessório. A sobra vira colchete só na prorrogação."""
     saida = html_template
     for chave in sorted(valores, key=len, reverse=True):
         saida = saida.replace(
             f"@{chave}@",
             _valor_placeholder_concessorio(chave, valores[chave]),
         )
+    if not marcar_sobra:
+        return saida
     return _substituir_tokens_sobrantes(saida)
+
+
+def _texto_presente(valor: str) -> bool:
+    texto = str(valor or "").strip()
+    return bool(texto) and texto != "-"
+
+
+def _preencher_concessorio_texto_novo(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    dados: dict[str, Any],
+) -> None:
+    """
+    Listas, gênero e CRE dos concessórios administrativo e professor.
+    Dado obrigatório ausente interrompe. Não deixa colchete no HTML.
+    """
+    if not _texto_presente(valores.get("cargo", "")):
+        raise MontagemDespachoSuplicError(
+            "Cargo do vínculo não encontrado para montar o despacho."
+        )
+    if not _texto_presente(valores.get("vinculo", "")):
+        raise MontagemDespachoSuplicError(
+            "Vínculo não encontrado para montar o despacho."
+        )
+    if not _texto_presente(valores.get("evento_requerimento", "")):
+        raise MontagemDespachoSuplicError(
+            "Informe o documento de requerimento antes de gerar o despacho."
+        )
+    if not _texto_presente(valores.get("inicio_gozo", "")):
+        raise MontagemDespachoSuplicError(
+            "Informe a data de início do gozo antes de gerar o despacho."
+        )
+    meses = _meses_positivos(valores.get("qtd_meses"))
+    if meses <= 0:
+        raise MontagemDespachoSuplicError(
+            "Informe a quantidade de meses antes de gerar o despacho."
+        )
+    pendentes = listar_quinquenios_pendentes(tokens.get("quinquenios"))
+    if not pendentes:
+        raise MontagemDespachoSuplicError(
+            "Não há quinquênio pendente de fruição para montar o despacho."
+        )
+
+    ordens = [int(item["ordem"]) for item in pendentes]
+    valores["quinquenios"] = html_lista_quinquenios_pendentes(pendentes)
+    valores["periodos"] = html_lista_periodos_fruicao(valores["inicio_gozo"], meses)
+    valores["qtd_meses_extenso"] = meses_concessao_extenso(meses)
+    valores["ordinais_o"] = texto_ordinais_o(ordens)
+    valores["palavra_quinquenio"] = palavra_quinquenio(len(ordens))
+    valores["trecho_restaram"] = trecho_restaram_quinquenios(len(ordens))
+    valores["trecho_implementacao"] = trecho_periodos_aquisitivos(len(ordens))
+    valores["trecho_referencia"] = trecho_referencia_quinquenios(ordens)
+    valores["destino_cre"] = _destino_cre_encaminhamento(dados.get("cre"))
+    valores["demanda_contratacao"] = (
+        "demanda contratação temporária"
+        if bool(tokens.get("gera_contrato"))
+        else "não demanda contratação temporária"
+    )
+    valores.update(_flexao_pessoa(dados.get("sexo")))
 
 
 def montar_conteudo_secoes_despacho_suplic(
@@ -497,13 +653,20 @@ def montar_conteudo_secoes_despacho_suplic(
         inicio_informado=inicio_gozo,
         revisao=eh_concessorio,
     )
-    substituir = (
-        _substituir_placeholders_concessorio
-        if eh_concessorio
-        else _substituir_placeholders_despacho
-    )
-    enderecamento = substituir(enderecamento, valores)
-    corpo = substituir(corpo, valores)
+    texto_novo = template_escolhido in IDS_CONCESSORIO_TEXTO_NOVO
+    if texto_novo:
+        _preencher_concessorio_texto_novo(valores, tokens, dados)
+    if texto_novo:
+        enderecamento = _substituir_placeholders_concessorio(
+            enderecamento, valores, marcar_sobra=False,
+        )
+        corpo = _substituir_placeholders_concessorio(corpo, valores, marcar_sobra=False)
+    elif eh_concessorio:
+        enderecamento = _substituir_placeholders_concessorio(enderecamento, valores)
+        corpo = _substituir_placeholders_concessorio(corpo, valores)
+    else:
+        enderecamento = _substituir_placeholders_despacho(enderecamento, valores)
+        corpo = _substituir_placeholders_despacho(corpo, valores)
 
     return [
         {"Nome": "Endereçamento-assunto", "Conteudo": enderecamento},

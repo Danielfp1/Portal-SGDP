@@ -99,7 +99,7 @@ Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enq
 
 Rota: `POST /sistema_de_licenca_premio/emitir_ficha_de_analise`
 
-**Emitir PDF** abre o preview no modal. Não escreve no SEI. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O footer do modal traz **Enviar ao SEI** (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
+**Emitir PDF** abre o preview no modal. Não escreve no SEI. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O save e a leitura das ocorrências do PDF mandam o `processo_lp_id` da linha aberta, para o número repetido gravar na linha daquele vínculo. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
 
 O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 
@@ -125,12 +125,12 @@ O Portal grava de novo os campos da ficha (`salvar_dados_ficha`), gera o mesmo P
 |------|--------|
 | `Tipo` | `R` |
 | `IdSerie` | `808` (anexo PDF; mesma série da modulação GEMOS) |
-| `NomeArvore` | `Ficha de Análise` |
+| `NomeArvore` | `Ficha de Análise`; com duas ou mais linhas ativas no número, `Ficha de Análise - vínculo {número}` |
 | `NomeArquivo` | `ficha_de_analise.pdf` |
 | `NivelAcesso` | `0` |
 | Chave | `eventos_json.evento_ficha_analise` |
 
-A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller, `vinculo_id` do `ProcessoLP` e ausência de `evento_ficha_analise`. Já existe o evento → HTTP 409. Falha no SEI → rollback. **Não** altera `status_id`.
+A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller, `vinculo_id` da linha e ausência de `evento_ficha_analise` **nessa** linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha → HTTP 409. Falha no SEI não grava o protocolo. **Não** altera `status_id`.
 
 O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST.
 
