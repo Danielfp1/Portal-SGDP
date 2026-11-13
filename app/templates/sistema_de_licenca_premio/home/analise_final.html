@@ -548,6 +548,7 @@
             .catch(function () { window.location.reload(); })
             .finally(function () { if (btn) btn.disabled = false; });
     }
+    {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
     {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
     function preencherLinhas(rows) {
@@ -583,6 +584,7 @@
                 btnProc.appendChild(ico);
                 btnProc.addEventListener('click', function () { abrirProcessoNoSEI(procRaw, btnProc); });
                 tdProc.appendChild(btnProc);
+                anexarMarcasNumeroProcesso(tdProc, r);
             } else {
                 tdProc.textContent = '—';
             }

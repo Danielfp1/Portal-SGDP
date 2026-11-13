@@ -1304,6 +1304,7 @@
         payload.vinculo_id    = vinculoId;
         payload.processo      = processo;
         payload.numero_processo = processo;
+        if (processoLpId) payload.processo_lp_id = processoLpId;
         payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
         // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
         var movNomeia = document.getElementById('mov_nomeia');

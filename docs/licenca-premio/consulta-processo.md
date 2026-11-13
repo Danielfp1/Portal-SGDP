@@ -29,7 +29,9 @@ Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_pro
 
 A lista parte de cada `SGDP_SISTEMA_LP_PROCESSOS` ativo: `invalidado = false`, com ou sem `vinculo_id`. O mesmo número pode repetir. Não usa o snapshot da SUPLIC nem o assunto do SEI como filtro. Status 0 (Não é LP) fica de fora porque nasce `invalidado = true`. Linha invalidada do mesmo número fica de fora. Cada item traz `processo_lp_id`. O clique (Editar, Não é LP, histórico, associar) manda esse id. Sem id e com mais de uma linha ativa, a API responde 409 `Há mais de uma linha ativa para este processo. Escolha a linha na listagem.` A tela mostra esse texto em flash `warning` e não abre a ficha.
 
-As colunas do SEI saem de uma segunda leitura: o maior `id` daquele número na unidade `SEDUC/SUPLIC-12479`, em qualquer data e com qualquer assunto, e depois a linha dessa chave. O mesmo snapshot se repete nas linhas ativas do mesmo número. Preenchem Data de autuação, Data de envio, Observação e Atribuição. Sem linha no SEI, essas células ficam vazias. Atribuição vazia conta como sem atribuição. A coluna **Vínculo**, no lugar de Marcadores, mostra o número do `Vinculo` da linha (`vinculo_id`). Sem `vinculo_id`, a célula fica vazia. Não usa o vínculo do interessado.
+As colunas do SEI saem de uma segunda leitura: o maior `id` daquele número na unidade `SEDUC/SUPLIC-12479`, em qualquer data e com qualquer assunto, e depois a linha dessa chave. O mesmo snapshot se repete nas linhas ativas do mesmo número. Preenchem Data de autuação, Data de envio e Observação. A coluna **Atribuição** mostra o analista gravado na linha (`analista_id`). Vazio conta como sem atribuição. Linhas do mesmo número com analistas diferentes mostram cada uma o seu. A coluna **Vínculo**, no lugar de Marcadores, mostra o número do `Vinculo` da linha (`vinculo_id`). Sem `vinculo_id`, a célula fica vazia. Não usa o vínculo do interessado.
+
+Ao lado do número ficam até duas marcas, calculadas em todas as linhas ativas, fora do filtro da tela. O triângulo de aviso (`Este número de processo tem mais de um vínculo.`) aparece quando o número tem dois vínculos preenchidos e diferentes. O ícone de arquivos (`Há outro processo válido, ainda não finalizado, com este vínculo.`) aparece quando outro número ativo, com o mesmo vínculo, está fora dos status 0, 11 e 12. Sem vínculo, essa segunda marca não aparece. As duas podem aparecer juntas. Atribuir Processo não tem essas marcas.
 
 A leitura só consulta o banco e termina com `rollback`, para fechar a transação antes de devolver o JSON. Atribuir Processo continua no snapshot da SUPLIC com o filtro de assunto `Licença Premio`. O select de status da listagem não oferece o id 0; o id 12 (Finalizado Indeferido) aparece depois do seed. Também não há a opção **Sem status LP**. O botão **Não é LP** fica no modal de edição.
 
@@ -39,13 +41,13 @@ Os controles continuam os de Atribuir Processo, sem a opção Sem status LP:
 
 | Controle | Payload | Valores |
 |----------|---------|---------|
-| Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao`, ou `pessoa:<usuario_id>` (pessoa sem usuário: `pessoa:valor:<texto do SEI>`) |
+| Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao`, ou `pessoa:<usuario_id>` (pessoa sem usuário: `pessoa:valor:<texto do analista da linha>`) |
 | Status | `filtro_status` | `todos` (padrão) ou id de `ProcessoLpStatus`. `sem_status` cai em `todos` |
 | Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | trecho dos dígitos; não exige o número inteiro |
 
-O select de atribuição, depois de Todos, Atribuídos e Sem atribuição, lista cada pessoa que aparece na base, em ordem de nome, no formato `Nome (N)`. O `N` ignora a pessoa escolhida e respeita número, status, coordenação e unidade. A pessoa é o mesmo casamento da coluna Atribuição (id SEI, sigla ou nome). Valor desconhecido cai em Todos. Coordenação, Unidade, cascata, preservação da escolha e contadores `Nome (N)` / `Todos (N)` (atribuição, coordenação e unidade) são os de [Atribuir Processo](atribuir-processo.md), agora em cima da tabela de licença-prêmio. Status e número continuam sem contador. Sem vínculo, coordenação ou unidade diferente de Todos esconde a linha. A ordem da API é o nome do servidor, de A a Z, sem diferença de maiúsculas nem de acento. Nome vazio no fim. Empate pelo número do processo; o mesmo número, a linha de `processo_lp_id` maior primeiro. O total da grade conta linhas. A tabela não ganha coluna de id interno.
+O select de atribuição, depois de Todos, Atribuídos e Sem atribuição, lista cada pessoa que aparece na base, em ordem de nome, no formato `Nome (N)`. O `N` ignora a pessoa escolhida e respeita número, status, coordenação e unidade. A pessoa é o analista da linha (`analista_id`). Valor desconhecido cai em Todos. Coordenação, Unidade, cascata, preservação da escolha e contadores `Nome (N)` / `Todos (N)` (atribuição, coordenação e unidade) são os de [Atribuir Processo](atribuir-processo.md), agora em cima da tabela de licença-prêmio. Status e número continuam sem contador. Sem vínculo, coordenação ou unidade diferente de Todos esconde a linha. A ordem da API é o nome do servidor, de A a Z, sem diferença de maiúsculas nem de acento. Nome vazio no fim. Empate pelo número do processo; o mesmo número, a linha de `processo_lp_id` maior primeiro. O total da grade conta linhas. A tabela não ganha coluna de id interno.
 
 A escolha fica na URL (`atribuicao`, `status`, `cre`, `unidade`, `processo`). Recarregar a página, inclusive depois de gravar no modal, mantém esses filtros. **Limpar** volta os quatro selects para Todos e apaga o número. **Atualizar** recarrega a página e conserva a URL.
 
@@ -59,7 +61,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 **Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio.
 
-A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select, sem OK e sem botão **Não é LP**. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
+A coluna Atribuição mostra o nome do analista da linha (`atribuicao_nome`); sem select, sem OK e sem botão **Não é LP**. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI. As marcas ficam na mesma célula, depois do número.
 
 ## Editar
 
@@ -70,7 +72,7 @@ O modal abre com o que a linha já tem e deixa trocar, mesmo preenchido:
 | Campo | Controle |
 |-------|----------|
 | Status | Select de `ProcessoLpStatus`, exceto o id 0 |
-| Atribuição | Select das pessoas elegíveis. Grava `analista_id` e o espelho em `ProcessosSEI.atribuicao` da última linha da SUPLIC. Não chama o SEI |
+| Atribuição | Select das pessoas elegíveis. Grava o `analista_id` em todas as linhas ativas daquele número e o espelho em `ProcessosSEI.atribuicao` da última linha da SUPLIC. Com uma linha só, os dois continuam. Não chama o SEI |
 | Meses concedidos | Inteiro maior que zero. Campo vazio limpa. Zero não grava |
 | Data de início do gozo | Data. Campo vazio limpa. Data inválida não grava |
 | Vínculo | **Buscar servidor**. **Usar este vínculo** só escolhe; **Confirmar** grava, também por cima de um vínculo já preenchido |

@@ -89,10 +89,6 @@
         width: 11%;
     }
 
-    #lp-processo-tabela col.lp-col-observacao {
-        width: 14%;
-    }
-
     #lp-processo-tabela col.lp-col-atribuir {
         width: 18rem;
     }
@@ -175,8 +171,7 @@
     }
 
     #lp-processo-tabela .lp-cell-interessados,
-    #lp-processo-tabela .lp-cell-marcadores,
-    #lp-processo-tabela .lp-cell-observacao {
+    #lp-processo-tabela .lp-cell-marcadores {
         word-break: break-word;
         hyphens: auto;
     }
@@ -633,7 +628,6 @@
                             <col class="lp-col-interessados" />
                             <col class="lp-col-cpf" />
                             <col class="lp-col-marcadores" />
-                            <col class="lp-col-observacao" />
                             <col class="lp-col-atribuir" />
                             <col class="lp-col-certo" />
                             <col class="lp-col-despacho" />
@@ -649,7 +643,6 @@
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Vínculo</th>
-                                <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Atribuição</th>
                                 <th class="text-center" scope="col">Certo</th>
                                 <th class="text-center" scope="col">Despacho</th>
@@ -659,7 +652,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(10) %}
+                                {% for j in range(9) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -711,7 +704,6 @@
         <td class="lp-cell-interessados"></td>
         <td class="text-center lp-cell-cpf"></td>
         <td class="lp-cell-marcadores small"></td>
-        <td class="lp-cell-observacao small"></td>
         <td class="text-center lp-cell-atribuir"></td>
         <td class="text-center lp-cell-certo"></td>
         <td class="text-center lp-cell-despacho"></td>
@@ -978,7 +970,7 @@
         var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 10;
+        var NUM_COLS_TABELA = 9;
         var STATUS_PADRAO = '8';
         var urlPreparar = boot ? (boot.getAttribute('data-url-preparar') || '') : '';
         var urlPreviewDespacho = boot ? (boot.getAttribute('data-url-preview') || '') : '';
@@ -2304,6 +2296,7 @@
             });
         }
 
+        {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
         {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
         function preencherLinhas(rows) {
@@ -2347,6 +2340,7 @@
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
                     tds[0].appendChild(btnProc);
+                    anexarMarcasNumeroProcesso(tds[0], r);
                 } else {
                     var dash = document.createElement('span');
                     dash.className = 'text-muted';
@@ -2425,11 +2419,8 @@
 
                 tds[5].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
-                // Observação
-                tds[6].textContent = r.observacao != null ? String(r.observacao) : '';
-
                 // Atribuição
-                var tdAtrib = tds[7];
+                var tdAtrib = tds[6];
                 var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
                     ? String(r.atribuicao_nome).trim()
                     : '';
@@ -2442,7 +2433,7 @@
                     spanAtrib.textContent = nomeAtrib;
                     tdAtrib.appendChild(spanAtrib);
                 }
-                tds[8].textContent = r.certo ? 'Sim' : 'Não';
+                tds[7].textContent = r.certo ? 'Sim' : 'Não';
                 if (procRaw) {
                     var btnDespacho = document.createElement('button');
                     btnDespacho.type = 'button';
@@ -2451,7 +2442,7 @@
                     btnDespacho.addEventListener('click', function() {
                         abrirDespachoNaLinha(r);
                     });
-                    tds[9].appendChild(btnDespacho);
+                    tds[8].appendChild(btnDespacho);
                 }
 
                 tbody.appendChild(tr);

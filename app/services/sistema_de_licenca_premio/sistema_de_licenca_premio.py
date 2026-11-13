@@ -686,13 +686,19 @@ def substituir_evento_despacho_etapa_lp_service(
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def verificar_encaminhar_processo_lp_service(processo: str) -> Dict[str, Any]:
+def verificar_encaminhar_processo_lp_service(
+    processo: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
     """
     Encaminha verificação de assinatura do despacho SUPLIC para a API SGDP (BFF LP).
     """
+    corpo: Dict[str, Any] = {"processo": processo}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/verificar_encaminhar_processo",
-        json={"processo": processo},
+        json=corpo,
         timeout=30,
     )
     try:
@@ -1234,25 +1240,28 @@ def _corpo_api_lp(response) -> Dict[str, Any]:
 def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Encaminha os campos da ficha para a API, sem incluir documento no SEI."""
     corpo = payload or {}
+    enviado: Dict[str, Any] = {
+        "processo": str(corpo.get("processo") or corpo.get("numero_processo") or "").strip(),
+        "vinculo_id": corpo.get("vinculo_id"),
+        "tipo": corpo.get("tipo") or "",
+        "gera_contrato": bool(corpo.get("gera_contrato")),
+        "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
+        "habilitacao": corpo.get("habilitacao") or "",
+        "motivacao": corpo.get("motivacao") or "",
+        "qtd_licencas": corpo.get("qtd_licencas"),
+        "contrata": corpo.get("contrata") or "",
+        "mov_nomeia": corpo.get("mov_nomeia") or "",
+        "exonera": corpo.get("exonera") or "",
+        "rescinde": corpo.get("rescinde") or "",
+        "enquadra": corpo.get("enquadra") or "",
+        "opcao": corpo.get("opcao") or "",
+        "cancela_opcao": corpo.get("cancela_opcao") or "",
+    }
+    if corpo.get("processo_lp_id") not in (None, ""):
+        enviado["processo_lp_id"] = corpo.get("processo_lp_id")
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/salvar_dados_ficha",
-        json={
-            "processo": str(corpo.get("processo") or corpo.get("numero_processo") or "").strip(),
-            "vinculo_id": corpo.get("vinculo_id"),
-            "tipo": corpo.get("tipo") or "",
-            "gera_contrato": bool(corpo.get("gera_contrato")),
-            "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
-            "habilitacao": corpo.get("habilitacao") or "",
-            "motivacao": corpo.get("motivacao") or "",
-            "qtd_licencas": corpo.get("qtd_licencas"),
-            "contrata": corpo.get("contrata") or "",
-            "mov_nomeia": corpo.get("mov_nomeia") or "",
-            "exonera": corpo.get("exonera") or "",
-            "rescinde": corpo.get("rescinde") or "",
-            "enquadra": corpo.get("enquadra") or "",
-            "opcao": corpo.get("opcao") or "",
-            "cancela_opcao": corpo.get("cancela_opcao") or "",
-        },
+        json=enviado,
         timeout=60,
     )
     return _corpo_api_lp(response)
@@ -1262,7 +1271,11 @@ def _ids_averbacoes_do_pdf(form_data: Dict[str, Any], vinculo_id: int) -> list |
     """Ids das averbações do PDF. None = ainda não houve escolha."""
     processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
     if processo:
-        resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+        resposta = buscar_dados_ficha_bff_service(
+            vinculo_id,
+            processo,
+            form_data.get("processo_lp_id"),
+        )
         if resposta.get("status") != "success":
             mensagem = resposta.get("message") or "Falha ao buscar as averbações confirmadas."
             raise RuntimeError(mensagem)
@@ -1282,9 +1295,10 @@ def _filtrar_afastamentos_do_processo(
     afastamentos: list,
     vinculo_id: int | str,
     processo: str,
+    processo_lp_id: Any = None,
 ) -> list:
     """Com processo, a tabela do PDF usa só o que entra no cálculo com os ids gravados."""
-    resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+    resposta = buscar_dados_ficha_bff_service(vinculo_id, processo, processo_lp_id)
     if resposta.get("status") != "success":
         mensagem = resposta.get("message") or "Falha ao buscar as ocorrências confirmadas."
         raise RuntimeError(mensagem)
@@ -1451,7 +1465,12 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
     afastamentos = resposta.get("data") or []
     processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
     if processo:
-        afastamentos = _filtrar_afastamentos_do_processo(afastamentos, vinculo_id_int, processo)
+        afastamentos = _filtrar_afastamentos_do_processo(
+            afastamentos,
+            vinculo_id_int,
+            processo,
+            form_data.get("processo_lp_id"),
+        )
 
     response_averb = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",

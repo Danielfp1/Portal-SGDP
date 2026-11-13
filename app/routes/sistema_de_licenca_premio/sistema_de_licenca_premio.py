@@ -9,7 +9,7 @@ from app.config.requests import requests_session
 import os
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -136,6 +136,38 @@ def _mensagem_flash_com_link(texto: str, link: str | None) -> Markup | str:
         f'{texto} <a href="{link_limpo}" target="_blank" rel="noopener noreferrer">'
         f"Abrir documento no SEI</a>."
     )
+
+
+def _mensagem_flash_com_links(texto: str, links: list | None) -> Markup | str:
+    """Um link usa o formato de hoje. Vários links identificam o vínculo."""
+    pares = []
+    for item in links or []:
+        if isinstance(item, str):
+            href, rotulo = item, ""
+        elif isinstance(item, dict):
+            href = item.get("href") or ""
+            rotulo = item.get("rotulo") or ""
+        else:
+            continue
+        href = str(href).strip()
+        if href:
+            pares.append((href, str(rotulo).strip()))
+    if not pares:
+        return texto
+    if len(pares) == 1:
+        return _mensagem_flash_com_link(texto, pares[0][0])
+    partes = [escape(texto)]
+    for href, rotulo in pares:
+        ancora = "Abrir documento no SEI"
+        if rotulo:
+            ancora = f"Abrir documento no SEI ({rotulo})"
+        partes.append(
+            Markup(
+                f' <a href="{escape(href)}" target="_blank" rel="noopener noreferrer">'
+                f"{escape(ancora)}</a>."
+            )
+        )
+    return Markup("").join(partes)
 
 
 def _responder_pdf_inline(pdf_bytes: bytes, download_name: str):
@@ -1580,7 +1612,10 @@ def verificar_encaminhar_processo():
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
 
     try:
-        resultado = verificar_encaminhar_processo_lp_service(processo)
+        resultado = verificar_encaminhar_processo_lp_service(
+            processo,
+            dados.get("processo_lp_id"),
+        )
         if resultado.get("documento_nao_encontrado") or resultado.get("code") == "DOCUMENTO_ORFAO":
             return _resposta_documento_orfao_bff(resultado)
         if resultado.get("status") != "success":
@@ -1588,6 +1623,11 @@ def verificar_encaminhar_processo():
             flash(mensagem, "error")
             http_status = resultado.get("http_status") or 400
             return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+        if resultado.get("travado"):
+            mensagem = resultado.get("message") or "O processo não foi encaminhado."
+            flash(_mensagem_flash_com_links(mensagem, resultado.get("links")), "warning")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
 
         link = resultado.get("link") or ""
         if resultado.get("encaminhado"):

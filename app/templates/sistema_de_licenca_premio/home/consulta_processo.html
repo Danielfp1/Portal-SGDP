@@ -1955,6 +1955,7 @@
             });
         }
 
+        {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
         {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
         function preencherLinhas(rows) {
@@ -2004,6 +2005,7 @@
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
                     tds[2].appendChild(btnProc);
+                    anexarMarcasNumeroProcesso(tds[2], r);
                 } else {
                     var dash = document.createElement('span');
                     dash.className = 'text-muted';
