@@ -447,7 +447,7 @@
                 <div class="mt-3">
                     <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
                     <div class="list-group">
-                        {% for j in justificativas %}
+                        {% for j in dados_editar.justificativas %}
                             {% if j['entidade'] == "Sistema" %}
                                 <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
                                     <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>

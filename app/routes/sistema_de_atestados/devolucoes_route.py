@@ -9,9 +9,9 @@ from datetime import date
 
 # Imports de terceiros
 from flask import flash, jsonify, redirect, request, url_for, render_template
-from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 
 # Imports locais
+from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_atestados.devolucoes_service import (
     buscar_devolucoes,

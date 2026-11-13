@@ -37,10 +37,11 @@ MESES = {
 }
 
 # Imports de terceiros
+import json
 from flask import flash, jsonify, redirect, request, url_for, render_template, session, send_file
-from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 
 # Imports locais
+from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_atestados.atestados_service import (
@@ -664,43 +665,12 @@ def editar_solicitacao_page():
                             dados_editar[chave] = valor
                     else:
                         dados_editar[chave] = valor if valor else []
-                        
+
+                elif chave == 'justificativas':
+                    dados_editar[chave] = json.loads(valor[0])
+
                 else:
                     dados_editar[chave] = valor[0] if valor else None
-
-            data_justificativa = buscar_justificativas(int(dados_editar['solicitacao_id']))
-
-            if data_justificativa["status"] == "error":
-                logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
-                flash(data_justificativa["message"], data_justificativa["status"])
-                return _redirect_template(cadastro_terceirizado)
-                
-            justificativas = data_justificativa.get("data")
-
-            for justificativa in justificativas:
-
-                justificativa["autor"] = justificativa["autor"].title()
-                
-                date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
-                
-                if justificativa["entidade"] == "Sistema":
-                    data_formatada = date_obj.strftime('%d/%m/%Y')
-                    
-                else:
-                
-                    dia_ing = date_obj.strftime('%A')
-                    mes_ing = date_obj.strftime('%B')
-                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
-                    mes_pt = MESES.get(mes_ing, mes_ing)
-                
-                    dia_formatado = date_obj.strftime('%d')
-                    ano_formatado = date_obj.strftime('%Y')
-                    
-                    data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
-                    
-                hora_formatada = date_obj.strftime('%H:%M')
-
-                justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
 
             data = buscar_vinculos_usuario(session["usuario"]["servidor_id"] if not cadastro_terceirizado else dados_editar['servidor_id'])
 
@@ -758,7 +728,6 @@ def editar_solicitacao_page():
             return render_template(
                 "sistema_de_atestados/solicitacao/editar_solicitacao.html",
                 dados_editar=dados_editar,
-                justificativas=justificativas,
                 hoje=hoje,
                 vinculos_usuario=vinculos_usuario,
                 feriados=feriados,
@@ -873,136 +842,6 @@ def visualizar_comprovante_de_parentesco(cpf, solicitacao_id):
 
     return visualizar_arquivo(cpf, solicitacao_id, "comprovante_de_parentesco.pdf")
 
-@sistema_de_atestados_blueprint.route("/visualizar_solicitacao", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def visualizar_solicitacao_modal():
-    """
-    Rota para o modal de visualização de solicitação de atestado.
-
-    Returns:
-        render_template: Template HTML do modal de visualização de solicitação.
-    """
-
-    try:
-
-        dados = request.args.to_dict(flat=False)
-
-        if not dados.get("solicitacao_id"):
-            return (
-                jsonify(
-                    {"status": "error", "message": "ID da solicitação não fornecido."}
-                ),
-                400,
-            )
-
-        chaves_lista = {"vinculos", "vinculos_num", "situacao_vinculos"}
-        
-        dados_visualizar = {}
-        for chave, valor in dados.items():
-            if chave in chaves_lista:
-                if valor and len(valor) == 1 and isinstance(valor[0], str) and valor[0].startswith('['):
-                    try:
-                        dados_visualizar[chave] = ast.literal_eval(valor[0])
-                    except (ValueError, SyntaxError):
-                        dados_visualizar[chave] = valor
-                else:
-                    dados_visualizar[chave] = valor if valor else []
-            else:
-                dados_visualizar[chave] = valor[0] if valor else None
-
-        for index, v in enumerate(dados_visualizar["vinculos"]):
-            
-            situacao_vinculo_normalizado = (
-                unicodedata.normalize(
-                    "NFD", dados_visualizar["situacao_vinculos"][index].lower()
-                )
-                .encode("ascii", "ignore")
-                .decode("utf-8")
-            )
-            
-            if "temporario" in situacao_vinculo_normalizado:
-                dados_visualizar["tipo_vinculo"] = "temporario"
-                break
-            
-            else:
-                dados_visualizar["tipo_vinculo"] = "efetivo/comissionado"
-        
-        data_justificativa = buscar_justificativas(
-            int(dados_visualizar["solicitacao_id"])
-        )
-
-        if data_justificativa["status"] == "error":
-            logging.error(
-                f"{data_justificativa['message']} - {data_justificativa['traceback']}"
-            )
-            return (
-                jsonify({"status": "error", "message": data_justificativa["message"]}),
-                500,
-            )
-
-        justificativas = data_justificativa.get("data", [])
-
-        # Locale do 'atualizado_em' das justificativas
-        for justificativa in justificativas:
-
-            justificativa["autor"] = justificativa["autor"].title()
-                
-            date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
-            
-            if justificativa["entidade"] == "Sistema":
-                data_formatada = date_obj.strftime('%d/%m/%Y')
-                
-            else:
-            
-                dia_ing = date_obj.strftime('%A')
-                mes_ing = date_obj.strftime('%B')
-                dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
-                mes_pt = MESES.get(mes_ing, mes_ing)
-            
-                dia_formatado = date_obj.strftime('%d')
-                ano_formatado = date_obj.strftime('%Y')
-                
-                data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
-                
-            hora_formatada = date_obj.strftime('%H:%M')
-
-            justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
-
-        # Arquivos de atestado e comprovante de parentesco
-        url_atestado = url_for(
-            "sistema_de_atestados.visualizar_atestado",
-            cpf=dados_visualizar["cpf"],
-            solicitacao_id=dados_visualizar["solicitacao_id"],
-        )
-
-        url_comprovante_de_parentesco = url_for(
-            "sistema_de_atestados.visualizar_comprovante_de_parentesco",
-            cpf=dados_visualizar["cpf"],
-            solicitacao_id=dados_visualizar["solicitacao_id"],
-        )
-
-        return jsonify(
-            {
-                "status": "success",
-                "dados_visualizar": dados_visualizar,
-                "justificativas": justificativas,
-                "url_atestado": url_atestado,
-                "url_comprovante_de_parentesco": url_comprovante_de_parentesco,
-            }
-        )
-
-    except Exception as e:
-        logging.error(
-            f"Erro ao processar modal de visualização: {str(e)}\n{traceback.format_exc()}"
-        )
-        return (
-            jsonify(
-                {"status": "error", "message": "Erro interno ao carregar os dados."}
-            ),
-            500,
-        )
-
 @sistema_de_atestados_blueprint.route('/deletar_solicitacao', methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário")
@@ -1088,6 +927,7 @@ def analisar_solicitacao_page():
             meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
             
             dados["data_referencia"] = f"{meses[date.fromisoformat(data_formatada).month-1]}/{date.fromisoformat(data_formatada).year}"
+            dados["justificativas"] = json.loads(dados["justificativas"][0])
 
             # Verifica limites de 18 atestados no a no e 3 atestados no mês para cadas vínculo na lista de vínculos
             lista_resultados_verificacao = []
@@ -1116,43 +956,6 @@ def analisar_solicitacao_page():
             dados["limites_atestados"] = lista_resultados_verificacao
             dados["tipos_vinculos"] = lista_tipos_vinculos
 
-            data_justificativa = buscar_justificativas(
-                int(dados["solicitacao_id"][0])
-            )
-
-            if data_justificativa["status"] == "error":
-                logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
-                flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(url_for("sistema_de_atestados.solicitacao_analise_page", **request.args))
-
-            justificativas = data_justificativa.get("data")
-
-            # Locale do 'atualizado_em' das justificativas
-            for justificativa in justificativas:
-
-                justificativa["autor"] = justificativa["autor"].title()
-                
-                date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
-                
-                if justificativa["entidade"] == "Sistema":
-                    data_formatada = date_obj.strftime('%d/%m/%Y')
-                    
-                else:
-                
-                    dia_ing = date_obj.strftime('%A')
-                    mes_ing = date_obj.strftime('%B')
-                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
-                    mes_pt = MESES.get(mes_ing, mes_ing)
-                
-                    dia_formatado = date_obj.strftime('%d')
-                    ano_formatado = date_obj.strftime('%Y')
-                    
-                    data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
-                    
-                hora_formatada = date_obj.strftime('%H:%M')
-
-                justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
-
             # Arquivos de atestado e comprovante de parentesco
             url_atestado = url_for(
                 "sistema_de_atestados.visualizar_atestado",
@@ -1169,7 +972,6 @@ def analisar_solicitacao_page():
             return render_template(
                 "sistema_de_atestados/solicitacao/analisar_solicitacao.html",
                 dados_analisar=dados,
-                justificativas=justificativas,
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
                 voltar_href=url_for("sistema_de_atestados.solicitacao_analise_page"),
@@ -1265,6 +1067,7 @@ def analisar_solicitacao_folha_page():
             meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
             
             dados["data_referencia"] = f"{meses[date.fromisoformat(data_formatada).month-1]}/{date.fromisoformat(data_formatada).year}"
+            dados["justificativas"] = json.loads(dados["justificativas"][0])
 
             # Verifica limites de 18 atestados no a no e 3 atestados no mês para cadas vínculo na lista de vínculos
             lista_resultados_verificacao = []
@@ -1293,49 +1096,6 @@ def analisar_solicitacao_folha_page():
             dados["limites_atestados"] = lista_resultados_verificacao
             dados["tipos_vinculos"] = lista_tipos_vinculos
 
-            data_justificativa = buscar_justificativas(
-                int(dados["solicitacao_id"][0])
-            )
-
-            if data_justificativa["status"] == "error":
-                logging.error(
-                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
-                )
-                flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(
-                    url_for(
-                        "sistema_de_atestados.solicitacao_analise_folha_page", **request.args
-                    )
-                )
-
-            justificativas = data_justificativa.get("data")
-
-            # Locale do 'atualizado_em' das justificativas
-            for justificativa in justificativas:
-
-                justificativa["autor"] = justificativa["autor"].title()
-                
-                date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
-                
-                if justificativa["entidade"] == "Sistema":
-                    data_formatada = date_obj.strftime('%d/%m/%Y')
-                    
-                else:
-                
-                    dia_ing = date_obj.strftime('%A')
-                    mes_ing = date_obj.strftime('%B')
-                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
-                    mes_pt = MESES.get(mes_ing, mes_ing)
-                
-                    dia_formatado = date_obj.strftime('%d')
-                    ano_formatado = date_obj.strftime('%Y')
-                    
-                    data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
-                    
-                hora_formatada = date_obj.strftime('%H:%M')
-
-                justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
-
             # Arquivos de atestado e comprovante de parentesco
             url_atestado = url_for(
                 "sistema_de_atestados.visualizar_atestado",
@@ -1352,7 +1112,6 @@ def analisar_solicitacao_folha_page():
             return render_template(
                 "sistema_de_atestados/solicitacao/analisar_solicitacao_folha.html",
                 dados_analisar=dados,
-                justificativas=justificativas,
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
                 voltar_href=url_for("sistema_de_atestados.solicitacao_analise_folha_page"),

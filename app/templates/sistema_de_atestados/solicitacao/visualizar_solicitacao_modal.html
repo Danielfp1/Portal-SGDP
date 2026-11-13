@@ -197,6 +197,167 @@
 </div>
 
 <script>
+    window.ModalSolicitacaoController = {
+        modalInstance: null,
+
+        // URLs base configuradas pelo Jinja na renderização do template pai
+        urlAtestadoBase: "{{ url_for('sistema_de_atestados.visualizar_atestado', cpf='__CPF__', solicitacao_id=0) }}",
+        urlParentescoBase: "{{ url_for('sistema_de_atestados.visualizar_comprovante_de_parentesco', cpf='__CPF__', solicitacao_id=0) }}",
+
+        abrir: function (dadosBrutos) {
+            if (!this.modalInstance) {
+                const el = document.getElementById('modalVisualizarSolicitacao');
+                this.modalInstance = bootstrap.Modal.getOrCreateInstance(el);
+            }
+            
+            const dados = this.parseDados(dadosBrutos);
+            this.popularDOM(dados);
+            this.modalInstance.show();
+        },
+
+        parseDados: function (dataset) {
+            // Faz o parse seguro de arrays/json vindos dos atributos data-*
+            let vinculos = [];
+            let justificativas = [];
+            
+            try {
+                // Remove aspas simples se o python injetou string literal de lista
+                const rawVinculos = dataset.vinculos ? dataset.vinculos.replace(/'/g, '"') : '[]';
+                const parsedVinculos = JSON.parse(rawVinculos);
+                // Extrai apenas os nomes dos cargos, cobrindo o formato das duas telas
+                vinculos = Array.isArray(parsedVinculos) ? 
+                           parsedVinculos.map(v => typeof v === 'object' ? v.cargo : v) : 
+                           [parsedVinculos];
+            } catch (e) { console.warn("Erro ao ler vínculos", e); }
+
+            try {
+                justificativas = dataset.justificativas ? JSON.parse(dataset.justificativas) : [];
+            } catch (e) { console.warn("Erro ao ler justificativas", e); }
+
+            return { ...dataset, vinculos, justificativas };
+        },
+
+        popularDOM: function (dados) {
+            // 1. Reciclada (Servidor ou Status)
+            const divReciclada = document.getElementById('div-reciclada');
+            if (divReciclada) {
+                const titulo = divReciclada.querySelector('#span-titulo');
+                const icone = divReciclada.querySelector('i');
+                const modalReciclado = divReciclada.querySelector('#modal-reciclado');
+                
+                if (dados.servidor_nome && dados.servidor_nome !== 'null') {
+                    titulo.innerText = 'SERVIDOR(A)';
+                    icone.className = 'bi bi-file-person text-primary me-2';
+                    modalReciclado.innerText = dados.servidor_nome;
+                } else {
+                    titulo.innerText = 'Situação do Atestado';
+                    icone.className = 'bi bi-clipboard-check text-primary me-2';
+                    modalReciclado.innerText = dados.status || 'Sem status';
+                }
+            }
+
+            // 2. Categoria
+            const mapCategorias = {
+                'comparecimento': 'Atestado de Comparecimento',
+                'medico': 'Atestado Médico',
+                'acompanhamento': 'Acompanhamento de Familiar',
+                'ocorrencia': 'Ocorrência'
+            };
+            document.getElementById('modal-categoria').innerText = mapCategorias[dados.categoria] || dados.categoria;
+
+            // 3. Vínculos
+            const containerVinculos = document.getElementById('container-vinculos');
+            containerVinculos.innerHTML = '';
+            if (dados.vinculos.length > 0) {
+                dados.vinculos.forEach(vinculo => {
+                    containerVinculos.innerHTML += `
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-person-badge text-primary me-2"></i><span>${vinculo}</span>
+                        </div>`;
+                });
+            } else {
+                containerVinculos.innerHTML = `
+                    <div class="p-2 border rounded bg-light text-muted small">
+                        <i class="bi bi-exclamation-circle me-2"></i>Nenhum vínculo informado
+                    </div>`;
+            }
+
+            // 4. Parentesco
+            const containerParentesco = document.getElementById('container-modal-parentesco');
+            const containerComprovante = document.getElementById('container-arquivo-parentesco');
+            const linkComprovante = document.getElementById('modal-link-parentesco');
+            
+            if (dados.categoria?.toLowerCase() === 'acompanhamento') {
+                const mapParentesco = { 'pai': 'Mãe/Pai', 'conjuge': 'Cônjuge', 'filho': 'Filho(a) menor de idade', 'dependente': 'Dependente legal' };
+                document.getElementById('modal-parentesco').innerText = mapParentesco[dados.parentesco] || dados.parentesco;
+                
+                containerParentesco.classList.remove('d-none');
+                containerComprovante.classList.remove('d-none');
+                containerComprovante.classList.add('d-flex');
+                
+                linkComprovante.href = this.urlParentescoBase
+                    .replace('__CPF__', dados.cpf)
+                    .replace(/\/0(\/|$|\?)/, `/${dados.solicitacao_id}$1`);
+            } else {
+                containerParentesco.classList.add('d-none');
+                containerComprovante.classList.add('d-none');
+                containerComprovante.classList.remove('d-flex');
+            }
+
+            // 5. Datas e Período
+            document.getElementById('modal-data-cadastro').innerText = dados.data_cadastro || '';
+            document.getElementById('modal-data-inicio').innerText = dados.data_inicio || '';
+            
+            const elementoTipoPeriodo = document.getElementById('modal-tipo-periodo');
+            const elementoTempo = document.getElementById('modal-tempo-de-atestado');
+            if (elementoTipoPeriodo && elementoTempo && dados.tipo_periodo) {
+                const tp = dados.tipo_periodo.toLowerCase();
+                if (tp.includes('hora')) {
+                    elementoTempo.innerText = `${dados.tempo_de_atestado}:${dados.minutos || '00'}`;
+                    elementoTipoPeriodo.innerText = tp.includes('horas') ? 'Horas' : 'Hora';
+                } else {
+                    elementoTempo.innerText = dados.tempo_de_atestado || '0';
+                    elementoTipoPeriodo.innerText = tp.includes('dias') ? 'Dias' : 'Dia';
+                }
+            }
+
+            // 6. Profissional
+            document.getElementById('modal-nome-profissional').innerText = dados.nome_profissional || '';
+            document.getElementById('modal-registro-profissional').innerText = dados.registro_profissional || '';
+            document.getElementById('modal-especialidade').innerText = dados.especialidade || '';
+            document.getElementById('modal-data-consulta').innerText = dados.data_consulta || '';
+
+            // 7. Arquivos e Justificativas
+            document.getElementById('modal-link-atestado').href = this.urlAtestadoBase
+                .replace('__CPF__', dados.cpf)
+                .replace(/\/0(\/|$|\?)/, `/${dados.solicitacao_id}$1`);
+            
+            const containerJustificativas = document.getElementById('modal-lista-justificativas');
+            containerJustificativas.innerHTML = '';
+            if (dados.justificativas && dados.justificativas.length > 0) {
+                dados.justificativas.forEach((j, idx) => {
+                    const borda = idx === 0 ? 'border-primary bg-white' : '';
+                    if (j.entidade === "Sistema") {
+                        containerJustificativas.innerHTML += `
+                            <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                <span class="mb-0 text-dark small"><i class="bi bi-clock-history"></i> Atestado <strong>${j.justificativa}</strong> por ${j.autor} em ${j.atualizado_em}.</span>
+                            </div>`;
+                    } else {
+                        containerJustificativas.innerHTML += `
+                            <div class="list-group-item-light p-3 border rounded mb-2 ${borda}">
+                                <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                    <span><strong>Autor:</strong> ${j.autor}</span><span><i class="bi bi-clock-history"></i> ${j.atualizado_em}</span>
+                                </div>
+                                <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
+                            </div>`;
+                    }
+                });
+            } else {
+                containerJustificativas.innerHTML = `<div class="alert alert-light border text-center text-muted py-3"><i class="bi bi-chat-left-x me-2"></i> Nenhuma justificativa registrada.</div>`;
+            }
+        }
+    };
+
     document.addEventListener("DOMContentLoaded", () => {
 
         const modalSolicitacaoElement = document.getElementById("modalVisualizarSolicitacao");

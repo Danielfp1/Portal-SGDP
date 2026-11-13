@@ -4,9 +4,9 @@
 
 # Imports de terceiros
 from flask import flash, redirect, request, url_for, render_template, session
-from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 
 # Imports locais
+from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_atestados.controle_permissoes_service import (

@@ -1,0 +1,28 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        
+        // ============================================================
+        // MODAL DE VISUALIZAÇÃO DA SOLICITAÇÃO
+        // ============================================================
+
+        // Localize o bloco: botoesVisualizar.forEach(botao => { ... })
+        const botoesVisualizar = document.querySelectorAll('.btn-visualizar');
+            
+        botoesVisualizar.forEach(botao => {
+            botao.addEventListener('click', function (e) {
+                e.preventDefault();
+            
+                // Extrai todos os atributos do botão via dataset (converte kebab-case para camelCase ou acessa brutos)
+                // Isso funciona perfeitamente para data-solicitacao_id, data-vinculos, etc.
+                const dados = Object.assign({}, this.dataset);
+                
+                // Chama o controlador centralizado do modal
+                if (window.ModalSolicitacaoController) {
+                    window.ModalSolicitacaoController.abrir(dados);
+                } else {
+                    console.error('ModalSolicitacaoController não encontrado. O componente do modal foi importado?');
+                }
+            });
+        });
+    });
+</script>
