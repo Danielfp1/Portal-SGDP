@@ -1846,7 +1846,7 @@ def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dic
         dados_requerimento = response.get("data")
         dados_requerimento["eventos_json"] = json.loads(dados_requerimento["eventos_json"])
 
-        response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=dados_requerimento["eventos_json"]["evento_certidao_corset"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = requisicao_consultar_documento(idUnidade=15916, protocoloDocumento=dados_requerimento["eventos_json"]["evento_certidao_corset"], sinRetornarPublicacao="S", sinRetornarCampos="S")
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível consultar os dados da certidão realizada pela CORSET.")
@@ -1856,7 +1856,7 @@ def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dic
             "data_certidao": data.get("Data")
         }
 
-        response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=dados_requerimento["eventos_json"]["evento_despacho_suplic"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = requisicao_consultar_documento(idUnidade=15916, protocoloDocumento=dados_requerimento["eventos_json"]["evento_despacho_suplic"], sinRetornarPublicacao="S", sinRetornarCampos="S")
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível consultar os dados do despacho da SUPLIC.")
