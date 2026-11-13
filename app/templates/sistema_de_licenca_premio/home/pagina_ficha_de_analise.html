@@ -196,6 +196,30 @@
         margin: 0;
     }
 
+    #lp-analise-despacho-editor-corpo.lp-despacho-editor {
+        counter-reset: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri, sans-serif;
+        text-align: justify;
+        word-wrap: normal;
+        text-indent: 0;
+        margin: 6pt;
+        counter-increment: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1::before {
+        content: counter(item-n1) ".";
+        display: inline-block;
+        width: 25mm;
+        font-weight: normal;
+    }
+
     .lp-processo-abrir-sei {
         appearance: none;
         -webkit-appearance: none;

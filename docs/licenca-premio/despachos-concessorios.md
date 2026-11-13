@@ -5,7 +5,7 @@
 
 ## O que é
 
-Fila para o analista final rever o despacho concessório. **OK** grava só o visto Certo (`despacho_conferido_em` e `despacho_conferido_por_id`). A tela mostra **Sim** ou **Não**. Quem marcou e quando não aparecem. O texto do preview não é gravado e não vai ao SEI.
+Fila para o analista final rever o despacho concessório. **OK** grava só o visto Certo (`despacho_conferido_em` e `despacho_conferido_por_id`). A tela mostra **Sim** ou **Não**. Quem marcou e quando não aparecem. A edição do preview não fica gravada. **Enviar ao SEI** manda o HTML que está na tela.
 
 A ficha da SUPLIC continua gerando o despacho concessório e incluindo no SEI. Essa ficha não mostra o visto.
 
@@ -47,7 +47,7 @@ Confirmar zera as duas colunas do visto. Não é LP tira o processo desta lista,
 |--------|--------|--------|
 | Aviso | Sem data de início do gozo, sem meses concedidos ou sem vínculo | Fechar, Próximo |
 | Passo 1 | Falta requerimento, ficha de análise ou, na prorrogação, o concessório anterior | Fechar, Visualizar, Próximo |
-| Preview | Os dados acima estão preenchidos e há ranking | Fechar, Voltar, OK, Enviar ao SEI, Próximo. Texto só leitura |
+| Preview | Os dados acima estão preenchidos e há ranking | Fechar, Voltar, OK, Enviar ao SEI, Próximo. Texto editável |
 
 Sem ranking, o preview não abre. A mensagem fica no modal.
 
@@ -57,7 +57,7 @@ Sem ranking, o preview não abre. A mensagem fica no modal.
 
 **Enviar ao SEI** aparece no preview. O clique abre um alerta pedindo certeza. Confirmar inclui o texto do preview no processo e abre a próxima linha. Cancelar volta ao preview. Erro de envio fica no modal, sem reload. O processo precisa estar no status Despacho Concessório. Se o concessório desta etapa já foi incluído, o envio recusa.
 
-O preview reutiliza a geração do despacho concessório. Não há Citar documento e não há edição do texto.
+O preview reutiliza a geração do despacho concessório. O analista edita o endereçamento e o corpo, cita documento (requerimento, ficha e, na prorrogação, o concessório anterior) e liga as cores da revisão. O azul marca o que o sistema preencheu e some no envio. OK só grava o visto. Enviar ao SEI manda o HTML editado, sem as classes de revisão. Próximo não grava a edição.
 
 ## Fora desta tela
 

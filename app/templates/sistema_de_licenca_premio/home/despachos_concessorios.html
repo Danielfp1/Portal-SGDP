@@ -491,8 +491,33 @@
         background: #fff;
     }
 
-    .lp-despacho-editor .lp-revisao-sistema,
-    .lp-despacho-editor a.lp-revisao-sistema {
+    #lp-fila-corpo.lp-despacho-editor {
+        counter-reset: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri, sans-serif;
+        text-align: justify;
+        word-wrap: normal;
+        text-indent: 0;
+        margin: 6pt;
+        counter-increment: item-n1;
+        counter-reset: item-n2 item-n3 item-n4;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1::before {
+        content: counter(item-n1) ".";
+        display: inline-block;
+        width: 25mm;
+        font-weight: normal;
+    }
+
+    .lp-despacho-editor.lp-revisao-cores-ligadas .lp-revisao-sistema,
+    .lp-despacho-editor.lp-revisao-cores-ligadas a.lp-revisao-sistema {
         color: #1e3a5f;
         font-weight: 700;
     }
@@ -539,6 +564,7 @@
      data-url-visualizar="{{ url_visualizar }}"
      data-url-conferir="{{ url_conferir }}"
      data-url-enviar-sei="{{ url_enviar_sei }}"
+     data-url-link-documento="{{ url_link_documento }}"
      data-url-popular="{{ url_popular }}"
      data-url-dados-servidor="{{ url_for('sistema_de_licenca_premio.buscar_dados_do_servidor') }}"
      hidden></div>
@@ -858,7 +884,7 @@
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
 <div class="modal fade" id="lp-fila-despacho" tabindex="-1" aria-labelledby="lp-fila-despacho-titulo" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header align-items-start">
                 <div class="me-auto">
@@ -892,8 +918,22 @@
                     </div>
                 </div>
                 <div id="lp-fila-despacho-preview" class="d-none">
-                    <div id="lp-fila-enderecamento" class="lp-despacho-editor mb-3"></div>
-                    <div id="lp-fila-corpo" class="lp-despacho-editor"></div>
+                    <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
+                    <div id="lp-fila-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
+                    <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
+                        <div class="flex-grow-1" style="min-width: 12rem;">
+                            <label for="lp-fila-citar-select" class="form-label mb-1 small fw-semibold">Citar documento</label>
+                            <select id="lp-fila-citar-select" class="form-select form-select-sm">
+                                <option value="">Nenhum evento para citar</option>
+                            </select>
+                        </div>
+                        <button id="lp-fila-citar-inserir" type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                            Inserir
+                        </button>
+                    </div>
+                    <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
+                    <div id="lp-fila-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
                 <div id="lp-fila-confirma-sei" class="d-none mt-3 mb-0" role="alert">
                     <div class="modal-content warning border rounded">
@@ -910,7 +950,16 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer flex-wrap gap-2">
+                <div id="lp-fila-rodape-cores" class="d-none me-auto">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="lp-fila-cores-revisao" checked>
+                            <label class="form-check-label small" for="lp-fila-cores-revisao">Cores da revisão</label>
+                        </div>
+                        <p class="form-text small mb-0">Azul-escuro: o sistema preencheu. As cores somem ao incluir no SEI.</p>
+                    </div>
+                </div>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button type="button" class="btn btn-outline-secondary d-none" id="lp-fila-voltar">Voltar</button>
                 <button type="button" class="btn btn-outline-primary d-none" id="lp-fila-visualizar">Visualizar</button>
@@ -977,6 +1026,7 @@
         var urlVisualizarDespacho = boot ? (boot.getAttribute('data-url-visualizar') || '') : '';
         var urlConferir = boot ? (boot.getAttribute('data-url-conferir') || '') : '';
         var urlEnviarSei = boot ? (boot.getAttribute('data-url-enviar-sei') || '') : '';
+        var urlLinkDocumento = boot ? (boot.getAttribute('data-url-link-documento') || '') : '';
         var urlDadosServidor = boot ? (boot.getAttribute('data-url-dados-servidor') || '') : '';
         var urlPopular = boot ? (boot.getAttribute('data-url-popular') || '') : '';
         var btnSync = document.getElementById('lp-processo-btn-sync');
@@ -2916,6 +2966,11 @@
         var btnProximoFila = document.getElementById('lp-fila-proximo');
         var enderecamentoFila = document.getElementById('lp-fila-enderecamento');
         var corpoFila = document.getElementById('lp-fila-corpo');
+        var rodapeCoresFila = document.getElementById('lp-fila-rodape-cores');
+        var toggleCoresFila = document.getElementById('lp-fila-cores-revisao');
+        var selectCitarFila = document.getElementById('lp-fila-citar-select');
+        var btnCitarFila = document.getElementById('lp-fila-citar-inserir');
+        var editorFilaFocado = null;
 
         function linhaDaFila() {
             var lista = state.rowsAll || [];
@@ -2948,6 +3003,7 @@
             if (btnVisualizarFila) btnVisualizarFila.classList.toggle('d-none', estado !== 'passo1');
             if (btnOkFila) btnOkFila.classList.toggle('d-none', estado !== 'preview');
             if (btnEnviarSeiFila) btnEnviarSeiFila.classList.toggle('d-none', estado !== 'preview');
+            if (rodapeCoresFila) rodapeCoresFila.classList.toggle('d-none', estado !== 'preview');
             if (estado !== 'preview') mostrarConfirmaSei(false);
         }
 
@@ -2966,13 +3022,174 @@
             }
         }
 
+        function aplicarCoresFila() {
+            var ligadas = !toggleCoresFila || toggleCoresFila.checked;
+            if (enderecamentoFila) enderecamentoFila.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+            if (corpoFila) corpoFila.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+        }
+
+        function desembrulharRevisaoFila(marcado) {
+            if (!marcado || !marcado.parentNode) return;
+            if (marcado.tagName === 'A') {
+                marcado.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                return;
+            }
+            while (marcado.firstChild) {
+                marcado.parentNode.insertBefore(marcado.firstChild, marcado);
+            }
+            marcado.parentNode.removeChild(marcado);
+        }
+
+        function aoEditarRevisaoFila(evento) {
+            var editor = evento.currentTarget;
+            var sel = window.getSelection();
+            if (!editor || !sel || !sel.anchorNode) return;
+            var no = sel.anchorNode;
+            if (no.nodeType === 3) no = no.parentElement;
+            if (!no || !no.closest) return;
+            var marcado = no.closest('.lp-revisao-sistema, .lp-revisao-pendente');
+            if (marcado && editor.contains(marcado)) desembrulharRevisaoFila(marcado);
+        }
+
+        function htmlSemRevisaoFila(htmlFonte) {
+            var temp = document.createElement('div');
+            temp.innerHTML = htmlFonte || '';
+            var marcados = temp.querySelectorAll('.lp-revisao-sistema, .lp-revisao-pendente');
+            for (var i = marcados.length - 1; i >= 0; i--) {
+                desembrulharRevisaoFila(marcados[i]);
+            }
+            return temp.innerHTML;
+        }
+
+        function escaparHtmlFila(texto) {
+            return String(texto || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function atualizarCitarFila() {
+            if (!selectCitarFila) return;
+            var preparo = preparoFila || {};
+            var opcoes = [
+                { rotulo: 'Requerimento', numero: preparo.evento_requerimento },
+                { rotulo: 'Ficha de análise', numero: preparo.evento_ficha_analise },
+                { rotulo: 'Despacho concessório', numero: preparo.evento_despacho_concessorio }
+            ];
+            var vistos = {};
+            selectCitarFila.replaceChildren();
+            opcoes.forEach(function(item) {
+                var numero = String(item.numero || '').trim();
+                if (!numero || vistos[numero]) return;
+                vistos[numero] = true;
+                var opt = document.createElement('option');
+                opt.value = numero;
+                opt.textContent = item.rotulo + ' — ' + numero;
+                selectCitarFila.appendChild(opt);
+            });
+            var vazio = !selectCitarFila.options.length;
+            if (vazio) {
+                var optVazio = document.createElement('option');
+                optVazio.value = '';
+                optVazio.textContent = 'Nenhum evento para citar';
+                selectCitarFila.appendChild(optVazio);
+            }
+            selectCitarFila.disabled = vazio;
+            if (btnCitarFila) btnCitarFila.disabled = vazio;
+        }
+
+        function editorAlvoFila() {
+            if (editorFilaFocado && document.body.contains(editorFilaFocado)) return editorFilaFocado;
+            return corpoFila || enderecamentoFila;
+        }
+
+        function inserirHtmlFila(editor, html) {
+            if (!editor) return;
+            editor.focus();
+            var sel = window.getSelection();
+            var range = null;
+            if (sel && sel.rangeCount) {
+                range = sel.getRangeAt(0);
+                if (!editor.contains(range.commonAncestorContainer)) range = null;
+            }
+            if (!range) {
+                editor.insertAdjacentHTML('beforeend', html);
+                return;
+            }
+            range.deleteContents();
+            var temp = document.createElement('span');
+            temp.innerHTML = html;
+            var frag = document.createDocumentFragment();
+            var node;
+            var last = null;
+            while ((node = temp.firstChild)) last = frag.appendChild(node);
+            range.insertNode(frag);
+            if (last && sel) {
+                range.setStartAfter(last);
+                range.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }
+        }
+
+        function citarDocumentoFila() {
+            var numero = selectCitarFila ? String(selectCitarFila.value || '').trim() : '';
+            if (!numero) {
+                textoAlertaFila(erroFila, 'Selecione um documento para citar.');
+                return;
+            }
+            if (!urlLinkDocumento) {
+                textoAlertaFila(erroFila, 'URL do link do documento não configurada.');
+                return;
+            }
+            var editor = editorAlvoFila();
+            if (!editor) return;
+            textoAlertaFila(erroFila, '');
+            if (btnCitarFila) btnCitarFila.disabled = true;
+            postJson(urlLinkDocumento, { protocolo_documento: numero, inline: true })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success' || !data.link) {
+                        textoAlertaFila(erroFila, data.message || 'Não foi possível obter o link do documento.');
+                        return;
+                    }
+                    inserirHtmlFila(
+                        editor,
+                        '<a href="' + escaparHtmlFila(data.link) +
+                        '" target="_blank" rel="noopener noreferrer">' +
+                        escaparHtmlFila(numero) + '</a>'
+                    );
+                })
+                .catch(function() {
+                    textoAlertaFila(erroFila, 'Falha ao obter o link do documento.');
+                })
+                .finally(function() {
+                    if (btnCitarFila && selectCitarFila && !selectCitarFila.disabled) {
+                        btnCitarFila.disabled = false;
+                    }
+                });
+        }
+
+        function abrirLinkEditorFila(evento) {
+            var alvo = evento.target && evento.target.closest ? evento.target.closest('a') : null;
+            if (!alvo) return;
+            var href = String(alvo.getAttribute('href') || '').trim();
+            if (!href) return;
+            evento.preventDefault();
+            window.open(href, '_blank', 'noopener,noreferrer');
+        }
+
         function pintarPreviewFila(secoes) {
+            if (toggleCoresFila) toggleCoresFila.checked = true;
             if (enderecamentoFila) {
                 enderecamentoFila.innerHTML = htmlSecaoDespacho(secoes, 'Endereçamento-assunto');
             }
             if (corpoFila) {
                 corpoFila.innerHTML = htmlSecaoDespacho(secoes, 'Corpo do Texto');
             }
+            aplicarCoresFila();
+            atualizarCitarFila();
             mostrarEstadoFila('preview');
         }
 
@@ -3204,7 +3421,20 @@
             textoAlertaFila(erroFila, '');
             if (btnSeiConfirmar) btnSeiConfirmar.disabled = true;
             if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = true;
-            postJson(urlEnviarSei, { processo: linha.processo, processo_lp_id: linha.processo_lp_id })
+            postJson(urlEnviarSei, {
+                processo: linha.processo,
+                processo_lp_id: linha.processo_lp_id,
+                conteudo_secoes: [
+                    {
+                        Nome: 'Endereçamento-assunto',
+                        Conteudo: htmlSemRevisaoFila(enderecamentoFila ? enderecamentoFila.innerHTML : '')
+                    },
+                    {
+                        Nome: 'Corpo do Texto',
+                        Conteudo: htmlSemRevisaoFila(corpoFila ? corpoFila.innerHTML : '')
+                    }
+                ]
+            })
                 .then(function(result) {
                     var data = result.data || {};
                     if (!result.ok || data.status !== 'success') {
@@ -3245,6 +3475,14 @@
         }
         if (btnSeiConfirmar) btnSeiConfirmar.addEventListener('click', enviarSeiFila);
         if (btnProximoFila) btnProximoFila.addEventListener('click', avancarFila);
+        if (btnCitarFila) btnCitarFila.addEventListener('click', citarDocumentoFila);
+        if (toggleCoresFila) toggleCoresFila.addEventListener('change', aplicarCoresFila);
+        [enderecamentoFila, corpoFila].forEach(function(editor) {
+            if (!editor) return;
+            editor.addEventListener('focusin', function() { editorFilaFocado = editor; });
+            editor.addEventListener('click', abrirLinkEditorFila);
+            editor.addEventListener('input', aoEditarRevisaoFila);
+        });
         var btnAbrirSeiFila = document.getElementById('lp-fila-abrir-sei');
         if (btnAbrirSeiFila) {
             btnAbrirSeiFila.addEventListener('click', function() {

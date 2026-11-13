@@ -603,6 +603,7 @@ def despachos_concessorios():
         url_visualizar=url_for("sistema_de_licenca_premio.despachos_concessorios_visualizar"),
         url_conferir=url_for("sistema_de_licenca_premio.despachos_concessorios_conferir"),
         url_enviar_sei=url_for("sistema_de_licenca_premio.despachos_concessorios_enviar_sei"),
+        url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_popular=url_for("sistema_de_licenca_premio.popular_processos_sei"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
@@ -781,11 +782,21 @@ def despachos_concessorios_enviar_sei():
                 "message": preparo.get("message") or "Não foi possível preparar o despacho.",
             }), preparo.get("http_status") or 400
         nome_analista = (session.get("servidor") or {}).get("nome")
-        secoes, template_id = montar_preview_despacho_concessorio(
-            processo,
-            nome_analista,
-            dados.get("processo_lp_id"),
-        )
+        secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
+        if secoes_editadas is None:
+            secoes, template_id = montar_preview_despacho_concessorio(
+                processo,
+                nome_analista,
+                dados.get("processo_lp_id"),
+            )
+        else:
+            template_id = str(preparo.get("template_id") or "").strip()
+            if not template_id:
+                return jsonify({
+                    "status": "error",
+                    "message": "Modelo do despacho não encontrado.",
+                }), 400
+            secoes = secoes_editadas
         resultado = enviar_despacho_concessorio_sei_bff_service({
             "processo": processo,
             "processo_lp_id": dados.get("processo_lp_id"),
@@ -1692,7 +1703,11 @@ def get_link_processo():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def get_link_documento():
     """Proxy BFF: obtém LinkAcesso do documento via API SGDP (LP). Em erro, grava flash."""
-    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
+    if not (
+        acesso_acoes_despacho_suplic_lp()
+        or acesso_acoes_gemos_lp()
+        or acesso_despachos_concessorios_lp()
+    ):
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     inline = bool(dados.get("inline"))
