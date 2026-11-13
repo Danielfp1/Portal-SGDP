@@ -31,6 +31,7 @@ from app.services.sistema_de_licenca_premio.utils import (
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
 )
+from ...forms.configs import SECRETARIA_DA_EDUCACAO, GERENTE_GEVAN, SUPERINTENDENTE_SGDP, SECRETARIA
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
     MontagemDespachoSuplicError,
     conteudo_secoes_editado_ou_none,
@@ -42,6 +43,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
     buscar_servidor_por_termo_lp_api,
+    buscar_servidor_por_termo_lp_api,
     buscar_dados_ficha_bff_service,
     buscar_lp_averbacoes_calculo_service,
     buscar_lp_usufruidas_calculo_service,
@@ -49,9 +51,14 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     listar_analise_final_service,
     decidir_analise_final_service,
     montar_dados_ficha_de_analise,
+    listar_analise_final_service,
+    decidir_analise_final_service,
+    montar_dados_ficha_de_analise,
     montar_form_ficha_gravada,
     get_link_processo_lp_service,
     get_link_documento_lp_service,
+    limpar_evento_despacho_etapa_lp_service,
+    substituir_evento_despacho_etapa_lp_service,
     limpar_evento_despacho_etapa_lp_service,
     substituir_evento_despacho_etapa_lp_service,
     validar_evento_documento_lp_service,
@@ -88,7 +95,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     atribuir_processo_lp_portal_service,
     marcar_nao_lp_portal_service,
     buscar_registros_automaçoes,
-    inlcuir_despachos_e_prints
+    inlcuir_despachos_e_prints,
+    inserir_sei_documento_indeferido_service,
+    read_detalhes_requerimento_indefericao_doc_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -894,6 +903,8 @@ def processos_atribuidos_a_mim():
     """Listagem de processos LP atribuídos ao usuário logado."""
     if not acesso_processos_atribuidos_a_mim_lp():
         return _resposta_processos_atribuidos_a_mim_negada(json_response=False)
+    if not acesso_processos_atribuidos_a_mim_lp():
+        return _resposta_processos_atribuidos_a_mim_negada(json_response=False)
     return render_template(
         "sistema_de_licenca_premio/home/processos_atribuidos_a_mim.html",
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
@@ -913,6 +924,10 @@ def processos_atribuidos_a_mim():
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
         url_relatorio_de_modulacao=url_for("sistema_de_licenca_premio.relatorio_de_modulacao_page"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        secretaria_da_educacao=SECRETARIA_DA_EDUCACAO,
+        gerente_gevan=GERENTE_GEVAN,
+        superintendente_sgdp=SUPERINTENDENTE_SGDP,
+        secretaria=SECRETARIA
     )
 
 
@@ -2420,3 +2435,42 @@ def automacoes_page():
     processos = response["processos"]
 
     return render_template("sistema_de_licenca_premio/automacoes_sgdp/automacoes_sgdp.html", processos=processos)
+
+@sistema_de_licenca_premio_blueprint.route("/inserir_sei_documento_indeferido", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def inserir_sei_documento_indeferido():
+    if request.method == "POST":
+        request_json = request.get_json()
+        nro_processo = request_json.get("nro_processo")
+        modelo = request_json.get("modelo")
+        interessado = request_json.get("interessado")
+        interessado_corpo = request_json.get("interessado_corpo")
+
+        if not nro_processo or not modelo or not interessado:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado, interessado_corpo=interessado_corpo)
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+    else:
+        return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
+
+
+@sistema_de_licenca_premio_blueprint.route("/read_detalhes_requerimento_indefericao_doc", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def read_detalhes_requerimento_indefericao_doc():
+    if request.method == "GET":
+        nro_processo = request.args.get("nro_processo")
+
+        if not nro_processo:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = read_detalhes_requerimento_indefericao_doc_service(nro_processo=nro_processo)
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+    else:
+        return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405

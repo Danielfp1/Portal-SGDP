@@ -12,6 +12,7 @@ A tela **Consulta de Processo** lista a linha vigente de `SGDP_SISTEMA_LP_PROCES
 | Item | Valor |
 |------|-------|
 | Card na home | **Consulta de Processo** — todos os papéis LP exceto GEFOP (7); Desenvolvedor (11) sempre |
+| Card na home | **Consulta de Processo** — todos os papéis LP exceto GEFOP (7); Desenvolvedor (11) sempre |
 | Rota GET | `/sistema_de_licenca_premio/consulta_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/consulta_processo/listar` |
 | Rota POST (histórico) | `/sistema_de_licenca_premio/historico_processo_lp` |
@@ -20,6 +21,8 @@ A tela **Consulta de Processo** lista a linha vigente de `SGDP_SISTEMA_LP_PROCES
 | Rota POST (não é LP) | `/sistema_de_licenca_premio/consulta_processo/marcar_nao_lp` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/consulta_processo` |
 | Template | `app/templates/sistema_de_licenca_premio/home/consulta_processo.html` |
+| Nível-alvo | 2, 3, 5, 6, 8, 9, 10 + 11 (`LP_LIBERADO_PARA_UNIDADES = True`) |
+| Quem acessa hoje | Todos menos GEFOP (7) |
 | Nível-alvo | 2, 3, 5, 6, 8, 9, 10 + 11 (`LP_LIBERADO_PARA_UNIDADES = True`) |
 | Quem acessa hoje | Todos menos GEFOP (7) |
 
@@ -53,6 +56,7 @@ A escolha fica na URL (`atribuicao`, `status`, `cre`, `unidade`, `processo`). Re
 
 Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição. Atribuir Processo mantém a coluna Assunto. O botão **Editar** fica só em Despachos Concessórios.
 
+**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, coordenação ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 **Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, coordenação ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
