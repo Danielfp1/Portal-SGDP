@@ -1,14 +1,14 @@
 {% extends 'base/template/template.html' %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 1200px;">
+<div class="container py-4" style="max-width: 2000px;">
     <h1 class="text-center fw-bold mb-4">MÓDULO GEFOP</h1>
     <p class="text-center text-muted mb-5">Selecione abaixo a opção desejada para gerenciar as operações do GEFOP.</p>
 
     <div class="row g-4 justify-content-center">
         
         <!-- Opção 1: Analisar Acerto -->
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
                 <div class="card-body d-flex flex-column align-items-center">
                     <div class="mb-3 text-primary" style="font-size: 2.5rem;">
@@ -20,14 +20,14 @@
                     </p>
                     <!-- <a href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_analisar_acerto') }}" class="btn btn-primary mt-auto w-100 fw-bold shadow-sm"> -->
                     <a href="#" class="btn btn-secondary mt-auto w-100 fw-bold shadow-sm disabled" aria-disabled="true" tabindex="-1"></a>
-                        Acessar Processos
+                        Acessar Página
                     </a>
                 </div>
             </div>
         </div>
 
         <!-- Opção 2: Cadastrar Acerto -->
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
                 <div class="card-body d-flex flex-column align-items-center">
                     <div class="mb-3 text-warning" style="font-size: 2.5rem;">
@@ -35,18 +35,37 @@
                     </div>
                     <h3 class="card-title fw-bold fs-5">Cadastrar Acerto</h3>
                     <p class="card-text text-muted small my-3">
-                        Cadastrar ocorrências calculadas no RHNet.
+                        Cadastrar ocorrências calculadas.
                     </p>
                     <!-- <a href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_cadastrar_acerto') }}" class="btn btn-warning mt-auto w-100 fw-bold shadow-sm"> -->
                     <a href="#" class="btn btn-secondary mt-auto w-100 fw-bold shadow-sm disabled" aria-disabled="true" tabindex="-1"></a>
-                        Acessar Processos
+                        Acessar Página
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Opção 3: Ajustar Licença-Prêmio -->
-        <div class="col-md-4">
+        <!-- Opção 3: Lançar Acerto RHnet-->
+        <div class="col-md-3">
+            <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
+                <div class="card-body d-flex flex-column align-items-center">
+                    <div class="mb-3 text-warning" style="font-size: 2.5rem;">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <h3 class="card-title fw-bold fs-5">Lançar Acerto</h3>
+                    <p class="card-text text-muted small my-3">
+                        Cadastrar ocorrências calculadas no RHNet.
+                    </p>
+                    <!-- <a href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_lancar_acerto') }}" class="btn btn-warning mt-auto w-100 fw-bold shadow-sm"> -->
+                    <a href="#" class="btn btn-secondary mt-auto w-100 fw-bold shadow-sm disabled" aria-disabled="true" tabindex="-1"></a>
+                        Acessar Página
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Opção 4: Ajustar Licença-Prêmio -->
+        <div class="col-md-3">
             <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
                 <div class="card-body d-flex flex-column align-items-center">
                     <div class="mb-3 text-warning" style="font-size: 2.5rem;">
@@ -59,15 +78,14 @@
                     <!-- Ajuste a rota de destino conforme o blueprint de ajustar_lp -->
                     <!-- <a href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.ajustar_lp') }}" class="btn btn-warning mt-auto w-100 fw-bold shadow-sm"> -->
                     <a href="#" class="btn btn-secondary mt-auto w-100 fw-bold shadow-sm disabled" aria-disabled="true" tabindex="-1"></a>
-                        Acessar Ajustes
+                        Acessar Página
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Opção 4: Finalizar Ocorrências [abono de permanência, GEERC, GRATCP, GDPI e adicional noturno -->
-
-        <div class="col-md-4">
+        <!-- Opção 5: Finalizar Ocorrências [abono de permanência, GEERC, GRATCP, GDPI e adicional noturno -->
+        <div class="col-md-3">
             <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
                 <div class="card-body d-flex flex-column align-items-center">
                     <div class="mb-3 text-warning" style="font-size: 2.5rem;">
@@ -80,15 +98,14 @@
                     <!-- Ajuste a rota de destino conforme o blueprint de ajustar_lp -->
                     <!-- <a href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.ajustar_lp') }}" class="btn btn-warning mt-auto w-100 fw-bold shadow-sm"> -->
                     <a href="#" class="btn btn-secondary mt-auto w-100 fw-bold shadow-sm disabled" aria-disabled="true" tabindex="-1"></a>
-                        Acessar Ajustes
+                        Acessar Página
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Opção 5: Finalizar Ocorrências 909 (auxílio alimentação) e 1271 (auxílio aprimoramento)] -->
-
-        <div class="col-md-4">
+        <!-- Opção 6: Finalizar Ocorrências 909 (auxílio alimentação) e 1271 (auxílio aprimoramento)] -->
+        <div class="col-md-3">
             <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
                 <div class="card-body d-flex flex-column align-items-center">
                     <div class="mb-3" style="font-size: 2.5rem; color: #43a047;">
@@ -101,14 +118,14 @@
                     <!-- Ajuste a rota de destino conforme o blueprint de ajustar_lp -->
                     <!-- <a href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.ajustar_lp') }}" class="btn mt-auto w-100 fw-bold shadow-sm text-white" style="background-color: #43a047; border-color: #43a047;"> -->
                     <a href="#" class="btn btn-secondary mt-auto w-100 fw-bold shadow-sm disabled" aria-disabled="true" tabindex="-1"></a>
-                        Acessar Ajustes
+                        Acessar Página
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Opção 6: Enviar Servidor para Goiasprev -->
-        <div class="col-md-4">
+        <!-- Opção 7: Enviar Servidor para Goiasprev -->
+        <div class="col-md-3">
             <div class="card shadow-sm border border-secondary-subtle rounded-3 h-100 text-center p-4">
                 <div class="card-body d-flex flex-column align-items-center">
                     <div class="mb-3 text-success" style="font-size: 2.5rem;">
@@ -119,7 +136,7 @@
                         Finalizar Servidor no RHNet.
                     </p>
                     <a href="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos') }}" class="btn btn-success mt-auto w-100 fw-bold shadow-sm">
-                        Acessar Processos
+                        Acessar Página
                     </a>
                 </div>
             </div>
