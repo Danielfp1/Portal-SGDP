@@ -1,7 +1,5 @@
 {% extends 'base/template/template.html' %}
 
-{% from "base/home/_card/_card.html" import option %}
-
 {% block head %}
     <title>Home</title>
 {% endblock %}
@@ -10,14 +8,131 @@
     {# Especificamente para essa página, o container deve possuir largura máxima #}
     <style>.container {max-width: 100%;}</style>
 
-    {# Lista de sistemas do usuário #}
-    <div class="p-5 d-flex flex-wrap gap-5">
-        {% if sistemas|length == 0 %}
-            Não há sistemas cadastrados.
-        {% else %}
-            {% for sistema in sistemas %}
-                {{ option(sistema.nome, sistema.url) }}
-            {% endfor %}
-        {% endif %}
+    <div class="p-4 d-flex flex-column gap-4">
+
+        {# Links para os sistemas externos (abrem em janela pop-up) #}
+        <div class="d-flex flex-wrap gap-3">
+            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://aplicacoes.expresso.go.gov.br/')">Aplicações Expresso</button>
+            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://portal.go.gov.br/')">Portal Goiás</button>
+            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://sei.go.gov.br/sei/')">SEI</button>
+            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://modulacao.educacao.go.gov.br/')">Modulação</button>
+            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://ged.educacao.go.gov.br/seduc-go/index.jsp')">GED</button>
+            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://goias.gov.br/educacao/')">Site SEDUC</button>
+        </div>
+
+        {# Calendários do mês (atualizar os dados aqui a cada mês) #}
+        <div class="row g-4">
+
+            {# Calendário da folha de pagamento #}
+            <div class="col-lg-6">
+                <div class="card rounded-4 shadow-sm h-100">
+                    <div class="card-body p-4">
+
+                        {# Cabeçalho: ícone, título e mês #}
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                                <i class="bi bi-calendar3 fs-3"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold fs-5">Calendário Folha de Pagamento</div>
+                                <div class="text-success fw-semibold">NOV/2026</div>
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+
+                        {# Etapas e dias #}
+                        <div class="row">
+                            <div class="col-7"></div>
+                            <div class="col-5 small text-muted fw-semibold">Dia(s)</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Comparativos de Diferenças</div>
+                            <div class="col-5 text-success fw-semibold">10</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Comparativos</div>
+                            <div class="col-5 text-success fw-semibold">12, 13 e 16</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Bloqueios</div>
+                            <div class="col-5 text-success fw-semibold">19</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Entrega Tesouro</div>
+                            <div class="col-5 text-success fw-semibold">19</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# Calendário da modulação #}
+            <div class="col-lg-6">
+                <div class="card rounded-4 shadow-sm h-100">
+                    <div class="card-body p-4">
+
+                        {# Cabeçalho: ícone, título e mês #}
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                                <i class="bi bi-gear fs-3"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold fs-5">Calendário de Modulação</div>
+                                <div class="text-success fw-semibold">NOV/2026</div>
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+
+                        {# Etapas e prazos #}
+                        <div class="row py-2">
+                            <div class="col-7">Modulação</div>
+                            <div class="col-5 text-success fw-semibold">Até o dia 10/11</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Bloqueio do SIGE</div>
+                            <div class="col-5 text-success fw-semibold">Até o dia 10/11</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Validação de Finais</div>
+                            <div class="col-5 text-success fw-semibold">Até o dia 13/11</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Comparativos</div>
+                            <div class="col-5 text-success fw-semibold">Até o dia 13/11</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        {# Carrossel de imagens; as setas ficam fora da imagem e trocam o slide pelo data-bs-target #}
+        <div class="d-flex align-items-center justify-content-center gap-3 gap-md-5">
+            <button type="button" class="btn btn-outline-success rounded-circle flex-shrink-0" style="width: 48px; height: 48px;"
+                    data-bs-target="#carrossel-home" data-bs-slide="prev" title="Anterior" aria-label="Anterior">
+                <i class="bi bi-arrow-left fs-5"></i>
+            </button>
+
+            <div id="carrossel-home" class="carousel slide shadow-lg rounded-4 overflow-hidden bg-white flex-grow-1" data-bs-ride="carousel" style="max-width: 560px;">
+                <div class="carousel-inner">
+                    <div class="carousel-item active">
+                        <img src="{{ url_for('static', filename='base/imagens/aSGDP.png') }}" class="d-block w-100 p-4" style="height: 320px; object-fit: contain;" alt="SGDP">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="{{ url_for('static', filename='base/imagens/aSEDUC.png') }}" class="d-block w-100 p-4" style="height: 320px; object-fit: contain;" alt="SEDUC">
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-outline-success rounded-circle flex-shrink-0" style="width: 48px; height: 48px;"
+                    data-bs-target="#carrossel-home" data-bs-slide="next" title="Próxima" aria-label="Próxima">
+                <i class="bi bi-arrow-right fs-5"></i>
+            </button>
+        </div>
+
     </div>
+
+    {# Scripts #}
+    {% include 'base/home/_scripts.html' %}
 {% endblock %}
