@@ -3,11 +3,10 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-
+import time
 
 # Imports de terceiros
 import os
-from time import time
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -48,9 +47,13 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     # Clica no botão de login
     click(driver, (By.ID, "sign-in-button"))
 
+    # Espera a tela de termos de uso (só aparece enquanto o usuário não os aceitou), a lista de sistemas ou a falha do login
     WebDriverWait(driver, 30).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))))
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 
+    # Aceita os termos de uso, se a tela apareceu
     if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
         # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
         try:
