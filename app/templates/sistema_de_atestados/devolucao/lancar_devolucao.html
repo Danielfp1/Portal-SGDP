@@ -1,0 +1,471 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+    .container {
+        max-width: 95%;
+    }
+
+    .table tbody tr.linha-zebra td {
+        background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
+    }
+
+    th.sortable {
+        user-select: none;
+        transition: background-color 0.2s ease;
+    }
+
+    th.sortable:hover {
+        background-color: #f1f3f5 !important;
+    }
+
+    .sort-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        vertical-align: middle;
+        margin-left: 5px;
+        color: #bbb;
+    }
+
+    .style-micro-label {
+        font-size: 0.65rem;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .grupo-botoes-rubricas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+    }
+
+    /* Melhoria visual para os botões de lançamento individuais/lote */
+    .btn-acao-lancamento {
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 4px rgba(13, 110, 253, 0.1);
+    }
+    .btn-acao-lancamento:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(13, 110, 253, 0.2);
+    }
+
+    /* PAINEL INFERIOR FIXO ALINHADO AO CONTAINER */
+    .painel-inferior-fixo {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        background-color: transparent !important;
+        z-index: 9999 !important;
+        padding: 0.5rem 0 1.5rem 0 !important;
+    }
+
+    /* SISTEMA DE TOOLTIPS UNIFICADO */
+    .tooltip-cargo,
+    .tooltip-lotacao,
+    .tooltip-status {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+    }
+
+    .tooltip-cargo::after,
+    .tooltip-lotacao::after,
+    .tooltip-status::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #333; /* Cor padrão */
+        color: #fff;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: normal;
+        max-width: 250px;
+        width: max-content;
+        text-align: center;
+        line-height: 1.4;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 10;
+        box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .tooltip-cargo::before,
+    .tooltip-lotacao::before,
+    .tooltip-status::before {
+        content: "";
+        position: absolute;
+        bottom: 130%;
+        margin-bottom: -11px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 5px;
+        border-style: solid;
+        border-color: #333 transparent transparent transparent; /* Cor da seta padrão */
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 11;
+    }
+
+    /* Cores Personalizadas do Tooltip por Status */
+    
+    /* 1. Status Erro (Vermelho Escuro/Alerta) */
+    .tooltip-status.status-erro::after {
+        background-color: #dc3545 !important;
+        color: #fff !important;
+    }
+    .tooltip-status.status-erro::before {
+        border-color: #dc3545 transparent transparent transparent !important;
+    }
+
+    /* 2. Status Aguardando (Cinza neutro ou Azulado sutil) */
+    .tooltip-status.status-aguardando::after {
+        background-color: #495057 !important;
+        color: #fff !important;
+    }
+    .tooltip-status.status-aguardando::before {
+        border-color: #495057 transparent transparent transparent !important;
+    }
+
+    /* 3. Status Sucesso (Verde) */
+    .tooltip-status.status-sucesso::after {
+        background-color: #198754 !important;
+        color: #fff !important;
+    }
+    .tooltip-status.status-sucesso::before {
+        border-color: #198754 transparent transparent transparent !important;
+    }
+
+    .tooltip-cargo:hover::after,
+    .tooltip-cargo:hover::before,
+    .tooltip-lotacao:hover::after,
+    .tooltip-lotacao:hover::before,
+    .tooltip-status:hover::after,
+    .tooltip-status:hover::before {
+        opacity: 1;
+    }
+
+    #btn-voltar {
+        margin-bottom: 90px !important;
+        position: relative;
+        z-index: 10;
+    }
+</style>
+
+<div class="container my-4">
+
+    <h2 class="text-center fw-bold my-4 text-primary-emphasis">
+        RUBRICAS PARA LANÇAMENTO
+    </h2>
+    {% block botao_voltar %}
+        <div class="position-relative mt-auto mb-3">
+            <a href="{{ voltar_href }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+                <i class="bi bi-arrow-left mt-1"></i>
+                <span>Voltar</span>
+            </a>
+        </div>
+    {% endblock %}
+
+    <!-- MACRO PARA A BARRA DE AÇÕES E BOTÕES DE LANÇAMENTO -->
+    {% macro barra_acoes_lancamento(id_prefix) %}
+        <div class="grupo-botoes-rubricas">
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. ALIMENTACAO - SEDUC - AUT.')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Alimentação
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Locomoção
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> GDPI
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> GEERC
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. COORDENACAO PEDAGOGICA - GRATCP')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> GRATCP
+            </button>
+        </div>
+    {% endmacro %}
+
+    <!-- BARRA DE AÇÕES SUPERIOR (Opcional, mantida para acesso rápido no topo) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm mb-3">
+        <span class="text-muted fw-bold me-2 fs-6">
+            Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
+        </span>
+        <div class="ms-auto">
+            {{ barra_acoes_lancamento('topo') }}
+        </div>
+    </div>
+
+    <!-- TABELA PRINCIPAL -->
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="tabela-rubricas">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center py-3" style="width: 3%;">
+                            <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Lotação / Vínculo<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
+                            Carga Horária<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <!-- Reduzido para 47% para dar mais espaço ao botão -->
+                        <th class="text-center text-secondary py-3 sortable" style="width: 47%; cursor: pointer;">
+                            Jornadas e Rubricas Calculadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <!-- Coluna de Ações aumentada para 8% -->
+                        <th class="text-center text-secondary py-3" style="width: 8%;">
+                            Ação
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {# Itera sobre os servidores #}
+                    {% for s_id, servidor in linhas_devolucoes.items() %}
+                        {# Itera sobre cada vínculo do servidor #}
+                        {% for v_id, vinculo in servidor.vinculos.items() %}
+                            {% if vinculo.jornadas_completas %}
+                                <tr
+                                    data-servidor_id="{{ servidor.servidor_id }}"
+                                    data-servidor_nome="{{ servidor.nome }}"
+                                    data-cpf="{{ servidor.cpf }}"
+                                    data-vinculo_id="{{ vinculo.vinculo_id }}"
+                                    data-vinculo_num="{{ vinculo.vinculo }}"
+                                    data-carga_horaria="{{ vinculo.carga_horaria }}"
+                                    data-jornadas_completas='{{ vinculo.jornadas_completas | tojson }}'
+                                    data-atestados='{{ vinculo.atestados | tojson }}'
+                                >
+                                    <!-- Checkbox -->
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input check-solicitacao" value="{{ vinculo.vinculo_id }}">
+                                    </td>
+
+                                    <!-- Servidor (CPF + Nome) -->
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1" style="font-size: 0.85rem;">
+                                            {{ servidor.cpf }}
+                                        </span>
+                                        <br>
+                                        <span class="fw-semibold">{{ servidor.nome }}</span>
+                                    </td>
+
+                                    <!-- Lotação -->
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1 tooltip-lotacao" data-tooltip="{{ vinculo.lotacao }}" style="font-size: 0.85rem;">
+                                            {% if vinculo.inep %}INEP: {{ vinculo.inep }}
+                                            {% elif vinculo.mdl %}Modulação: {{ vinculo.mdl }}
+                                            {% endif %}
+                                        </span>
+                                        <br>
+                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1 tooltip-cargo" data-tooltip="{{ vinculo.cargo }}" style="font-size: 0.85rem;">
+                                            {{ vinculo.vinculo }}
+                                        </span>
+                                    </td>
+
+                                    <!-- Carga Horária -->
+                                    <td class="text-center">
+                                        <div><strong>Mensal:</strong> {{ vinculo.carga_horaria | round(2) }}h</div>
+                                        <div class="text-muted"><strong>Diária:</strong> {{ vinculo.carga_horaria_diaria | round(2) }}h</div>
+                                    </td>
+
+                                    <!-- Célula Única: Agrupa Jornadas e Rubricas Lado a Lado Mês a Mês (Com Status em Tooltip) -->
+                                    <td class="p-2 align-middle">
+                                        {% for mes_ano, info_jornada in vinculo.jornadas_completas.items() %}
+                                            <div class="row align-items-stretch g-2 mt-0 mb-2 p-2 container-mes-row border rounded bg-light-subtle" data-mes_ano="{{ mes_ano }}">
+                                                
+                                                <!-- Coluna Esquerda: Jornadas -->
+                                                <div class="col-md-3 d-flex flex-column justify-content-center border-end pe-2">
+                                                    <div class="p-2 border rounded bg-light text-center">
+                                                        <label class="form-label small fw-bold mb-1">Mês {{ mes_ano }}</label>
+                                                        <div class="input-group input-group-sm">
+                                                            <input type="number" 
+                                                                   step="1" 
+                                                                   min="0" 
+                                                                   class="form-control text-center input-jornadas" 
+                                                                   value="{{ info_jornada.numero_de_jornadas_completas }}"
+                                                                   data-mes_ano="{{ mes_ano }}"
+                                                                   readonly>
+                                                            <span class="input-group-text">dias abonados</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Coluna Direita: Cards de Rubrica Lado a Lado (Grid interno com Tooltip de Status) -->
+                                                <div class="col-md-9 ps-2">
+                                                    {% if info_jornada.rubricas %}
+                                                        <small class="text-muted fw-bold d-block mb-1">Mês {{ mes_ano }}:</small>
+                                                        
+                                                        <div class="row row-cols-1 row-cols-xxl-2 g-2">
+                                                            {% for nome_rubrica, dados_rubrica in info_jornada.rubricas.items() %}
+                                                                {% set st = dados_rubrica.status_lancamento %}
+                                                                {% set is_sucesso = st in ['sucesso', 'sucesso_lancamento', 'lancado'] %}
+                                                                {% set is_aguardando = st == 'aguardando' %}
+                                                                                                                    
+                                                                {% if is_sucesso %}
+                                                                    {% set tooltip_status_msg = "Status: Lançado com sucesso" %}
+                                                                    {% set classe_status_tooltip = "status-sucesso" %}
+                                                                {% elif is_aguardando %}
+                                                                    {% set tooltip_status_msg = "Status: Aguardando lançamento" %}
+                                                                    {% set classe_status_tooltip = "status-aguardando" %}
+                                                                {% else %}
+                                                                    {% set tooltip_status_msg = "Erro: " ~ st %}
+                                                                    {% set classe_status_tooltip = "status-erro" %}
+                                                                {% endif %}
+                                                                                                                    
+                                                                <div class="col">
+                                                                    <div class="p-2 rounded border bg-white bloco-rubrica h-100 tooltip-status {{ classe_status_tooltip }}" 
+                                                                         data-tooltip="{{ tooltip_status_msg }}" 
+                                                                         data-nome_rubrica="{{ nome_rubrica }}"
+                                                                         data-status_lancamento="{{ st }}">
+                                                                        
+                                                                        <div class="small fw-bold text-primary mb-1 text-truncate d-flex justify-content-between align-items-center" title="{{ nome_rubrica }}">
+                                                                            <span>
+                                                                                <i class="bi bi-tag-fill me-1"></i>
+                                                                                {% if nome_rubrica == "GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022" %}GDPI
+                                                                                {% elif nome_rubrica == "GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC" %}GEERC
+                                                                                {% elif nome_rubrica == "GRAT. COORDENACAO PEDAGOGICA - GRATCP" %}GRATCP
+                                                                                {% elif nome_rubrica == "AUX. ALIMENTACAO - SEDUC - AUT." %}ALIMENTAÇÃO
+                                                                                {% elif nome_rubrica == "AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167" %}LOCOMOÇÃO
+                                                                                {% endif %}
+                                                                            </span>
+                                                                            
+                                                                            <!-- Ícone indicador visual do status -->
+                                                                            {% if is_sucesso %}
+                                                                                <i class="bi bi-check-circle-fill text-success ms-1 me-1" style="font-size: 0.85rem;"></i>
+                                                                            {% elif is_aguardando %}
+                                                                                <i class="bi bi-clock-history text-muted ms-1 me-1" style="font-size: 0.75rem;"></i>
+                                                                            {% else %}
+                                                                                <i class="bi bi-exclamation-triangle-fill text-danger ms-1 me-1" style="font-size: 0.75rem;"></i>
+                                                                            {% endif %}
+                                                                        </div>
+                                                                    
+                                                                        <div class="row g-1 align-items-center">
+                                                                            <div class="col-4">
+                                                                                <label class="form-label mb-0 style-micro-label">Total (R$)</label>
+                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-valor-total" value="{{ '%.2f'|format(dados_rubrica.valor_rubrica) }}" readonly>
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <label class="form-label mb-0 style-micro-label">Diária (R$)</label>
+                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-valor-diario bg-light-subtle" value="{{ '%.2f'|format(dados_rubrica.valor_rubrica/30) }}" readonly tabindex="-1">
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <label class="form-label mb-0 style-micro-label">Devolução (R$)</label>
+                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-devolucao bg-light-subtle text-success fw-bold" value="{{ '%.2f'|format((dados_rubrica.valor_rubrica/30)*info_jornada.numero_de_jornadas_completas) }}" readonly tabindex="-1">
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            {% endfor %}
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="text-center text-muted small py-2">
+                                                            Sem rubricas no mês {{ mes_ano }}
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+                                    <td class="text-center align-middle p-2">
+                                        <button type="button" 
+                                                class="btn btn-outline-secondary d-flex flex-column align-items-center justify-content-center w-100 shadow-sm transition-all" 
+                                                style="padding: 0.4rem 0.2rem; border-color: #ced4da;"
+                                                onmouseover="this.classList.remove('btn-outline-secondary'); this.classList.add('btn-warning'); this.classList.add('text-dark'); this.style.borderColor='#ffc107';"
+                                                onmouseout="this.classList.add('btn-outline-secondary'); this.classList.remove('btn-warning'); this.classList.remove('text-dark'); this.style.borderColor='#ced4da';"
+                                                onclick="retornarParaAnalise(this)" 
+                                                title="Retornar devolução deste vínculo para a etapa de análise inicial">
+                                            <i class="bi bi-arrow-counterclockwise fs-5 mb-1"></i>
+                                            <span style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase;">Reanalisar</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PAINEL INFERIOR FIXO COM O MESMO DESIGN DA BARRA SUPERIOR -->
+    <div class="painel-inferior-fixo">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm bg-white" style="background-color: #f8f9fa !important;">
+                
+                <!-- Esquerda: Paginação e Contador de Registros -->
+                <div class="d-flex flex-wrap align-items-center gap-2 text-muted small">
+                    <span>Exibindo</span>
+                    <select id="itens-por-pagina" class="form-select form-select-sm" style="width: auto;">
+                        <option value="5" {% if pagination.per_page == 5 %}selected{% endif %}>5</option>
+                        <option value="10" {% if pagination.per_page == 10 %}selected{% endif %}>10</option>
+                        <option value="25" {% if pagination.per_page == 25 %}selected{% endif %}>25</option>
+                        <option value="50" {% if pagination.per_page == 50 %}selected{% endif %}>50</option>
+                    </select>
+                    <span>por página</span>
+                    <span class="ms-2 border-start ps-2 d-none d-lg-inline" id="info-paginacao">
+                        Mostrando {% if pagination.total > 0 %}{{ ((pagination.page - 1) * pagination.per_page) + 1 }}-{{ [pagination.page * pagination.per_page, pagination.total] | min }}{% else %}0-0{% endif %} de {{ pagination.total }}
+                    </span>
+                </div>
+            
+                <!-- Centro: Navegação de Páginas -->
+                <nav aria-label="Navegação da Tabela" class="ms-3 mb-0">
+                    <ul class="pagination pagination-sm mb-0" id="ul-paginacao">
+                        <!-- Botão Anterior -->
+                        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=pagination.page - 1, per_page=pagination.per_page) if pagination.has_prev else '#' }}" aria-label="Anterior">&laquo;</a>
+                        </li>
+
+                        <!-- Páginas Dinâmicas -->
+                        {% for p in range(1, pagination.pages + 1) %}
+                            {% if p == 1 or p == pagination.pages or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
+                                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=p, per_page=pagination.per_page) }}">{{ p }}</a>
+                                </li>
+                            {% elif (p == 2 and pagination.page > 3) or (p == pagination.pages - 1 and pagination.page < pagination.pages - 2) %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        <!-- Botão Próximo -->
+                        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=pagination.page + 1, per_page=pagination.per_page) if pagination.has_next else '#' }}" aria-label="Próximo">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+
+                <!-- Direita: Contador de Selecionados e Botões de Lançamento -->
+                <div class="d-flex align-items-center gap-3 ms-auto">
+                    <span class="text-muted fw-bold me-2 fs-6">
+                        Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
+                    </span>
+                    <div class="grupo-botoes-rubricas">
+                        {{ barra_acoes_lancamento('rodape') }}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% include 'sistema_de_atestados/devolucao/scripts/_script_lancar_devolucao.html' %}
+
+{% endblock %}
