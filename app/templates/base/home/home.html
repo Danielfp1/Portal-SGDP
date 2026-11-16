@@ -10,14 +10,43 @@
 
     <div class="p-4 d-flex flex-column gap-4">
 
-        {# Links para os sistemas externos (abrem em janela pop-up) #}
+        {# Links para os sistemas externos (abrem em janela pop-up), cada um com a cor e o logo do próprio site #}
+        <style>
+            .link-externo { height: 52px; min-width: 150px; background-color: #fff; border: 1px solid; cursor: pointer; transition: filter .15s; }
+            .link-externo:hover { filter: brightness(0.94); }
+        </style>
         <div class="d-flex flex-wrap gap-3">
-            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://aplicacoes.expresso.go.gov.br/')">Aplicações Expresso</button>
-            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://portal.go.gov.br/')">Portal Goiás</button>
-            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://sei.go.gov.br/sei/')">SEI</button>
-            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://modulacao.educacao.go.gov.br/')">Modulação</button>
-            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://ged.educacao.go.gov.br/seduc-go/index.jsp')">GED</button>
-            <button type="button" class="btn btn-outline-success flex-fill fw-semibold text-uppercase" onclick="abrirLink('https://goias.gov.br/educacao/')">Site SEDUC</button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center"
+                    style="border-color: #00A76F;" title="Aplicações Expresso"
+                    onclick="abrirLink('https://aplicacoes.expresso.go.gov.br/')">
+                <img src="{{ url_for('static', filename='base/home/icones/expresso.png') }}" height="36" alt="Aplicações Expresso">
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    style="border-color: #1B5721; background-color: #1B5721; color: #fff;"
+                    onclick="abrirLink('https://portal.go.gov.br/')">
+                <img src="{{ url_for('static', filename='base/home/icones/portal_goias.png') }}" height="30" alt="">
+                <span>Portal Goiás</span>
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center"
+                    style="border-color: #0994DC;" title="SEI"
+                    onclick="abrirLink('https://sei.go.gov.br/sei/')">
+                <img src="{{ url_for('static', filename='base/home/icones/sei.png') }}" height="34" alt="SEI">
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
+                    onclick="abrirLink('https://modulacao.educacao.go.gov.br/')">
+                <i class="bi bi-diagram-3 fs-5"></i>
+                <span>Modulação</span>
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
+                    onclick="abrirLink('https://ged.educacao.go.gov.br/seduc-go/index.jsp')">
+                <i class="bi bi-folder2-open fs-5"></i>
+                <span>GED</span>
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
+                    onclick="abrirLink('https://goias.gov.br/educacao/')">
+                <i class="bi bi-globe2 fs-5"></i>
+                <span>Site SEDUC</span>
+            </button>
         </div>
 
         {# Calendários do mês (atualizar os dados aqui a cada mês) #}
