@@ -1,0 +1,35 @@
+<!-- MODAL: VISUALIZAR OCORRÊNCIAS CADASTRADAS -->
+<div class="modal fade" id="modalVisualizarAcerto" tabindex="-1" aria-labelledby="modalVisualizarAcertoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-primary text-white py-2">
+                <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2" id="modalVisualizarAcertoLabel">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <span>Ocorrências Cadastradas do Processo</span>
+                    <span class="badge bg-white text-primary ms-1" id="visModalTotalCount">0 ocorrência(s)</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body bg-body-tertiary">
+                <!-- Dados do Processo / Servidor -->
+                <div class="bg-white border rounded p-2 mb-3 d-flex flex-wrap justify-content-between gap-2 small shadow-sm">
+                    <div><strong>Processo:</strong> <span id="visModalProcesso">-</span></div>
+                    <div><strong>Servidor:</strong> <span id="visModalServidor">-</span></div>
+                    <div><strong>CPF:</strong> <span id="visModalCpf">-</span></div>
+                    <div><strong>Vínculo:</strong> <span id="visModalVinculo" class="badge text-bg-secondary">-</span></div>
+                    <div><strong>Portaria:</strong> <span id="visModalPortaria">-</span></div>
+                    <div><strong>Data Pub.:</strong> <span id="visModalDataPub">-</span></div>
+                    <div><strong>Ref.:</strong> <span id="visModalReferencia" class="badge text-bg-warning">-</span></div>
+                </div>
+
+                <!-- Lista de Ocorrências Cadastradas -->
+                <div id="visModalConteudo"></div>
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>

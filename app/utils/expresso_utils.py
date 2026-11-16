@@ -7,6 +7,7 @@
 
 # Imports de terceiros
 import os
+from time import time
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -46,6 +47,25 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Clica no botão de login
     click(driver, (By.ID, "sign-in-button"))
+
+    WebDriverWait(driver, 30).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))))
+
+    if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
+        # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
+        try:
+            driver.execute_script("""
+                const scrollableDiv = document.querySelector('.texto-termos');
+                if (scrollableDiv) {
+                    scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
+                }
+            """)
+            time.sleep(1) # Pequena pausa para garantir que o evento de scroll seja processado
+        except Exception as e:
+            print(f"Erro ao rolar os termos de uso: {e}")
+
+        # Clica no botão de acordo
+        click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 15).until(EC.any_of(

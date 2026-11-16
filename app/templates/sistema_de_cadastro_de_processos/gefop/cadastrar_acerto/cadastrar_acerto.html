@@ -103,11 +103,18 @@
                                     <div class="display-flex">{{ p.cargo }} [{{ p.vinculo }}]</div>
                                 </td>
                                 
+                                {% set acertos_proc = p.acertos_cadastrados if p.acertos_cadastrados is defined and p.acertos_cadastrados else {} %}
+                                {% set acertos_13 = acertos_proc.get('13_salario', []) %}
+                                {% set acertos_ferias = acertos_proc.get('ferias', []) %}
+                                {% set acertos_devolucao = acertos_proc.get('devolucao', []) %}
+                                {% set acertos_bonus = acertos_proc.get('bonus', []) %}
+
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-
-                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                        <button type="button"
+                                            class="btn btn-sm {% if acertos_13 %}btn-success text-white{% else %}btn-warning text-dark{% endif %} fw-bold py-0 shadow-sm"
                                             title="Cadastrar Ocorrência - 13° Salário"
+                                            data-acertos='{{ acertos_13 | tojson }}'
                                             onclick="abrirModalCadastrarOcorrencia({
                                                 superintendente_id: '{{ p.superintendente_id }}',
                                                 processo: '{{ p.processo }}',
@@ -118,17 +125,18 @@
                                                 portaria: '{{ p.portaria }}',
                                                 data_publicacao: '{{ p.data_publicacao }}',
                                                 referencia: '{{ p.referencia }}'
-                                            }, '13_salario')">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            }, '13_salario', this)">
+                                            <i class="bi {% if acertos_13 %}bi-check-circle-fill{% else %}bi-plus-circle-fill{% endif %} me-1"></i>{% if acertos_13 %}{{ acertos_13 | length }}{% endif %}
                                         </button>
                                     </div>
                                 </td>
 
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-
-                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                        <button type="button"
+                                            class="btn btn-sm {% if acertos_ferias %}btn-success text-white{% else %}btn-warning text-dark{% endif %} fw-bold py-0 shadow-sm"
                                             title="Cadastrar Ocorrência - Férias"
+                                            data-acertos='{{ acertos_ferias | tojson }}'
                                             onclick="abrirModalCadastrarOcorrencia({
                                                 superintendente_id: '{{ p.superintendente_id }}',
                                                 processo: '{{ p.processo }}',
@@ -139,17 +147,18 @@
                                                 portaria: '{{ p.portaria }}',
                                                 data_publicacao: '{{ p.data_publicacao }}',
                                                 referencia: '{{ p.referencia }}'
-                                            }, 'ferias')">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            }, 'ferias', this)">
+                                            <i class="bi {% if acertos_ferias %}bi-check-circle-fill{% else %}bi-plus-circle-fill{% endif %} me-1"></i>{% if acertos_ferias %}{{ acertos_ferias | length }}{% endif %}
                                         </button>
                                     </div>
                                 </td>
 
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-
-                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                        <button type="button"
+                                            class="btn btn-sm {% if acertos_devolucao %}btn-success text-white{% else %}btn-warning text-dark{% endif %} fw-bold py-0 shadow-sm"
                                             title="Cadastrar Ocorrência - Devolução"
+                                            data-acertos='{{ acertos_devolucao | tojson }}'
                                             onclick="abrirModalCadastrarOcorrencia({
                                                 superintendente_id: '{{ p.superintendente_id }}',
                                                 processo: '{{ p.processo }}',
@@ -160,17 +169,18 @@
                                                 portaria: '{{ p.portaria }}',
                                                 data_publicacao: '{{ p.data_publicacao }}',
                                                 referencia: '{{ p.referencia }}'
-                                            }, 'devolucao')">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            }, 'devolucao', this)">
+                                            <i class="bi {% if acertos_devolucao %}bi-check-circle-fill{% else %}bi-plus-circle-fill{% endif %} me-1"></i>{% if acertos_devolucao %}{{ acertos_devolucao | length }}{% endif %}
                                         </button>
                                     </div>
                                 </td>
 
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-
-                                        <button type="button" class="btn btn-sm btn-warning fw-bold py-0 shadow-sm text-dark"
+                                        <button type="button"
+                                            class="btn btn-sm {% if acertos_bonus %}btn-success text-white{% else %}btn-warning text-dark{% endif %} fw-bold py-0 shadow-sm"
                                             title="Cadastrar Ocorrência - Bônus"
+                                            data-acertos='{{ acertos_bonus | tojson }}'
                                             onclick="abrirModalCadastrarOcorrencia({
                                                 superintendente_id: '{{ p.superintendente_id }}',
                                                 processo: '{{ p.processo }}',
@@ -181,8 +191,8 @@
                                                 portaria: '{{ p.portaria }}',
                                                 data_publicacao: '{{ p.data_publicacao }}',
                                                 referencia: '{{ p.referencia }}'
-                                            }, 'bonus')">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            }, 'bonus', this)">
+                                            <i class="bi {% if acertos_bonus %}bi-check-circle-fill{% else %}bi-plus-circle-fill{% endif %} me-1"></i>{% if acertos_bonus %}{{ acertos_bonus | length }}{% endif %}
                                         </button>
                                     </div>
                                 </td>
@@ -247,87 +257,14 @@
         </a>
     </div>
 
-    <!-- MODAL: CADASTRAR OCORRÊNCIA POR RUBRICA -->
-    <div class="modal fade" id="modalCadastrarOcorrencia" tabindex="-1" aria-labelledby="modalCadastrarOcorrenciaLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content border-0 shadow-lg rounded-3">
-                <div class="modal-header bg-primary text-white py-2">
-                    <h5 class="modal-title fw-bold fs-6" id="modalCadastrarOcorrenciaLabel">
-                        <i class="bi bi-plus-circle me-2"></i>Cadastrar Ocorrência por Rubrica
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                </div>
-
-                <div class="modal-body bg-body-tertiary">
-                    <!-- Dados do Processo / Servidor -->
-                    <div class="bg-white border rounded p-2 mb-3 d-flex flex-wrap justify-content-between gap-2 small shadow-sm">
-                        <div><strong>Processo:</strong> <span id="cadModalProcesso">-</span></div>
-                        <div><strong>Servidor:</strong> <span id="cadModalServidor">-</span></div>
-                        <div><strong>CPF:</strong> <span id="cadModalCpf">-</span></div>
-                        <div><strong>Vínculo:</strong> <span id="cadModalVinculo" class="badge text-bg-secondary">-</span></div>
-                        <div><strong>Portaria:</strong> <span id="cadModalPortaria">-</span></div>
-                        <div><strong>Data Pub.:</strong> <span id="cadModalDataPub">-</span></div>
-                    </div>
-
-                    <input type="hidden" id="cadModalSuperintendenteId">
-                    <input type="hidden" id="cadModalClassificacao">
-                    <input type="hidden" id="cadModalReferencia">
-
-                    <div class="row g-3">
-                        <!-- Coluna Esquerda: Seleção da Rubrica -->
-                        <div class="col-md-4">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-secondary text-white py-2">
-                                    <span class="fw-bold small"><i class="bi bi-list-ul me-1"></i>1. Selecione a Rubrica</span>
-                                </div>
-                                <div class="card-body p-2">
-                                    <div id="listaBotoesRubricas" class="d-grid gap-2">
-                                        <!-- Botões gerados dinamicamente a partir de RUBRICAS_CONFIG -->
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Coluna Direita: Campos Dinâmicos da Rubrica Selecionada -->
-                        <div class="col-md-8">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold small" id="tituloRubricaSelecionada">
-                                        <i class="bi bi-pencil-square me-1"></i>2. Dados da Ocorrência
-                                    </span>
-                                    <span class="badge bg-white text-primary d-none" id="badgeCodigoRubrica"></span>
-                                </div>
-                                <div class="card-body p-3">
-                                    <form id="formCadastrarOcorrenciaRubrica" onsubmit="event.preventDefault(); salvarOcorrenciaRubrica();">
-                                        <div id="containerInputsRubrica">
-                                            <div class="text-center text-muted py-5 small">
-                                                <i class="bi bi-arrow-left-circle fs-3 d-block mb-2"></i>
-                                                Selecione uma rubrica ao lado para exibir os campos de preenchimento.
-                                            </div>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="button" class="btn btn-sm btn-success fw-bold d-none" id="btnSalvarOcorrenciaRubrica" onclick="salvarOcorrenciaRubrica()">
-                        <i class="bi bi-check-lg me-1"></i>Cadastrar Ocorrência
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
 <!-- Passa os templates do banco para o JavaScript -->
 <script>
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
 </script>
 
+{% include 'sistema_de_cadastro_de_processos/gefop/cadastrar_acerto/_modal_cadastrar_ocorrencia/_modal_cadastrar_ocorrencia.html' ignore missing %}
 {% include 'sistema_de_cadastro_de_processos/gefop/cadastrar_acerto/_scripts.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/cadastrar_acerto/_modal_cadastrar_ocorrencia/_scripts.html' ignore missing %}
 
 {% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_modal_dados_devolucao/_modal_dados_devolucao.html' ignore missing %}
 {% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_modal_dados_devolucao/_scripts.html' ignore missing %}

@@ -14,6 +14,10 @@ from app.services.sistema_de_cadastro_de_processos.gefop.ajustar_lp.bot_ajustar_
 from app.services.sistema_de_cadastro_de_processos.gefop.ajustar_lp.bot_ajustar_lp_lote import bot_ajustar_lp_rhnet_lote
 from app.services.sistema_de_cadastro_de_processos.gefop.analisar_ocorrencia.bot_analisar_ocorrencia import bot_analisar_ocorrencia_rhnet
 from app.services.sistema_de_cadastro_de_processos.gefop.analisar_ocorrencia.bot_analisar_ocorrencia_lote import bot_analisar_ocorrencia_rhnet_lote
+from app.services.sistema_de_cadastro_de_processos.gefop.lancar_acerto.lancar_acerto import (
+    bot_lancar_acerto_rhnet,
+    bot_lancar_acerto_rhnet_lote,
+)
 
 ajustar_lp_blueprint = Blueprint(
 	"sistema_de_cadastro_de_processos_ajustar_lp",
@@ -702,6 +706,33 @@ def gefop_cadastrar_acerto():
                     p for p in response_data.get('data', [])
                     if p.get('status') == 'calculado'
                 ]
+                # Para cada processo exibido na página, consulta diretamente ler_acertos_api pelo vínculo
+                acertos_por_vinculo = {}
+                for p in lista_processos:
+                    vinc = p.get("vinculo")
+                    if vinc is None:
+                        p["acertos_cadastrados"] = {}
+                        continue
+
+                    chave_vinc = str(vinc)
+                    if chave_vinc not in acertos_por_vinculo:
+                        acertos_por_vinculo[chave_vinc] = {}
+                        try:
+                            resp_oc = requests_session.post(
+                                f"{api_base_url}/api/sistema_de_cadastro_de_processos/ler_acertos_api",
+                                json={"vinculo": vinc}
+                            )
+                            if resp_oc.ok:
+                                oc_json = resp_oc.json()
+                                itens_oc = oc_json.get("data", []) if isinstance(oc_json, dict) else oc_json
+                                if isinstance(itens_oc, list):
+                                    for item in itens_oc:
+                                        _adicionar_item_mapa_acertos(acertos_por_vinculo, item, vinculo_padrao=vinc)
+                        except Exception as oc_err:
+                            logging.warning(f"Não foi possível consultar ler_acertos_api para vínculo {vinc}: {oc_err}")
+
+                    p["acertos_cadastrados"] = acertos_por_vinculo.get(chave_vinc, {})
+
                 templates_dict = response_data.get('templates', {})
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
@@ -745,8 +776,828 @@ def gefop_cadastrar_acerto():
         hide_btn_voltar=True
     )
 
-@ajustar_lp_blueprint.route("/gefop_executar_cadastro_ocorrencia", methods=["GET"])
+CODIGO_OCORRENCIA_CATEGORIA = {
+    "510": "13_salario",
+    "587": "13_salario",
+    "404": "ferias",
+    "613": "ferias",
+    "146": "devolucao",
+    "1656": "bonus",
+}
+
+RUBRICA_PARA_CODIGO = {
+    "100138": "510",
+    "100162": "587",
+    "100020": "404",
+    "100172": "613",
+    "100584": "1656",
+}
+
+
+def _adicionar_item_mapa_acertos(mapa, item, vinculo_padrao=""):
+    """Normaliza um registro retornado por listar_acertos_efetivos ou ler_dados_ocorrencia_api no mapa por vínculo."""
+    if not isinstance(item, dict):
+        return
+    chave_vinc = str(item.get("vinculo") or vinculo_padrao or "")
+    if not chave_vinc:
+        return
+
+    raw_detalhes = item.get("detalhes")
+    if isinstance(raw_detalhes, str):
+        try:
+            raw_detalhes = json.loads(raw_detalhes)
+        except Exception:
+            raw_detalhes = {}
+    detalhes = dict(raw_detalhes) if isinstance(raw_detalhes, dict) else {}
+    rubrica_val = str(item.get("rubrica") or detalhes.get("rubrica_id") or detalhes.get("rubrica") or "").strip()
+    tipo_ocorrencia_raw = str(item.get("tipo_de_ocorrencia") or "").strip()
+
+    cod_str = str(
+        item.get("codigo_ocorrencia")
+        or item.get("codigo_de_ocorrencia")
+        or detalhes.get("codigo_de_ocorrencia")
+        or RUBRICA_PARA_CODIGO.get(rubrica_val)
+        or (tipo_ocorrencia_raw if tipo_ocorrencia_raw in CODIGO_OCORRENCIA_CATEGORIA else "")
+        or ("146" if rubrica_val.startswith("110") and len(rubrica_val) == 7 else "")
+        or ""
+    ).strip()
+
+    desc_tipo = item.get("descricao") or tipo_ocorrencia_raw or ""
+    tipo_chave = _categoria_por_codigo_ocorrencia(cod_str, desc_tipo)
+    if not tipo_chave and tipo_ocorrencia_raw in ("13_salario", "ferias", "devolucao", "bonus"):
+        tipo_chave = tipo_ocorrencia_raw
+    if not tipo_chave:
+        return
+
+    if rubrica_val:
+        detalhes.setdefault("rubrica", rubrica_val)
+        detalhes.setdefault("rubrica_id", rubrica_val)
+    if item.get("observacao") and not detalhes.get("historico"):
+        detalhes["historico"] = item.get("observacao")
+
+    status_raw = str(detalhes.get("status") or item.get("status") or "cadastrado").strip().lower()
+    status_ocorrencia = "lançado_rhnet" if status_raw in ("lançado_rhnet", "lancado_rhnet") else status_raw
+    detalhes["status"] = status_ocorrencia
+
+    mapa.setdefault(chave_vinc, {}).setdefault(tipo_chave, []).append({
+        "id": item.get("id"),
+        "referencia": item.get("referencia"),
+        "acerto_tipo_id": item.get("acerto_tipo_id"),
+        "tipo_de_ocorrencia": tipo_chave,
+        "codigo_de_ocorrencia": cod_str,
+        "descricao": desc_tipo,
+        "status": status_ocorrencia,
+        "detalhes": detalhes,
+    })
+
+
+def _buscar_acertos_categoria(api_base_url, vinculo, categoria):
+    """Busca os registros persistidos para disponibilizar seus IDs após salvar."""
+    try:
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/ler_acertos_api",
+            json={"vinculo": vinculo}
+        )
+        if not response.ok:
+            logging.warning(
+                "Não foi possível atualizar os acertos do vínculo %s após salvar (HTTP %s).",
+                vinculo,
+                response.status_code,
+            )
+            return None
+
+        response_data = response.json()
+        itens = response_data.get("data", []) if isinstance(response_data, dict) else response_data
+        mapa = {}
+        if isinstance(itens, list):
+            for item in itens:
+                _adicionar_item_mapa_acertos(mapa, item, vinculo_padrao=vinculo)
+        return mapa.get(str(vinculo), {}).get(categoria, [])
+    except Exception as e:
+        logging.warning(
+            "Não foi possível atualizar os acertos do vínculo %s após salvar: %s",
+            vinculo,
+            e,
+        )
+        return None
+
+
+def _categoria_por_codigo_ocorrencia(codigo_ocorrencia, descricao=""):
+    """Mapeia codigo_ocorrencia (e fallback por descrição) de SGDP_ACERTOS_TIPOS para a coluna da tela."""
+    cod = str(codigo_ocorrencia or "").strip()
+    if cod in CODIGO_OCORRENCIA_CATEGORIA:
+        return CODIGO_OCORRENCIA_CATEGORIA[cod]
+    desc = str(descricao or "").lower()
+    if "13" in desc or "décimo" in desc or "decimo" in desc:
+        return "13_salario"
+    if "férias" in desc or "ferias" in desc:
+        return "ferias"
+    if "devolu" in desc:
+        return "devolucao"
+    if "bônus" in desc or "bonus" in desc:
+        return "bonus"
+    return ""
+
+
+def _montar_registros_ocorrencia(data, usuario_id):
+    """Monta a lista de registros e payload padrão para cadastro/edição na API."""
+    referencia = data.get("referencia")
+    vinculo = data.get("vinculo")
+    tipo_de_ocorrencia = data.get("tipo_de_ocorrencia") or data.get("categoria")
+    rubricas = data.get("rubricas", [])
+
+    registros = []
+    for item in rubricas:
+        detalhes = item.get("detalhes") or item.get("dados_ocorrencia") or {}
+        rubrica_id = item.get("rubrica_id") or detalhes.get("rubrica_id") or detalhes.get("rubrica")
+        if rubrica_id:
+            detalhes["rubrica_id"] = str(rubrica_id)
+
+        codigo_de_ocorrencia = str(
+            item.get("codigo_de_ocorrencia")
+            or item.get("rubrica_codigo")
+            or detalhes.get("codigo_de_ocorrencia")
+            or ""
+        ).strip()
+        if codigo_de_ocorrencia:
+            detalhes["codigo_de_ocorrencia"] = codigo_de_ocorrencia
+
+        detalhes["status"] = detalhes.get("status") or "cadastrado"
+
+        reg = {
+            "referencia": referencia,
+            "vinculo": vinculo,
+            "rubrica_id": str(rubrica_id) if rubrica_id else None,
+            "codigo_ocorrencia": codigo_de_ocorrencia,
+            "tipo_de_ocorrencia": tipo_de_ocorrencia,
+            "usuario_id": usuario_id,
+            "detalhes": detalhes,
+        }
+        if item.get("acerto_id"):
+            reg["id"] = item.get("acerto_id")
+            reg["acerto_id"] = item.get("acerto_id")
+        registros.append(reg)
+
+    payload_api = {
+        **data,
+        "referencia": referencia,
+        "vinculo": vinculo,
+        "tipo_de_ocorrencia": tipo_de_ocorrencia,
+        "usuario_id": usuario_id,
+        "registros": registros,
+    }
+    return payload_api
+
+
+@ajustar_lp_blueprint.route("/gefop_cadastrar_ocorrencia", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-def gefop_executar_cadastro_ocorrencia():
+def gefop_cadastrar_ocorrencia():
+    data = request.get_json() or {}
+    api_base_url = os.getenv('API_BASE_URL')
+    usuario_id = (session.get("usuario") or {}).get("id") or (session.get("servidor") or {}).get("id")
+
+    if not data.get("vinculo") or not data.get("rubricas"):
+        return jsonify({
+            "status": "error",
+            "message": "Vínculo e dados da rubrica são obrigatórios."
+        }), 400
+
+    payload_api = _montar_registros_ocorrencia(data, usuario_id)
+
+    try:
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/gefop_cadastrar_ocorrencia_api",
+            json=payload_api
+        )
+
+        if response.ok:
+            response_data = response.json()
+            acertos_categoria = _buscar_acertos_categoria(
+                api_base_url,
+                data.get("vinculo"),
+                payload_api.get("tipo_de_ocorrencia"),
+            )
+            if isinstance(response_data, dict) and acertos_categoria is not None:
+                response_data["acertos_categoria"] = acertos_categoria
+            return jsonify(response_data), response.status_code
+
+        try:
+            err_json = response.json()
+            return jsonify(err_json), response.status_code
+        except Exception:
+            return jsonify({
+                "status": "error",
+                "message": f"Erro ao cadastrar ocorrência na API (HTTP {response.status_code})."
+            }), response.status_code
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_cadastrar_ocorrencia: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro ao cadastrar ocorrência de acerto GEFOP: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@ajustar_lp_blueprint.route("/gefop_editar_ocorrencia", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_editar_ocorrencia():
+    data = request.get_json() or {}
+    api_base_url = os.getenv('API_BASE_URL')
+    usuario_id = (session.get("usuario") or {}).get("id") or (session.get("servidor") or {}).get("id")
+
+    if not data.get("vinculo") or not data.get("rubricas"):
+        return jsonify({
+            "status": "error",
+            "message": "Vínculo e dados da rubrica são obrigatórios."
+        }), 400
+
+    rubricas = data.get("rubricas") or []
+    rubricas_existentes = [r for r in rubricas if r.get("acerto_id")]
+    rubricas_novas = [r for r in rubricas if not r.get("acerto_id")]
+
+    tipo_de_ocorrencia = data.get("tipo_de_ocorrencia") or data.get("categoria")
+
+    try:
+        ultima_resposta = None
+
+        # 1. Atualiza individualmente cada ocorrência que já possui acerto_id no banco
+        for rub_existente in rubricas_existentes:
+            ac_id = rub_existente.get("acerto_id")
+            dados_unitarios = {
+                **data,
+                "id": ac_id,
+                "acerto_id": ac_id,
+                "acerto_ids": [ac_id],
+                "rubricas": [rub_existente],
+            }
+            payload_edit = _montar_registros_ocorrencia(dados_unitarios, usuario_id)
+            ultima_resposta = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/gefop_editar_ocorrencia_api",
+                json=payload_edit
+            )
+            if not ultima_resposta.ok:
+                try:
+                    return jsonify(ultima_resposta.json()), ultima_resposta.status_code
+                except Exception:
+                    return jsonify({
+                        "status": "error",
+                        "message": f"Erro ao editar ocorrência na API (HTTP {ultima_resposta.status_code})."
+                    }), ultima_resposta.status_code
+
+        # 2. Cadastra (insere) as novas ocorrências adicionadas no modal (sem acerto_id)
+        if rubricas_novas:
+            dados_novos = {
+                **data,
+                "acerto_ids": [],
+                "rubricas": rubricas_novas,
+            }
+            dados_novos.pop("acerto_id", None)
+            dados_novos.pop("id", None)
+            payload_cad = _montar_registros_ocorrencia(dados_novos, usuario_id)
+            ultima_resposta = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/gefop_cadastrar_ocorrencia_api",
+                json=payload_cad
+            )
+            if not ultima_resposta.ok:
+                try:
+                    return jsonify(ultima_resposta.json()), ultima_resposta.status_code
+                except Exception:
+                    return jsonify({
+                        "status": "error",
+                        "message": f"Erro ao cadastrar nova ocorrência na API (HTTP {ultima_resposta.status_code})."
+                    }), ultima_resposta.status_code
+
+        acertos_categoria = _buscar_acertos_categoria(
+            api_base_url,
+            data.get("vinculo"),
+            tipo_de_ocorrencia,
+        )
+
+        response_data = {"status": "success", "message": "Dados da ocorrência salvos com sucesso."}
+        if ultima_resposta is not None:
+            try:
+                parsed = ultima_resposta.json()
+                if isinstance(parsed, dict):
+                    response_data = parsed
+            except Exception:
+                pass
+
+        if acertos_categoria is not None:
+            response_data["acertos_categoria"] = acertos_categoria
+
+        return jsonify(response_data), 200
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_editar_ocorrencia: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro ao editar ocorrência de acerto GEFOP: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@ajustar_lp_blueprint.route("/gefop_excluir_ocorrencia", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_excluir_ocorrencia():
+    data = request.get_json() or {}
+    api_base_url = os.getenv('API_BASE_URL')
+    usuario_id = (session.get("usuario") or {}).get("id") or (session.get("servidor") or {}).get("id")
+
+    acerto_ids = data.get("acerto_ids") or []
+    vinculo = data.get("vinculo")
+
+    if not acerto_ids and not vinculo:
+        return jsonify({
+            "status": "error",
+            "message": "Informe os IDs ou o vínculo da ocorrência para exclusão."
+        }), 400
+
+    payload_api = {
+        **data,
+        "usuario_id": usuario_id,
+    }
+
+    try:
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/gefop_excluir_ocorrencia_api",
+            json=payload_api
+        )
+
+        if response.ok:
+            return jsonify(response.json()), response.status_code
+
+        try:
+            return jsonify(response.json()), response.status_code
+        except Exception:
+            return jsonify({
+                "status": "error",
+                "message": f"Erro ao excluir ocorrência na API (HTTP {response.status_code})."
+            }), response.status_code
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_excluir_ocorrencia: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro ao excluir ocorrência de acerto GEFOP: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+def _is_lancado_rhnet(oc):
+    """Retorna True se a ocorrência já possui status 'lançado_rhnet'."""
+    if not isinstance(oc, dict):
+        return False
+    st = str((oc.get("detalhes") or {}).get("status") or oc.get("status") or "cadastrado").strip().lower()
+    return st in ("lançado_rhnet", "lancado_rhnet")
+
+
+def _marcar_acertos_como_lancados_rhnet(api_base_url, vinculo, categoria, referencia, acertos_categoria, usuario_id):
+    """Atualiza detalhes.status para 'lançado_rhnet' nas ocorrências da categoria via API."""
+    if not acertos_categoria:
+        return None
+
+    for ac in acertos_categoria:
+        det = dict(ac.get("detalhes") or {})
+        det["status"] = "lançado_rhnet"
+        cod = str(ac.get("codigo_de_ocorrencia") or det.get("codigo_de_ocorrencia") or "").strip()
+        if cod:
+            det["codigo_de_ocorrencia"] = cod
+        rub_id = det.get("rubrica_id") or det.get("rubrica")
+        if rub_id:
+            det["rubrica_id"] = str(rub_id)
+
+        ac_id = ac.get("id")
+        acerto_ids = [ac_id] if ac_id else []
+
+        reg = {
+            "referencia": ac.get("referencia") or referencia,
+            "vinculo": vinculo,
+            "rubrica_id": str(rub_id) if rub_id else None,
+            "codigo_ocorrencia": cod,
+            "tipo_de_ocorrencia": categoria,
+            "usuario_id": usuario_id,
+            "detalhes": det,
+        }
+        if ac_id:
+            reg["id"] = ac_id
+            reg["acerto_id"] = ac_id
+
+        rub_item = {
+            "id": ac_id,
+            "acerto_id": ac_id,
+            "rubrica_id": str(rub_id) if rub_id else None,
+            "codigo_de_ocorrencia": cod,
+            "rubrica_codigo": cod,
+            "detalhes": det,
+            "dados_ocorrencia": det,
+        }
+
+        payload_edit = {
+            "id": ac_id,
+            "acerto_id": ac_id,
+            "referencia": ac.get("referencia") or referencia,
+            "vinculo": vinculo,
+            "tipo_de_ocorrencia": categoria,
+            "categoria": categoria,
+            "usuario_id": usuario_id,
+            "acerto_ids": acerto_ids,
+            "rubricas": [rub_item],
+            "registros": [reg],
+        }
+
+        try:
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/gefop_editar_ocorrencia_api",
+                json=payload_edit,
+            )
+        except Exception as e:
+            logging.warning("Não foi possível marcar acerto %s como lançado_rhnet para vínculo %s: %s", ac_id, vinculo, e)
+
+    return _buscar_acertos_categoria(api_base_url, vinculo, categoria)
+
+
+@ajustar_lp_blueprint.route("/gefop_lancar_acerto", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_lancar_acerto():
+    api_base_url = os.getenv('API_BASE_URL')
+    usuario_logado = session["servidor"]["id"]
+    
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.getlist("status")
+    if not status:
+        status = ["calculado"]
+
+    status_api = [s for s in status if s in ("calculado", "novos")]
+    if not status_api:
+        status_api = ["calculado"]
+
+    page_size = 10
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status_api,
+        "page": 1,
+        "page_size": 1000,
+        "usuario_logado": usuario_logado
+    }
+
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                processos_calculados = [
+                    p for p in response_data.get('data', [])
+                    if p.get('status') == 'calculado'
+                ]
+                # Consulta ler_acertos_api pelo vínculo e mantém apenas processos com ocorrências 'cadastrado' ou 'lançado_rhnet'
+                acertos_por_vinculo = {}
+                processos_com_acertos = []
+                status_validos = {"cadastrado", "lançado_rhnet", "lancado_rhnet"}
+
+                for p in processos_calculados:
+                    vinc = p.get("vinculo")
+                    if vinc is None:
+                        continue
+
+                    chave_vinc = str(vinc)
+                    if chave_vinc not in acertos_por_vinculo:
+                        acertos_por_vinculo[chave_vinc] = {}
+                        try:
+                            resp_oc = requests_session.post(
+                                f"{api_base_url}/api/sistema_de_cadastro_de_processos/ler_acertos_api",
+                                json={"vinculo": vinc}
+                            )
+                            if resp_oc.ok:
+                                oc_json = resp_oc.json()
+                                itens_oc = oc_json.get("data", []) if isinstance(oc_json, dict) else oc_json
+                                if isinstance(itens_oc, list):
+                                    for item in itens_oc:
+                                        _adicionar_item_mapa_acertos(acertos_por_vinculo, item, vinculo_padrao=vinc)
+                        except Exception as oc_err:
+                            logging.warning(f"Não foi possível consultar ler_acertos_api para vínculo {vinc}: {oc_err}")
+
+                    mapa_vinc = acertos_por_vinculo.get(chave_vinc, {})
+                    acertos_filtrados = {}
+                    todas_ocorrencias = []
+
+                    for cat, lista_cat in mapa_vinc.items():
+                        filtradas = [
+                            oc for oc in lista_cat
+                            if str((oc.get("detalhes") or {}).get("status") or oc.get("status") or "cadastrado").lower() in status_validos
+                        ]
+                        if filtradas:
+                            acertos_filtrados[cat] = filtradas
+                            todas_ocorrencias.extend(filtradas)
+
+                    # Exibe apenas processos que possuem ao menos uma ocorrência (cadastrado ou lançado_rhnet)
+                    if not todas_ocorrencias:
+                        continue
+
+                    tem_pendente = any(not _is_lancado_rhnet(oc) for oc in todas_ocorrencias)
+                    p["acertos_cadastrados"] = acertos_filtrados
+                    p["status_lancamento"] = "cadastrado" if tem_pendente else "lançado_rhnet"
+                    processos_com_acertos.append(p)
+
+                total_processos = len(processos_com_acertos)
+                paginas_total = max(1, (total_processos + page_size - 1) // page_size)
+                if page > paginas_total:
+                    page = paginas_total
+                inicio = (max(1, page) - 1) * page_size
+                lista_processos = processos_com_acertos[inicio:inicio + page_size]
+
+                templates_dict = response_data.get('templates', {})
+                usuarios_lista = response_data.get('usuarios', [])
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+            
+    except Exception as e:
+        logging.error(f"Erro em gefop_finalizar_ocorrencias: {e}\n{traceback.format_exc()}")
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/lancar_acerto/lancar_acerto.html",
+        title="Módulo GEFOP - Lançar Acerto",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar=True
+    )
+
+@ajustar_lp_blueprint.route("/gefop_lancar_acerto_individual", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_lancar_acerto_individual():
+    data = request.get_json() or {}
+    api_base_url = os.getenv("API_BASE_URL")
+    usuario_id = (session.get("usuario") or {}).get("id") or (session.get("servidor") or {}).get("id")
+
+    processo = data.get("processo")
+    cpf = data.get("cpf") or data.get("servidor_cpf")
+    vinculo = data.get("vinculo")
+    tipo_aposentadoria = data.get("tipo_aposentadoria") or data.get("classificacao")
+    portaria = data.get("portaria")
+    data_publicacao = data.get("data_publicacao")
+    referencia = data.get("referencia")
+    mes = data.get("mes")
+    ano = data.get("ano")
+    categoria = data.get("categoria") or data.get("tipo_de_ocorrencia")
+    acertos = data.get("acertos")
+
+    if not vinculo or not categoria:
+        return jsonify({
+            "status": "error",
+            "success": False,
+            "message": "Vínculo e categoria da ocorrência são obrigatórios."
+        }), 400
+
+    try:
+        acertos_atuais = _buscar_acertos_categoria(api_base_url, vinculo, categoria)
+        if not acertos_atuais and isinstance(acertos, list):
+            acertos_atuais = acertos
+        acertos_atuais = acertos_atuais or []
+
+        if not acertos_atuais:
+            return jsonify({
+                "status": "warning",
+                "success": False,
+                "message": "Nenhuma ocorrência cadastrada nesta categoria para lançar no RHNet."
+            }), 200
+
+        acertos_pendentes = [
+            oc for oc in acertos_atuais
+            if not _is_lancado_rhnet(oc)
+        ]
+
+        if not acertos_pendentes:
+            return jsonify({
+                "status": "warning",
+                "success": False,
+                "message": "Todas as ocorrências desta coluna já estão com status 'lançado_rhnet'."
+            }), 200
+
+        resultado = bot_lancar_acerto_rhnet(
+            processo=processo,
+            cpf=cpf,
+            vinculo=vinculo,
+            tipo_aposentadoria=tipo_aposentadoria,
+            portaria=portaria,
+            data_publicacao=data_publicacao,
+            mes=mes,
+            ano=ano,
+            acertos=acertos_pendentes,
+        )
+
+        acertos_atualizados = None
+        if resultado.get("success"):
+            acertos_atualizados = _marcar_acertos_como_lancados_rhnet(
+                api_base_url,
+                vinculo,
+                categoria,
+                referencia,
+                acertos_atuais,
+                usuario_id,
+            )
+
+        status_resp = "success" if resultado.get("success") else "error"
+        resp_payload = {
+            "status": status_resp,
+            **resultado,
+        }
+        if acertos_atualizados is not None:
+            resp_payload["acertos_categoria"] = acertos_atualizados
+        return jsonify(resp_payload), 200
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_lancar_acerto_individual: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro ao lançar acerto individual GEFOP: {str(e)}")
+        return jsonify({"status": "error", "success": False, "message": str(e)}), 500
+
+
+@ajustar_lp_blueprint.route("/gefop_lancar_acerto_lote", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_lancar_acerto_lote():
+    data = request.get_json() or {}
+    mes = data.get("mes")
+    ano = data.get("ano")
+    categoria = data.get("categoria") or data.get("tipo_de_ocorrencia")
+    selected_ids = data.get("selected_ids", [])
+
+    api_base_url = os.getenv("API_BASE_URL")
+    usuario_logado = session["servidor"]["id"]
+    usuario_id = (session.get("usuario") or {}).get("id") or usuario_logado
+
+    if categoria not in ("13_salario", "ferias", "devolucao", "bonus"):
+        return jsonify({
+            "status": "error",
+            "message": "Categoria de ocorrência inválida para lançamento em lote."
+        }), 400
+
+    try:
+        payload = {
+            "mes": int(mes) if mes else None,
+            "ano": int(ano) if ano else None,
+            "query": None,
+            "usuario": 0,
+            "status": ["calculado"],
+            "page": 1,
+            "page_size": 1000,
+            "usuario_logado": usuario_logado,
+        }
+
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
+            json=payload,
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao buscar processos na API."}), 500
+
+        res_data = response.json()
+        processos_all = res_data.get("data", [])
+
+        ids_str = {str(item) for item in selected_ids if item is not None}
+        processos_para_lote = []
+        cache_acertos_vinc = {}
+
+        for p in processos_all:
+            if p.get("status") != "calculado":
+                continue
+
+            if ids_str and (
+                str(p.get("superintendente_id")) not in ids_str
+                and str(p.get("processo")) not in ids_str
+            ):
+                continue
+
+            vinc = p.get("vinculo")
+            if vinc is None:
+                continue
+
+            chave_vinc = str(vinc)
+            if chave_vinc not in cache_acertos_vinc:
+                cache_acertos_vinc[chave_vinc] = _buscar_acertos_categoria(api_base_url, vinc, categoria) or []
+
+            acertos_cat = cache_acertos_vinc[chave_vinc]
+            acertos_pendentes = [
+                oc for oc in acertos_cat
+                if not _is_lancado_rhnet(oc)
+            ]
+            if not acertos_pendentes:
+                continue
+
+            processos_para_lote.append({
+                "processo": p.get("processo"),
+                "cpf": p.get("servidor_cpf"),
+                "vinculo": vinc,
+                "superintendente_id": p.get("superintendente_id"),
+                "tipo_aposentadoria": p.get("classificacao"),
+                "portaria": p.get("portaria"),
+                "data_publicacao": p.get("data_publicacao"),
+                "referencia": p.get("referencia"),
+                "acertos": acertos_pendentes,
+                "acertos_todos": acertos_cat,
+            })
+
+        if not processos_para_lote:
+            return jsonify({
+                "status": "warning",
+                "message": "Nenhum processo selecionado possui ocorrência pendente ('cadastrado') nesta coluna."
+            })
+
+        resultados = bot_lancar_acerto_rhnet_lote(processos_para_lote, mes, ano)
+
+        if isinstance(resultados, dict) and not resultados.get("success", True):
+            return jsonify({
+                "status": "error",
+                "message": resultados.get("message", "Falha ao executar lote no RHNet.")
+            }), 400
+
+        sucessos = 0
+        falhas = []
+        for idx, r in enumerate(resultados):
+            if r.get("success"):
+                sucessos += 1
+                proc_info = processos_para_lote[idx] if idx < len(processos_para_lote) else None
+                if proc_info:
+                    _marcar_acertos_como_lancados_rhnet(
+                        api_base_url,
+                        proc_info.get("vinculo"),
+                        categoria,
+                        proc_info.get("referencia"),
+                        proc_info.get("acertos_todos") or proc_info.get("acertos"),
+                        usuario_id,
+                    )
+            else:
+                falhas.append(f"{r.get('processo')} ({r.get('message')})")
+
+        mensagem = f"Lote processado: {sucessos}/{len(resultados)} processo(s) lançado(s) com sucesso no RHNet."
+        if falhas:
+            return jsonify({
+                "status": "warning",
+                "message": f"{mensagem} Falhas: {', '.join(falhas)}."
+            })
+        return jsonify({"status": "success", "message": mensagem})
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_lancar_acerto_lote: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro no lote Lançar Acerto GEFOP: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@ajustar_lp_blueprint.route("/gefop_finalizar_ocorrencia_normal", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_finalizar_ocorrencia_normal():
+    pass
+
+@ajustar_lp_blueprint.route("/gefop_finalizar_ocorrencia_mes_seguinte", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_finalizar_ocorrencia_mes_seguinte():
     pass
