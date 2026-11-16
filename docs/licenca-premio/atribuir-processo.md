@@ -13,6 +13,8 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 |------|-------|
 | Card na home | **Atribuir Processo** — ativo para Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`) |
 | Gate Portal | Piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` |
+| Card na home | **Atribuir Processo** — ativo para Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`) |
+| Gate Portal | Piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` |
 | Rota GET | `/sistema_de_licenca_premio/atribuir_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/atribuir_processo/listar` |
 | Rota POST (atribuir) | `/sistema_de_licenca_premio/atribuir_processo/atribuir` |
@@ -50,7 +52,13 @@ Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é
 O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. A base `W` aplica número e status (e omite concluídos). Atribuição usa número + status + coordenação + unidade. Coordenação usa número + status + atribuição (solta coordenação e unidade). Unidade usa número + status + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
 
 `atribuicao_opcoes` (`id`, `total`), `cre_opcoes` (`id`, `nome`, `total`) e `unidade_opcoes` (`id`, `nome`, `cre_id`, `total`) saem da lotação de `W`, ordenadas pelo nome. Linha sem lotação não entra no catálogo de coordenação/unidade. O cliente guarda `unidade_opcoes` inteira: com Coordenação em Todos, o select de unidade lista todas; com uma coordenação, só as daquele `cre_id`. Trocar a coordenação e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da coordenação nova. Se, ao recarregar, a coordenação ou a unidade sumir das opções, o select volta para Todos. Mudar Coordenação ou Unidade dispara a listagem no `change`.
+Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de coordenação e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável.
 
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. A base `W` aplica número e status (e omite concluídos). Atribuição usa número + status + coordenação + unidade. Coordenação usa número + status + atribuição (solta coordenação e unidade). Unidade usa número + status + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
+
+`atribuicao_opcoes` (`id`, `total`), `cre_opcoes` (`id`, `nome`, `total`) e `unidade_opcoes` (`id`, `nome`, `cre_id`, `total`) saem da lotação de `W`, ordenadas pelo nome. Linha sem lotação não entra no catálogo de coordenação/unidade. O cliente guarda `unidade_opcoes` inteira: com Coordenação em Todos, o select de unidade lista todas; com uma coordenação, só as daquele `cre_id`. Trocar a coordenação e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da coordenação nova. Se, ao recarregar, a coordenação ou a unidade sumir das opções, o select volta para Todos. Mudar Coordenação ou Unidade dispara a listagem no `change`.
+
+O corte de atribuição e lotação acontece depois de montar as linhas e depois da posição do ranking. Coordenação sozinha mantém toda unidade daquela coordenação. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da coordenação. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de coordenação nem de unidade. A tabela não ganha coluna.
 O corte de atribuição e lotação acontece depois de montar as linhas e depois da posição do ranking. Coordenação sozinha mantém toda unidade daquela coordenação. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da coordenação. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de coordenação nem de unidade. A tabela não ganha coluna.
 
 **Atualizar**, na barra de filtros, recarrega a página. **Atualizar do SEI** continua o sync da unidade.
@@ -81,12 +89,21 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
     { "id": "atribuidos", "total": 1 },
     { "id": "sem_atribuicao", "total": 1 }
   ],
+  "atribuicao_opcoes": [
+    { "id": "todos", "total": 2 },
+    { "id": "atribuidos", "total": 1 },
+    { "id": "sem_atribuicao", "total": 1 }
+  ],
   "cre_opcoes": [
+    { "id": 10, "nome": "CRE Goiânia", "total": 2 }
     { "id": 10, "nome": "CRE Goiânia", "total": 2 }
   ],
   "unidade_opcoes": [
     { "id": 20, "nome": "EE Exemplo", "cre_id": 10, "total": 1 }
+    { "id": 20, "nome": "EE Exemplo", "cre_id": 10, "total": 1 }
   ],
+  "total_cre": 2,
+  "total_unidade": 1,
   "total_cre": 2,
   "total_unidade": 1,
   "rows": [
