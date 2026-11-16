@@ -49,47 +49,49 @@
             </button>
         </div>
 
-        {# Calendários do mês (atualizar os dados aqui a cada mês) #}
+        {# Calendários do mês (atualizar os dados aqui a cada mês); borda e topo verdes para chamar atenção #}
+        <style>
+            .calendario { border: 2px solid var(--custom-green-1); }
+            .calendario-valor { color: var(--custom-green-2); font-weight: 700; }
+        </style>
         <div class="row g-4">
 
             {# Calendário da folha de pagamento #}
             <div class="col-lg-6">
-                <div class="card rounded-4 shadow-sm h-100">
-                    <div class="card-body p-4">
+                <div class="card calendario rounded-4 shadow-lg h-100 overflow-hidden">
 
-                        {# Cabeçalho: ícone, título e mês #}
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
-                                <i class="bi bi-calendar3 fs-3"></i>
-                            </div>
-                            <div>
-                                <div class="fw-bold fs-5">Calendário Folha de Pagamento</div>
-                                <div class="text-success fw-semibold">NOV/2026</div>
-                            </div>
+                    {# Topo verde: ícone, título e mês #}
+                    <div class="card-header bg-custom-green-1 text-white border-0 px-4 py-3 d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                            <i class="bi bi-calendar3 fs-3"></i>
                         </div>
+                        <div>
+                            <div class="fw-bold fs-5">Calendário Folha de Pagamento</div>
+                            <span class="badge bg-white text-danger fs-6 fw-bold">NOV/2026</span>
+                        </div>
+                    </div>
 
-                        <hr class="my-3">
-
-                        {# Etapas e dias #}
+                    {# Etapas e dias #}
+                    <div class="card-body px-4 py-3">
                         <div class="row">
                             <div class="col-7"></div>
                             <div class="col-5 small text-muted fw-semibold">Dia(s)</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Comparativos de Diferenças</div>
-                            <div class="col-5 text-success fw-semibold">10</div>
+                            <div class="col-5 calendario-valor">10</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Comparativos</div>
-                            <div class="col-5 text-success fw-semibold">12, 13 e 16</div>
+                            <div class="col-5 calendario-valor">12, 13 e 16</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Bloqueios</div>
-                            <div class="col-5 text-success fw-semibold">19</div>
+                            <div class="col-5 calendario-valor">19</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Entrega Tesouro</div>
-                            <div class="col-5 text-success fw-semibold">19</div>
+                            <div class="col-5 calendario-valor">19</div>
                         </div>
                     </div>
                 </div>
@@ -97,38 +99,36 @@
 
             {# Calendário da modulação #}
             <div class="col-lg-6">
-                <div class="card rounded-4 shadow-sm h-100">
-                    <div class="card-body p-4">
+                <div class="card calendario rounded-4 shadow-lg h-100 overflow-hidden">
 
-                        {# Cabeçalho: ícone, título e mês #}
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
-                                <i class="bi bi-gear fs-3"></i>
-                            </div>
-                            <div>
-                                <div class="fw-bold fs-5">Calendário de Modulação</div>
-                                <div class="text-success fw-semibold">NOV/2026</div>
-                            </div>
+                    {# Topo verde: ícone, título e mês #}
+                    <div class="card-header bg-custom-green-1 text-white border-0 px-4 py-3 d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                            <i class="bi bi-gear fs-3"></i>
                         </div>
+                        <div>
+                            <div class="fw-bold fs-5">Calendário de Modulação</div>
+                            <span class="badge bg-white text-danger fs-6 fw-bold">NOV/2026</span>
+                        </div>
+                    </div>
 
-                        <hr class="my-3">
-
-                        {# Etapas e prazos #}
+                    {# Etapas e prazos #}
+                    <div class="card-body px-4 py-3">
                         <div class="row py-2">
                             <div class="col-7">Modulação</div>
-                            <div class="col-5 text-success fw-semibold">Até o dia 10/11</div>
+                            <div class="col-5 calendario-valor">Até o dia 10/11</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Bloqueio do SIGE</div>
-                            <div class="col-5 text-success fw-semibold">Até o dia 10/11</div>
+                            <div class="col-5 calendario-valor">Até o dia 10/11</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Validação de Finais</div>
-                            <div class="col-5 text-success fw-semibold">Até o dia 13/11</div>
+                            <div class="col-5 calendario-valor">Até o dia 13/11</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Comparativos</div>
-                            <div class="col-5 text-success fw-semibold">Até o dia 13/11</div>
+                            <div class="col-5 calendario-valor">Até o dia 13/11</div>
                         </div>
                     </div>
                 </div>
