@@ -11,12 +11,10 @@ from selenium.common.exceptions import TimeoutException, NoAlertPresentException
 from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPresentException
 from app.utils.selenium_utils import click_on_invisible_element, send_keys, get_table_data, click, switch_to_frame, get_input, clear
 
-from app.services.sistema_de_cadastro_de_processos.gefop.gefop_rhnet import (
-        realizar_login_rhn
-    )
-
 from app.utils.selenium_utils import iniciar_chrome
 from app.config.requests import requests_session
+
+from app.utils.expresso_utils import realizar_login
 
 def bot_analisar_ocorrencia_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano, driver=None):
     driver_proprio = False
@@ -25,7 +23,7 @@ def bot_analisar_ocorrencia_rhnet(processo, cpf, vinculo, tipo_aposentadoria, po
             driver = iniciar_chrome()
             driver_proprio = True
 
-            if not realizar_login_rhn(driver):
+            if not realizar_login(driver):
                 logging.error("Login to RHnet failed.")
                 return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
 

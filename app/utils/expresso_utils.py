@@ -37,46 +37,67 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     # Acessa a página de login
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
-
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
-
-    # Clica no botão de login
-    click(driver, (By.ID, "sign-in-button"))
-
-    WebDriverWait(driver, 30).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))))
-
-    if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
-        # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
+    max_tentativas = 2
+    for tentativa in range(1, max_tentativas + 1):
         try:
-            driver.execute_script("""
-                const scrollableDiv = document.querySelector('.texto-termos');
-                if (scrollableDiv) {
-                    scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
-                }
-            """)
-            time.sleep(1) # Pequena pausa para garantir que o evento de scroll seja processado
+
+            # Garante que os campos de usuário/senha estão visíveis antes de preencher
+            WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.ID, "usernameUserInput"))
+            )
+
+            # Envia o usuário
+            clear(driver, (By.ID, "usernameUserInput"))
+            send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
+
+            # Envia a senha
+            clear(driver, (By.ID, "password"))
+            send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
+
+            # Clica no botão de login
+            click(driver, (By.ID, "sign-in-button"))
+
+            # Espera a tela de termos de uso (só aparece enquanto o usuário não os aceitou), a lista de sistemas ou a falha do login
+            WebDriverWait(driver, 30).until(EC.any_of(
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')),
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+
+            # Aceita os termos de uso, se a tela apareceu
+            if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
+                # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
+                try:
+                    driver.execute_script("""
+                        const scrollableDiv = document.querySelector('.texto-termos');
+                        if (scrollableDiv) {
+                            scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
+                        }
+                    """)
+                    time.sleep(1) # Pequena pausa para garantir que o evento de scroll seja processado
+                except Exception as e:
+                    print(f"Erro ao rolar os termos de uso: {e}")
+
+                # Clica no botão de acordo
+                click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
+
+            # Verifica se o login foi realizado com sucesso
+            WebDriverWait(driver, 15).until(EC.any_of(
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+
+            # Verifica se o login foi realizado com sucesso
+            if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+
+                # Retorna True se o login foi realizado com sucesso
+                return True
+
         except Exception as e:
-            print(f"Erro ao rolar os termos de uso: {e}")
-
-        # Clica no botão de acordo
-        click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
-
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 20).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
+                    print(f"Tentativa {tentativa} encontrou exceção: {e}")
+                    if tentativa == max_tentativas:
+                        break
+                    # Recarrega a página para reiniciar o fluxo limpo na 2ª tentativa
+                    driver.get("https://aplicacoes.expresso.go.gov.br/")
+                    time.sleep(2)
     
     # Envia mensagem de erro para o frontend de acordo com a flag socket
     if socket:
