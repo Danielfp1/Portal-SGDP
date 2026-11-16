@@ -49,11 +49,14 @@
             </button>
         </div>
 
-        {# Calendários do mês (atualizar os dados aqui a cada mês); borda e topo verdes para chamar atenção #}
+        {# Calendários do mês atual, gravados pelo bot de referências (folha pelo RHNet, modulação pela imagem do site da modulação); borda e topo verdes para chamar atenção #}
         <style>
             .calendario { border: 2px solid var(--custom-green-1); }
             .calendario-valor { color: var(--custom-green-2); font-weight: 700; }
         </style>
+        {% set folha = calendarios.folha or {} %}
+        {% set modulacao = calendarios.modulacao or {} %}
+        {% set mes_ano = (["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"][calendarios.mes - 1] ~ "/" ~ calendarios.ano) if calendarios.mes else "" %}
         <div class="row g-4">
 
             {# Calendário da folha de pagamento #}
@@ -67,7 +70,7 @@
                         </div>
                         <div>
                             <div class="fw-bold fs-5">Calendário Folha de Pagamento</div>
-                            <span class="badge bg-white text-danger fs-6 fw-bold">NOV/2026</span>
+                            {% if mes_ano %}<span class="badge bg-white text-danger fs-6 fw-bold">{{ mes_ano }}</span>{% endif %}
                         </div>
                     </div>
 
@@ -79,19 +82,19 @@
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Comparativos de Diferenças</div>
-                            <div class="col-5 calendario-valor">10</div>
+                            <div class="col-5 calendario-valor">{{ folha.comparativos_de_diferencas or "—" }}</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Comparativos</div>
-                            <div class="col-5 calendario-valor">12, 13 e 16</div>
+                            <div class="col-5 calendario-valor">{{ folha.comparativos or "—" }}</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Bloqueios</div>
-                            <div class="col-5 calendario-valor">19</div>
+                            <div class="col-5 calendario-valor">{{ folha.bloqueios or "—" }}</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Entrega Tesouro</div>
-                            <div class="col-5 calendario-valor">19</div>
+                            <div class="col-5 calendario-valor">{{ folha.entrega_tesouro or "—" }}</div>
                         </div>
                     </div>
                 </div>
@@ -108,7 +111,7 @@
                         </div>
                         <div>
                             <div class="fw-bold fs-5">Calendário de Modulação</div>
-                            <span class="badge bg-white text-danger fs-6 fw-bold">NOV/2026</span>
+                            {% if mes_ano %}<span class="badge bg-white text-danger fs-6 fw-bold">{{ mes_ano }}</span>{% endif %}
                         </div>
                     </div>
 
@@ -116,19 +119,19 @@
                     <div class="card-body px-4 py-3">
                         <div class="row py-2">
                             <div class="col-7">Modulação</div>
-                            <div class="col-5 calendario-valor">Até o dia 10/11</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.modulacao if modulacao.modulacao else "—" }}</div>
                         </div>
                         <div class="row py-2">
                             <div class="col-7">Bloqueio do SIGE</div>
-                            <div class="col-5 calendario-valor">Até o dia 10/11</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.bloqueio_sige if modulacao.bloqueio_sige else "—" }}</div>
                         </div>
                         <div class="row py-2">
-                            <div class="col-7">Validação de Finais</div>
-                            <div class="col-5 calendario-valor">Até o dia 13/11</div>
+                            <div class="col-7">Validações Finais</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.validacoes_finais if modulacao.validacoes_finais else "—" }}</div>
                         </div>
                         <div class="row py-2">
-                            <div class="col-7">Comparativos</div>
-                            <div class="col-5 calendario-valor">Até o dia 13/11</div>
+                            <div class="col-7">Comparativo</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.comparativo if modulacao.comparativo else "—" }}</div>
                         </div>
                     </div>
                 </div>
