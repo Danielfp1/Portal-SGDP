@@ -16,8 +16,7 @@
 
                     <!-- div reciclada para exibir status da solicitação ou nome do servidor autor da solicitação -->
                     <div class="col-12 col-md-6 order-1" id="div-reciclada">
-                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1" id="span-titulo">Situação
-                            do Atestado</span>
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1" id="span-titulo">Situação do Atestado</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-clipboard-check text-primary me-2"></i>
                             <span id="modal-reciclado"></span>
@@ -27,7 +26,7 @@
                     <div class="col-12 col-md-6 order-2">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Categoria</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                            <i class="bi bi-tags text-primary me-2"></i>
+                            <i class="bi bi-clipboard-check text-primary me-2"></i>
                             <span id="modal-categoria"></span>
                         </div>
                     </div>
@@ -272,7 +271,7 @@
                 dados.vinculos.forEach(vinculo => {
                     containerVinculos.innerHTML += `
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                            <i class="bi bi-person-badge text-primary me-2"></i><span>${vinculo}</span>
+                            <i class="bi bi-tags text-primary me-2"></i><span>${vinculo}</span>
                         </div>`;
                 });
             } else {

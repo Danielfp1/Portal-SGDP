@@ -100,7 +100,7 @@
                     <tr>
                         <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
-                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}"><span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold" style="font-size: 0.90rem;">{{ linha.cpf }}</span><br>{{ linha.servidor_nome }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
                             {{ linha.vinculos | join(' / <br>') | safe }}
                         </td>

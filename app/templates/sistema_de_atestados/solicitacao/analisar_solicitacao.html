@@ -58,15 +58,19 @@
                 <div class="col-12 col-md-6 order-1">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Servidor</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-clipboard-check text-primary me-2"></i>
+                        <i class="bi bi-file-person text-primary me-2"></i>
                         <span>{{ dados_analisar.servidor_nome[0] }}</span>
+                    </div>
+                    <div class="p-2 mt-1 border rounded bg-light fw-semibold text-dark">
+                        <i class="bi bi-credit-card-2-front text-primary me-2"></i>
+                        <span>{{ dados_analisar.cpf[0] }}</span>
                     </div>
                 </div>
 
                 <div class="col-12 col-md-6 order-2">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Categoria</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-person-badge text-primary me-2"></i>
+                        <i class="bi bi-clipboard-check text-primary me-2"></i>
                         {% if dados_analisar.categoria[0] == 'comparecimento' %}
                         <span>Atestado de Comparecimento</span>
                         {% elif dados_analisar.categoria[0] == 'medico' %}
@@ -183,18 +187,6 @@
                 </div>
             </div>
             {% endfor %}
-            <div class="d-flex justify-content-between align-items-center bg-light p-2 border rounded mt-3">
-                <span class="small fw-bold text-secondary ps-1">Dados básicos do servidor estão corretos?</span>
-                <div class="btn-group" role="group">
-                    <input type="radio" class="btn-check" name="status_dados_basicos" id="dados_basicos_aprovado"
-                        value="aprovado">
-                    <label class="btn btn-outline-success btn-sm px-3" for="dados_basicos_aprovado">Sim</label>
-
-                    <input type="radio" class="btn-check" name="status_dados_basicos" id="dados_basicos_rejeitado"
-                        value="rejeitado">
-                    <label class="btn btn-outline-danger btn-sm px-3" for="dados_basicos_rejeitado">Não</label>
-                </div>
-            </div>
 
             <hr class="my-4 text-muted">
 
@@ -208,6 +200,14 @@
                 </div>
 
                 <div class="col-12 col-md-4">
+                    <label class="form-label d-block fw-bold text-secondary mb-2">Data de Cadastro</label>
+                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                        <i class="bi bi-calendar3 text-primary me-2"></i>
+                        <span>{{ dados_analisar.data_cadastro[0] }}</span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Período de Afastamento</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-hourglass-split text-primary me-2"></i>
@@ -216,14 +216,6 @@
                         </span> <span class="text-muted">
                             {{ dados_analisar.tipo_periodo[0] }}
                         </span>
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-4">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Data de Cadastro</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-calendar3 text-primary me-2"></i>
-                        <span>{{ dados_analisar.data_cadastro[0] }}</span>
                     </div>
                 </div>
             </div>
@@ -289,6 +281,19 @@
                         <i class="bi bi-calendar3 text-primary me-2"></i>
                         <span>{{ dados_analisar.data_consulta[0] }}</span>
                     </div>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between align-items-center bg-light p-2 border rounded mt-3">
+                <span class="small fw-bold text-secondary ps-1">Dados da consulta estão corretos?</span>
+                <div class="btn-group" role="group">
+                    <input type="radio" class="btn-check" name="status_dados_basicos" id="dados_basicos_aprovado"
+                        value="aprovado">
+                    <label class="btn btn-outline-success btn-sm px-3" for="dados_basicos_aprovado">Sim</label>
+
+                    <input type="radio" class="btn-check" name="status_dados_basicos" id="dados_basicos_rejeitado"
+                        value="rejeitado">
+                    <label class="btn btn-outline-danger btn-sm px-3" for="dados_basicos_rejeitado">Não</label>
                 </div>
             </div>
 
