@@ -143,15 +143,27 @@ A função não escolhe o HTML. Professora em função administrativa (como Dina
 Campos que a view não tem (comparativo financeiro, porte da lotação, escolaridade detalhada, **data da modulação**) saem vazios no PDF live. `NM_TABELA_MODULACAO` é o nome da tabela de origem (situação da modulação), não uma data — não vai na coluna Data da Modulação. `graduacao` preenche o curso, se vier. Cargo usa `cargo_id` e `nivel_salarial` do vínculo.
 
 O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial`.
+O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial`.
 
 | Função | Camada | Rota |
 |--------|--------|------|
 | Página (listagem) | Portal | `GET /sistema_de_licenca_premio/relatorio_de_modulacao` |
 | PDF (preview) | Portal | `POST /sistema_de_licenca_premio/emitir_relatorio_de_modulacao` |
+| Página (listagem) | Portal | `GET /sistema_de_licenca_premio/relatorio_de_modulacao` |
+| PDF (preview) | Portal | `POST /sistema_de_licenca_premio/emitir_relatorio_de_modulacao` |
 | Enviar ao SEI | Portal | `POST /sistema_de_licenca_premio/enviar_relatorio_de_modulacao` |
 | Dados da view | API | `POST /api/sistema_de_licenca_premio/buscar_dados_relatorio_de_modulacao` |
 | Estado do anexo e do despacho | API | `POST /api/sistema_de_licenca_premio/estado_relatorio_de_modulacao` |
+| Estado do anexo e do despacho | API | `POST /api/sistema_de_licenca_premio/estado_relatorio_de_modulacao` |
 | Anexo SEI | API | `POST /api/sistema_de_licenca_premio/enviar_relatorio_de_modulacao` |
+| Preview do despacho GEMOS | Portal | `POST /sistema_de_licenca_premio/preview_despacho_gemos` |
+| Total de aulas do despacho | Portal | `POST /sistema_de_licenca_premio/total_aulas_despacho_gemos` |
+| Despacho GEMOS | Portal | `POST /sistema_de_licenca_premio/enviar_despacho_gemos` |
+| Link para citar | Portal | `POST /sistema_de_licenca_premio/link_documento_despacho_gemos` |
+| Despacho SEI | API | `POST /api/sistema_de_licenca_premio/enviar_despacho_gemos` |
+| Link para citar | API | `POST /api/sistema_de_licenca_premio/link_documento_despacho_gemos` |
+
+Arquivos: `pagina_relatorio_de_modulacao.html`, `pdf/relatorio_de_modulacao.html`, `pdf_builder.build_relatorio_de_modulacao_pdf`, `relatorio_de_modulacao_lp.py`. Detalhe da API: [`relatorio-de-modulacao.md`](../../../sgdp/docs/licenca-premio/relatorio-de-modulacao.md).
 | Preview do despacho GEMOS | Portal | `POST /sistema_de_licenca_premio/preview_despacho_gemos` |
 | Total de aulas do despacho | Portal | `POST /sistema_de_licenca_premio/total_aulas_despacho_gemos` |
 | Despacho GEMOS | Portal | `POST /sistema_de_licenca_premio/enviar_despacho_gemos` |

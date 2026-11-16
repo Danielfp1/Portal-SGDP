@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import logging
 import os
 import shutil
+import json
 import time
 import traceback
 from typing import Any, Dict, List, Optional
@@ -41,6 +42,10 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho
 
+################################################################################################################################################################################################
+# Globais
+################################################################################################################################################################################################
+UNIDADE_SUPLIC = 12479
 
 ################################################################################################################################################################################################
 # Serviços
@@ -1796,3 +1801,181 @@ def gerar_tag_prints(prints: list):
         return tags[0]
 
     return ", ".join(tags[:-1]) + f" e {tags[-1]}"
+
+def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: str, interessado: str, interessado_corpo: str):
+    try:
+        nro_processo = int(nro_processo)
+        
+        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto=interessado_corpo, corpoTexto=modelo, assinatura="")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
+        data = response.get("data")
+        evento_despacho_indeferido = int(data.get("DocumentoFormatado"))
+
+        # Atualiza os eventos com o evento do despacho de indeferimento
+        response = update_eventos_json_processos_service(nro_processo=nro_processo, evento_despacho_indeferido=evento_despacho_indeferido)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar os dados dos eventos do JSON do requerimento.")
+
+        # Encaminha o processo de volta para a regional, mantendo o processo aberto na SUPLIC
+        response = read_id_unidade_retornar_processo_service(nro_processo=nro_processo)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível ler o vínculo de qual servidor o requerimento encontra-se atrelado.")
+        id_unidade = response.get("data").get("mdl")
+
+        response = requisicao_enviar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo, unidadesDestino=[str(id_unidade)], SinManterAbertoUnidade="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
+
+        # Atualiza o status do requerimento como concluído
+        response = update_status_requerimento_service(nro_processo=nro_processo, status_requerimento=12)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o status do requerimento como concluído (indeferido).")
+
+    except Exception as e:
+        logging.error("Service error: inserir_sei_documento_indeferido_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": "To-do"}
+
+
+def update_eventos_json_processos_service(nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
+    try:
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_eventos_json_processos",
+                                        json={
+                                            "nro_processo": nro_processo,
+                                            "evento_requerimento": evento_requerimento,
+                                            "evento_despacho_suplic": evento_despacho_suplic,
+                                            "evento_certidao_corset": evento_certidao_corset,
+                                            "evento_despacho_gemos": evento_despacho_gemos,
+                                            "evento_anexo_gemos": evento_anexo_gemos,
+                                            "evento_ficha_analise": evento_ficha_analise,
+                                            "evento_despacho_concessorio": evento_despacho_concessorio,
+                                            "evento_despacho_indeferido": evento_despacho_indeferido,
+                                            "evento_prints": evento_prints
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def update_status_requerimento_service(nro_processo: int, status_requerimento: int) -> dict:
+    try:
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_status_requerimento",
+                                        json={
+                                            "nro_processo": nro_processo,
+                                            "status_requerimento": status_requerimento
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def read_id_unidade_retornar_processo_service(nro_processo: int) -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_id_unidade_retornar_processo",
+                                        params={
+                                            "nro_processo": nro_processo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dict:
+    try:
+        nro_processo = int(nro_processo)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_detalhes_requerimento_indefericao_doc",
+                                        params={
+                                            "nro_processo": nro_processo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do processo de requerimento em questão.")
+        dados_requerimento = response.get("data")
+        dados_requerimento["eventos_json"] = json.loads(dados_requerimento["eventos_json"])
+
+        response = requisicao_consultar_documento(idUnidade=15916, protocoloDocumento=dados_requerimento["eventos_json"]["evento_certidao_corset"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os dados da certidão realizada pela CORSET.")
+        data = response.get("data")
+        dados_requerimento["certidao_corset"] = {
+            "numero_certidao": data.get("Numero"),
+            "data_certidao": data.get("Data")
+        }
+
+        response = requisicao_consultar_documento(idUnidade=15916, protocoloDocumento=dados_requerimento["eventos_json"]["evento_despacho_suplic"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os dados do despacho da SUPLIC.")
+        data = response.get("data")
+        dados_requerimento["despacho_suplic"] = {
+            "numero_despacho": data.get("Numero"),
+            "evento_sei": dados_requerimento.get("eventos_json").get("evento_despacho_suplic")
+        }
+
+        periodos_quinquenios_usufruidos = [quinquenio for quinquenio in dados_requerimento["quinquenios_periodos"] if quinquenio["usufruida"] == True]
+        _periodo = ""
+        for ui, quinquenio in enumerate(periodos_quinquenios_usufruidos):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_usufruidos"] = _periodo
+
+
+        periodos_quinquenios_nao_usufruidos = [quinquenio for quinquenio in dados_requerimento["quinquenios_periodos"] if quinquenio["usufruida"] == False]
+        _periodo = ""
+        for ui, quinquenio in enumerate(periodos_quinquenios_nao_usufruidos):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_nao_usufruidos"] = _periodo
+
+        _periodo = ""
+        for ui, quinquenio in enumerate(dados_requerimento["quinquenios_periodos"]):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_totais"] = _periodo
+
+        dt_inicio_vinculo = datetime.strptime(dados_requerimento["dt_inicio_vinculo"], "%a, %d %b %Y %H:%M:%S %Z").date()
+        dados_requerimento["dt_inicio_vinculo"] = dt_inicio_vinculo.strftime("%d/%m/%Y")
+
+    except Exception as e:
+        logging.error("Service error: read_detalhes_requerimento_indefericao_doc_servic. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": dados_requerimento}

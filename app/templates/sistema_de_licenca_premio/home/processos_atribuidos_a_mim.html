@@ -265,12 +265,47 @@
             padding-left: 0.75rem;
         }
     }
+
+    p.Texto_Justificado_Recuo_Primeira_Linha {
+        font-size: 12pt;
+        font-family: Calibri;
+        text-indent: 25mm;
+        text-align: justify;
+        margin: 6pt;
+    }
+    p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri;
+        text-align: justify;
+        text-indent: 0;
+        margin: 6pt;
+    }
+    p.Tabela_Texto_Centralizado {
+        font-size: 11pt;
+        font-family: Calibri;
+        text-align: center;
+        word-wrap: normal;
+        margin: 0 3pt 0;
+    }
+    p.Texto_Alinhado_Esquerda {
+        font-size: 12pt;
+        font-family: Calibri;
+        text-align: left;
+        word-wrap: normal;
+        margin: 6pt;
+    }
+
 </style>
 {% endblock %}
 
 {% block lp_content %}
 
 <div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-limpar-evento-despacho="{{ url_limpar_evento_despacho }}" data-url-substituir-evento-despacho="{{ url_substituir_evento_despacho }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
+
+<p id="genero-secretaria" hidden>{% if secretaria %}f{% else %}m{% endif %}</p>
 
 <div class="lp-meus-outer">
     <div class="lp-meus-layout">
@@ -367,6 +402,7 @@
 
 <template id="tpl-lp-meus-linha">
     <tr>
+        <td hidden></td>
         <td class="text-center"></td>
         <td class="text-center"></td>
         <td class="text-center lp-cell-posicao"></td>
@@ -537,6 +573,117 @@
                 <button type="button" class="btn btn-secondary" id="btn-documento-orfao-voltar">Voltar</button>
                 <button type="button" class="btn btn-outline-secondary" id="btn-documento-orfao-incluir-outro-2">Incluir outro</button>
                 <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-documento-orfao-confirmar" disabled>Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="lp-analise-modal-despacho" tabindex="-1" aria-labelledby="lp-analise-modal-despacho-label" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-scrollable modal-xl">
+        <div class="modal-content">
+            <div class="modal-header align-items-start">
+                <div class="me-auto">
+                    <h5 class="modal-title fs-6 mb-0" id="lp-analise-modal-despacho-label">Despacho</h5>
+                    <p class="mb-0 mt-1 small">
+                        <span class="text-muted me-1">Processo:</span>
+                        <button type="button" id="btn-nro_processo-modal-indeferido" class="lp-processo-abrir-sei" title="Abrir processo no SEI" data-processo=""></button>
+                    </p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-analise-despacho-passo-campos">
+                    <div class="mb-3">
+                        <label for="lp-analise-despacho-select-modelo" class="form-label ms-1 mb-1">Modelo do despacho</label>
+                        <select id="lp-selecionar-modelo-indeferimento" class="form-select form-select-sm" aria-label="Modelo do despacho">
+                            <option value=0>Selecione um modelo</option>
+                            <option value=1>modelo 1</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex flex-column mt-3 mb-3">
+                    <div class="d-flex flex-row justify-content-between w-100 mb-1">
+                        <div>
+                            <label class="ms-1" for="input-nome-gerente-gevan">Gerente de Direitos e Vantagens:</label>
+                            <input class="form-control" id="input-nome-gerente-gevan" value="{{ gerente_gevan }}" style="width: 25vw;">
+                        </div>
+                        <div>
+                            <label class="ms-1" for="input-nome-superindentende-sgdp">Superintendente de Gestão e Desenvolvimento de Pessoas:</label>
+                            <input class="form-control" id="input-nome-superindentende-sgdp" value="{{ superintendente_sgdp }}" style="width: 25vw;">
+                        </div>
+                    </div>
+                    <label class="ms-1" for="input-nome-secretaria-educacao">Secretário(a) de Estado da Educação:</label>
+                    <input class="form-control" id="input-nome-secretaria-educacao" value="{{ secretaria_da_educacao }}" style="width: 25vw;">
+                </div>
+                <div id="preview-despacho-indeferimento" class="border border-primary-subtle border-3 rounded" style="min-height: 55vh; max-height: 55vh; overflow: auto;" hidden>
+                    <div id="interessado-corpo-conteudo" hidden>
+                        <p class="Texto_Alinhado_Esquerda" style="margin-top: 0; margin-bottom: 0;">CPF:&nbsp;<span class="cpf-completo-servidor"></span></p>
+                        <p class="Texto_Alinhado_Esquerda" style="margin-top: 0; margin-bottom: 0;">Vínculo:&nbsp;<span class="vinculo-completo-servidor"></span></p>
+                        <p class="Texto_Alinhado_Esquerda" style="margin-top: 0; margin-bottom: 0;">Cargo:&nbsp;<span class="cargo-completo-servidor"></span></p>
+                        <p class="Texto_Alinhado_Esquerda" style="margin-top: 0; margin-bottom: 0;">Lotação:&nbsp;<span class="unidade-lotacao-completa-servidor"></span>&nbsp;/&nbsp;<span class="coordenacao-regional-completo-servidor"></span>&nbsp;-&nbsp;<span class="municipio-lotacao-completo-servidor"></span></p>
+                        <p class="Texto_Alinhado_Esquerda">Assunto: Licença-prêmio por assiduidade - pedido de usufruto - servidor(a) respondendo a processo administrativo disciplinar - manifestação desfavorável</p>
+                    </div>
+                    <div id="despacho-indeferimento-conteudo" contenteditable="true" spellcheck="false">
+                        <p class="Item_Nivel1"><strong>1.&nbsp;RELATÓRIO</strong></p>
+
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Tratam os autos de requerimento formulado pelo(a) servidor(a) <span class="nome-completo-servidor">{nome servidor}</span>, CPF <span class="cpf-completo-servidor">{cpf servidor}</span>, vínculo <span class="vinculo-completo-servidor">{vinculo}</span>, ocupante do cargo efetivo de <span class="cargo-completo-servidor">{cargo servidor}</span>, nomeado(a) em <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-danger d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false" id="btn-decline-dt-nomeacao"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false" id="btn-accept-dt-nomeacao"><i class="bi bi-check-lg"></i></button><span id="dt-nomeacao"></span>&nbsp;(DATA DE NOMEAÇÃO)</span>, lotado(a) na unidade <span class="unidade-lotacao-completa-servidor">{unidade lotacao}</span>, no município de <span class="municipio-lotacao-completo-servidor">{municipio de lotação}</span>, sob jurisdição da <span class="coordenacao-regional-completo-servidor">{coordenação regional}</span>, pelo qual postula o usufruto de licença-prêmio por assiduidade, conforme requerimento datado de <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA DE REQUERIMENTO]</span>.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Instrui o feito a Ficha de Análise de Licença-Prêmio, elaborada em <span style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA DA FICHA DE ANÁLISE]</span>, da qual se extrai que o interessado(a) conta com <span class="conteudo-insercao-manual" style="color: red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[TEMPO TOTAL DE EFETIVO EXERCÍCIO]</span>&nbsp;de tempo total e implementou <span class="quinquenios-totais-completo-servidor">{nº por extenso}</span> quinquênios, a saber, <span class="conteudo-insercao-manual periodos_quinquenios_totais" style="color: red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>{discriminar início e fim de cada um}</span>, encontrando-se <span class="quinquenio-usufruido-meses-completo-servidor">{nº por extenso}</span>&nbsp;integralmente usufruídos e remanescendo não usufruído(s) <span class="periodos_quinquenios_nao_usufruidos" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>{discriminar início e fim de cada um}</span>, correspondente(s) a <span class="quinquenio-nao-usufruido-meses-completo-servidor">{nº por extenso}</span>&nbsp;meses de afastamento remunerado.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-include-optional-generic button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button></span><span style="color:red;">[OPCIONAL — Manifestações da unidade escolar e da Coordenação Regional, quando houver.]</span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-include-optional-generic button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button></span><span style="color:red;">[OPCIONAL — Despacho da Gerência de Modulação de Servidores, quando houver diligência.]</span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Diligenciado o feito à Corregedoria Setorial, por força do Despacho nº&nbsp;<span class="numero-despacho-suplic-completo-servidor">{número do despacho}</span> (<span class="evento-sei-despacho-suplic-completo-servidor">{número do evento sei}</span>) desta Supervisão de Licenças, sobreveio a Certidão nº <span class="numero-corset-completo-servidor">[Nº]</span>/<span class="ano-corset-completo-servidor">[ANO]</span>/SEDUC/CORSET-16095, firmada em <span class="data-corset-completo-servidor">[DATA]</span>, por meio da qual aquela unidade correcional certificou que CONSTA, em desfavor do(a) servidor(a), Processo Administrativo Disciplinar nº <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº DO PAD]</span>, em curso, <span id="decisao-secretaria-relatorio"><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-remover-opcional-decisao-secretaria"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-incluir-opcional-decisao-secretaria"><i class="bi bi-check-lg"></i></button><span style="color:red;">[bem como Processo de Sindicância nº [NÚMERO], no qual {% if secretaria %}a Senhora Secretária{% else %}o Senhor Secretario{% endif %} de Estado da Educação decidiu pela instauração de novo Processo Administrativo Disciplinar, ]</span></span>certificando, ainda, NADA CONSTAR quanto a penalidade disciplinar em execução, quanto à celebração de Termo de Ajustamento de Conduta nos últimos 2 (dois) anos e quanto à celebração de Termo de Acordo Disciplinar.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Vêm os autos a esta Supervisão de Licenças para análise e manifestação. É o relatório.</p>
+
+                        <p class="Item_Nivel1"><strong>2.&nbsp;MANIFESTAÇÃO</strong></p>
+
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">A licença-prêmio por assiduidade, instituída <span class="artigo-assiduidade-completo-servidor"></span>, tem a sua concessão e o seu usufruto disciplinados, no âmbito desta Pasta, pela Portaria nº 0854, de 13 de fevereiro de 2023, aplicando-se à marcha processual a Lei estadual nº 13.800/2001.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Consigne-se, de início, que o direito do(a) interessado(a) <span style="color:red;" id="span-opcao-1-manifestacao"><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-opcao-1-manifestacao"><i class="bi bi-check-lg"></i></button>[ao quinquênio implementado em [DATA]]</span><span style="color:red;" id="span-opcao-2-manifestacao"><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-opcao-2-manifestacao"><i class="bi bi-check-lg"></i></button>[aos quinquênios implementados]</span>&nbsp;não é objeto de controvérsia nestes autos e permanece íntegro nos seus assentamentos funcionais. A análise aqui empreendida recai exclusivamente sobre o pedido de usufruto no momento requerido, submetido aos requisitos da Portaria nº 0854/2023 e, nos termos do seu art. 3º, § 2º, à análise que considera, além daqueles requisitos, o interesse público e o não prejuízo à continuidade dos serviços.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Nesse quadro, impõe-se reconhecer a incidência de óbice normativo expresso. Dispõe o art. 6º da Portaria nº 0854/2023 que não será concedida licença-prêmio ao servidor que estiver investido em cargo comissionado, afastado preventivamente do cargo ou do exercício de suas funções por decisão administrativa ou, ainda, respondendo a processo administrativo disciplinar. A hipótese normativa verifica-se de forma inequívoca na espécie, porquanto a Corregedoria Setorial, por meio da Certidão nº <span class="numero-corset-completo-servidor"></span>/<span class="ano-corset-completo-servidor"></span>/SEDUC/CORSET-16095, certificou a existência do Processo Administrativo Disciplinar nº <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº DO PAD]</span>, em curso, em desfavor do(a) interessado(a), situando-o(a), pois, precisamente na condição que o dispositivo reputa impeditiva. <span style="color:red;" id="span-complemento-opcional-manifestacao"><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-remover-complemento-opcional-manifestacao"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-incluir-complemento-opcional-manifestacao"><i class="bi bi-check-lg"></i></button>[Soma-se a tal circunstância, e a reforça, o registro de que, nos autos do Processo de Sindicância nº [NÚMERO], {% if secretaria %}a Senhora Secretária{% else %}o Senhor Secretário{% endif %} de Estado da Educação já decidiu pela instauração de novo Processo Administrativo Disciplinar em desfavor do(a) mesmo servidor(a), de sorte que a situação disciplinar do(a) interessado(a), longe de episódica, acha-se em curso de apuração em mais de um procedimento.]</span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Cumpre precisar o alcance do que ora se decide, a fim de que não se extraia da manifestação consequência que ela não comporta. A vedação do art. 6º da Portaria nº 0854/2023 não suprime o direito adquirido ao quinquênio, que, como assentado, permanece íntegro; tampouco encerra antecipação de juízo sobre a conduta apurada no procedimento disciplinar, matéria estranha à competência desta Supervisão e submetida ao contraditório e à ampla defesa nos autos próprios, nos quais o(a) servidor(a) se presume inocente até decisão final. O que a norma veda, e esta manifestação apenas reconhece, é o deferimento do usufruto enquanto perdurar a pendência disciplinar, providência que se justifica também por razão de ordem material: o desfecho do procedimento pode repercutir na situação funcional do interessado(a), inclusive sobre a contagem do tempo de serviço, circunstância que desaconselha a concessão de afastamento remunerado antes de definida a apuração, sob pena de a Administração vir a haver deferido fruição lastreada em pressuposto ulteriormente modificado, com as consequências daí advindas em matéria de reposição ao erário e a impossibilidade material de desfazer o afastamento já consumado.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span id="span-opcional-1-manifestacao"><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-incluir-opcional-1-manifestacao"><i class="bi bi-check-lg"></i></button><span style="color:red;">[OPCIONAL — Fundamento autônomo cumulativo, quando houver. Abrir com: “Ainda que superado tal óbice, o que se admite apenas para argumentar, subsiste fundamento autônomo e suficiente ao indeferimento.” Encaixam-se aqui a geração de contratação temporária sem configuração da ressalva do art. 5º e a vedação eleitoral do art. 73, inciso V, da Lei federal nº 9.504/1997.]</span></span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-include-optional-generic button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button><span style="color:red;">[OPCIONAL — Registro de inexatidões materiais nos autos, para uniformização.]</span></span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Por derradeiro, e porque a competência decisória não é desta Supervisão, releva observar que, nos termos do art. 3º, § 1º, da Portaria nº 0854/2023, incumbe ao Gabinete {% if secretaria %}da Senhora Secretária{% else %}do Senhor Secretário{% endif %} de Estado da Educação a deliberação acerca do requerimento, restringindo-se esta unidade à análise técnica e à submissão do expediente à autoridade competente.</p>
+
+                        <p class="Item_Nivel1"><strong>3.&nbsp;CONCLUSÃO</strong></p>
+
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Ante o exposto, manifesta-se esta Supervisão de Licenças de forma desfavorável ao pedido de usufruto de licença-prêmio formulado pelo(a) servidor(a) <span class="nome-completo-servidor"></span>, CPF <span class="cpf-completo-servidor"></span>, vínculo <span class="vinculo-completo-servidor"></span>, pelas razões que se seguem.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">(i) O(A) interessado(a) é titular de <span class="quinquenios-totais-completo-servidor">{nº por extenso}</span>&nbsp;quinquênios implementados, dos quais <span class="quinquenio-usufruido-meses-completo-servidor">{nº por extenso}</span>&nbsp;foram integralmente usufruídos, remanescendo não usufruído(s) <span class="conteudo-insercao-manual periodos_quinquenios_nao_usufruidos" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>{discriminar início e fim de cada um}</span>, correspondente(s) a <span class="quinquenio-nao-usufruido-meses-completo-servidor">{nº por extenso}</span>&nbsp;meses de afastamento remunerado, direito que permanece íntegro nos seus assentamentos funcionais e não é atingido por esta manifestação.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">(ii) O(A) interessado(a) responde ao Processo Administrativo Disciplinar nº <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[N.º DO PAD]</span>, em curso, conforme certificado pela Corregedoria Setorial na Certidão nº <span class="numero-corset-completo-servidor"></span>/<span class="ano-corset-completo-servidor"></span>/SEDUC/CORSET-16095, firmada em <span class="data-corset-completo-servidor"></span>, havendo, ademais, decisão {% if secretaria %}da Senhora Secretária{% else %}do Senhor Secretário{% endif %} de Estado da Educação pela instauração de novo Processo Administrativo Disciplinar nos autos do Processo de Sindicância nº <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[NÚMERO]</span>, incidindo, por conseguinte, a vedação expressa do art. 6º da Portaria nº 0854/2023-SEDUC.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span id="span-paragrafo-3-opcional-conclusao"><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false" id="btn-incluir-paragrafo-3-opcional-conclusao"><i class="bi bi-check-lg"></i></button><span style="color:red;">[(iii) Fundamento autônomo cumulativo, quando houver.]</span></span></p><br/>
+                        <p class="Tabela_Texto_Centralizado"><span id="nome-gerente-gevan">{{ gerente_gevan }}</span><br/><span>Gerente de Direitos e Vantagens</span></p><br/>
+                        <p class="Tabela_Texto_Centralizado"><span id="nome-superintendente-sgdp">{{ superintendente_sgdp }}</span><br/><span>Superintendente de Gestão e Desenvolvimento de Pessoas</span></p><br/>
+
+                        <p class="Item_Nivel1"><strong>4.&nbsp;DECISÃO DO(A) TITULAR DA PASTA</strong></p>
+
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">ACATO e ACOLHO a manifestação técnica exarada pela Supervisão de Licenças da Gerência de Direitos e Vantagens no Manifestação Técnica <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/SUPLIC-12479, evento (<span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]</span>), adotando-lhe os fundamentos como razão de decidir, e, no exercício da competência que me é atribuída pelo art. 3º, § 1º, da Portaria nº 0854, de 13 de fevereiro de 2023, resolvo INDEFERIR o pedido de usufruto de licença-prêmio por assiduidade formulado pelo(a) servidor(a) <span class="nome-completo-servidor"></span>, CPF: <span class="cpf-completo-servidor"></span>, ocupante do cargo efetivo de <span class="cargo-completo-servidor"></span>, do Quadro Permanente do Magistério Público Estadual, lotado no <span class="unidade-lotacao-completa-servidor"></span>, no município de <span class="municipio-lotacao-completo-servidor"></span>, jurisdicionado à <span class="coordenacao-regional-completo-servidor"></span>, relativamente ao&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[ESTIPULAR O QUINQÊNIO REQUERIDO]</span> quinquênio, implementado em <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA]</span>, correspondente a&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[QUANTIA DE MESES POR EXTENSO]</span>&nbsp;meses de afastamento remunerado.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Fundamenta-se a presente decisão, em primeiro lugar, na vedação expressa do art. 6º da referida Portaria, segundo o qual não será concedida licença-prêmio ao servidor que estiver respondendo a processo administrativo disciplinar, porquanto o interessado responde ao Processo Administrativo Disciplinar nº <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[N.º DO PAD]</span>, em curso, conforme certificado pela Corregedoria Setorial na Certidão nº <span class="numero-corset-completo-servidor"></span>/<span class="ano-corset-completo-servidor"></span>/SEDUC/CORSET-16095, havendo, ademais, decisão desta Pasta pela instauração de novo Processo Administrativo Disciplinar nos autos do Processo de Sindicância nº <span class="conteudo-insercao-manual" style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[N.º DO PROCESSO]</span>.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-include-optional-generic button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button><span style="color:red;">[OPCIONAL — Manifestações quando houver motivo para indeferimento em caso de acarretar contratação temporária.]</span></span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Fundamenta-se, de modo autônomo e igualmente suficiente, uma vez que o afastamento pretendido acarretará a necessidade de contratação temporária, conforme apurado pela Gerência de Modulação de Servidores no Despacho nº <span style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[NÚMERO]/[ANO]</span>/SEDUC/GEMOS-10994, inexistindo professor efetivo com carga horária disponível para absorver as <span style="color:red;"><button class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[NÚMERO DE AULAS/CARGA HORÁIA QUANDO ADMINISTRATIVO]</span>&nbsp;atribuídas ao interessado.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha"><span><button class="btn btn-danger d-inline-flex align-items-center justify-content-center button-remove-optional button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1 button-include-optional-generic button-choices-doc" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button><span style="color:red;">[OPCIONAL — Acrescentar fundamento quando houver outros motivos para indeferimento.]</span></span></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Consigno que a presente decisão não importa perda do direito ao quinquênio implementado, que permanece íntegro nos assentamentos funcionais do interessado, nem encerra qualquer juízo acerca da conduta apurada nos procedimentos disciplinares, matéria submetida ao contraditório e à ampla defesa nos autos próprios, facultada a renovação do requerimento, observados os prazos do art. 2º da Portaria nº 0854/2023, uma vez cessada a condição impeditiva do art. 6º e demonstrados os pressupostos da ressalva do art. 5º.</p>
+
+                        <p class="Item_Nivel1"><strong>5.&nbsp;ENCAMINHAMENTO</strong></p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Encaminhem-se os autos à Coordenação Regional de Educação de lotação do(a) servidor(a) para ciência do(a) interessado(a) quanto ao seu teor.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Após, sugere conclusão dos autos.</p>
+                        <p class="Texto_Justificado_Recuo_Primeira_Linha">Goiânia, data da assinatura eletrônica.</p>
+                        <br/>
+
+                        <p class="Tabela_Texto_Centralizado"><span id="nome-secretaria-educacao">{{ secretaria_da_educacao }}</span><br/><span>Secretário(a) de Estado da Educação</span></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button id="lp-analise-despacho-voltar" type="button" class="btn btn-sm btn-outline-secondary d-none">
+                    Voltar
+                </button>
+                <button id="lp-analise-despacho-visualizar" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Visualizar
+                </button>
+                <p id="nro_processo_inserir_sei" hidden></p>
+                <p id="interessado_inserir_sei" hidden></p>
+                <button id="inserir-documento-indeferimento" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="btn_inserir_sei()" disabled>
+                    Incluir no SEI
+                </button>
             </div>
         </div>
     </div>
@@ -863,7 +1010,7 @@
                 });
         }
 
-        tbody.addEventListener('click', function(ev) {
+        tbody.addEventListener('click', async function(ev) {
             var btnLinha = ev.target.closest('button');
             if (btnLinha && btnLinha.dataset && btnLinha.dataset.processoLpId) {
                 idLinhaAberta = btnLinha.dataset.processoLpId;
@@ -897,6 +1044,44 @@
             var btnAssinar = ev.target.closest('.lp-btn-assinar');
             if (btnAssinar && tbody.contains(btnAssinar)) {
                 abrirDocumentoParaAssinar(btnAssinar);
+                return;
+            }
+
+            var btnDespachoIndeferido = ev.target.closest('.btn-despacho-indeferido');
+            if (btnDespachoIndeferido && tbody.contains(btnDespachoIndeferido)) {
+                const tr_clicked = ev.target.closest("tr");
+                const tds = tr_clicked.querySelectorAll('td');
+                const nro_processo = tds[0].textContent;
+                const interessado = tds[5].textContent;
+
+                const btn_nro_processo = document.getElementById("btn-nro_processo-modal-indeferido");
+                const element_nro_processo = document.getElementById("nro_processo_inserir_sei");
+                const element_interessado = document.getElementById("interessado_inserir_sei");
+                btn_nro_processo.textContent = nro_processo;
+                element_nro_processo.textContent = nro_processo;
+                element_interessado.textContent = interessado;
+
+                const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
+                const element_btn_inserir_sei = document.getElementById("inserir-documento-indeferimento");
+                const preview_despacho = document.getElementById("preview-despacho-indeferimento");
+                element_modelo.value = 0;
+                element_btn_inserir_sei.disabled = true;
+                preview_despacho.hidden = true;
+
+                const input_nome_secretaria_educacao = document.getElementById("input-nome-secretaria-educacao");
+                const input_nome_superintendente_sgdp = document.getElementById("input-nome-superindentende-sgdp");
+                const input_nome_gerente_gevan = document.getElementById("input-nome-gerente-gevan");
+                input_nome_secretaria_educacao.value = input_nome_secretaria_educacao.defaultValue;
+                input_nome_superintendente_sgdp.value = input_nome_superintendente_sgdp.defaultValue;
+                input_nome_gerente_gevan.value = input_nome_gerente_gevan.defaultValue;
+
+                const modalDespacho = document.getElementById('lp-analise-modal-despacho');
+                const modal_despacho = bootstrap.Modal.getOrCreateInstance(modalDespacho);
+
+                data = await buscar_dados_indeferimento_doc(nro_processo);
+                atualizar_dados_documento_indeferimento(data);
+
+                modal_despacho.show();
                 return;
             }
 
@@ -1000,7 +1185,8 @@
                 assinar_despacho: { classe: 'lp-btn-assinar' },
                 encaminhar: { classe: 'lp-btn-encaminhar' },
                 gerar_ficha: { classe: 'lp-btn-gerar-ficha' },
-                gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' }
+                gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' },
+                despacho_indeferido: { classe: 'btn-despacho-indeferido' }
             };
             var meta = acao && acao.id ? mapa[acao.id] : null;
             if (!meta) {
@@ -2578,6 +2764,7 @@
                 var tds = tr.querySelectorAll('td');
 
                 var procRaw = r.processo != null ? String(r.processo) : '';
+                tds[0].textContent = procRaw
                 if (procRaw) {
                     var btnProc = document.createElement('button');
                     btnProc.type = 'button';
@@ -2589,20 +2776,18 @@
                     ico.className = 'bi bi-box-arrow-up-right';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[0].appendChild(btnProc);
-                    anexarMarcasNumeroProcesso(tds[0], r);
+                    tds[1].appendChild(btnProc);
                 } else {
-                    tds[0].textContent = '—';
+                    tds[1].textContent = '—';
                 }
 
-                tds[1].textContent = r.status != null ? String(r.status) : '';
+                tds[2].textContent = r.status != null ? String(r.status) : '';
 
-                pintarNumeroPosicao(tds[2], r.posicao_rank, r.criterios_posicao);
+                pintarNumeroPosicao(tds[3], r.posicao_rank, r.criterios_posicao);
 
                 tds[3].textContent = formatarData(r.data_inicio);
-                preencherInteressados(tds[4], r.interessados != null ? String(r.interessados).trim() : '');
-                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
-                tds[6].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
+                preencherInteressados(tds[5], r.interessados != null ? String(r.interessados).trim() : '');
+                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
                 tds[7].textContent = r.assunto != null ? String(r.assunto) : '';
                 tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
 
@@ -2834,6 +3019,354 @@
 
         recarregar();
     })();
+
+    const select_selecionar_model_indeferimento = document.getElementById("lp-selecionar-modelo-indeferimento");
+    select_selecionar_model_indeferimento.addEventListener("change", (event) => {
+        const modelo_selecionado = event.target.value;
+        const btn_incluir_sei = document.getElementById("inserir-documento-indeferimento");
+        const preview_despacho = document.getElementById("preview-despacho-indeferimento");
+
+        if (modelo_selecionado !== "0") {
+            preview_despacho.hidden = false;
+            btn_incluir_sei.disabled = false;
+        }
+        else {
+            preview_despacho.hidden = true;
+            btn_incluir_sei.disabled = true;
+        }
+    })
+
+    async function btn_inserir_sei() {
+        try {
+            travarPagina();
+
+            const element_corpo_documento = document.getElementById("despacho-indeferimento-conteudo");
+            const elements_btn_choices_docs = element_corpo_documento.querySelectorAll(".button-choices-doc");
+            const elements_variaveis_doc = element_corpo_documento.querySelectorAll(".conteudo-insercao-manual");
+            const elements_btn_variaveis_doc = element_corpo_documento.querySelectorAll(".btn-editar-insercao-manual");
+
+            for (const element of elements_variaveis_doc) {
+                if (element.textContent.trim().length > 0) {
+                    modalAviso("error", "Erro", "Um ou mais campos de inserção manual não foram corretamente preenchidos ou apagados. Cheque o documento novamente por textos marcados em vermelho.");
+                    return;
+                }
+            }
+            if (elements_btn_choices_docs.length > 0) {
+                modalAviso("error", "Erro", "Um ou mais botões de escolha de inclusão ou exclusão não foram selecionados. Cheque o documento novamente por botões de escolhas e selecione a opção apropriada.");
+                return;
+            }
+            else if (elements_btn_variaveis_doc.length > 0) {
+                modalAviso("error", "Erro", "Um ou mais campos de inserção manual não foram corretamente preenchidos ou apagados. Cheque o documento novamente por botões azuis.");
+                return;
+            }
+
+            const element_nro_processo = document.getElementById("nro_processo_inserir_sei");
+            const nro_processo = element_nro_processo.textContent.trim();
+            const element_interessado = document.getElementById("interessado_inserir_sei");
+            const interessado = element_interessado.textContent.trim();
+            const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
+            const modelo = element_corpo_documento.innerHTML;
+            const interessado_corpo = document.getElementById("interessado-corpo-conteudo").innerHTML;
+
+            const response = await fetch("/sistema_de_licenca_premio/inserir_sei_documento_indeferido", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    nro_processo: nro_processo,
+                    modelo: modelo,
+                    interessado: interessado,
+                    interessado_corpo: interessado_corpo
+                })
+            });
+
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+                return;
+            }
+
+        }
+        catch (err) {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+            console.error(err);
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
+    const input_nome_secretaria_educacao = document.getElementById("input-nome-secretaria-educacao");
+    const nome_secretaria_documento = document.getElementById("nome-secretaria-educacao");
+    input_nome_secretaria_educacao.addEventListener("input", () => {
+        nome_secretaria_documento.textContent = input_nome_secretaria_educacao.value.trim();
+    })
+
+    const input_nome_superintendente_sgdp = document.getElementById("input-nome-superindentende-sgdp");
+    const nome_superintendente_sgdp = document.getElementById("nome-superintendente-sgdp");
+    input_nome_superintendente_sgdp.addEventListener("input", () => {
+        nome_superintendente_sgdp.textContent = input_nome_superintendente_sgdp.value.trim();
+    })
+
+    const input_nome_gerente_gevan = document.getElementById("input-nome-gerente-gevan");
+    const nome_gerente_gevan = document.getElementById("nome-gerente-gevan");
+    input_nome_gerente_gevan.addEventListener("input", () => {
+        nome_gerente_gevan.textContent = input_nome_gerente_gevan.value.trim();
+    })
+
+    const corpo_documento = document.getElementById("despacho-indeferimento-conteudo");
+    corpo_documento.addEventListener("input", () => {
+        input_nome_secretaria_educacao.value = nome_secretaria_documento.textContent.trim();
+        input_nome_superintendente_sgdp.value = nome_superintendente_sgdp.textContent.trim();
+        input_nome_gerente_gevan.value = nome_gerente_gevan.textContent.trim();
+    })
+
+    window.addEventListener("pageshow", (event) => {
+        input_nome_secretaria_educacao.value = input_nome_secretaria_educacao.defaultValue;
+        input_nome_superintendente_sgdp.value = input_nome_superintendente_sgdp.defaultValue;
+        input_nome_gerente_gevan.value = input_nome_gerente_gevan.defaultValue;
+    });
+
+    async function buscar_dados_indeferimento_doc(nro_processo) {
+        const params = new URLSearchParams({nro_processo: nro_processo})
+        const response = await fetch(`/sistema_de_licenca_premio/read_detalhes_requerimento_indefericao_doc?${params}`, {
+            method: 'GET',
+            headers: {'Accept': 'application/json'}
+        });
+        const data = await response.json();
+
+        if (!response.ok || data["status"] !== "success") {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+            return;
+        }
+        else {
+            return data["data"]
+        }
+    }
+
+    function atualizar_dados_documento_indeferimento(data) {
+        const campos_nome_servidor = document.querySelectorAll(".nome-completo-servidor");
+        const campos_cpf_servidor = document.querySelectorAll(".cpf-completo-servidor");
+        const campos_vinculo_servidor = document.querySelectorAll(".vinculo-completo-servidor");
+        const campos_cargo_servidor = document.querySelectorAll(".cargo-completo-servidor");
+        const campos_unidade_servidor = document.querySelectorAll(".unidade-lotacao-completa-servidor");
+        const campos_municipio_servidor = document.querySelectorAll(".municipio-lotacao-completo-servidor");
+        const campos_regional_servidor = document.querySelectorAll(".coordenacao-regional-completo-servidor");
+        const campos_quinquenios_totais_servidor = document.querySelectorAll(".quinquenios-totais-completo-servidor");
+        const campos_quinquenios_detalhado_servidor = document.querySelectorAll(".quinquenios-detalhado-completo-servidor");
+        const campos_numero_corset_servidor = document.querySelectorAll(".numero-corset-completo-servidor");
+        const campos_ano_corset_servidor = document.querySelectorAll(".ano-corset-completo-servidor");
+        const campos_data_corset_servidor = document.querySelectorAll(".data-corset-completo-servidor");
+        const campos_artigo_assiduidade_servidor = document.querySelectorAll(".artigo-assiduidade-completo-servidor");
+        const campos_quinquenios_implementados = document.querySelectorAll(".quinquenio-implementado-completo-servidor");
+        const campos_quinquenios_usufruidos = document.querySelectorAll(".quinquenio-usufruido-completo-servidor");
+        const campos_quinquenios_nao_usufruidos_meses = document.querySelectorAll(".quinquenio-nao-usufruido-meses-completo-servidor");
+        const campos_quinquenios_implementados_meses = document.querySelectorAll(".quinquenio-implementado-meses-completo-servidor");
+        const campos_quinquenios_usufruidos_meses = document.querySelectorAll(".quinquenio-usufruido-meses-completo-servidor");
+        const campos_numero_despacho_suplic = document.querySelectorAll(".numero-despacho-suplic-completo-servidor");
+        const campos_evento_sei_despacho_suplic = document.querySelectorAll(".evento-sei-despacho-suplic-completo-servidor");
+        const campo_dt_nomeacao = document.getElementById("dt-nomeacao");
+        const campo_dt_periodo_quinquenios_totais = document.querySelectorAll(".periodos_quinquenios_totais");
+        const campo_dt_periodo_quinquenios_nao_usufruidos = document.querySelectorAll(".periodos_quinquenios_nao_usufruidos");
+
+        campos_nome_servidor.forEach((campo) => {campo.textContent = data.nome_servidor;})
+        campos_cpf_servidor.forEach((campo) => {campo.textContent = data.cpf_servidor;})
+        campos_vinculo_servidor.forEach((campo) => {campo.textContent = data.vinculo_efetivo;})
+        campos_cargo_servidor.forEach((campo) => {campo.textContent = data.cargo_servidor;})
+        campos_unidade_servidor.forEach((campo) => {campo.textContent = data.unidade_lotacao;})
+        campos_municipio_servidor.forEach((campo => {campo.textContent = data.municipio_lotacao;}))
+        campos_regional_servidor.forEach((campo) => {campo.textContent = data.coordenacao_regional;})
+        campos_quinquenios_totais_servidor.forEach((campo) => {campo.textContent = data.quinquenios_totais;})
+        campos_numero_corset_servidor.forEach((campo) => {campo.textContent = data.certidao_corset.numero_certidao;})
+        campos_ano_corset_servidor.forEach((campo) => {campo.textContent = `${data.certidao_corset.data_certidao.split("/")[2]}`;})
+        campos_data_corset_servidor.forEach((campo) => {campo.textContent = data.certidao_corset.data_certidao;})
+        campos_quinquenios_implementados.forEach((campo) => {campo.textContent = `${Math.ceil(data.meses_adquiridos/3)}`;})
+        campos_quinquenios_usufruidos.forEach((campo) => {campo.textContent = `${Math.ceil(data.meses_usufruidos/3)}`;})
+        campos_quinquenios_nao_usufruidos_meses.forEach((campo) => {campo.textContent = data.meses_nao_usufruidos;})
+        campos_quinquenios_implementados_meses.forEach((campo) => {campo.textContent = data.meses_adquiridos;})
+        campos_quinquenios_usufruidos_meses.forEach((campo) => {campo.textContent = data.quinquenios_meses_usufruidos;})
+        campos_numero_despacho_suplic.forEach((campo) => {campo.textContent = data.despacho_suplic.numero_despacho;})
+        campos_evento_sei_despacho_suplic.forEach((campo) => {campo.textContent = data.despacho_suplic.evento_sei;})
+        campos_artigo_assiduidade_servidor.forEach((campo) => {campo.textContent = (data.cargo_servidor.toLowerCase().includes("professor".toLowerCase())) ? "no art. 109 da Lei estadual nº 13.909/2001 e preservada, quanto aos períodos já adquiridos, pelo art. 3º das Disposições Transitórias da Lei estadual nº 20.757/2020" : "no art. 243 da Lei estadual nº 10.460/1988 e preservada, quanto aos períodos já adquiridos, pelo art. 290 da Lei estadual nº 20.756/2020"})
+        campo_dt_nomeacao.textContent = data.dt_inicio_vinculo;
+        campo_dt_periodo_quinquenios_totais.forEach((campo) => {
+            campo.classList = "";
+            campo.style.color = "";
+            campo.innerHTML = data.periodos_quinquenios_totais
+        })
+        campo_dt_periodo_quinquenios_nao_usufruidos.forEach((campo) => {
+            campo.classList = "";
+            campo.style.color = "";
+            campo.innerHTML = data.periodos_quinquenios_nao_usufruidos
+        })
+
+        var quinquenios_detalhados = ""
+        // Monta a string detalhando "de inicio na data dd/mm/YYYY até a data dd/mm/YYYY"
+        data.quinquenios_periodos.forEach((quinquenio, index) => {if (index === 0) {quinquenios_detalhados = quinquenios_detalhados + ` de ínicio na data ${quinquenio.inicio.slice(8)}/${quinquenio.inicio.slice(5, 7)}/${quinquenio.inicio.slice(0, 4)} até a data ${quinquenio.fim.slice(8)}/${quinquenio.fim.slice(5, 7)}/${quinquenio.fim.slice(0, 4)}`}else {quinquenios_detalhados = quinquenios_detalhados + `; de ínicio na data ${quinquenio.inicio.slice(8)}/${quinquenio.inicio.slice(5, 7)}/${quinquenio.inicio.slice(0, 4)} até a data ${quinquenio.fim.slice(8)}/${quinquenio.fim.slice(5, 7)}/${quinquenio.fim.slice(0, 4)}`}})
+        campos_quinquenios_detalhado_servidor.forEach((campo) => {campo.textContent = quinquenios_detalhados;})
+    }
+
+    const botoes_remover_opcional = document.querySelectorAll(".button-remove-optional")
+    botoes_remover_opcional.forEach((button) => {
+        button.addEventListener("click", (event) => {
+            const p = event.currentTarget.parentElement.parentElement;
+            p.remove();
+        })
+    })
+
+    const botoes_incluir_opcional_generico = document.querySelectorAll(".button-include-optional-generic");
+    botoes_incluir_opcional_generico.forEach((button) => {
+        button.addEventListener("click", (event) => {
+            const p = event.currentTarget.parentElement.parentElement;
+
+            p.innerHTML = "<br/>";
+            p.focus();
+
+            const range = document.createRange();
+            const selection = window.getSelection();
+            range.selectNodeContents(p);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        })
+    })
+
+    const btn_incluir_opcional_decisao_secretaria = document.getElementById("btn-incluir-opcional-decisao-secretaria");
+    btn_incluir_opcional_decisao_secretaria.addEventListener("click", () => {
+        const span_opcional_decisao_secretaria = document.getElementById("decisao-secretaria-relatorio");
+        const secretaria = document.getElementById("genero-secretaria").textContent.trim();
+
+        span_opcional_decisao_secretaria.innerHTML = secretaria === "f" ? "bem como Processo de Sindicância nº <span class='conteudo-insercao-manual' style='color:red;'><button onclick='btn_info_inserir_manual(event)' class='btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual' contenteditable='false' style='width: 50px; height: 30px;'><i class='bi bi-pencil-square'></i></button>[NÚMERO]</span>, no qual a Senhora Secretária de Estado da Educação decidiu pela instauração de novo Processo Administrativo Disciplinar, " : "bem como Processo de Sindicância nº <span class='conteudo-insercao-manual' style='color:red;'><button onclick='btn_info_inserir_manual(event)' class='btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual' contenteditable='false' style='width: 50px; height: 30px;'><i class='bi bi-pencil-square'></i></button>[NÚMERO]</span>, no qual o Senhor Secretário de Estado da Educação decidiu pela instauração de novo Processo Administrativo Disciplinar, ";
+    })
+
+    const btn_remover_opcional_decisao_secretaria = document.getElementById("btn-remover-opcional-decisao-secretaria");
+    btn_remover_opcional_decisao_secretaria.addEventListener("click", () => {
+        const span_opcional_decisao_secretaria = document.getElementById("decisao-secretaria-relatorio");
+        span_opcional_decisao_secretaria.remove();
+    })
+
+    const btn_opcao_um_manifestacao = document.getElementById("btn-opcao-1-manifestacao");
+    btn_opcao_um_manifestacao.addEventListener("click", () => {
+        const span_segunda_opcao = document.getElementById("span-opcao-2-manifestacao");
+        span_segunda_opcao.remove();
+
+        const span_primeira_opcao = document.getElementById("span-opcao-1-manifestacao");
+        span_primeira_opcao.innerHTML = "ao quinquênio implementado em <span class='conteudo-insercao-manual' style='color:red;'><button onclick='btn_info_inserir_manual(event)' class='btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual' contenteditable='false' style='width: 50px; height: 30px;'><i class='bi bi-pencil-square'></i></button>[DATA]</span>"
+        span_primeira_opcao.style.color = ""
+    })
+
+    const btn_opcao_dois_manifestacao = document.getElementById("btn-opcao-2-manifestacao");
+    btn_opcao_dois_manifestacao.addEventListener("click", () => {
+        const span_primeira_opcao = document.getElementById("span-opcao-1-manifestacao");
+        span_primeira_opcao.remove();
+
+        const span_segunda_opcao = document.getElementById("span-opcao-2-manifestacao");
+        span_segunda_opcao.innerHTML = "aos quinquênios implementados";
+        span_segunda_opcao.style.color = "";
+    })
+
+    const btn_incluir_complemento_manifestacao = document.getElementById("btn-incluir-complemento-opcional-manifestacao");
+    btn_incluir_complemento_manifestacao.addEventListener("click", () => {
+        const span_complemento_opcional_manifestacao = document.getElementById("span-complemento-opcional-manifestacao");
+        const secretaria = document.getElementById("genero-secretaria").textContent.trim();
+
+        span_complemento_opcional_manifestacao.innerHTML = secretaria === "f" ? "Soma-se a tal circunstância, e a reforça, o registro de que, nos autos do Processo de Sindicância nº <span class='conteudo-insercao-manual' style='color:red;'><button onclick='btn_info_inserir_manual(event)' class='btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual' contenteditable='false' style='width: 50px; height: 30px;'><i class='bi bi-pencil-square'></i></button>[NÚMERO]</span>, a Senhora Secretária de Estado da Educação já decidiu pela instauração de novo Processo Administrativo Disciplinar em desfavor do(a) mesmo servidor(a), de sorte que a situação disciplinar do(a) interessado(a), longe de episódica, acha-se em curso de apuração em mais de um procedimento." : "Soma-se a tal circunstância, e a reforça, o registro de que, nos autos do Processo de Sindicância nº <span class='conteudo-insercao-manual' style='color:red;'><button onclick='btn_info_inserir_manual(event)' class='btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual' contenteditable='false' style='width: 50px; height: 30px;'><i class='bi bi-pencil-square'></i></button>[NÚMERO]</span>, o Senhor Secretário de Estado da Educação já decidiu pela instauração de novo Processo Administrativo Disciplinar em desfavor do(a) mesmo servidor(a), de sorte que a situação disciplinar do(a) interessado(a), longe de episódica, acha-se em curso de apuração em mais de um procedimento.";
+        span_complemento_opcional_manifestacao.style.color = "";
+    })
+
+    const btn_remover_complemento_manifestacao = document.getElementById("btn-remover-complemento-opcional-manifestacao");
+    btn_remover_complemento_manifestacao.addEventListener("click", () => {
+        const span_complemento_opcional_manifestacao = document.getElementById("span-complemento-opcional-manifestacao");
+        span_complemento_opcional_manifestacao.remove();
+    })
+
+    const btn_incluir_opcional_um_manifestacao = document.getElementById("btn-incluir-opcional-1-manifestacao");
+    btn_incluir_opcional_um_manifestacao.addEventListener("click", () => {
+        const span_opcional_um_manifestacao = document.getElementById("span-opcional-1-manifestacao");
+
+        span_opcional_um_manifestacao.innerHTML = "Ainda que superado tal óbice, o que se admite apenas para argumentar, subsiste fundamento autônomo e suficiente ao indeferimento,&nbsp;";
+        span_opcional_um_manifestacao.focus();
+
+        const range = document.createRange();
+        const selection = window.getSelection();
+        range.selectNodeContents(span_opcional_um_manifestacao);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    })
+
+    const btn_incluir_paragrafo_tres_conclusao = document.getElementById("btn-incluir-paragrafo-3-opcional-conclusao");
+    btn_incluir_paragrafo_tres_conclusao.addEventListener("click", () => {
+        const span_paragrafo_tres = document.getElementById("span-paragrafo-3-opcional-conclusao");
+
+        span_paragrafo_tres.innerHTML = "(iii)&nbsp;";
+        span_paragrafo_tres.focus();
+
+        const range = document.createRange();
+        const selection = window.getSelection();
+        range.selectNodeContents(span_paragrafo_tres);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    })
+
+    const modal_despacho_indeferimento = document.getElementById("lp-analise-modal-despacho");
+    modal_despacho_indeferimento.addEventListener('hidden.bs.modal', () => {
+        // Recarrega a página ao fechar para resetar ao estado inicial do despacho
+        window.location.reload(), { once: true }
+    })
+
+    const elements_btn_variaveis_doc = document.querySelectorAll(".btn-editar-insercao-manual");
+    elements_btn_variaveis_doc.forEach((button) => {
+        button.addEventListener("click", (event) => {
+            btn_info_inserir_manual(event)
+        })
+    });
+
+    function btn_info_inserir_manual(event='') {
+        const event_target = event.currentTarget.parentElement;
+
+        event_target.innerHTML = "";
+        event_target.classList = "";
+        event_target.style.color = "";
+        event_target.focus();
+
+        const range = document.createRange();
+        const selection = window.getSelection();
+        range.selectNodeContents(event_target);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
+    const btn_aceitar_dt_nomeacao = document.getElementById("btn-accept-dt-nomeacao");
+    btn_aceitar_dt_nomeacao.addEventListener("click", (event) => {
+        const span_dt_nomeacao = event.currentTarget.parentElement;
+        const dt_nomeacao = document.getElementById("dt-nomeacao");
+
+        span_dt_nomeacao.innerHTML = dt_nomeacao.textContent;
+        span_dt_nomeacao.classList = "";
+        span_dt_nomeacao.style.color = "";
+    })
+
+    const btn_recusar_dt_nomeacao = document.getElementById("btn-decline-dt-nomeacao");
+    btn_recusar_dt_nomeacao.addEventListener("click", (event) => {
+        const event_target = event.currentTarget.parentElement;
+
+        event_target.innerHTML = "";
+        event_target.classList = "";
+        event_target.style.color = "";
+        event_target.focus();
+
+        const range = document.createRange();
+        const selection = window.getSelection();
+        range.selectNodeContents(event_target);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    })
+
 </script>
 
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}

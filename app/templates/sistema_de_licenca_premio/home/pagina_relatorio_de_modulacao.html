@@ -241,9 +241,27 @@
                     rel="noopener noreferrer"
                     title="Consultar modulação do servidor"
                 >MDL</a>
+            <p class="text-center mb-2">
+                <button
+                    type="button"
+                    id="btn-abrir-processo-sei"
+                    class="lp-processo-abrir-sei"
+                    title="Abrir processo no SEI"
+                >{{ processo }}</button>
+                <span id="link-mdl-sep" class="text-muted d-none mx-2" aria-hidden="true">·</span>
+                <a
+                    id="link-mdl"
+                    class="lp-link-mdl d-none"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Consultar modulação do servidor"
+                >MDL</a>
             </p>
             {% if not despacho_gravado %}
+            {% if not despacho_gravado %}
             <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
+                Emita o PDF e envie o anexo na unidade GEMOS.
+                Os despachos ficam disponíveis depois do anexo.
                 Emita o PDF e envie o anexo na unidade GEMOS.
                 Os despachos ficam disponíveis depois do anexo.
             </p>
@@ -251,6 +269,24 @@
 
             <div id="alerta-relatorio-de-modulacao" class="alert alert-danger d-none" role="alert"></div>
 
+            <div class="ficha-card" id="lp-modulacao-card-servidor">
+                <div class="ficha-card-header">
+                    <h2>Servidor</h2>
+                    <p class="ficha-card-subtitle">Dados carregados automaticamente. Não é necessário preencher.</p>
+                </div>
+                <div class="ficha-card-body">
+                    <div id="servidor-grid" class="servidor-grid">
+                        {% for _ in range(9) %}
+                        <div class="servidor-field">
+                            <label><span class="skeleton" style="width:60px;"></span></label>
+                            <div class="valor"><span class="skeleton" style="width:120px;"></span></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            {% if not despacho_gravado %}
             <div class="ficha-card" id="lp-modulacao-card-servidor">
                 <div class="ficha-card-header">
                     <h2>Servidor</h2>
@@ -288,12 +324,20 @@
             {% endif %}
 
             <div class="d-flex justify-content-center mt-3 gap-3 flex-wrap">
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-center mt-3 gap-3 flex-wrap">
                 <button
                     type="button"
                     id="btn-enviar-despacho"
                     class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
                     {% if not pode_enviar_despacho %}disabled{% endif %}
+                    id="btn-enviar-despacho"
+                    class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
+                    {% if not pode_enviar_despacho %}disabled{% endif %}
                 >
+                    Enviar despacho
                     Enviar despacho
                 </button>
             </div>
@@ -572,8 +616,19 @@
     data-pode-enviar-despacho="{{ '1' if pode_enviar_despacho else '0' }}"
     data-url-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
     data-url-link-processo="{{ url_for('sistema_de_licenca_premio.get_link_processo') | e }}"
+    data-enviar-despacho-url="{{ url_for('sistema_de_licenca_premio.enviar_despacho_gemos') | e }}"
+    data-preview-despacho-url="{{ url_for('sistema_de_licenca_premio.preview_despacho_gemos') | e }}"
+    data-total-aulas-url="{{ url_for('sistema_de_licenca_premio.total_aulas_despacho_gemos') | e }}"
+    data-link-documento-url="{{ url_for('sistema_de_licenca_premio.link_documento_despacho_gemos') | e }}"
+    data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
+    data-url-detalhar-documentos="{{ url_for('sistema_de_licenca_premio.detalhar_documentos_processo') | e }}"
+    data-url-validar-evento="{{ url_for('sistema_de_licenca_premio.validar_evento_documento') | e }}"
+    data-pode-enviar-despacho="{{ '1' if pode_enviar_despacho else '0' }}"
+    data-url-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
+    data-url-link-processo="{{ url_for('sistema_de_licenca_premio.get_link_processo') | e }}"
     hidden
 ></div>
+<script type="application/json" id="lp-eventos-despacho-gemos">{{ eventos_para_citar | default([]) | tojson }}</script>
 <script type="application/json" id="lp-eventos-despacho-gemos">{{ eventos_para_citar | default([]) | tojson }}</script>
 <script>
     (function() {
@@ -667,6 +722,38 @@
             eventosParaCitar = [];
         }
         if (!Array.isArray(eventosParaCitar)) eventosParaCitar = [];
+        var urlEnviarDespacho = boot ? boot.getAttribute('data-enviar-despacho-url') : '';
+        var urlPreviewDespacho = boot ? boot.getAttribute('data-preview-despacho-url') : '';
+        var urlTotalAulas = boot ? boot.getAttribute('data-total-aulas-url') : '';
+        var urlLinkDocumento = boot ? boot.getAttribute('data-link-documento-url') : '';
+        var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
+        var urlDetalharDocumentos = boot ? boot.getAttribute('data-url-detalhar-documentos') : '';
+        var urlValidarEvento = boot ? boot.getAttribute('data-url-validar-evento') : '';
+        var podeEnviarDespacho = boot ? boot.getAttribute('data-pode-enviar-despacho') === '1' : false;
+        var urlFicha = boot ? boot.getAttribute('data-url-ficha') : '';
+        var urlLinkProcesso = boot ? boot.getAttribute('data-url-link-processo') : '';
+        var cargoAtualServidor = '';
+        var totalAulasDespacho = null;
+        var lotacoesModulacaoDespacho = null;
+        var corpoDespachoEditado = false;
+        var aplicandoCorpoDespacho = false;
+        var URL_MDL = 'https://modulacao.educacao.go.gov.br/ConsultarModulacaoServidor.aspx?cpf=';
+        var VAL_INFORMAR_NUMERO = '__outro__';
+        var TAMANHO_LOTE_DETALHAR = 12;
+        var listarDocumentosSeq = 0;
+        var detalharAbortController = null;
+        var protocolosDetalhados = {};
+        var estadoValidacaoCre = { valor: '', valido: null, serie_nome: '', link: '', referencia: null };
+        var estadoValidacaoUnidade = { valor: '', valido: null, link: '' };
+        var editorDespachoFocado = null;
+        var eventosParaCitar = [];
+        try {
+            var blocoEventos = document.getElementById('lp-eventos-despacho-gemos');
+            eventosParaCitar = blocoEventos ? JSON.parse(blocoEventos.textContent || '[]') : [];
+        } catch (erroEventos) {
+            eventosParaCitar = [];
+        }
+        if (!Array.isArray(eventosParaCitar)) eventosParaCitar = [];
 
         function mostrarErro(msg) {
             if (!alerta) return;
@@ -678,6 +765,20 @@
             if (alerta) alerta.classList.add('d-none');
         }
 
+        function fmt(valor) {
+            var texto = valor == null ? '' : String(valor).trim();
+            return texto || '—';
+        }
+
+        function fmtData(iso) {
+            var texto = String(iso || '').slice(0, 10);
+            var partes = texto.split('-');
+            if (partes.length !== 3 || partes[0].length !== 4) return fmt(iso);
+            return partes[2] + '/' + partes[1] + '/' + partes[0];
+        }
+
+        function cpfSomenteDigitos(cpf) {
+            return String(cpf || '').replace(/\D/g, '');
         function fmt(valor) {
             var texto = valor == null ? '' : String(valor).trim();
             return texto || '—';
@@ -1935,6 +2036,20 @@
                     mostrarAlertaModal('Erro ao enviar o despacho. Tente novamente.');
                     if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
                 });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
+                    mostrarAlertaModal(data.message || 'Erro ao enviar o despacho.');
+                    if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+                })
+                .catch(function() {
+                    mostrarAlertaModal('Erro ao enviar o despacho. Tente novamente.');
+                    if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+                });
         }
 
         function enviarRelatorioAoSei(opcoes) {
@@ -1963,6 +2078,7 @@
                 .then(function(result) {
                     var data = result.data || {};
                     if (data.reload) {
+                        window.location.reload();
                         window.location.reload();
                         return;
                     }
