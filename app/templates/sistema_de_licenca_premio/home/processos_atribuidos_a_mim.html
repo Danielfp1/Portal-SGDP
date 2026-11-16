@@ -676,9 +676,6 @@
                 <button id="lp-analise-despacho-voltar" type="button" class="btn btn-sm btn-outline-secondary d-none">
                     Voltar
                 </button>
-                <button id="lp-analise-despacho-visualizar" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
-                    Visualizar
-                </button>
                 <p id="nro_processo_inserir_sei" hidden></p>
                 <p id="interessado_inserir_sei" hidden></p>
                 <button id="inserir-documento-indeferimento" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="btn_inserir_sei()" disabled>
@@ -3084,6 +3081,10 @@
 
             if (!response.ok || data["status"] !== "success") {
                 modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+                return;
+            }
+            else {
+                modalAviso("success", "Sucesso", data["message"]);
                 return;
             }
 

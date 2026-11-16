@@ -1838,7 +1838,7 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: st
         logging.error("Service error: inserir_sei_documento_indeferido_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
-        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": "To-do"}
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": evento_despacho_indeferido}
 
 
 def update_eventos_json_processos_service(nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
