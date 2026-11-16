@@ -482,6 +482,17 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
     from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
     from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Simbolo import Simbolo
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Componente import Componente
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Valor import Valor
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RubricaComponente import RubricaComponente
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Escola import Escola
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.EscolaVaga import EscolaVaga
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Lotacao import Lotacao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Quadro import Quadro
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Movimentacao import Movimentacao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.MovimentacaoItem import MovimentacaoItem
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Historico import Historico
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
