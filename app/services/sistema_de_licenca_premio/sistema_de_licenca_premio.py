@@ -1819,15 +1819,15 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: st
             raise ConnectionError("Não foi possível atualizar os dados dos eventos do JSON do requerimento.")
 
         # Encaminha o processo de volta para a regional, mantendo o processo aberto na SUPLIC
-        response = read_id_unidade_retornar_processo_service(nro_processo=nro_processo)
-        if response.get("status") != "success":
-            raise ConnectionError("Não foi possível ler o vínculo de qual servidor o requerimento encontra-se atrelado.")
-        id_unidade = response.get("data").get("mdl")
+        # response = read_id_unidade_retornar_processo_service(nro_processo=nro_processo)
+        # if response.get("status") != "success":
+        #    raise ConnectionError("Não foi possível ler o vínculo de qual servidor o requerimento encontra-se atrelado.")
+        #id_unidade = response.get("data").get("mdl")
 
-        response = requisicao_enviar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo, unidadesDestino=[str(id_unidade)], SinManterAbertoUnidade="S")
-        response = response.json()
-        if response.get("status") != "success":
-            raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
+        # response = requisicao_enviar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo, unidadesDestino=[str(id_unidade)], SinManterAbertoUnidade="S")
+        # response = response.json()
+        # if response.get("status") != "success":
+        #    raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
 
         # Atualiza o status do requerimento como concluído
         response = update_status_requerimento_service(nro_processo=nro_processo, status_requerimento=12)
