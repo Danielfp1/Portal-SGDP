@@ -1,0 +1,265 @@
+<script>
+(function() {
+    const ORDEM_CATEGORIAS_VIS = [
+        { chave: '13_salario', titulo: '13º Salário', icone: 'bi-calendar-check' },
+        { chave: 'ferias',     titulo: 'Férias',      icone: 'bi-sun' },
+        { chave: 'devolucao',  titulo: 'Devolução',   icone: 'bi-arrow-counterclockwise' },
+        { chave: 'bonus',      titulo: 'Bônus',       icone: 'bi-award' }
+    ];
+
+    const NOMES_POR_CODIGO_OCORRENCIA = {
+        '510':  'Décimo Terceiro Salário - Acerto',
+        '587':  'Décimo Terceiro Salário - Acerto Valor Informado',
+        '404':  'Férias Indenizadas',
+        '613':  '1/3 Férias Indenizadas - Valor Informado',
+        '146':  'Devolução',
+        '1656': 'Bônus por Resultado - SEDUC - Proporcional'
+    };
+
+    const RUBRICAS_DEVOLUCAO_NOMES = {
+        '1100001': 'DEV. 1/3 FERIAS INDENIZADAS',
+        '1100004': 'DEV. ADIC. FERIAS',
+        '1100014': 'DEV. 13 SALARIO',
+        '1100016': 'DEV. EXERC. ANTERIOR - RRA',
+        '1100020': 'DEV. FERIAS INDENIZADAS',
+        '1100021': 'DEV. GRAT. ADIC. TEMPO SERVICO',
+        '1100046': 'DEV. VENCIMENTO EFETIVO',
+        '1100048': 'DEV. ADIC. TRAB. NOTURNO - PROFESSOR',
+        '1100049': 'DEV. ADIC. TEMPO SERV. - PROFESSOR',
+        '1100051': 'DEV. FALTA AULA',
+        '1100053': 'DEV. GRAT. INC. FUNCIONAL - AG. ADM. ED.',
+        '1100079': 'DEV. CONTRIBUICAO FUNDO FINANCEIRO - 13 SAL.',
+        '1100200': 'DEV. ATRASO OU SAIDA ANTEC.',
+        '1100205': 'DEV. SUBSIDIO CARGO COMISSAO',
+        '1100206': 'DEV. COMPL. SUBSIDIO',
+        '1100235': 'DEV. 13 SALARIO - PROPORCIONAL',
+        '1100240': 'DEV. ABONO PERMANENCIA',
+        '1100261': 'DEV. 13 SALARIO - EXERC. ANT.',
+        '1100556': 'DEV. SUBSTITUICAO',
+        '1100574': 'DEV. GRAT. FORMACAO AVANCADA',
+        '1100583': 'DEV. CONTRIBUICAO FUNDO FINANCEIRO - RRA',
+        '1100653': 'DEV. GRAT. INSALUBRIDADE - DEC. JUD.',
+        '1100716': 'DEV. BONUS INC. EDUCACIONAL',
+        '1100717': 'DEV. GRAT. DED. PLENA INTEGRAL - GDPI',
+        '1100765': 'DEV. COMPL. CARGA HORARIA - PROFESSOR',
+        '1100770': 'DEV. BONUS MERITO - LEI 17.867',
+        '1100879': 'DEV. AUX. ALIMENTACAO - SEDUC',
+        '1100894': 'DEV. FUNCAO COMISSIONADA - FCAE I - II',
+        '1100949': 'DEV. FUNCAO COMISSIONADA - FCPE',
+        '1100980': 'DEV. ADIC. NOTURNO',
+        '1100982': 'DEV. CONTRIBUICAO FUNDO PREVIDENCIARIO - CIVIL',
+        '1100984': 'DEV. ADIANTAMENTO ADIC. FERIAS',
+        '1100986': 'DEV. AJUDA DE CUSTO - SEDUC',
+        '1100987': 'DEV. GRAT. DED. PLENA INTEGRAL - GDPI - LEI 20.917/20',
+        '1100997': 'DEV. AJUDA DE CUSTO - REANP - SEDUC',
+        '1100999': 'DEV. FUNCAO COMISSIONADA - FCE',
+        '1101000': 'DEV. FUNCAO COMISSIONADA - FCCRE',
+        '1101007': 'DEV. AUXILIO APRIMORAMENTO CONTINUADO - SEDUC',
+        '1101009': 'DEV. FERIAS INDENIZADAS - SUBSIDIO - FC',
+        '1101010': 'DEV. 1/3 FERIAS INDENIZADAS - SUBSIDIO - FC',
+        '1101012': 'DEV. BONUS RESULTADO - SEDUC',
+        '1101013': 'DEV. ADIC. BONUS RESULTADO - SEDUC',
+        '1101014': 'DEV. ADIANTAMENTO INTEGRAL 13 SAL. LIQUIDO',
+        '1101025': 'DEV. GRAT. ADIC. TEMPO SERVICO - OCOR',
+        '1101040': 'DEV. COMPL. CARGA HORARIA - PROFESSOR - VALOR INFORMADO',
+        '1101041': 'DEV. GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022',
+        '1101044': 'DEV. FUNCAO COMISSIONADA DE ASSESSORAMENTO PEDAGOGICO - FCES',
+        '1101045': 'DEV. FUNCAO COMISSIONADA - FCEPI - LEI 21.316/2022',
+        '1101059': 'DEV. CORRECAO MONETARIA - RENDIMENTO',
+        '1101067': 'DEV. GRAT. COORDENACAO PEDAGOGICA - GRATCP',
+        '1101068': 'DEV. GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC',
+        '1101093': 'DEV. FUNCAO COMISSIONADA - FCEGE - VAR 1',
+        '1101094': 'DEV. FUNCAO COMISSIONADA - FCEGE - VAR 2',
+        '1101095': 'DEV. FUNCAO COMISSIONADA - FCEGE - VAR 3',
+        '1101096': 'DEV. FUNCAO COMISSIONADA - FCESECAF - VAR 1',
+        '1101097': 'DEV. FUNCAO COMISSIONADA - FCESECAF - VAR 2',
+        '1101098': 'DEV. FUNCAO COMISSIONADA - FCESECAF - VAR 3',
+        '1101099': 'DEV. FUNCAO COMISSIONADA - FCEGE-CEPI - VAR 1',
+        '1101100': 'DEV. FUNCAO COMISSIONADA - FCEGE-CEPI - VAR 2',
+        '1101101': 'DEV. FUNCAO COMISSIONADA - FCEGE-CEPI - VAR 3',
+        '1101102': 'DEV. FUNCAO COMISSIONADA - FCESECAF-CEPI - VAR1',
+        '1101103': 'DEV. FUNCAO COMISSIONADA - FCESECAF-CEPI - VAR2',
+        '1101104': 'DEV. FUNCAO COMISSIONADA - FCESECAF-CEPI - VAR3',
+        '1101105': 'DEV. FUNCAO COMISSIONADA - FCEGE - FIXO',
+        '1101106': 'DEV. FUNCAO COMISSIONADA - FCESECAF - FIXO',
+        '1101107': 'DEV. FUNCAO COMISSIONADA - FCEGE-CEPI - FIXO',
+        '1101108': 'DEV. FUNCAO COMISSIONADA - FCESECAF-CEPI - FIXO',
+        '1101164': 'DEV. AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167',
+        '1101227': 'DEV. FUNCAO COMISSIONADA - FCEFLOR',
+        '1101230': 'DEV. FUNCAO COMISSIONADA - FCRG - INOVACAO',
+        '1101245': 'DEV. GRAT. DED. PLENA INTEGRAL - GDPI - LEI 20.917/20 - DEC. JUD.'
+    };
+
+    function escapeHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function htmlCampoReadonly(label, valor, colClass) {
+        return `
+            <div class="${colClass || 'col-md-3'}">
+                <label class="form-label small fw-bold text-secondary mb-1">${escapeHtml(label)}</label>
+                <input type="text" class="form-control form-control-sm bg-light" value="${escapeHtml(valor || '-')}" readonly>
+            </div>`;
+    }
+
+    function renderCardOcorrenciaVisualizacao(ocorrencia, catInfo, indiceNaCategoria, totalNaCategoria) {
+        const det = (ocorrencia && typeof ocorrencia.detalhes === 'object' && ocorrencia.detalhes) ? ocorrencia.detalhes : {};
+        const codigo = String(ocorrencia.codigo_de_ocorrencia || det.codigo_de_ocorrencia || '-').trim();
+        const nomeOcorrencia = NOMES_POR_CODIGO_OCORRENCIA[codigo] || ocorrencia.descricao || catInfo.titulo;
+        const sufixoIdx = totalNaCategoria > 1 ? ` #${indiceNaCategoria + 1}` : '';
+
+        const statusRaw = String(det.status || ocorrencia.status || 'cadastrado').trim().toLowerCase();
+        const isLancado = statusRaw === 'lançado_rhnet' || statusRaw === 'lancado_rhnet';
+        const badgeStatus = isLancado
+            ? '<span class="badge bg-success text-white"><i class="bi bi-check-circle-fill me-1"></i>Lançado RHNet</span>'
+            : '<span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i>Cadastrado (Pendente)</span>';
+
+        const diplomaLegal = det.diploma_legal || '8';
+        const numeroPortaria = det.numero || '-';
+        const dataPub = det.data || '-';
+        const rubricaCod = String(det.rubrica || det.rubrica_id || '').trim();
+        const rubricaDesc = RUBRICAS_DEVOLUCAO_NOMES[rubricaCod]
+            ? `${rubricaCod} - ${RUBRICAS_DEVOLUCAO_NOMES[rubricaCod]}`
+            : (rubricaCod || '-');
+
+        let camposHtml = '';
+        camposHtml += htmlCampoReadonly('Diploma Legal', diplomaLegal, 'col-md-2');
+        camposHtml += htmlCampoReadonly('Número (Portaria)', numeroPortaria, 'col-md-3');
+        camposHtml += htmlCampoReadonly('Data Publicação', dataPub, 'col-md-3');
+
+        if (codigo === '510' || codigo === '404' || det.multiplicador !== undefined) {
+            camposHtml += htmlCampoReadonly('Multiplicador', det.multiplicador ?? '-', 'col-md-4');
+        }
+
+        if (codigo === '587' || codigo === '613' || codigo === '1656') {
+            camposHtml += htmlCampoReadonly('Valor da Parcela (R$)', det.valor_parcela ?? '-', 'col-md-4');
+        }
+
+        if (codigo === '146') {
+            camposHtml += htmlCampoReadonly('Nº Parcelas', det.num_parcelas ?? '1', 'col-md-2');
+            camposHtml += htmlCampoReadonly('Valor da Parcela (R$)', det.valor_parcela ?? '-', 'col-md-2');
+            camposHtml += htmlCampoReadonly('Rubrica', rubricaDesc, 'col-12');
+
+            const competencias = Array.isArray(det.competencias) ? det.competencias : [];
+            if (competencias.length > 0) {
+                const linhasComp = competencias.map(item => `
+                    <tr>
+                        <td class="fw-semibold">${escapeHtml(item.competencia || '-')}</td>
+                        <td>R$ ${escapeHtml(item.valor || '0,00')}</td>
+                    </tr>`).join('');
+
+                camposHtml += `
+                    <div class="col-12">
+                        <div class="border border-primary-subtle rounded">
+                            <div class="bg-primary text-white px-2 py-1 rounded-top small fw-bold">
+                                <i class="bi bi-table me-1"></i>Tabela de Competências (${competencias.length})
+                            </div>
+                            <table class="table table-sm table-bordered mb-0 align-middle text-center small">
+                                <thead class="table-light">
+                                    <tr><th>Competência</th><th>Valor</th></tr>
+                                </thead>
+                                <tbody>${linhasComp}</tbody>
+                            </table>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        const historico = det.historico || '-';
+        camposHtml += `
+            <div class="col-12">
+                <label class="form-label small fw-bold text-secondary mb-1">Histórico</label>
+                <textarea class="form-control form-control-sm bg-light" rows="3" readonly>${escapeHtml(historico)}</textarea>
+            </div>`;
+
+        return `
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white border-bottom py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-primary"><i class="bi ${catInfo.icone} me-1"></i>${escapeHtml(catInfo.titulo)}</span>
+                        <span class="badge bg-secondary">Cód.: ${escapeHtml(codigo)}</span>
+                        <span class="fw-bold small text-dark">${escapeHtml(nomeOcorrencia)}${sufixoIdx}</span>
+                    </div>
+                    <div>${badgeStatus}</div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row g-2">
+                        ${camposHtml}
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    window.abrirModalVisualizarAcerto = function(dadosProcesso, btnTrigger) {
+        dadosProcesso = dadosProcesso || {};
+
+        document.getElementById('visModalProcesso').textContent = dadosProcesso.processo || '-';
+        document.getElementById('visModalServidor').textContent = dadosProcesso.servidor_nome || '-';
+        document.getElementById('visModalCpf').textContent = dadosProcesso.servidor_cpf || '-';
+        document.getElementById('visModalVinculo').textContent = dadosProcesso.vinculo || '-';
+        document.getElementById('visModalPortaria').textContent = dadosProcesso.portaria || '-';
+        document.getElementById('visModalDataPub').textContent = dadosProcesso.data_publicacao || '-';
+        document.getElementById('visModalReferencia').textContent = dadosProcesso.referencia || '-';
+
+        let acertosPorCat = {};
+        if (btnTrigger && btnTrigger.dataset && btnTrigger.dataset.acertos) {
+            try {
+                acertosPorCat = JSON.parse(btnTrigger.dataset.acertos) || {};
+            } catch (e) {
+                acertosPorCat = {};
+            }
+        }
+
+        // Sincroniza com os botões da linha caso alguma coluna tenha sido lançada sem recarregar a página
+        const tr = btnTrigger ? btnTrigger.closest('tr') : null;
+        if (tr) {
+            tr.querySelectorAll('.btn-lancar-coluna[data-categoria]').forEach(btnCol => {
+                const cat = btnCol.dataset.categoria;
+                if (cat && btnCol.dataset.acertos) {
+                    try {
+                        acertosPorCat[cat] = JSON.parse(btnCol.dataset.acertos) || [];
+                    } catch (e) {}
+                }
+            });
+        }
+
+        let totalOcorrencias = 0;
+        let htmlCards = '';
+
+        ORDEM_CATEGORIAS_VIS.forEach(catInfo => {
+            const lista = Array.isArray(acertosPorCat[catInfo.chave]) ? acertosPorCat[catInfo.chave] : [];
+            lista.forEach((oc, idx) => {
+                totalOcorrencias += 1;
+                htmlCards += renderCardOcorrenciaVisualizacao(oc, catInfo, idx, lista.length);
+            });
+        });
+
+        const badgeTotal = document.getElementById('visModalTotalCount');
+        if (badgeTotal) {
+            badgeTotal.textContent = `${totalOcorrencias} ocorrência(s)`;
+        }
+
+        const conteudoEl = document.getElementById('visModalConteudo');
+        if (conteudoEl) {
+            if (totalOcorrencias === 0) {
+                conteudoEl.innerHTML = `
+                    <div class="alert alert-secondary text-center small mb-0">
+                        Nenhuma ocorrência cadastrada para este processo.
+                    </div>`;
+            } else {
+                conteudoEl.innerHTML = htmlCards;
+            }
+        }
+
+        const modalEl = document.getElementById('modalVisualizarAcerto');
+        if (modalEl) {
+            const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modalInstance.show();
+        }
+    };
+})();
+</script>
