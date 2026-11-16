@@ -98,7 +98,7 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     send_keys(driver, (By.ID, "password"), senha)
 
     # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    click(driver, (By.ID, "sign-in-button"))
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 15).until(EC.any_of(

@@ -45,7 +45,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
 
     # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    click(driver, (By.ID, "sign-in-button"))
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 15).until(EC.any_of(
@@ -147,7 +147,7 @@ def realizar_login_with_credentials(driver: webdriver, username: str, senha: str
     send_keys(driver, (By.ID, "password"), senha)
 
     # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    click(driver, (By.ID, "sign-in-button"))
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 10).until(EC.any_of(

@@ -61,7 +61,7 @@ def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: b
     send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
 
     # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    click(driver, (By.ID, "sign-in-button"))
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 10).until(EC.any_of(
