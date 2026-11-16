@@ -220,7 +220,7 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     send_keys(driver, (By.ID, "password"), senha)
 
     # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    click(driver, (By.ID, "sign-in-button"))
 
     # Espera o "Sistema de Frequência" aparecer após o login (ou a mensagem de falha)
     WebDriverWait(driver, 30).until(EC.any_of(
