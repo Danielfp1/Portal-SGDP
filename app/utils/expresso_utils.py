@@ -36,16 +36,25 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     # Acessa a página de login
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
+    max_tentativas = 2
+    for tentativa in range(1, max_tentativas + 1):
+        try:
 
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
+            # Garante que os campos de usuário/senha estão visíveis antes de preencher
+            WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.ID, "usernameUserInput"))
+            )
 
-    # Clica no botão de login
-    click(driver, (By.ID, "sign-in-button"))
+            # Envia o usuário
+            clear(driver, (By.ID, "usernameUserInput"))
+            send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
+
+            # Envia a senha
+            clear(driver, (By.ID, "password"))
+            send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
+
+            # Clica no botão de login
+            click(driver, (By.ID, "sign-in-button"))
 
     # Espera a tela de termos de uso (só aparece enquanto o usuário não os aceitou), a lista de sistemas ou a falha do login
     WebDriverWait(driver, 30).until(EC.any_of(
@@ -67,19 +76,27 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         except Exception as e:
             print(f"Erro ao rolar os termos de uso: {e}")
 
-        # Clica no botão de acordo
-        click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
+                # Clica no botão de acordo
+                click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
 
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 15).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+            # Verifica se o login foi realizado com sucesso
+            WebDriverWait(driver, 15).until(EC.any_of(
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+                EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+            # Verifica se o login foi realizado com sucesso
+            if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
 
-        # Retorna True se o login foi realizado com sucesso
-        return True
+                # Retorna True se o login foi realizado com sucesso
+                return True
+
+        except Exception as e:
+                    print(f"Tentativa {tentativa} encontrou exceção: {e}")
+                    if tentativa == max_tentativas:
+                        break
+                    # Recarrega a página para reiniciar o fluxo limpo na 2ª tentativa
+                    driver.get("https://aplicacoes.expresso.go.gov.br/")
+                    time.sleep(2)
     
     # Envia mensagem de erro para o frontend de acordo com a flag socket
     if socket:
