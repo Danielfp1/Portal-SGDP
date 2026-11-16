@@ -19,6 +19,8 @@ from app.utils.selenium_utils import click_on_invisible_element
 from selenium import webdriver
 from app.config.socketio import socketio
 
+from app.utils.expresso_utils import realizar_login
+
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
     try:
@@ -193,83 +195,13 @@ def save_document_pages(driver, download_dir):
     
     return True 
 
-def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
-    # Acessa a página de login
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-
-    # Espera a página carregar: ou já está logado, ou aparece o campo de usuário
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.ID, "usernameUserInput"))))
-
-    # Verifica se já estava logado
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    usuario = os.getenv("usuario_Expresso")
-    senha = os.getenv("senha_Expresso")
-
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), usuario)
-
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), senha)
-
-    # Clica no botão de login
-    click(driver, (By.ID, "sign-in-button"))
-
-    WebDriverWait(driver, 30).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))))
-
-    if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
-        # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
-        try:
-            driver.execute_script("""
-                const scrollableDiv = document.querySelector('.texto-termos');
-                if (scrollableDiv) {
-                    scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
-                }
-            """)
-            time.sleep(1) # Pequena pausa para garantir que o evento de scroll seja processado
-        except Exception as e:
-            print(f"Erro ao rolar os termos de uso: {e}")
-
-        # Clica no botão de acordo
-        click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
-
-    # Espera o "Sistema de Frequência" aparecer após o login (ou a mensagem de falha)
-    WebDriverWait(driver, 30).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
-    # Retorna False se o login falhou
-    return False
-
 def automate_RHnet(cpf_number, vinculo, driver=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
 
     temp_dir_path = None
     
     try:
-        if not realizar_login_rhn(driver, exception=False, socket=False):
+        if not realizar_login(driver, exception=False, socket=False):
             raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
         
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))

@@ -16,7 +16,7 @@ from selenium.webdriver.common.alert import Alert
 
 from selenium import webdriver
 from app.config.socketio import socketio
-
+from app.utils.expresso_utils import realizar_login
 
 def _ultimo_dia_mes(mes, ano, referencia=None):
     """Retorna (dia, mes, ano) do último dia do mês de referência."""
@@ -46,77 +46,6 @@ def _ultimo_dia_mes(mes, ano, referencia=None):
     ultimo_dia = calendar.monthrange(ano_int, mes_int)[1]
     return str(ultimo_dia).zfill(2), str(mes_int).zfill(2), str(ano_int)
 
-def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
-    # Acessa a página de login
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-
-    # Espera a página carregar: ou já está logado, ou aparece o campo de usuário
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.ID, "usernameUserInput"))))
-
-    # Verifica se já estava logado
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    usuario = os.getenv("usuario_Expresso")
-    senha = os.getenv("senha_Expresso")
-
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), usuario)
-
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), senha)
-
-    # Clica no botão de login
-    # click(driver, (By.XPATH, '//*[text()="Entrar"]'))
-    click(driver, (By.ID, "sign-in-button"))
-
-    WebDriverWait(driver, 30).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))))
-
-    if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
-        # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
-        try:
-            driver.execute_script("""
-                const scrollableDiv = document.querySelector('.texto-termos');
-                if (scrollableDiv) {
-                    scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
-                }
-            """)
-            time.sleep(1) # Pequena pausa para garantir que o evento de scroll seja processado
-        except Exception as e:
-            print(f"Erro ao rolar os termos de uso: {e}")
-
-        # Clica no botão de acordo
-        click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
-
-    # Espera o "Sistema de Frequência" aparecer após o login (ou a mensagem de falha)
-    WebDriverWait(driver, 30).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
-    # Retorna False se o login falhou
-    return False
-
 def bot_lancar_acerto_rhnet(
     processo,
     cpf,
@@ -135,7 +64,7 @@ def bot_lancar_acerto_rhnet(
             driver = iniciar_chrome()
             driver_proprio = True
 
-            if not realizar_login_rhn(driver):
+            if not realizar_login(driver):
                 logging.error("Login to RHnet failed.")
                 return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
 
@@ -205,7 +134,7 @@ def bot_lancar_acerto_rhnet_lote(processos, mes, ano):
     try:
         driver = iniciar_chrome()
 
-        if not realizar_login_rhn(driver):
+        if not realizar_login(driver):
             logging.error("Login to RHnet failed.")
             return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
 
@@ -666,6 +595,51 @@ def fill_form_and_select_option(
                 )
                 el_mes_comp.clear()
                 el_mes_comp.send_keys(comp_mes)
+
+                # Histórico
+                txt_mes_comp = str(detalhes.get("txtMesCompetencia") or "").strip()
+                if not txt_mes_comp:
+                    txt_mes_comp = comp_mes
+
+                # Tenta preencher e valida, re-buscando o elemento a cada tentativa para evitar StaleElementReferenceException
+                for tentativa_comp in range(3):
+                    try:
+                        # Re-localiza o elemento a cada tentativa para garantir que ele é fresco no DOM
+                        texto_mes_comp = WebDriverWait(driver, 30).until(
+                            EC.presence_of_element_located((By.ID, "txtMesCompetencia"))
+                        )
+                        
+                        texto_mes_comp.clear()
+                        texto_mes_comp.send_keys(txt_mes_comp)
+                        
+                        # Verifica o valor atual dentro do input/textarea via JavaScript
+                        valor_atual = driver.execute_script("return arguments[0].value;", texto_mes_comp)
+                        
+                        if valor_atual and len(valor_atual.strip()) > 0:
+                            print("Mês de competência preenchido com sucesso.")
+                            break
+                        else:
+                            print(f"Tentativa {tentativa_comp + 1}: Mês de competência ficou em branco ou foi limpo pelo site. Tentando novamente...")
+                            time.sleep(0.5)
+                    except StaleElementReferenceException:
+                        print(f"Tentativa {tentativa_comp + 1}: Elemento ficou estagnado (StaleElement). Re-tentando...")
+                        time.sleep(0.5)
+                
+                # Fallback de segurança definitivo via JavaScript caso o send_keys falhe nas tentativas
+                try:
+                    texto_mes_comp = WebDriverWait(driver, 10).until(
+                        EC.presence_of_element_located((By.NAME, "txtMesCompetencia"))
+                    )
+                    valor_final_verificacao = driver.execute_script("return arguments[0].value;", texto_mes_comp)
+                    if not valor_final_verificacao or len(valor_final_verificacao.strip()) == 0:
+                        driver.execute_script("""
+                            arguments[0].value = arguments[1];
+                            arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+                            arguments[0].dispatchEvent(new Event('change', { bubbles: true }));
+                        """, texto_mes_comp, txt_mes_comp)
+                        print("Mês de competência injetado via JavaScript por segurança.")
+                except Exception as e:
+                    print(f"Erro ao aplicar fallback JS no mês de competência: {e}")
 
                 el_ano_comp = WebDriverWait(driver, 30).until(
                     EC.presence_of_element_located((By.NAME, "txtAnoCompetencia"))
