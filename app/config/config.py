@@ -344,6 +344,7 @@ def initialize_models():
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Municipio import Municipio
     from app.models.base.Referencia import Referencia
+    from app.models.base.ReferenciaModulacao import ReferenciaModulacao
     from app.models.base.Rubrica import Rubrica
     from app.models.base.RubricaGrupo import RubricaGrupo
     from app.models.base.RubricaVinculo import RubricaVinculo
