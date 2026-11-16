@@ -220,7 +220,26 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     send_keys(driver, (By.ID, "password"), senha)
 
     # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    click(driver, (By.ID, "sign-in-button"))
+
+    WebDriverWait(driver, 30).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))))
+
+    if len(driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')) > 0:
+        # Encontra o container de texto rolável e rola até o final (scrollTop = scrollHeight)
+        try:
+            driver.execute_script("""
+                const scrollableDiv = document.querySelector('.texto-termos');
+                if (scrollableDiv) {
+                    scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
+                }
+            """)
+            time.sleep(1) # Pequena pausa para garantir que o evento de scroll seja processado
+        except Exception as e:
+            print(f"Erro ao rolar os termos de uso: {e}")
+
+        # Clica no botão de acordo
+        click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
 
     # Espera o "Sistema de Frequência" aparecer após o login (ou a mensagem de falha)
     WebDriverWait(driver, 30).until(EC.any_of(

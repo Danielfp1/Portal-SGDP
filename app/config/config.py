@@ -88,8 +88,8 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.1' # Sistema de Cadastro de Processos
-    app.config['Sistema de Atestados'] = '1.4.1'
+    app.config['Sistema de Aposentadoria'] = '1.9.4' # Sistema de Cadastro de Processos
+    app.config['Sistema de Atestados'] = '1.5.0'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.6'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.3'
@@ -98,7 +98,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Documentos SEI'] = '0.2.6'
+    app.config['Sistema de Documentos SEI'] = '0.2.8'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
@@ -506,7 +506,7 @@ def initialize_models():
     from app.models.base.CHMatriz import CHMatriz
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
-
+    from app.models.base.AcertoTipos import AcertoTipos
 
 def configure_db(app) -> None:
     """

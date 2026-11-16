@@ -128,11 +128,11 @@
                         </td>
                         <td class="text-center align-middle text-nowrap py-0" style="padding: 8px !important;">
                             <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento" href="{{ url_for('sistema_de_atestados.editar_encaminhamento_excecao_page', encaminhamento_id=linha.id, vinculo_id=linha.vinculo_id, servidor_nome=linha.servidor_nome, unidade_id=linha.unidade_id, unidade_mdl=linha.unidade_mdl, unidade_nome=linha.unidade_nome) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar encaminhamento" style="width: 16px; height: 16px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/pencil.svg') }}" alt="Editar encaminhamento" style="width: 16px; height: 16px;">
                             </a>
 
                             <button type="button" class="text-decoration-none btn px-3 py-0 btn-danger" title="Deletar encaminhamento" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha.id }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar encaminhamento" style="width: 16px; height: 16px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/Lixo.svg') }}" alt="Deletar encaminhamento" style="width: 16px; height: 16px;">
                             </button>
 
                             <div class="modal fade" id="modalDeletar{{ linha.id }}" tabindex="-1" aria-hidden="true">
