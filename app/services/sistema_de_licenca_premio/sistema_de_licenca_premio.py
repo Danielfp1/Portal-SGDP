@@ -1866,6 +1866,42 @@ def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dic
             "evento_sei": dados_requerimento.get("eventos_json").get("evento_despacho_suplic")
         }
 
+        periodos_quinquenios_usufruidos = [quinquenio for quinquenio in dados_requerimento["quinquenios_periodos"] if quinquenio["usufruida"] == True]
+        _periodo = ""
+        for ui, quinquenio in enumerate(periodos_quinquenios_usufruidos):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_usufruidos"] = _periodo
+
+
+        periodos_quinquenios_nao_usufruidos = [quinquenio for quinquenio in dados_requerimento["quinquenios_periodos"] if quinquenio["usufruida"] == False]
+        _periodo = ""
+        for ui, quinquenio in enumerate(periodos_quinquenios_nao_usufruidos):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_nao_usufruidos"] = _periodo
+
+        _periodo = ""
+        for ui, quinquenio in enumerate(dados_requerimento["quinquenios_periodos"]):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_totais"] = _periodo
+
+        dt_inicio_vinculo = datetime.strptime(dados_requerimento["dt_inicio_vinculo"], "%a, %d %b %Y %H:%M:%S %Z").date()
+        dados_requerimento["dt_inicio_vinculo"] = dt_inicio_vinculo.strftime("%d/%m/%Y")
+
     except Exception as e:
         logging.error("Service error: read_detalhes_requerimento_indefericao_doc_servic. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
