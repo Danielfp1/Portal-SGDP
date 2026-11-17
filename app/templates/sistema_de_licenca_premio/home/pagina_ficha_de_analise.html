@@ -670,7 +670,6 @@
                             <span id="detalhe-funcao-tempo"></span>
                         </div>
                     </div>
-                    <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
                     <input id="data_inicio" type="hidden" aria-hidden="true">
                     <input id="data_fim" type="hidden" aria-hidden="true">
                     <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
@@ -744,7 +743,6 @@
     var subtituloAnalise = document.getElementById('lp-analise-subtitulo');
     var cardProcesso  = document.getElementById('lp-ficha-card-processo');
     var cardMovimentacoes = document.getElementById('lp-ficha-card-movimentacoes');
-    var alertaVinculo = document.getElementById('lp-analise-vinculo-alerta');
     var selectVinculo = document.getElementById('select-vinculo');
     var inputVinculo  = document.getElementById('vinculo_id');
     var bootCalculo   = document.getElementById('lp-calculo-boot');
@@ -1128,17 +1126,6 @@
         atualizarCamposEventosFaltantes();
     }
 
-    function mostrarAlertaVinculo(msg) {
-        if (!alertaVinculo) return;
-        if (!msg) {
-            alertaVinculo.textContent = '';
-            alertaVinculo.classList.add('d-none');
-            return;
-        }
-        alertaVinculo.textContent = msg;
-        alertaVinculo.classList.remove('d-none');
-    }
-
     function formatarCpfMascara(valor) {
         var digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
         if (digitos.length !== 11) return String(valor || '');
@@ -1160,7 +1147,6 @@
 
     function associarVinculo(id) {
         if (!processo || !urlAssociar || !id) return Promise.resolve(true);
-        mostrarAlertaVinculo('');
         return fetch(urlAssociar, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1172,14 +1158,15 @@
             });
         })
         .then(function (result) {
+            if (result.data && result.data.reload && result.data.status !== 'success') {
+                return 'reload';
+            }
             if (!result.ok || result.data.status !== 'success') {
-                mostrarAlertaVinculo(result.data.message || 'Não foi possível associar o vínculo.');
                 return false;
             }
             return true;
         })
         .catch(function () {
-            mostrarAlertaVinculo('Erro ao associar o vínculo.');
             return false;
         });
     }
@@ -1213,6 +1200,12 @@
         trocaVinculoPendente = promessa;
         promessa.then(function (ok) {
             if (trocaVinculoPendente !== promessa) return;
+            if (ok === 'reload') {
+                definirVinculoAtual(anterior);
+                atualizarVinculoNaUrl(anterior);
+                window.location.reload();
+                return;
+            }
             if (!ok) {
                 definirVinculoAtual(anterior);
                 atualizarVinculoNaUrl(anterior);
@@ -1235,7 +1228,7 @@
 
     function aposTrocaVinculo(continuar) {
         trocaVinculoPendente.then(function (ok) {
-            if (ok === false) return;
+            if (ok !== true) return;
             continuar();
         });
     }

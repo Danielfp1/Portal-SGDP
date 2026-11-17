@@ -1298,16 +1298,19 @@ def associar_vinculo_processo():
     dados = request.get_json(silent=True) or {}
     vinculo_id = dados.get("vinculo_id")
     processo = (dados.get("processo") or "").strip()
+    def _erro_associar(mensagem, http_status):
+        """Erro da troca de vínculo sai no modal de flash, não no aviso da página."""
+        flash(mensagem, "error")
+        return jsonify({
+            "status": "error",
+            "message": mensagem,
+            "reload": True,
+        }), http_status
+
     if vinculo_id in (None, "", 0):
-        return jsonify({
-            "status": "error",
-            "message": "Selecione um vínculo.",
-        }), 400
+        return _erro_associar("Selecione um vínculo.", 400)
     if not processo:
-        return jsonify({
-            "status": "error",
-            "message": "Processo não informado.",
-        }), 400
+        return _erro_associar("Processo não informado.", 400)
     recarregar = dados.get("recarregar") is True
     try:
         corpo = {
@@ -1316,6 +1319,8 @@ def associar_vinculo_processo():
         }
         if dados.get("somente_vazio") is True:
             corpo["somente_vazio"] = True
+        if dados.get("processo_lp_id") not in (None, ""):
+            corpo["processo_lp_id"] = dados.get("processo_lp_id")
         resultado = associar_vinculo_processo_lp_bff_service(corpo)
         if resultado.get("status") == "success":
             mensagem = resultado.get("message") or "Vínculo associado ao processo."
@@ -1329,21 +1334,9 @@ def associar_vinculo_processo():
             })
         mensagem = resultado.get("message") or "Erro ao associar o vínculo."
         http_status = resultado.get("http_status") or 400
-        if recarregar:
-            flash(mensagem, "error")
-        return jsonify({
-            "status": "error",
-            "message": mensagem,
-            "reload": recarregar,
-        }), http_status
+        return _erro_associar(mensagem, http_status)
     except Exception:
-        if recarregar:
-            flash("Erro ao associar o vínculo.", "error")
-        return jsonify({
-            "status": "error",
-            "message": "Erro ao associar o vínculo.",
-            "reload": recarregar,
-        }), 500
+        return _erro_associar("Erro ao associar o vínculo.", 500)
 
 
 @sistema_de_licenca_premio_blueprint.route("/calcular_vinculo", methods=["POST"])
@@ -1387,6 +1380,7 @@ def calcular_vinculo():
             lp_confirmadas=lp_confirmadas,
             averbacoes_ids=averbacoes_ids,
             processo=processo,
+            processo_lp_id=dados.get("processo_lp_id"),
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
@@ -1397,6 +1391,13 @@ def calcular_vinculo():
             })
         mensagem = resultado.get("message") or "Erro ao calcular o vínculo."
         http_status = resultado.get("http_status") or 400
+        if http_status == 409:
+            flash(mensagem, "error")
+            return jsonify({
+                "status": "error",
+                "message": mensagem,
+                "reload": True,
+            }), http_status
         return jsonify({"status": "error", "message": mensagem}), http_status
     except Exception:
         return jsonify({

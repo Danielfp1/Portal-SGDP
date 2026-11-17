@@ -1595,12 +1595,14 @@
             });
         }
 
-        function rotuloVinculo(id) {
-            if (id == null || id === '') return 'Sem vínculo';
-            return 'Vínculo ' + id;
+        function rotuloVinculo(numero, temVinculo) {
+            var texto = numero == null ? '' : String(numero).trim();
+            if (texto) return texto;
+            if (temVinculo) return '';
+            return 'Sem vínculo';
         }
 
-        function prepararModalEditar(edicao) {
+        function prepararModalEditar(edicao, numeroVinculo) {
             edicaoOriginal = edicao || {};
             vinculoEscolhido = edicaoOriginal.vinculo_id == null ? '' : String(edicaoOriginal.vinculo_id);
             var tituloProcesso = document.getElementById('lp-editar-processo');
@@ -1614,7 +1616,7 @@
                     : String(edicaoOriginal.qtd_meses_concedido);
             }
             if (inputData) inputData.value = edicaoOriginal.data_inicial_gozo || '';
-            if (rotulo) rotulo.textContent = rotuloVinculo(vinculoEscolhido);
+            if (rotulo) rotulo.textContent = rotuloVinculo(numeroVinculo, vinculoEscolhido !== '');
             preencherSelectEdicao(
                 document.getElementById('lp-editar-status'),
                 (state.statusOpcoes || []).map(function(opcao) {
@@ -1670,7 +1672,7 @@
             processoEmEdicao = row && row.processo != null ? String(row.processo) : '';
             processoLpEmEdicao = row && row.processo_lp_id != null ? row.processo_lp_id : '';
             if (!processoEmEdicao) return;
-            prepararModalEditar((row && row.edicao) || {});
+            prepararModalEditar((row && row.edicao) || {}, row && row.numero_vinculo);
             if (modalEditar) modalEditar.show();
         }
 
@@ -1770,7 +1772,7 @@
             }
             vinculoEscolhido = vinculoId;
             var rotulo = document.getElementById('lp-editar-vinculo-atual');
-            if (rotulo) rotulo.textContent = opt.textContent || rotuloVinculo(vinculoId);
+            if (rotulo) rotulo.textContent = rotuloVinculo(opt ? opt.value : '', true);
             mostrarAvisoBusca('');
             if (modalBusca) modalBusca.hide();
             if (modalEditar) modalEditar.show();

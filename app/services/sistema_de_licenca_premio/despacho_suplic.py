@@ -22,6 +22,7 @@ from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
     meses_concessao_extenso,
     palavra_quinquenio,
     texto_ordinais_o,
+    trecho_afastamentos_quinquenios,
     trecho_periodos_aquisitivos,
     trecho_quinquenios_interrompidos,
     trecho_referencia_quinquenios,
@@ -90,6 +91,7 @@ CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
     "a_servidor",
     "ordinais_o",
     "palavra_quinquenio",
+    "trecho_afastamentos",
     "trecho_restaram",
     "trecho_implementacao",
     "trecho_referencia",
@@ -522,6 +524,9 @@ def _preencher_concessorio_texto_novo(
     valores["qtd_meses_extenso"] = meses_concessao_extenso(meses)
     valores["ordinais_o"] = texto_ordinais_o(ordens)
     valores["palavra_quinquenio"] = palavra_quinquenio(len(ordens))
+    valores["trecho_afastamentos"] = trecho_afastamentos_quinquenios(
+        tokens.get("quinquenios")
+    )
     valores["trecho_restaram"] = trecho_restaram_quinquenios(len(ordens))
     valores["trecho_implementacao"] = trecho_periodos_aquisitivos(len(ordens))
     valores["trecho_referencia"] = trecho_referencia_quinquenios(ordens)

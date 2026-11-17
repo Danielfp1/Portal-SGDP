@@ -230,6 +230,59 @@ def trecho_restaram_quinquenios(quantidade: int) -> str:
     )
 
 
+_TRECHO_SO_SUSPENSAO = (
+    "verifica-se que os afastamentos registrados no curso dos períodos "
+    "aquisitivos ora examinados mantiveram-se dentro dos limites legais, "
+    "operando, quando existentes, mera suspensão da contagem, com o "
+    "consequente deslocamento do termo final, sem que se configurasse "
+    "qualquer hipótese de interrupção."
+)
+_TRECHO_SO_INTERRUPCAO = (
+    "verifica-se que os afastamentos registrados no curso dos períodos "
+    "aquisitivos ora examinados não mantiveram-se dentro dos limites legais, "
+    "operando interrupção da contagem, com o consequente deslocamento do "
+    "termo final."
+)
+_TRECHO_SUSPENSAO_E_INTERRUPCAO = (
+    "verifica-se que os afastamentos registrados no curso dos períodos "
+    "aquisitivos ora examinados não mantiveram-se dentro dos limites legais, "
+    "operando suspensão e interrupção da contagem, com o consequente "
+    "deslocamento do termo final."
+)
+_TRECHO_SEM_AFASTAMENTO = (
+    "verifica-se que não houve afastamentos registrados no curso dos "
+    "períodos aquisitivos ora examinados."
+)
+
+
+def _status_contem(status_q: Any, trecho: str) -> bool:
+    return trecho in str(status_q or "").casefold()
+
+
+def trecho_afastamentos_quinquenios(quinquenios: Any) -> str:
+    """
+    Miolo do parágrafo de premissas do concessório.
+    Olha só quinquênio ainda não usufruído.
+    """
+    tem_suspensao = False
+    tem_interrupcao = False
+    if isinstance(quinquenios, list):
+        for item in quinquenios:
+            if not isinstance(item, dict) or item.get("usufruida"):
+                continue
+            if _status_contem(item.get("status_q"), "interrompido"):
+                tem_interrupcao = True
+            if _status_contem(item.get("status_q"), "suspenso"):
+                tem_suspensao = True
+    if tem_suspensao and tem_interrupcao:
+        return _TRECHO_SUSPENSAO_E_INTERRUPCAO
+    if tem_interrupcao:
+        return _TRECHO_SO_INTERRUPCAO
+    if tem_suspensao:
+        return _TRECHO_SO_SUSPENSAO
+    return _TRECHO_SEM_AFASTAMENTO
+
+
 def trecho_referencia_quinquenios(ordens: list[int]) -> str:
     """`referente ao 3º quinquênio` ou `referentes ao 3º, ao 4º e ao 5º quinquênios`."""
     aos = _juntar_pt([f"ao {_ordinal(ordem)}" for ordem in ordens])
