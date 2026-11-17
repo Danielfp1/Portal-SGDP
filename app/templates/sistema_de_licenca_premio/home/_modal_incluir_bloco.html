@@ -89,14 +89,24 @@
             var item = document.createElement('option');
             item.value = String(opcao.id || '');
             item.textContent = opcao.rotulo_opcao || opcao.rotulo || item.value;
+            item.disabled = opcao.recebe === false;
             select.appendChild(item);
         });
         if (data.id_padrao) select.value = String(data.id_padrao);
-        if (!select.value && select.options.length) select.selectedIndex = 0;
         select.disabled = false;
         escreverAlerta(erro, '');
+        if (!escolhaValida(select)) {
+            escreverAlerta(aviso, (data && data.message) || MSG_NENHUM);
+            return false;
+        }
         escreverAlerta(aviso, '');
-        return !!select.value;
+        return true;
+    }
+
+    function escolhaValida(select) {
+        if (!select || select.disabled) return false;
+        var item = select.options[select.selectedIndex];
+        return !!(item && !item.disabled && item.value);
     }
 
     function ligarPreview(cfg) {
@@ -130,14 +140,14 @@
 
         if (cfg.select) {
             cfg.select.onchange = function () {
-                if (cfg.aoEstado) cfg.aoEstado(!!cfg.select.value && !cfg.select.disabled);
+                if (cfg.aoEstado) cfg.aoEstado(escolhaValida(cfg.select));
             };
         }
         recarregar();
         return {
             recarregar: recarregar,
             idAtual: function () {
-                if (!cfg.select || cfg.select.disabled) return '';
+                if (!escolhaValida(cfg.select)) return '';
                 return String(cfg.select.value || '');
             }
         };
