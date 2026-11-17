@@ -1,0 +1,322 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Marcar / Desmarcar todos os checkboxes
+    const checkAll = document.getElementById('checkAllProcessos');
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            document.querySelectorAll('.proc-checkbox:not(:disabled)').forEach(cb => {
+                cb.checked = this.checked;
+            });
+        });
+    }
+
+    // Remove destaque de erro quando o usuário preenche a Data Fim
+    document.addEventListener('input', function(event) {
+        if (event.target && event.target.classList.contains('input-data-fim') && event.target.value) {
+            event.target.classList.remove('is-invalid');
+        }
+    });
+
+    // Marcar ciência em todos os novos processos
+    const btnCienciaTodos = document.getElementById('btnCienciaTodos');
+    if (btnCienciaTodos) {
+        btnCienciaTodos.addEventListener('click', async function() {
+            if (!confirm('Deseja dar ciência em TODOS os processos novos desta referência de uma só vez?')) {
+                return;
+            }
+
+            const mes = document.getElementById('selectMes').value;
+            const ano = document.getElementById('inputAno').value;
+
+            const iconeOriginal = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
+            this.disabled = true;
+
+            try {
+                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_todos_novos_gefop') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mes: mes, ano: ano })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    window.location.reload();
+                } else {
+                    if (typeof modalAviso === 'function') {
+                        modalAviso('error', 'Erro', data.message || 'Erro ao registrar ciência.');
+                    } else {
+                        alert('Erro ao registrar ciência: ' + (data.message || ''));
+                    }
+                    this.innerHTML = iconeOriginal;
+                    this.disabled = false;
+                }
+            } catch (error) {
+                console.error('Erro na requisição:', error);
+                if (typeof modalAviso === 'function') {
+                    modalAviso('error', 'Erro', 'Erro de comunicação com o servidor.');
+                } else {
+                    alert('Erro de comunicação com o servidor.');
+                }
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            }
+        });
+    }
+});
+
+function formatarDataIsoParaBr(valor) {
+    const str = String(valor || '').trim();
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    return str;
+}
+
+window.executarFinalizarOcorrenciaIndividual = async function(btnTrigger) {
+    const tr = btnTrigger ? btnTrigger.closest('tr') : null;
+    if (!tr) return;
+
+    let dadosProcesso = {};
+    try {
+        dadosProcesso = JSON.parse(tr.dataset.proc || '{}') || {};
+    } catch (e) {
+        dadosProcesso = {};
+    }
+
+    const inputDataFim = tr.querySelector('.input-data-fim');
+    const dataFimRaw = inputDataFim ? String(inputDataFim.value || '').trim() : '';
+
+    if (!dataFimRaw) {
+        if (inputDataFim) {
+            inputDataFim.classList.add('is-invalid');
+            inputDataFim.focus();
+        }
+        if (typeof modalAviso === 'function') {
+            modalAviso('warning', 'Data Fim Obrigatória', `Informe a Data Fim do processo ${dadosProcesso.processo || ''} antes de executar o robô.`);
+        } else {
+            alert(`Informe a Data Fim do processo ${dadosProcesso.processo || ''} antes de executar o robô.`);
+        }
+        return;
+    }
+
+    const dataFimFormatada = formatarDataIsoParaBr(dataFimRaw);
+
+    if (!confirm(`Deseja finalizar a(s) ocorrência(s) do processo ${dadosProcesso.processo || ''} com Data Fim ${dataFimFormatada} no RHNet?`)) {
+        return;
+    }
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    let htmlRestaurar = btnTrigger ? btnTrigger.innerHTML : '';
+    let desabilitarAposSucesso = false;
+
+    try {
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_executar_finalizar_ocorrencia_individual') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...dadosProcesso,
+                data_fim: dataFimFormatada,
+                mes: mes,
+                ano: ano
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && (data.status === 'success' || data.success === true)) {
+            if (btnTrigger) {
+                btnTrigger.classList.remove('btn-warning', 'text-dark');
+                btnTrigger.classList.add('btn-success', 'text-white');
+                htmlRestaurar = '<i class="bi bi-check-circle-fill fs-6"></i>';
+                desabilitarAposSucesso = true;
+            }
+            const badgeStatus = tr.querySelector('.status-finalizar-badge');
+            if (badgeStatus) {
+                badgeStatus.className = 'badge bg-success text-white status-finalizar-badge';
+                badgeStatus.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Finalizado RHNet';
+            }
+            if (inputDataFim) {
+                inputDataFim.readOnly = true;
+            }
+            const cb = tr.querySelector('.proc-checkbox');
+            if (cb) {
+                cb.checked = false;
+                cb.disabled = true;
+            }
+
+            if (typeof modalAviso === 'function') {
+                modalAviso('success', 'Ocorrência Finalizada', data.message || 'Ocorrência(s) finalizada(s) no RHNet com sucesso.');
+            } else {
+                alert(data.message || 'Ocorrência(s) finalizada(s) no RHNet com sucesso.');
+            }
+        } else {
+            const tipoAlerta = data.status === 'warning' ? 'warning' : 'error';
+            if (typeof modalAviso === 'function') {
+                modalAviso(tipoAlerta, 'Aviso', data.message || 'Não foi possível finalizar a ocorrência no RHNet.');
+            } else {
+                alert(data.message || 'Não foi possível finalizar a ocorrência no RHNet.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao finalizar ocorrência individual:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao finalizar ocorrência no RHNet.');
+        } else {
+            alert('Erro de comunicação ao finalizar ocorrência no RHNet.');
+        }
+    } finally {
+        if (btnTrigger) {
+            btnTrigger.disabled = desabilitarAposSucesso;
+            btnTrigger.innerHTML = htmlRestaurar;
+        }
+    }
+};
+
+window.executarFinalizarOcorrenciaLote = async function(btnTrigger) {
+    const checkedBoxes = Array.from(document.querySelectorAll('.proc-checkbox:checked'));
+    const linhasAlvo = checkedBoxes.length > 0
+        ? checkedBoxes.map(cb => cb.closest('tr')).filter(Boolean)
+        : Array.from(document.querySelectorAll('tr.proc-row')).filter(tr => {
+            const cb = tr.querySelector('.proc-checkbox');
+            return !cb || !cb.disabled;
+        });
+
+    if (linhasAlvo.length === 0) {
+        if (typeof modalAviso === 'function') {
+            modalAviso('warning', 'Atenção', 'Nenhum processo disponível para finalizar em lote.');
+        } else {
+            alert('Nenhum processo disponível para finalizar em lote.');
+        }
+        return;
+    }
+
+    const itens = [];
+    const processosSemDataFim = [];
+
+    linhasAlvo.forEach(tr => {
+        let proc = {};
+        try {
+            proc = JSON.parse(tr.dataset.proc || '{}') || {};
+        } catch (e) {
+            proc = {};
+        }
+        const inputDataFim = tr.querySelector('.input-data-fim');
+        const dataFimRaw = inputDataFim ? String(inputDataFim.value || '').trim() : '';
+
+        if (!dataFimRaw) {
+            if (inputDataFim) inputDataFim.classList.add('is-invalid');
+            processosSemDataFim.push(proc.processo || proc.vinculo || '-');
+        } else {
+            itens.push({
+                ...proc,
+                data_fim: formatarDataIsoParaBr(dataFimRaw)
+            });
+        }
+    });
+
+    if (processosSemDataFim.length > 0) {
+        if (typeof modalAviso === 'function') {
+            modalAviso(
+                'warning',
+                'Data Fim Obrigatória',
+                `Informe a Data Fim para todos os processos antes de executar o lote. Pendente(s): ${processosSemDataFim.join(', ')}.`
+            );
+        } else {
+            alert(`Informe a Data Fim para todos os processos antes de executar o lote. Pendente(s): ${processosSemDataFim.join(', ')}.`);
+        }
+        return;
+    }
+
+    if (!confirm(`Deseja finalizar em lote no RHNet as ocorrências de ${itens.length} processo(s)?`)) {
+        return;
+    }
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    const htmlOriginal = btnTrigger ? btnTrigger.innerHTML : '';
+
+    try {
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Executando...';
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_executar_finalizar_ocorrencia_lote') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                mes: mes,
+                ano: ano,
+                itens: itens
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            if (typeof modalAviso === 'function') {
+                modalAviso('success', 'Lote Concluído', data.message || 'Lote de finalização de ocorrências processado com sucesso.');
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                alert(data.message || 'Lote de finalização de ocorrências processado com sucesso.');
+                window.location.reload();
+            }
+        } else if (data.status === 'warning') {
+            if (typeof modalAviso === 'function') {
+                modalAviso('warning', 'Atenção no Lote', data.message || 'Lote processado com avisos.');
+            } else {
+                alert(data.message || 'Lote processado com avisos.');
+            }
+        } else {
+            if (typeof modalAviso === 'function') {
+                modalAviso('error', 'Erro no Lote', data.message || 'Erro ao processar lote no RHNet.');
+            } else {
+                alert(data.message || 'Erro ao processar lote no RHNet.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao executar lote de finalização de ocorrências:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao executar lote no RHNet.');
+        } else {
+            alert('Erro de comunicação ao executar lote no RHNet.');
+        }
+    } finally {
+        if (btnTrigger) {
+            btnTrigger.disabled = false;
+            btnTrigger.innerHTML = htmlOriginal;
+        }
+    }
+};
+
+window.marcarCienciaProcessoNovo = async function(superintendenteId) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_processo_novo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ superintendente_id: superintendenteId })
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+            window.location.reload();
+        } else if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', data.message || 'Erro ao registrar ciência.');
+        }
+    } catch (error) {
+        console.error(error);
+    }
+};
+</script>

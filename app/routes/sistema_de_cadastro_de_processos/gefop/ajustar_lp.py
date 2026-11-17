@@ -14,9 +14,19 @@ from app.services.sistema_de_cadastro_de_processos.gefop.ajustar_lp.bot_ajustar_
 from app.services.sistema_de_cadastro_de_processos.gefop.ajustar_lp.bot_ajustar_lp_lote import bot_ajustar_lp_rhnet_lote
 from app.services.sistema_de_cadastro_de_processos.gefop.analisar_ocorrencia.bot_analisar_ocorrencia import bot_analisar_ocorrencia_rhnet
 from app.services.sistema_de_cadastro_de_processos.gefop.analisar_ocorrencia.bot_analisar_ocorrencia_lote import bot_analisar_ocorrencia_rhnet_lote
+import calendar
+from datetime import timedelta
 from app.services.sistema_de_cadastro_de_processos.gefop.lancar_acerto.lancar_acerto import (
     bot_lancar_acerto_rhnet,
     bot_lancar_acerto_rhnet_lote,
+)
+from app.services.sistema_de_cadastro_de_processos.gefop.finalizar_ocorrencia.finalizar_ocorrencia import (
+    bot_finalizar_ocorrencia_rhnet,
+    bot_finalizar_ocorrencia_rhnet_lote,
+)
+from app.services.sistema_de_cadastro_de_processos.gefop.finalizar_ocorrencia_mseguinte.finalizar_ocorrencia_mseguinte import (
+    bot_finalizar_ocorrencia_mseguinte_rhnet,
+    bot_finalizar_ocorrencia_mseguinte_rhnet_lote,
 )
 
 ajustar_lp_blueprint = Blueprint(
@@ -1210,6 +1220,59 @@ def _marcar_acertos_como_lancados_rhnet(api_base_url, vinculo, categoria, refere
     return _buscar_acertos_categoria(api_base_url, vinculo, categoria)
 
 
+def _atualizar_status_tarefa_lancado_rhnet(api_base_url, vinculo, superintendente_id):
+    """
+    Verifica se todas as ocorrências cadastradas do vínculo estão com status 'lançado_rhnet'.
+    Caso positivo, atualiza o status do processo na tabela superintendente para 'lancado_rhnet'
+    via verificar_status_tarefa (mesmo fluxo do Analisar Acerto).
+    """
+    if not superintendente_id or not vinculo:
+        return False
+
+    try:
+        resp_oc = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/ler_acertos_api",
+            json={"vinculo": vinculo},
+        )
+        if not resp_oc.ok:
+            return False
+
+        oc_json = resp_oc.json()
+        itens_oc = oc_json.get("data", []) if isinstance(oc_json, dict) else oc_json
+        mapa = {}
+        if isinstance(itens_oc, list):
+            for item in itens_oc:
+                _adicionar_item_mapa_acertos(mapa, item, vinculo_padrao=vinculo)
+
+        mapa_vinc = mapa.get(str(vinculo), {})
+        todas_ocorrencias = []
+        for lista_cat in mapa_vinc.values():
+            todas_ocorrencias.extend(lista_cat)
+
+        if not todas_ocorrencias:
+            return False
+
+        tem_pendente = any(not _is_lancado_rhnet(oc) for oc in todas_ocorrencias)
+        if tem_pendente:
+            return False
+
+        resp_status = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
+            json={
+                "superintendente_id": superintendente_id,
+                "tipo_status": "lancado_rhnet",
+            },
+        )
+        return resp_status.ok
+    except Exception as e:
+        logging.warning(
+            "Não foi possível atualizar status da tarefa para lancado_rhnet (superintendente_id=%s): %s",
+            superintendente_id,
+            e,
+        )
+        return False
+
+
 @ajustar_lp_blueprint.route("/gefop_lancar_acerto", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
@@ -1235,11 +1298,11 @@ def gefop_lancar_acerto():
     usuario = request.args.get("usuario", default=0, type=int)
     status = request.args.getlist("status")
     if not status:
-        status = ["calculado"]
+        status = ["calculado", "lancado_rhnet"]
 
-    status_api = [s for s in status if s in ("calculado", "novos")]
+    status_api = [s for s in status if s in ("calculado", "lancado_rhnet", "novos")]
     if not status_api:
-        status_api = ["calculado"]
+        status_api = ["calculado", "lancado_rhnet"]
 
     page_size = 10
     payload = {
@@ -1270,7 +1333,7 @@ def gefop_lancar_acerto():
             if response_data.get('status') == 'success':
                 processos_calculados = [
                     p for p in response_data.get('data', [])
-                    if p.get('status') == 'calculado'
+                    if p.get('status') in ('calculado', 'lancado_rhnet', 'lançado_rhnet')
                 ]
                 # Consulta ler_acertos_api pelo vínculo e mantém apenas processos com ocorrências 'cadastrado' ou 'lançado_rhnet'
                 acertos_por_vinculo = {}
@@ -1319,6 +1382,27 @@ def gefop_lancar_acerto():
                     tem_pendente = any(not _is_lancado_rhnet(oc) for oc in todas_ocorrencias)
                     p["acertos_cadastrados"] = acertos_filtrados
                     p["status_lancamento"] = "cadastrado" if tem_pendente else "lançado_rhnet"
+
+                    # Se todas as ocorrências do processo já estão com status 'lançado_rhnet',
+                    # garante que o status na tabela superintendente seja 'lancado_rhnet'
+                    if not tem_pendente and p.get("status") != "lancado_rhnet" and p.get("superintendente_id"):
+                        try:
+                            resp_st = requests_session.post(
+                                f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
+                                json={
+                                    "superintendente_id": p.get("superintendente_id"),
+                                    "tipo_status": "lancado_rhnet",
+                                },
+                            )
+                            if resp_st.ok:
+                                p["status"] = "lancado_rhnet"
+                        except Exception as st_err:
+                            logging.warning(
+                                "Não foi possível sincronizar status lancado_rhnet para superintendente_id=%s: %s",
+                                p.get("superintendente_id"),
+                                st_err,
+                            )
+
                     processos_com_acertos.append(p)
 
                 total_processos = len(processos_com_acertos)
@@ -1378,6 +1462,7 @@ def gefop_lancar_acerto_individual():
     usuario_id = (session.get("usuario") or {}).get("id") or (session.get("servidor") or {}).get("id")
 
     processo = data.get("processo")
+    superintendente_id = data.get("superintendente_id")
     cpf = data.get("cpf") or data.get("servidor_cpf")
     vinculo = data.get("vinculo")
     tipo_aposentadoria = data.get("tipo_aposentadoria") or data.get("classificacao")
@@ -1443,6 +1528,7 @@ def gefop_lancar_acerto_individual():
                 acertos_atuais,
                 usuario_id,
             )
+            _atualizar_status_tarefa_lancado_rhnet(api_base_url, vinculo, superintendente_id)
 
         status_resp = "success" if resultado.get("success") else "error"
         resp_payload = {
@@ -1574,6 +1660,11 @@ def gefop_lancar_acerto_lote():
                         proc_info.get("acertos_todos") or proc_info.get("acertos"),
                         usuario_id,
                     )
+                    _atualizar_status_tarefa_lancado_rhnet(
+                        api_base_url,
+                        proc_info.get("vinculo"),
+                        proc_info.get("superintendente_id"),
+                    )
             else:
                 falhas.append(f"{r.get('processo')} ({r.get('message')})")
 
@@ -1594,10 +1685,571 @@ def gefop_lancar_acerto_lote():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def gefop_finalizar_ocorrencia_normal():
-    pass
+    api_base_url = os.getenv('API_BASE_URL')
+    usuario_logado = session["servidor"]["id"]
+    
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.getlist("status")
+
+    page_size = 10
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "page": 1,
+        "page_size": 1000,
+        "usuario_logado": usuario_logado
+    }
+
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_ocorrencias_normais",
+            json=payload
+        )
+
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                dados_brutos = response_data.get('data', []) or []
+                for p in dados_brutos:
+                    cpf_val = p.get("servidor_cpf") or p.get("cpf") or ""
+                    nome_val = p.get("servidor_nome") or p.get("nome") or ""
+                    tipo_apos = str(p.get("classificacao") or p.get("tipo_aposentadoria") or "").strip()
+                    vinculo_val = p.get("vinculo") if p.get("vinculo") is not None else ""
+                    cargo_val = p.get("cargo") or ""
+                    portaria_val = p.get("portaria") or ""
+                    data_pub_val = p.get("data_publicacao") or ""
+                    ref_val = p.get("referencia") or ""
+                    tipo_ocorr_val = p.get("tipo_de_ocorrencia") or ""
+                    identificador_val = p.get("identificador") if p.get("identificador") is not None else ""
+
+                    p["servidor_cpf"] = cpf_val
+                    p["cpf"] = cpf_val
+                    p["servidor_nome"] = nome_val
+                    p["nome"] = nome_val
+                    p["vinculo"] = vinculo_val
+                    p["cargo"] = cargo_val
+                    p["portaria"] = portaria_val
+                    p["data_publicacao"] = data_pub_val
+                    p["referencia"] = ref_val
+                    p["classificacao"] = tipo_apos
+                    p["tipo_aposentadoria"] = tipo_apos
+                    p["tipo_de_ocorrencia"] = tipo_ocorr_val
+                    p["identificador"] = identificador_val
+
+                    # Para aposentadoria Voluntária, Data Fim padrão = data_publicacao - 1 dia; demais ficam em branco
+                    data_fim_iso = ""
+                    data_fim_br = ""
+                    if "volunt" in tipo_apos.lower():
+                        data_pub_raw = str(data_pub_val).strip()
+                        for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+                            try:
+                                dt_pub = datetime.strptime(data_pub_raw, fmt).date()
+                                dt_fim = dt_pub - timedelta(days=1)
+                                data_fim_iso = dt_fim.strftime("%Y-%m-%d")
+                                data_fim_br = dt_fim.strftime("%d/%m/%Y")
+                                break
+                            except ValueError:
+                                continue
+                    p["data_fim_iso"] = data_fim_iso
+                    p["data_fim"] = data_fim_br
+                    p["proc_payload"] = {
+                        "superintendente_id": p.get("superintendente_id"),
+                        "ocorrencia_id": p.get("ocorrencia_id"),
+                        "identificador": identificador_val,
+                        "processo": p.get("processo") or "",
+                        "servidor_nome": nome_val,
+                        "servidor_cpf": cpf_val,
+                        "cpf": cpf_val,
+                        "vinculo": vinculo_val,
+                        "classificacao": tipo_apos,
+                        "tipo_aposentadoria": tipo_apos,
+                        "portaria": portaria_val,
+                        "data_publicacao": data_pub_val,
+                        "referencia": ref_val,
+                        "tipo_de_ocorrencia": tipo_ocorr_val,
+                    }
+
+                total_processos = len(dados_brutos)
+                paginas_total = max(1, (total_processos + page_size - 1) // page_size)
+                if page > paginas_total:
+                    page = paginas_total
+                inicio = (max(1, page) - 1) * page_size
+                lista_processos = dados_brutos[inicio:inicio + page_size]
+
+                templates_dict = response_data.get('templates', {})
+                usuarios_lista = response_data.get('usuarios', [])
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_finalizar_ocorrencia_normal: {e}\n{traceback.format_exc()}")
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/finalizar_ocorrencias/finalizar_ocorrencias.html",
+        title="Módulo GEFOP - Finalizar Ocorrências",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+        processos_novos=processos_novos,
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar=True
+    )
+
+@ajustar_lp_blueprint.route("/gefop_executar_finalizar_ocorrencia_individual", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_executar_finalizar_ocorrencia_individual():
+    data = request.get_json() or {}
+
+    processo = data.get("processo")
+    superintendente_id = data.get("superintendente_id")
+    cpf = data.get("cpf") or data.get("servidor_cpf")
+    vinculo = data.get("vinculo")
+    tipo_aposentadoria = data.get("tipo_aposentadoria") or data.get("classificacao")
+    portaria = data.get("portaria")
+    data_fim = str(data.get("data_fim") or "").strip()
+    identificador = data.get("identificador")
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    if not vinculo or not cpf:
+        return jsonify({
+            "status": "error",
+            "success": False,
+            "message": "CPF e vínculo são obrigatórios para finalizar a ocorrência."
+        }), 400
+
+    if not data_fim:
+        return jsonify({
+            "status": "warning",
+            "success": False,
+            "message": "Informe a Data Fim antes de executar o robô."
+        }), 200
+
+    try:
+        resultado = bot_finalizar_ocorrencia_rhnet(
+            processo=processo,
+            cpf=cpf,
+            vinculo=vinculo,
+            tipo_aposentadoria=tipo_aposentadoria,
+            portaria=portaria,
+            data_fim=data_fim,
+            mes=mes,
+            ano=ano,
+            identificador=identificador,
+        )
+
+        status_resp = "success" if resultado.get("success") else "error"
+        return jsonify({
+            "status": status_resp,
+            **resultado,
+        }), 200
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_executar_finalizar_ocorrencia_individual: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro ao finalizar ocorrência individual GEFOP: {str(e)}")
+        return jsonify({"status": "error", "success": False, "message": str(e)}), 500
+
+
+@ajustar_lp_blueprint.route("/gefop_executar_finalizar_ocorrencia_lote", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_executar_finalizar_ocorrencia_lote():
+    data = request.get_json() or {}
+    mes = data.get("mes")
+    ano = data.get("ano")
+    itens = data.get("itens") or []
+
+    if not itens:
+        return jsonify({
+            "status": "warning",
+            "message": "Nenhum processo apto para finalizar em lote."
+        }), 200
+
+    sem_data_fim = [
+        str(item.get("processo") or item.get("vinculo") or "-")
+        for item in itens
+        if not str(item.get("data_fim") or "").strip()
+    ]
+    if sem_data_fim:
+        return jsonify({
+            "status": "warning",
+            "message": f"Informe a Data Fim para todos os processos antes de executar o lote. Pendente(s): {', '.join(sem_data_fim)}."
+        }), 200
+
+    try:
+        processos_para_lote = [
+            {
+                "superintendente_id": item.get("superintendente_id"),
+                "processo": item.get("processo"),
+                "cpf": item.get("cpf") or item.get("servidor_cpf"),
+                "vinculo": item.get("vinculo"),
+                "tipo_aposentadoria": item.get("tipo_aposentadoria") or item.get("classificacao"),
+                "portaria": item.get("portaria"),
+                "data_fim": str(item.get("data_fim") or "").strip(),
+                "identificador": item.get("identificador"),
+            }
+            for item in itens
+        ]
+
+        resultados = bot_finalizar_ocorrencia_rhnet_lote(processos_para_lote, mes, ano)
+
+        if isinstance(resultados, dict) and not resultados.get("success", True):
+            return jsonify({
+                "status": "error",
+                "message": resultados.get("message", "Falha ao executar lote no RHNet.")
+            }), 400
+
+        sucessos = 0
+        falhas = []
+        for r in resultados:
+            if r.get("success"):
+                sucessos += 1
+            else:
+                falhas.append(f"{r.get('processo')} ({r.get('message')})")
+
+        mensagem = f"Lote processado: {sucessos}/{len(resultados)} processo(s) finalizado(s) com sucesso no RHNet."
+        if falhas:
+            return jsonify({
+                "status": "warning",
+                "message": f"{mensagem} Falhas: {', '.join(falhas)}."
+            })
+        return jsonify({"status": "success", "message": mensagem})
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_executar_finalizar_ocorrencia_lote: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro no lote Finalizar Ocorrência GEFOP: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @ajustar_lp_blueprint.route("/gefop_finalizar_ocorrencia_mes_seguinte", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def gefop_finalizar_ocorrencia_mes_seguinte():
-    pass
+    api_base_url = os.getenv('API_BASE_URL')
+    usuario_logado = session["servidor"]["id"]
+
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.getlist("status")
+
+    page_size = 10
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "page": 1,
+        "page_size": 1000,
+        "usuario_logado": usuario_logado
+    }
+
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_ocorrencias_mes_seguinte",
+            json=payload
+        )
+
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                dados_brutos = response_data.get('data', []) or []
+                for p in dados_brutos:
+                    cpf_val = p.get("servidor_cpf") or p.get("cpf") or ""
+                    nome_val = p.get("servidor_nome") or p.get("nome") or ""
+                    tipo_apos = str(p.get("classificacao") or p.get("tipo_aposentadoria") or "").strip()
+                    vinculo_val = p.get("vinculo") if p.get("vinculo") is not None else ""
+                    cargo_val = p.get("cargo") or ""
+                    portaria_val = p.get("portaria") or ""
+                    data_pub_val = p.get("data_publicacao") or ""
+                    ref_val = p.get("referencia") or f"{mes:02d}/{ano}"
+                    tipo_ocorr_val = p.get("tipo_de_ocorrencia") or ""
+                    identificador_val = p.get("identificador") if p.get("identificador") is not None else ""
+
+                    p["servidor_cpf"] = cpf_val
+                    p["cpf"] = cpf_val
+                    p["servidor_nome"] = nome_val
+                    p["nome"] = nome_val
+                    p["vinculo"] = vinculo_val
+                    p["cargo"] = cargo_val
+                    p["portaria"] = portaria_val
+                    p["data_publicacao"] = data_pub_val
+                    p["referencia"] = ref_val
+                    p["classificacao"] = tipo_apos
+                    p["tipo_aposentadoria"] = tipo_apos
+                    p["tipo_de_ocorrencia"] = tipo_ocorr_val
+                    p["identificador"] = identificador_val
+
+                    # Data Fim padrão = último dia do mês da respectiva referência
+                    ref_mes = mes
+                    ref_ano = ano
+                    m_ref = re.search(r"(\d{1,2})\s*/\s*(\d{4})", str(ref_val))
+                    if m_ref:
+                        try:
+                            ref_mes = int(m_ref.group(1))
+                            ref_ano = int(m_ref.group(2))
+                        except ValueError:
+                            pass
+                    if not (1 <= ref_mes <= 12):
+                        ref_mes = mes_padrao
+                    ultimo_dia = calendar.monthrange(ref_ano, ref_mes)[1]
+                    data_fim_iso = f"{ref_ano:04d}-{ref_mes:02d}-{ultimo_dia:02d}"
+                    data_fim_br = f"{ultimo_dia:02d}/{ref_mes:02d}/{ref_ano:04d}"
+
+                    p["data_fim_iso"] = data_fim_iso
+                    p["data_fim"] = data_fim_br
+                    p["proc_payload"] = {
+                        "superintendente_id": p.get("superintendente_id"),
+                        "ocorrencia_id": p.get("ocorrencia_id"),
+                        "identificador": identificador_val,
+                        "processo": p.get("processo") or "",
+                        "servidor_nome": nome_val,
+                        "servidor_cpf": cpf_val,
+                        "cpf": cpf_val,
+                        "vinculo": vinculo_val,
+                        "classificacao": tipo_apos,
+                        "tipo_aposentadoria": tipo_apos,
+                        "portaria": portaria_val,
+                        "data_publicacao": data_pub_val,
+                        "referencia": ref_val,
+                        "tipo_de_ocorrencia": tipo_ocorr_val,
+                    }
+
+                total_processos = len(dados_brutos)
+                paginas_total = max(1, (total_processos + page_size - 1) // page_size)
+                if page > paginas_total:
+                    page = paginas_total
+                inicio = (max(1, page) - 1) * page_size
+                lista_processos = dados_brutos[inicio:inicio + page_size]
+
+                templates_dict = response_data.get('templates', {})
+                usuarios_lista = response_data.get('usuarios', [])
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_finalizar_ocorrencia_mes_seguinte: {e}\n{traceback.format_exc()}")
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/finalizar_ocorrencias_mseguinte/finalizar_ocorrencias_mseguinte.html",
+        title="Módulo GEFOP - Finalizar Ocorrências (Mês Seguinte)",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+        processos_novos=processos_novos,
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar=True
+    )
+
+
+@ajustar_lp_blueprint.route("/gefop_executar_finalizar_ocorrencia_mes_seguinte_normal", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_executar_finalizar_ocorrencia_mes_seguinte_normal():
+    data = request.get_json() or {}
+
+    processo = data.get("processo")
+    superintendente_id = data.get("superintendente_id")
+    cpf = data.get("cpf") or data.get("servidor_cpf")
+    vinculo = data.get("vinculo")
+    tipo_aposentadoria = data.get("tipo_aposentadoria") or data.get("classificacao")
+    portaria = data.get("portaria")
+    data_fim = str(data.get("data_fim") or "").strip()
+    identificador = data.get("identificador")
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    if not vinculo or not cpf:
+        return jsonify({
+            "status": "error",
+            "success": False,
+            "message": "CPF e vínculo são obrigatórios para finalizar a ocorrência."
+        }), 400
+
+    if not data_fim:
+        return jsonify({
+            "status": "warning",
+            "success": False,
+            "message": "Informe a Data Fim antes de executar o robô."
+        }), 200
+
+    try:
+        resultado = bot_finalizar_ocorrencia_mseguinte_rhnet(
+            processo=processo,
+            cpf=cpf,
+            vinculo=vinculo,
+            tipo_aposentadoria=tipo_aposentadoria,
+            portaria=portaria,
+            data_fim=data_fim,
+            mes=mes,
+            ano=ano,
+            identificador=identificador,
+        )
+
+        status_resp = "success" if resultado.get("success") else "error"
+        return jsonify({
+            "status": status_resp,
+            **resultado,
+        }), 200
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_executar_finalizar_ocorrencia_mes_seguinte_normal: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro ao finalizar ocorrência individual (mês seguinte) GEFOP: {str(e)}")
+        return jsonify({"status": "error", "success": False, "message": str(e)}), 500
+
+
+@ajustar_lp_blueprint.route("/gefop_executar_finalizar_ocorrencia_mes_seguinte_lote", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_executar_finalizar_ocorrencia_mes_seguinte_lote():
+    data = request.get_json() or {}
+    mes = data.get("mes")
+    ano = data.get("ano")
+    itens = data.get("itens") or []
+
+    if not itens:
+        return jsonify({
+            "status": "warning",
+            "message": "Nenhum processo apto para finalizar em lote."
+        }), 200
+
+    sem_data_fim = [
+        str(item.get("processo") or item.get("vinculo") or "-")
+        for item in itens
+        if not str(item.get("data_fim") or "").strip()
+    ]
+    if sem_data_fim:
+        return jsonify({
+            "status": "warning",
+            "message": f"Informe a Data Fim para todos os processos antes de executar o lote. Pendente(s): {', '.join(sem_data_fim)}."
+        }), 200
+
+    try:
+        processos_para_lote = [
+            {
+                "superintendente_id": item.get("superintendente_id"),
+                "processo": item.get("processo"),
+                "cpf": item.get("cpf") or item.get("servidor_cpf"),
+                "vinculo": item.get("vinculo"),
+                "tipo_aposentadoria": item.get("tipo_aposentadoria") or item.get("classificacao"),
+                "portaria": item.get("portaria"),
+                "data_fim": str(item.get("data_fim") or "").strip(),
+                "identificador": item.get("identificador"),
+            }
+            for item in itens
+        ]
+
+        resultados = bot_finalizar_ocorrencia_mseguinte_rhnet_lote(processos_para_lote, mes, ano)
+
+        if isinstance(resultados, dict) and not resultados.get("success", True):
+            return jsonify({
+                "status": "error",
+                "message": resultados.get("message", "Falha ao executar lote no RHNet.")
+            }), 400
+
+        sucessos = 0
+        falhas = []
+        for r in resultados:
+            if r.get("success"):
+                sucessos += 1
+            else:
+                falhas.append(f"{r.get('processo')} ({r.get('message')})")
+
+        mensagem = f"Lote processado: {sucessos}/{len(resultados)} processo(s) finalizado(s) com sucesso no RHNet."
+        if falhas:
+            return jsonify({
+                "status": "warning",
+                "message": f"{mensagem} Falhas: {', '.join(falhas)}."
+            })
+        return jsonify({"status": "success", "message": mensagem})
+
+    except Exception as e:
+        logging.error(f"Erro em gefop_executar_finalizar_ocorrencia_mes_seguinte_lote: {e}\n{traceback.format_exc()}")
+        registrar_log("error", f"Erro no lote Finalizar Ocorrência (Mês Seguinte) GEFOP: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
