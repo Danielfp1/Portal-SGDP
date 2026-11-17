@@ -1,0 +1,211 @@
+<div class="modal fade" id="lp-modal-incluir-bloco" tabindex="-1" aria-labelledby="lp-modal-incluir-bloco-titulo" aria-hidden="true"
+     data-url-listar="{{ url_for('sistema_de_licenca_premio.blocos_assinatura_despacho') | e }}"
+     data-url-incluir="{{ url_for('sistema_de_licenca_premio.incluir_despacho_concessorio_bloco') | e }}">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-modal-incluir-bloco-titulo">Incluir no bloco</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p id="lp-incluir-bloco-erro" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></p>
+                <p id="lp-incluir-bloco-aviso" class="alert alert-warning py-2 px-3 small d-none mb-3" role="alert"></p>
+                <label for="lp-incluir-bloco-select" class="form-label mb-1">Bloco de assinatura</label>
+                <select id="lp-incluir-bloco-select" class="form-select form-select-sm" aria-label="Bloco de assinatura"></select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-incluir-bloco-confirmar" disabled>
+                    Incluir no bloco
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modalEl = document.getElementById('lp-modal-incluir-bloco');
+    if (!modalEl || modalEl.dataset.ligado === '1') return;
+    modalEl.dataset.ligado = '1';
+
+    var urlListar = modalEl.getAttribute('data-url-listar') || '';
+    var urlIncluir = modalEl.getAttribute('data-url-incluir') || '';
+    var selectModal = document.getElementById('lp-incluir-bloco-select');
+    var erroModal = document.getElementById('lp-incluir-bloco-erro');
+    var avisoModal = document.getElementById('lp-incluir-bloco-aviso');
+    var btnConfirmar = document.getElementById('lp-incluir-bloco-confirmar');
+    var contexto = {};
+    var controleModal = null;
+    var MSG_CONSULTA = 'Não foi possível consultar os blocos.';
+    var MSG_NENHUM = 'Os blocos deste cargo não recebem documento agora.';
+
+    function escreverAlerta(el, mensagem) {
+        if (!el) return;
+        if (!mensagem) {
+            el.textContent = '';
+            el.classList.add('d-none');
+            return;
+        }
+        el.textContent = mensagem;
+        el.classList.remove('d-none');
+    }
+
+    function carregar(vinculoId) {
+        return fetch(urlListar, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: Number(vinculoId) })
+        }).then(function (resp) {
+            return resp.json().then(function (data) {
+                return data || {};
+            }).catch(function () {
+                return { status: 'error', code: 'consulta_falhou', message: MSG_CONSULTA };
+            });
+        }).catch(function () {
+            return { status: 'error', code: 'consulta_falhou', message: MSG_CONSULTA };
+        });
+    }
+
+    function aplicarNoSelect(select, aviso, erro, data) {
+        if (!select) return false;
+        select.replaceChildren();
+        var opcoes = data && Array.isArray(data.opcoes) ? data.opcoes : [];
+        var falha = !data || data.status === 'error' || data.code === 'consulta_falhou';
+        if (falha) {
+            select.classList.add('d-none');
+            select.disabled = true;
+            escreverAlerta(aviso, '');
+            escreverAlerta(erro, (data && data.message) || MSG_CONSULTA);
+            return false;
+        }
+        select.classList.remove('d-none');
+        if (!opcoes.length) {
+            select.disabled = true;
+            escreverAlerta(erro, '');
+            escreverAlerta(aviso, (data && data.message) || MSG_NENHUM);
+            return false;
+        }
+        opcoes.forEach(function (opcao) {
+            var item = document.createElement('option');
+            item.value = String(opcao.id || '');
+            item.textContent = opcao.rotulo_opcao || opcao.rotulo || item.value;
+            select.appendChild(item);
+        });
+        if (data.id_padrao) select.value = String(data.id_padrao);
+        if (!select.value && select.options.length) select.selectedIndex = 0;
+        select.disabled = false;
+        escreverAlerta(erro, '');
+        escreverAlerta(aviso, '');
+        return !!select.value;
+    }
+
+    function ligarPreview(cfg) {
+        var seq = 0;
+
+        function recarregar() {
+            var atual = ++seq;
+            if (cfg.wrap) cfg.wrap.classList.remove('d-none');
+            if (cfg.aoEstado) cfg.aoEstado(false);
+            if (!cfg.vinculoId) {
+                aplicarNoSelect(cfg.select, cfg.aviso, cfg.erro, {
+                    status: 'error',
+                    message: 'Vínculo não informado.'
+                });
+                return;
+            }
+            if (cfg.select) {
+                cfg.select.classList.remove('d-none');
+                cfg.select.disabled = true;
+                cfg.select.replaceChildren();
+                var carregando = document.createElement('option');
+                carregando.textContent = 'Carregando blocos…';
+                cfg.select.appendChild(carregando);
+            }
+            carregar(cfg.vinculoId).then(function (data) {
+                if (atual !== seq) return;
+                var pronto = aplicarNoSelect(cfg.select, cfg.aviso, cfg.erro, data);
+                if (cfg.aoEstado) cfg.aoEstado(pronto);
+            });
+        }
+
+        if (cfg.select) {
+            cfg.select.onchange = function () {
+                if (cfg.aoEstado) cfg.aoEstado(!!cfg.select.value && !cfg.select.disabled);
+            };
+        }
+        recarregar();
+        return {
+            recarregar: recarregar,
+            idAtual: function () {
+                if (!cfg.select || cfg.select.disabled) return '';
+                return String(cfg.select.value || '');
+            }
+        };
+    }
+
+    function abrir(alvo) {
+        contexto = alvo || {};
+        escreverAlerta(erroModal, '');
+        escreverAlerta(avisoModal, '');
+        if (btnConfirmar) btnConfirmar.disabled = true;
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+        controleModal = ligarPreview({
+            vinculoId: contexto.vinculo_id,
+            select: selectModal,
+            aviso: avisoModal,
+            erro: erroModal,
+            aoEstado: function (pronto) {
+                if (btnConfirmar) btnConfirmar.disabled = !pronto;
+            }
+        });
+    }
+
+    if (btnConfirmar) {
+        btnConfirmar.addEventListener('click', function () {
+            var idBloco = controleModal ? controleModal.idAtual() : '';
+            if (!idBloco || !urlIncluir) return;
+            btnConfirmar.disabled = true;
+            escreverAlerta(erroModal, '');
+            fetch(urlIncluir, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: contexto.processo || '',
+                    processo_lp_id: contexto.processo_lp_id || '',
+                    id_bloco: idBloco
+                })
+            })
+            .then(function (resp) {
+                return resp.json().then(function (data) {
+                    return data || {};
+                }).catch(function () {
+                    return { status: 'error', message: 'Não foi possível incluir o despacho no bloco.' };
+                });
+            })
+            .then(function (data) {
+                if (data.reload) {
+                    window.location.reload();
+                    return;
+                }
+                escreverAlerta(erroModal, data.message || 'Não foi possível incluir o despacho no bloco.');
+                if (data.code === 'bloco_indisponivel' && controleModal) {
+                    controleModal.recarregar();
+                    return;
+                }
+                btnConfirmar.disabled = false;
+            })
+            .catch(function () {
+                escreverAlerta(erroModal, 'Não foi possível incluir o despacho no bloco.');
+                btnConfirmar.disabled = false;
+            });
+        });
+    }
+
+    window.lpBlocoAssinatura = {
+        abrir: abrir,
+        ligarPreview: ligarPreview
+    };
+})();
+</script>

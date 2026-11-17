@@ -474,6 +474,7 @@
                 class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0 d-none">
             Elaborar despacho
         </button>
+        <span id="lp-analise-aguardando-assinatura" class="small text-muted d-none">Aguardando assinatura</span>
         <button id="btn-emitir-ficha-de-analise" type="button"
                 class="btn btn-sm btn-success px-4 border-0 d-none">
             Emitir PDF
@@ -578,6 +579,12 @@
                 </div>
                 <div id="lp-analise-despacho-passo-preview" class="d-none">
                     <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <div id="lp-analise-despacho-bloco-wrap" class="mb-3 d-none">
+                        <p id="lp-analise-despacho-bloco-erro" class="alert alert-danger py-2 px-3 small d-none mb-2" role="alert"></p>
+                        <p id="lp-analise-despacho-bloco-aviso" class="alert alert-warning py-2 px-3 small d-none mb-2" role="alert"></p>
+                        <label for="lp-analise-despacho-bloco" class="form-label mb-1 small fw-semibold">Bloco de assinatura</label>
+                        <select id="lp-analise-despacho-bloco" class="form-select form-select-sm" aria-label="Bloco de assinatura"></select>
+                    </div>
                     <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
                     <div id="lp-analise-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
                     <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
@@ -717,6 +724,7 @@
     hidden
 ></div>
 {% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
+{% include 'sistema_de_licenca_premio/home/_modal_incluir_bloco.html' %}
 
 <script>
 (function () {
@@ -835,6 +843,14 @@
     var passoCamposDespacho = document.getElementById('lp-analise-despacho-passo-campos');
     var passoPreviewDespacho = document.getElementById('lp-analise-despacho-passo-preview');
     var editorEnderecamento = document.getElementById('lp-analise-despacho-editor-enderecamento');
+    var wrapBlocoDespacho = document.getElementById('lp-analise-despacho-bloco-wrap');
+    var selectBlocoDespacho = document.getElementById('lp-analise-despacho-bloco');
+    var avisoBlocoDespacho = document.getElementById('lp-analise-despacho-bloco-aviso');
+    var erroBlocoDespacho = document.getElementById('lp-analise-despacho-bloco-erro');
+    var textoAguardandoAssinatura = document.getElementById('lp-analise-aguardando-assinatura');
+    var acaoDespachoFicha = null;
+    var blocosProntosDespacho = true;
+    var controleBlocosDespacho = null;
     var editorCorpo = document.getElementById('lp-analise-despacho-editor-corpo');
     var rodapeCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-rodape-cores');
     var toggleCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-cores-revisao');
@@ -1029,8 +1045,8 @@
             return;
         }
         if (status === STATUS_DESPACHO_CONCESSORIO) {
-            subtituloAnalise.innerHTML =
-                'Gere o despacho concessório. Confira os números dos documentos. Depois assine no SEI e encaminhe à SGDP.';
+            subtituloAnalise.textContent =
+                'Gere o despacho concessório e escolha o bloco de assinatura.';
             return;
         }
         subtituloAnalise.textContent = 'Confira o cálculo do servidor após selecionar o vínculo.';
@@ -1087,9 +1103,20 @@
         if (typeof window.licencaPremioRedesenharAverbacoes === 'function') {
             window.licencaPremioRedesenharAverbacoes();
         }
+        var aguardandoAssinatura = status === STATUS_DESPACHO_CONCESSORIO
+            && acaoDespachoFicha
+            && acaoDespachoFicha.id === 'aguardando_assinatura';
+        if (textoAguardandoAssinatura) {
+            textoAguardandoAssinatura.classList.toggle('d-none', !aguardandoAssinatura);
+            if (aguardandoAssinatura && acaoDespachoFicha.rotulo) {
+                textoAguardandoAssinatura.textContent = acaoDespachoFicha.rotulo;
+            }
+        }
         if (btnElaborarDespacho) {
-            btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar);
-            if (status === STATUS_DESPACHO_CONCESSORIO) {
+            btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar || aguardandoAssinatura);
+            if (acaoDespachoFicha && acaoDespachoFicha.id === 'incluir_no_bloco') {
+                btnElaborarDespacho.textContent = 'Incluir no bloco';
+            } else if (status === STATUS_DESPACHO_CONCESSORIO) {
                 btnElaborarDespacho.textContent = 'Gerar despacho concessório';
             } else {
                 btnElaborarDespacho.textContent = 'Elaborar despacho';
@@ -1249,6 +1276,7 @@
             renderServidor(resp.data);
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
+            acaoDespachoFicha = resp.data && resp.data.acao_despacho ? resp.data.acao_despacho : null;
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
             if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
                 window.licencaPremioDefinirConfirmadosDoProcesso(
@@ -2516,10 +2544,35 @@
         return false;
     }
 
+    function sincronizarBlocoNoPreview() {
+        if (!previewEhConcessorio) {
+            if (wrapBlocoDespacho) wrapBlocoDespacho.classList.add('d-none');
+            blocosProntosDespacho = true;
+            controleBlocosDespacho = null;
+            atualizarBotaoIncluirDespacho();
+            return;
+        }
+        blocosProntosDespacho = false;
+        atualizarBotaoIncluirDespacho();
+        if (!window.lpBlocoAssinatura) return;
+        controleBlocosDespacho = window.lpBlocoAssinatura.ligarPreview({
+            vinculoId: vinculoId,
+            wrap: wrapBlocoDespacho,
+            select: selectBlocoDespacho,
+            aviso: avisoBlocoDespacho,
+            erro: erroBlocoDespacho,
+            aoEstado: function (pronto) {
+                blocosProntosDespacho = !!pronto;
+                atualizarBotaoIncluirDespacho();
+            }
+        });
+    }
+
     function atualizarBotaoIncluirDespacho() {
         if (!btnIncluirDespacho) return;
         var pendente = previewEhConcessorio && haColcheteVermelhoDespacho();
-        btnIncluirDespacho.disabled = pendente;
+        var semBloco = previewEhConcessorio && !blocosProntosDespacho;
+        btnIncluirDespacho.disabled = pendente || semBloco;
         if (avisoPendenteDespacho) {
             avisoPendenteDespacho.classList.toggle('d-none', !pendente);
         }
@@ -2881,7 +2934,7 @@
             aplicarEstadoCoresRevisaoDespacho();
             atualizarSelectCitarDespacho();
             mostrarPassoDespacho('preview');
-            atualizarBotaoIncluirDespacho();
+            sincronizarBlocoNoPreview();
         })
         .catch(function () {
             setAlertaModalDespacho('Falha ao montar o preview do despacho.');
@@ -2913,6 +2966,14 @@
             setAlertaModalDespacho('Revise o endereçamento e o corpo do despacho antes de incluir no SEI.');
             return;
         }
+        var idBloco = '';
+        if (previewEhConcessorio) {
+            idBloco = controleBlocosDespacho ? controleBlocosDespacho.idAtual() : '';
+            if (!idBloco) {
+                setAlertaModalDespacho('Escolha o bloco de assinatura.');
+                return;
+            }
+        }
 
         setAlertaModalDespacho('');
         if (btnIncluirDespacho) btnIncluirDespacho.disabled = true;
@@ -2930,6 +2991,7 @@
                 evento_concessorio: campos.evento_concessorio || '',
                 evento_despacho_concessorio: campos.evento_concessorio || '',
                 inicio_gozo: campos.inicio_gozo || '',
+                id_bloco: idBloco,
                 conteudo_secoes: [
                     { Nome: 'Endereçamento-assunto', Conteudo: htmlEditorParaIncluirDespacho(editorEnderecamento) },
                     { Nome: 'Corpo do Texto', Conteudo: htmlEditorParaIncluirDespacho(editorCorpo) },
@@ -2948,6 +3010,9 @@
                 return;
             }
             setAlertaModalDespacho(data.message || 'Não foi possível salvar os dados do despacho.');
+            if (data.code === 'bloco_indisponivel' && controleBlocosDespacho) {
+                controleBlocosDespacho.recarregar();
+            }
         })
         .catch(function () {
             setAlertaModalDespacho('Falha ao salvar dados do despacho.');
@@ -2959,7 +3024,19 @@
     }
 
     if (btnElaborarDespacho) {
-        btnElaborarDespacho.addEventListener('click', abrirModalElaborarDespacho);
+        btnElaborarDespacho.addEventListener('click', function () {
+            if (acaoDespachoFicha && acaoDespachoFicha.id === 'incluir_no_bloco') {
+                if (window.lpBlocoAssinatura) {
+                    window.lpBlocoAssinatura.abrir({
+                        processo: processo,
+                        processo_lp_id: processoLpId,
+                        vinculo_id: vinculoId
+                    });
+                }
+                return;
+            }
+            abrirModalElaborarDespacho();
+        });
     }
     if (btnVisualizarDespacho) {
         btnVisualizarDespacho.addEventListener('click', visualizarDespacho);

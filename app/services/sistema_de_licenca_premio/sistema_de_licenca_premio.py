@@ -218,12 +218,17 @@ def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[st
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def _post_api_lp(caminho: str, payload: Dict[str, Any], mensagem_falha: str) -> Dict[str, Any]:
+def _post_api_lp(
+    caminho: str,
+    payload: Dict[str, Any],
+    mensagem_falha: str,
+    timeout: int = 60,
+) -> Dict[str, Any]:
     """POST no BFF da API de Licença Prêmio. Devolve o JSON e, em falha, http_status."""
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/{caminho}",
         json=payload or {},
-        timeout=60,
+        timeout=timeout,
     )
     try:
         dados = response.json() if response.content else {}
@@ -284,6 +289,26 @@ def conferir_despacho_concessorio_lp_bff_service(
         "despachos_concessorios/conferir",
         corpo,
         "Falha ao marcar o despacho como certo",
+    )
+
+
+def listar_blocos_assinatura_despacho_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a consulta dos blocos do cargo. Não chama sei_api."""
+    return _post_api_lp(
+        "blocos_assinatura_despacho",
+        payload,
+        "Falha ao consultar os blocos",
+        timeout=90,
+    )
+
+
+def incluir_despacho_concessorio_bloco_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a inclusão do despacho já gravado no bloco. Não chama sei_api."""
+    return _post_api_lp(
+        "incluir_despacho_concessorio_bloco",
+        payload,
+        "Falha ao incluir o despacho no bloco",
+        timeout=130,
     )
 
 

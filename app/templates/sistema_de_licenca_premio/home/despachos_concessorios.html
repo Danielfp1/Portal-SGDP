@@ -919,6 +919,12 @@
                 </div>
                 <div id="lp-fila-despacho-preview" class="d-none">
                     <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <div id="lp-fila-bloco-wrap" class="mb-3">
+                        <p id="lp-fila-bloco-erro" class="alert alert-danger py-2 px-3 small d-none mb-2" role="alert"></p>
+                        <p id="lp-fila-bloco-aviso" class="alert alert-warning py-2 px-3 small d-none mb-2" role="alert"></p>
+                        <label for="lp-fila-bloco" class="form-label mb-1 small fw-semibold">Bloco de assinatura</label>
+                        <select id="lp-fila-bloco" class="form-select form-select-sm" aria-label="Bloco de assinatura"></select>
+                    </div>
                     <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
                     <div id="lp-fila-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
                     <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
@@ -971,6 +977,7 @@
     </div>
 </div>
 
+{% include 'sistema_de_licenca_premio/home/_modal_incluir_bloco.html' %}
 <script>
     (function() {
 
@@ -2485,14 +2492,37 @@
                 }
                 tds[7].textContent = r.certo ? 'Sim' : 'Não';
                 if (procRaw) {
-                    var btnDespacho = document.createElement('button');
-                    btnDespacho.type = 'button';
-                    btnDespacho.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
-                    btnDespacho.textContent = 'Despacho';
-                    btnDespacho.addEventListener('click', function() {
-                        abrirDespachoNaLinha(r);
-                    });
-                    tds[8].appendChild(btnDespacho);
+                    var acaoLinha = r.acao_despacho || { id: 'analisar', rotulo: 'Despacho' };
+                    if (acaoLinha.id === 'aguardando_assinatura') {
+                        var textoAssinatura = document.createElement('span');
+                        textoAssinatura.className = 'small text-muted';
+                        textoAssinatura.textContent = acaoLinha.rotulo || 'Aguardando assinatura';
+                        tds[8].appendChild(textoAssinatura);
+                    } else if (acaoLinha.id === 'incluir_no_bloco') {
+                        var btnBloco = document.createElement('button');
+                        btnBloco.type = 'button';
+                        btnBloco.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
+                        btnBloco.textContent = acaoLinha.rotulo || 'Incluir no bloco';
+                        btnBloco.addEventListener('click', function() {
+                            if (window.lpBlocoAssinatura) {
+                                window.lpBlocoAssinatura.abrir({
+                                    processo: r.processo,
+                                    processo_lp_id: r.processo_lp_id,
+                                    vinculo_id: vinculoIdDaLinha(r)
+                                });
+                            }
+                        });
+                        tds[8].appendChild(btnBloco);
+                    } else {
+                        var btnDespacho = document.createElement('button');
+                        btnDespacho.type = 'button';
+                        btnDespacho.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
+                        btnDespacho.textContent = acaoLinha.rotulo || 'Despacho';
+                        btnDespacho.addEventListener('click', function() {
+                            abrirDespachoNaLinha(r);
+                        });
+                        tds[8].appendChild(btnDespacho);
+                    }
                 }
 
                 tbody.appendChild(tr);
@@ -2965,6 +2995,12 @@
         var btnSeiConfirmar = document.getElementById('lp-fila-sei-confirmar');
         var btnProximoFila = document.getElementById('lp-fila-proximo');
         var enderecamentoFila = document.getElementById('lp-fila-enderecamento');
+        var wrapBlocoFila = document.getElementById('lp-fila-bloco-wrap');
+        var selectBlocoFila = document.getElementById('lp-fila-bloco');
+        var avisoBlocoFila = document.getElementById('lp-fila-bloco-aviso');
+        var erroBlocoFila = document.getElementById('lp-fila-bloco-erro');
+        var blocosProntosFila = false;
+        var controleBlocosFila = null;
         var corpoFila = document.getElementById('lp-fila-corpo');
         var rodapeCoresFila = document.getElementById('lp-fila-rodape-cores');
         var toggleCoresFila = document.getElementById('lp-fila-cores-revisao');
@@ -2976,6 +3012,14 @@
             var lista = state.rowsAll || [];
             if (indiceFila < 0 || indiceFila >= lista.length) return null;
             return lista[indiceFila];
+        }
+
+        function vinculoIdDaLinha(linha) {
+            if (!linha) return '';
+            if (linha.vinculo_id != null && linha.vinculo_id !== '') return linha.vinculo_id;
+            var edicao = linha.edicao || {};
+            if (edicao.vinculo_id != null && edicao.vinculo_id !== '') return edicao.vinculo_id;
+            return '';
         }
 
         function textoAlertaFila(el, texto) {
@@ -3191,6 +3235,30 @@
             aplicarCoresFila();
             atualizarCitarFila();
             mostrarEstadoFila('preview');
+            carregarBlocosFila();
+        }
+
+        function definirBlocosFila(pronto) {
+            blocosProntosFila = !!pronto;
+            if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = !blocosProntosFila;
+        }
+
+        function carregarBlocosFila() {
+            var linha = linhaDaFila();
+            definirBlocosFila(false);
+            if (!window.lpBlocoAssinatura || !linha) return;
+            var vinculoBloco = vinculoIdDaLinha(linha);
+            if (!vinculoBloco && preparoFila && preparoFila.vinculo_id != null) {
+                vinculoBloco = preparoFila.vinculo_id;
+            }
+            controleBlocosFila = window.lpBlocoAssinatura.ligarPreview({
+                vinculoId: vinculoBloco,
+                wrap: wrapBlocoFila,
+                select: selectBlocoFila,
+                aviso: avisoBlocoFila,
+                erro: erroBlocoFila,
+                aoEstado: definirBlocosFila
+            });
         }
 
         function numerosDigitadosFila() {
@@ -3418,12 +3486,19 @@
         function enviarSeiFila() {
             var linha = linhaDaFila();
             if (!linha || !urlEnviarSei) return;
+            var idBloco = controleBlocosFila ? controleBlocosFila.idAtual() : '';
+            if (!idBloco) {
+                mostrarConfirmaSei(false);
+                textoAlertaFila(erroFila, 'Escolha o bloco de assinatura.');
+                return;
+            }
             textoAlertaFila(erroFila, '');
             if (btnSeiConfirmar) btnSeiConfirmar.disabled = true;
             if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = true;
             postJson(urlEnviarSei, {
                 processo: linha.processo,
                 processo_lp_id: linha.processo_lp_id,
+                id_bloco: idBloco,
                 conteudo_secoes: [
                     {
                         Nome: 'Endereçamento-assunto',
@@ -3437,8 +3512,16 @@
             })
                 .then(function(result) {
                     var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
                     if (!result.ok || data.status !== 'success') {
+                        mostrarConfirmaSei(false);
                         textoAlertaFila(erroFila, data.message || 'Não foi possível enviar o despacho ao SEI.');
+                        if (data.code === 'bloco_indisponivel' && controleBlocosFila) {
+                            controleBlocosFila.recarregar();
+                        }
                         return;
                     }
                     mostrarConfirmaSei(false);
@@ -3449,7 +3532,7 @@
                 })
                 .finally(function() {
                     if (btnSeiConfirmar) btnSeiConfirmar.disabled = false;
-                    if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = false;
+                    if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = !blocosProntosFila;
                 });
         }
 
@@ -3464,6 +3547,7 @@
         if (btnOkFila) btnOkFila.addEventListener('click', confirmarCertoFila);
         if (btnEnviarSeiFila) {
             btnEnviarSeiFila.addEventListener('click', function() {
+                if (!blocosProntosFila) return;
                 textoAlertaFila(erroFila, '');
                 mostrarConfirmaSei(true);
             });
