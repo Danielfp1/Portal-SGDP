@@ -54,7 +54,9 @@
             const erroEnviarSei = document.getElementById('modal-pdf-enviar-erro-licenca-premio');
             if (!modalPdfEl || !iframe || !dl || !window.bootstrap || !window.bootstrap.Modal) {
                 URL.revokeObjectURL(objectUrl);
-                alert('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                if (window.lpAviso) {
+                    window.lpAviso.erro('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                }
                 return;
             }
             if (limparPdfPreviewModalLicencaPremio) {
@@ -95,9 +97,18 @@
                         opcoes.onEnviarSei({
                             botao: btnEnviarSei,
                             mostrarErro: function (msg) {
-                                if (!erroEnviarSei) return;
-                                erroEnviarSei.textContent = msg || 'Erro ao enviar ao SEI.';
-                                erroEnviarSei.classList.remove('d-none');
+                                var texto = msg || 'Erro ao enviar ao SEI.';
+                                if (texto === 'Processo ou vínculo não informado.') {
+                                    if (!erroEnviarSei) return;
+                                    erroEnviarSei.textContent = texto;
+                                    erroEnviarSei.classList.remove('d-none');
+                                    return;
+                                }
+                                if (erroEnviarSei) {
+                                    erroEnviarSei.textContent = '';
+                                    erroEnviarSei.classList.add('d-none');
+                                }
+                                if (window.lpAviso) window.lpAviso.erro(texto);
                             },
                         });
                     }

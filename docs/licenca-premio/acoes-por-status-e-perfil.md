@@ -27,7 +27,7 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 | 5 | Ficha de análise | SUPLIC | Análise (ficha + Emitir PDF + Enviar ao SEI) | sim |
 | 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
-| 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → pedir eventos faltantes → Gerar despacho concessório → Assinar → Encaminhar SGDP | sim |
+| 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → Gerar despacho concessório → Incluir no bloco → Aguardando assinatura | sim |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
 | 11 | Finalizado | — | sem ação | — |
 | 12 | Finalizado Indeferido | — | só lookup no filtro de status; encaminhar indeferido continua no 11 | — |
@@ -128,15 +128,17 @@ Classe CSS da 1ª ação: `btn-despacho-indeferido`. Clique nesta entrega: `aler
 
 ## Status 8 (implementado)
 
-SUPLIC (2, 3) ou Desenvolvedor (11):
+SUPLIC (2, 3) ou Desenvolvedor (11). A coluna olha `eventos_json.bloco_despacho_concessorio`, não o número do documento. Na prorrogação, `evento_despacho_concessorio` pode guardar o concessório anterior antes de gerar; isso não troca o botão.
 
-| Condição | `id` | Rótulo |
-|----------|------|--------|
-| sem `evento_despacho_concessorio` (com ou sem `vinculo_id`) | `analisar` | Gerar despacho concessório |
-| com evento e documento **não** assinado | `assinar_despacho` | Assinar despacho |
-| com evento e documento **assinado** | `encaminhar` | Encaminhar |
+| Condição | `id` | Rótulo | Clique |
+|----------|------|--------|--------|
+| chave ausente | `analisar` | Gerar despacho concessório | Abre a ficha |
+| `pendente` | `incluir_no_bloco` | Incluir no bloco | Modal só com o select do bloco |
+| id de um dos quatro blocos | `aguardando_assinatura` | Aguardando assinatura | Texto, sem botão |
 
-Antes de incluir o **Despacho Concessório** no SEI, a API confere `eventos_json`. Chaves mínimas: `evento_requerimento` e `evento_ficha_analise`. Concessório de prorrogação também exige o número do concessório anterior (outro processo). Se requerimento ou ficha já estiverem no JSON, o modal só mostra o link; se faltarem, pede o número deste processo. O concessório anterior é sempre digitado (sem listar documentos deste processo) e a validação não exige pertencimento a este processo. Sem esses eventos o despacho não é gerado. Encaminhar: SUPLIC `12479` → SGDP `15916`; `status_id` → 9 (RH NET). Destino Gabinete (professor) fica fora desta entrega.
+Não há **Assinar despacho** nem **Encaminhar** neste status, mesmo com o documento assinado. A assinatura é no bloco do SEI.
+
+Antes de incluir o **Despacho Concessório** no SEI, a API confere `eventos_json`. Chaves mínimas: `evento_requerimento` e `evento_ficha_analise`. Concessório de prorrogação também exige o número do concessório anterior (outro processo). Se requerimento ou ficha já estiverem no JSON, o modal só mostra o link; se faltarem, pede o número deste processo. O concessório anterior é sempre digitado (sem listar documentos deste processo) e a validação não exige pertencimento a este processo. Sem esses eventos o despacho não é gerado. O número do documento e `bloco_despacho_concessorio=pendente` gravam no mesmo commit. O id do bloco grava só se a inclusão no bloco der certo. Destino Gabinete (professor) fica fora desta entrega.
 
 ## Fora de escopo
 

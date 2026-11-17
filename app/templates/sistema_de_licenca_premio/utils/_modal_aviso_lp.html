@@ -1,0 +1,103 @@
+{#
+  Aviso empilhado sobre o formulário. Quem chama escolhe alerta ou erro.
+  O partial não classifica resposta de API.
+#}
+<style>
+    #lp-modal-aviso .modal-content.warning { border-left: 5px solid #ffc107; }
+    #lp-modal-aviso .modal-content.error { border-left: 5px solid #dc3545; }
+</style>
+<div class="modal fade" id="lp-modal-aviso" data-bs-backdrop="static" tabindex="-1" aria-labelledby="lp-modal-aviso-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content warning" id="lp-modal-aviso-conteudo">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="lp-modal-aviso-titulo">Alerta</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="lp-modal-aviso-corpo"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="lp-modal-aviso-dispensar">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="lp-modal-aviso-confirmar">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modalEl = document.getElementById('lp-modal-aviso');
+    if (!modalEl || modalEl.dataset.ligado === '1') return;
+    modalEl.dataset.ligado = '1';
+
+    var conteudo = document.getElementById('lp-modal-aviso-conteudo');
+    var titulo = document.getElementById('lp-modal-aviso-titulo');
+    var corpo = document.getElementById('lp-modal-aviso-corpo');
+    var btnDispensar = document.getElementById('lp-modal-aviso-dispensar');
+    var btnConfirmar = document.getElementById('lp-modal-aviso-confirmar');
+    var focoAoFechar = null;
+    var aoConfirmar = null;
+
+    function devolverFoco() {
+        var alvo = focoAoFechar;
+        focoAoFechar = null;
+        if (alvo && alvo !== document.body && document.contains(alvo) && !modalEl.contains(alvo)) {
+            alvo.focus();
+            return;
+        }
+        var aberto = document.querySelector('.modal.show');
+        if (aberto && aberto !== modalEl) aberto.focus();
+    }
+
+    modalEl.addEventListener('hidden.bs.modal', devolverFoco);
+
+    if (btnConfirmar) {
+        btnConfirmar.addEventListener('click', function () {
+            if (btnConfirmar.disabled) return;
+            btnConfirmar.disabled = true;
+            var callback = aoConfirmar;
+            aoConfirmar = null;
+            if (!window.bootstrap || !bootstrap.Modal) {
+                if (typeof callback === 'function') callback();
+                return;
+            }
+            modalEl.addEventListener('hidden.bs.modal', function umaVez() {
+                if (typeof callback === 'function') callback();
+            }, { once: true });
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        });
+    }
+
+    function abrir(tipo, mensagem, opcoes) {
+        opcoes = opcoes || {};
+        var texto = mensagem == null ? '' : String(mensagem);
+        if (!texto || !window.bootstrap || !bootstrap.Modal) return;
+        if (modalEl.parentElement !== document.body) document.body.appendChild(modalEl);
+
+        var ehErro = tipo === 'erro';
+        focoAoFechar = document.activeElement;
+        aoConfirmar = ehErro ? null : opcoes.aoConfirmar;
+        if (conteudo) {
+            conteudo.classList.remove('warning', 'error');
+            conteudo.classList.add(ehErro ? 'error' : 'warning');
+        }
+        if (titulo) titulo.textContent = ehErro ? 'Erro' : 'Alerta';
+        if (corpo) corpo.textContent = texto;
+        if (btnDispensar) btnDispensar.textContent = ehErro ? 'Fechar' : 'Cancelar';
+        if (btnConfirmar) {
+            btnConfirmar.classList.toggle('d-none', ehErro);
+            btnConfirmar.disabled = false;
+            btnConfirmar.textContent = opcoes.rotulo || 'Confirmar';
+            btnConfirmar.className = ehErro ? 'btn btn-primary d-none' : ('btn ' + (opcoes.classeBotao || 'btn-primary'));
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    window.lpAviso = {
+        alerta: function (opcoes) {
+            opcoes = opcoes || {};
+            abrir('alerta', opcoes.mensagem, opcoes);
+        },
+        erro: function (mensagem) {
+            abrir('erro', mensagem, null);
+        }
+    };
+})();
+</script>

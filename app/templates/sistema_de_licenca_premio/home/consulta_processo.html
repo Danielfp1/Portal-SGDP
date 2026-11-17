@@ -696,11 +696,6 @@
                     </div>
                 </div>
                 <div class="mt-3" id="lp-editar-eventos"></div>
-                <div id="lp-editar-nao-lp-confirma" class="alert alert-warning d-none mt-3 mb-0" role="alert">
-                    <p class="mb-2">Marcar este processo como não sendo de Licença Prêmio? Ele sai da Consulta e de Atribuir Processo. O Atualizar do SEI deixa de consultar esse número.</p>
-                    <button type="button" class="btn btn-sm btn-danger" id="lp-editar-nao-lp-confirmar">Confirmar</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-editar-nao-lp-cancelar">Cancelar</button>
-                </div>
                 <p id="lp-editar-aviso" class="text-danger small mb-0 mt-3 d-none" role="alert"></p>
             </div>
             <div class="modal-footer">
@@ -1519,6 +1514,11 @@
             aviso.classList.remove('d-none');
         }
 
+        function mostrarErroEditar(texto) {
+            mostrarAvisoEditar('');
+            if (window.lpAviso && texto) window.lpAviso.erro(texto);
+        }
+
         function mostrarAvisoBusca(texto) {
             var aviso = document.getElementById('lp-analise-vinculo-alerta');
             if (!aviso) return;
@@ -1595,12 +1595,14 @@
             });
         }
 
-        function rotuloVinculo(id) {
-            if (id == null || id === '') return 'Sem vínculo';
-            return 'Vínculo ' + id;
+        function rotuloVinculo(numero, temVinculo) {
+            var texto = numero == null ? '' : String(numero).trim();
+            if (texto) return texto;
+            if (temVinculo) return '';
+            return 'Sem vínculo';
         }
 
-        function prepararModalEditar(edicao) {
+        function prepararModalEditar(edicao, numeroVinculo) {
             edicaoOriginal = edicao || {};
             vinculoEscolhido = edicaoOriginal.vinculo_id == null ? '' : String(edicaoOriginal.vinculo_id);
             var tituloProcesso = document.getElementById('lp-editar-processo');
@@ -1614,7 +1616,7 @@
                     : String(edicaoOriginal.qtd_meses_concedido);
             }
             if (inputData) inputData.value = edicaoOriginal.data_inicial_gozo || '';
-            if (rotulo) rotulo.textContent = rotuloVinculo(vinculoEscolhido);
+            if (rotulo) rotulo.textContent = rotuloVinculo(numeroVinculo, vinculoEscolhido !== '');
             preencherSelectEdicao(
                 document.getElementById('lp-editar-status'),
                 (state.statusOpcoes || []).map(function(opcao) {
@@ -1635,34 +1637,31 @@
             );
             montarEventosEdicao(edicaoOriginal.eventos || []);
             mostrarAvisoEditar('');
-            mostrarConfirmaNaoLp(false);
-        }
-
-        function mostrarConfirmaNaoLp(visivel) {
-            var caixa = document.getElementById('lp-editar-nao-lp-confirma');
-            if (!caixa) return;
-            caixa.classList.toggle('d-none', !visivel);
         }
 
         function marcarNaoLp() {
-            var btn = document.getElementById('lp-editar-nao-lp-confirmar');
+            var btn = document.getElementById('lp-editar-nao-lp');
             if (!processoEmEdicao || !urlMarcarNaoLp) {
-                mostrarAvisoEditar('Não foi possível marcar.');
+                mostrarErroEditar('Não foi possível marcar.');
                 return;
             }
             if (btn) btn.disabled = true;
+            var recarregou = false;
             postJson(urlMarcarNaoLp, { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao })
                 .then(function(result) {
-                    if (recarregarSePedido(result.data)) return;
-                    mostrarAvisoEditar(
+                    if (recarregarSePedido(result.data)) {
+                        recarregou = true;
+                        return;
+                    }
+                    mostrarErroEditar(
                         (result.data && result.data.message) || 'Não foi possível marcar.'
                     );
                 })
                 .catch(function() {
-                    mostrarAvisoEditar('Não foi possível marcar.');
+                    mostrarErroEditar('Não foi possível marcar.');
                 })
                 .finally(function() {
-                    if (btn) btn.disabled = false;
+                    if (!recarregou && btn) btn.disabled = false;
                 });
         }
 
@@ -1670,7 +1669,7 @@
             processoEmEdicao = row && row.processo != null ? String(row.processo) : '';
             processoLpEmEdicao = row && row.processo_lp_id != null ? row.processo_lp_id : '';
             if (!processoEmEdicao) return;
-            prepararModalEditar((row && row.edicao) || {});
+            prepararModalEditar((row && row.edicao) || {}, row && row.numero_vinculo);
             if (modalEditar) modalEditar.show();
         }
 
@@ -1737,26 +1736,30 @@
                 return;
             }
             if (!urlPreencher) {
-                mostrarAvisoEditar('Não foi possível gravar.');
+                mostrarErroEditar('Não foi possível gravar.');
                 return;
             }
             if (btn) btn.disabled = true;
+            var recarregou = false;
             postJson(urlPreencher, corpo)
                 .then(function(result) {
                     if (result.data && result.data.alterou === false) {
                         mostrarAvisoEditar(result.data.message || 'Nenhuma alteração.');
                         return;
                     }
-                    if (recarregarSePedido(result.data)) return;
-                    mostrarAvisoEditar(
+                    if (recarregarSePedido(result.data)) {
+                        recarregou = true;
+                        return;
+                    }
+                    mostrarErroEditar(
                         (result.data && result.data.message) || 'Não foi possível gravar.'
                     );
                 })
                 .catch(function() {
-                    mostrarAvisoEditar('Não foi possível gravar.');
+                    mostrarErroEditar('Não foi possível gravar.');
                 })
                 .finally(function() {
-                    if (btn) btn.disabled = false;
+                    if (!recarregou && btn) btn.disabled = false;
                 });
         }
 
@@ -1770,7 +1773,7 @@
             }
             vinculoEscolhido = vinculoId;
             var rotulo = document.getElementById('lp-editar-vinculo-atual');
-            if (rotulo) rotulo.textContent = opt.textContent || rotuloVinculo(vinculoId);
+            if (rotulo) rotulo.textContent = rotuloVinculo(opt ? opt.value : '', true);
             mostrarAvisoBusca('');
             if (modalBusca) modalBusca.hide();
             if (modalEditar) modalEditar.show();
@@ -1790,18 +1793,14 @@
         if (btnNaoLp) {
             btnNaoLp.addEventListener('click', function() {
                 mostrarAvisoEditar('');
-                mostrarConfirmaNaoLp(true);
+                if (!window.lpAviso) return;
+                window.lpAviso.alerta({
+                    mensagem: 'Marcar este processo como não sendo de Licença Prêmio? Ele sai da Consulta e de Atribuir Processo. O Atualizar do SEI deixa de consultar esse número.',
+                    rotulo: 'Confirmar',
+                    classeBotao: 'btn-danger',
+                    aoConfirmar: marcarNaoLp
+                });
             });
-        }
-        var btnNaoLpCancelar = document.getElementById('lp-editar-nao-lp-cancelar');
-        if (btnNaoLpCancelar) {
-            btnNaoLpCancelar.addEventListener('click', function() {
-                mostrarConfirmaNaoLp(false);
-            });
-        }
-        var btnNaoLpConfirmar = document.getElementById('lp-editar-nao-lp-confirmar');
-        if (btnNaoLpConfirmar) {
-            btnNaoLpConfirmar.addEventListener('click', marcarNaoLp);
         }
         var btnBuscarNoEditar = document.getElementById('lp-editar-buscar');
         if (btnBuscarNoEditar) {

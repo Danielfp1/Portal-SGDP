@@ -528,6 +528,7 @@ def calcular_vinculo_lp_service(
     lp_confirmadas: Optional[List[Any]] = None,
     averbacoes_ids: Optional[List[Any]] = None,
     processo: Optional[str] = None,
+    processo_lp_id: Any = None,
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:
@@ -615,6 +616,8 @@ def calcular_vinculo_lp_service(
             "afastamentos": list(afastamentos_confirmados or []),
             "lp": list(lp_confirmadas or []),
         }
+        if processo_lp_id not in (None, ""):
+            corpo_confirmacao["processo_lp_id"] = processo_lp_id
         if averbacoes_ids is not None:
             corpo_confirmacao["averbacoes"] = list(averbacoes_ids)
         confirmacao = _post_json(

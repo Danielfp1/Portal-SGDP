@@ -218,12 +218,17 @@ def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[st
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def _post_api_lp(caminho: str, payload: Dict[str, Any], mensagem_falha: str) -> Dict[str, Any]:
+def _post_api_lp(
+    caminho: str,
+    payload: Dict[str, Any],
+    mensagem_falha: str,
+    timeout: int = 60,
+) -> Dict[str, Any]:
     """POST no BFF da API de Licença Prêmio. Devolve o JSON e, em falha, http_status."""
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/{caminho}",
         json=payload or {},
-        timeout=60,
+        timeout=timeout,
     )
     try:
         dados = response.json() if response.content else {}
@@ -284,6 +289,26 @@ def conferir_despacho_concessorio_lp_bff_service(
         "despachos_concessorios/conferir",
         corpo,
         "Falha ao marcar o despacho como certo",
+    )
+
+
+def listar_blocos_assinatura_despacho_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a consulta dos blocos do cargo. Não chama sei_api."""
+    return _post_api_lp(
+        "blocos_assinatura_despacho",
+        payload,
+        "Falha ao consultar os blocos",
+        timeout=90,
+    )
+
+
+def incluir_despacho_concessorio_bloco_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a inclusão do despacho já gravado no bloco. Não chama sei_api."""
+    return _post_api_lp(
+        "incluir_despacho_concessorio_bloco",
+        payload,
+        "Falha ao incluir o despacho no bloco",
+        timeout=130,
     )
 
 
@@ -1838,7 +1863,7 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: st
         logging.error("Service error: inserir_sei_documento_indeferido_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
-        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": "To-do"}
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": evento_despacho_indeferido}
 
 
 def update_eventos_json_processos_service(nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
