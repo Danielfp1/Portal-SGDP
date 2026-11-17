@@ -722,10 +722,10 @@ def fill_form_and_select_option(
         botao_ok = WebDriverWait(driver, 30).until(
             EC.presence_of_element_located((By.XPATH, '//input[@name="OK" or @value="OK"] | //*[@id="buttonSim"]'))
         )
-        # try:
-        #     botao_ok.click()
-        # except Exception:
-        #     driver.execute_script("arguments[0].click();", botao_ok)
+        try:
+            botao_ok.click()
+        except Exception:
+            driver.execute_script("arguments[0].click();", botao_ok)
 
         # Clica em aceitar os alertas que aparecerem
         for _ in range(2):
