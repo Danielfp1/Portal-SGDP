@@ -86,7 +86,7 @@ O modal abre com o que a linha já tem e deixa trocar, mesmo preenchido:
 
 O número do processo, no topo do modal, abre o SEI (`get_link_processo` + `window.open`), o mesmo clique da coluna Processo.
 
-**Não é LP**, no rodapé, abre a confirmação no próprio modal. Confirmar chama `POST /sistema_de_licenca_premio/consulta_processo/marcar_nao_lp` com `{ "processo": "<número>", "processo_lp_id": <id> }`. Só essa linha passa a `status_id = 0`, `invalidado = true` e `motivo_invalidacao = Não é LP`. O histórico usa `acao = marcar_nao_lp`. O processo sai da Consulta e de Atribuir Processo, e o Atualizar do SEI deixa de consultar o número. Sucesso e erro usam `flash` e recarregam a página. O select de status do modal continua sem o id 0.
+**Não é LP**, no rodapé, abre um Alerta por cima do Editar, no visual do flash. A frase é a mesma: o processo sai da Consulta e de Atribuir Processo, e o Atualizar do SEI deixa de consultar o número. Cancelar, o X ou Fechar voltam ao formulário sem chamar a API. Confirmar fecha o Alerta e chama `POST /sistema_de_licenca_premio/consulta_processo/marcar_nao_lp` com `{ "processo": "<número>", "processo_lp_id": <id> }`. Só essa linha passa a `status_id = 0`, `invalidado = true` e `motivo_invalidacao = Não é LP`. O histórico usa `acao = marcar_nao_lp`. Sucesso usa `flash` e recarrega a página. Falha sem campo para corrigir abre o Erro por cima do formulário. O select de status do modal continua sem o id 0 e continua oferecendo 11 e 12.
 
 ## Histórico
 

@@ -604,7 +604,7 @@
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
                     <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
                     <select class="form-select form-select-sm" id="lp-processo-filtro-status" aria-label="Filtrar por status">
-                        <option value="8" selected>Despacho Concessório</option>
+                        <option value="todos" selected>Todos</option>
                     </select>
                 </div>
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
@@ -808,11 +808,6 @@
                     </div>
                 </div>
                 <div class="mt-3" id="lp-editar-eventos"></div>
-                <div id="lp-editar-nao-lp-confirma" class="alert alert-warning d-none mt-3 mb-0" role="alert">
-                    <p class="mb-2">Marcar este processo como não sendo de Licença Prêmio? Ele sai da Consulta e de Atribuir Processo. O Atualizar do SEI deixa de consultar esse número.</p>
-                    <button type="button" class="btn btn-sm btn-danger" id="lp-editar-nao-lp-confirmar">Confirmar</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-editar-nao-lp-cancelar">Cancelar</button>
-                </div>
                 <p id="lp-editar-aviso" class="text-danger small mb-0 mt-3 d-none" role="alert"></p>
             </div>
             <div class="modal-footer">
@@ -941,20 +936,6 @@
                     <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
                     <div id="lp-fila-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
-                <div id="lp-fila-confirma-sei" class="d-none mt-3 mb-0" role="alert">
-                    <div class="modal-content warning border rounded">
-                        <div class="modal-header">
-                            <h2 class="modal-title fs-5 mb-0">Alerta</h2>
-                        </div>
-                        <div class="modal-body">
-                            <p class="mb-0">Incluir este despacho no SEI? O documento entra no processo.</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" id="lp-fila-sei-cancelar">Cancelar</button>
-                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-fila-sei-confirmar">Confirmar</button>
-                        </div>
-                    </div>
-                </div>
             </div>
             <div class="modal-footer flex-wrap gap-2">
                 <div id="lp-fila-rodape-cores" class="d-none me-auto">
@@ -1027,7 +1008,7 @@
 
         var PER_PAGE = 10;
         var NUM_COLS_TABELA = 9;
-        var STATUS_PADRAO = '8';
+        var STATUS_PADRAO = 'todos';
         var urlPreparar = boot ? (boot.getAttribute('data-url-preparar') || '') : '';
         var urlPreviewDespacho = boot ? (boot.getAttribute('data-url-preview') || '') : '';
         var urlVisualizarDespacho = boot ? (boot.getAttribute('data-url-visualizar') || '') : '';
@@ -1203,6 +1184,10 @@
                 return fs;
             }
 
+            if (fs === '11' || fs === '12') {
+                return STATUS_PADRAO;
+            }
+
             if (/^\d+$/.test(fs)) {
                 return fs;
             }
@@ -1278,7 +1263,7 @@
                 params.set('atribuicao', filtros.filtro_atribuicao);
             }
 
-            if (filtros.filtro_status) {
+            if (filtros.filtro_status && filtros.filtro_status !== STATUS_PADRAO) {
                 params.set('status', filtros.filtro_status);
             }
 
@@ -1582,7 +1567,7 @@
             addOpt('validos_com_ficha', 'Válidos com ficha');
 
             (opcoes || []).forEach(function(item) {
-                if (!item || item.id == null) {
+                if (!item || item.id == null || statusForaDaFila(item.id)) {
                     return;
                 }
                 addOpt(String(item.id), item.status != null ? String(item.status) : String(item.id));
@@ -1791,6 +1776,16 @@
             aviso.classList.remove('d-none');
         }
 
+        function mostrarErroEditar(texto) {
+            mostrarAvisoEditar('');
+            if (window.lpAviso && texto) window.lpAviso.erro(texto);
+        }
+
+        function statusForaDaFila(valor) {
+            var id = String(valor == null ? '' : valor);
+            return id === '11' || id === '12';
+        }
+
         function mostrarAvisoBusca(texto) {
             var aviso = document.getElementById('lp-analise-vinculo-alerta');
             if (!aviso) return;
@@ -1913,12 +1908,16 @@
             }
             if (inputData) inputData.value = edicaoOriginal.data_inicial_gozo || '';
             if (rotulo) rotulo.textContent = rotuloVinculo(numeroVinculo, vinculoEscolhido !== '');
+            var statusEdicao = edicaoOriginal.status_id;
+            if (statusForaDaFila(statusEdicao)) statusEdicao = '';
             preencherSelectEdicao(
                 document.getElementById('lp-editar-status'),
-                (state.statusOpcoes || []).map(function(opcao) {
+                (state.statusOpcoes || []).filter(function(opcao) {
+                    return opcao && !statusForaDaFila(opcao.id);
+                }).map(function(opcao) {
                     return { valor: opcao.id, texto: opcao.status };
                 }),
-                edicaoOriginal.status_id,
+                statusEdicao,
                 null
             );
             preencherSelectEdicao(
@@ -1933,34 +1932,31 @@
             );
             montarEventosEdicao(edicaoOriginal.eventos || []);
             mostrarAvisoEditar('');
-            mostrarConfirmaNaoLp(false);
-        }
-
-        function mostrarConfirmaNaoLp(visivel) {
-            var caixa = document.getElementById('lp-editar-nao-lp-confirma');
-            if (!caixa) return;
-            caixa.classList.toggle('d-none', !visivel);
         }
 
         function marcarNaoLp() {
-            var btn = document.getElementById('lp-editar-nao-lp-confirmar');
+            var btn = document.getElementById('lp-editar-nao-lp');
             if (!processoEmEdicao || !urlMarcarNaoLp) {
-                mostrarAvisoEditar('Não foi possível marcar.');
+                mostrarErroEditar('Não foi possível marcar.');
                 return;
             }
             if (btn) btn.disabled = true;
+            var recarregou = false;
             postJson(urlMarcarNaoLp, { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao })
                 .then(function(result) {
-                    if (recarregarSePedido(result.data)) return;
-                    mostrarAvisoEditar(
+                    if (recarregarSePedido(result.data)) {
+                        recarregou = true;
+                        return;
+                    }
+                    mostrarErroEditar(
                         (result.data && result.data.message) || 'Não foi possível marcar.'
                     );
                 })
                 .catch(function() {
-                    mostrarAvisoEditar('Não foi possível marcar.');
+                    mostrarErroEditar('Não foi possível marcar.');
                 })
                 .finally(function() {
-                    if (btn) btn.disabled = false;
+                    if (!recarregou && btn) btn.disabled = false;
                 });
         }
 
@@ -2101,26 +2097,30 @@
                 return;
             }
             if (!urlPreencher) {
-                mostrarAvisoEditar('Não foi possível gravar.');
+                mostrarErroEditar('Não foi possível gravar.');
                 return;
             }
             if (btn) btn.disabled = true;
+            var recarregou = false;
             postJson(urlPreencher, corpo)
                 .then(function(result) {
                     if (result.data && result.data.alterou === false) {
                         mostrarAvisoEditar(result.data.message || 'Nenhuma alteração.');
                         return;
                     }
-                    if (recarregarSePedido(result.data)) return;
-                    mostrarAvisoEditar(
+                    if (recarregarSePedido(result.data)) {
+                        recarregou = true;
+                        return;
+                    }
+                    mostrarErroEditar(
                         (result.data && result.data.message) || 'Não foi possível gravar.'
                     );
                 })
                 .catch(function() {
-                    mostrarAvisoEditar('Não foi possível gravar.');
+                    mostrarErroEditar('Não foi possível gravar.');
                 })
                 .finally(function() {
-                    if (btn) btn.disabled = false;
+                    if (!recarregou && btn) btn.disabled = false;
                 });
         }
 
@@ -2165,18 +2165,14 @@
         if (btnNaoLp) {
             btnNaoLp.addEventListener('click', function() {
                 mostrarAvisoEditar('');
-                mostrarConfirmaNaoLp(true);
+                if (!window.lpAviso) return;
+                window.lpAviso.alerta({
+                    mensagem: 'Marcar este processo como não sendo de Licença Prêmio? Ele sai da Consulta e de Atribuir Processo. O Atualizar do SEI deixa de consultar esse número.',
+                    rotulo: 'Confirmar',
+                    classeBotao: 'btn-danger',
+                    aoConfirmar: marcarNaoLp
+                });
             });
-        }
-        var btnNaoLpCancelar = document.getElementById('lp-editar-nao-lp-cancelar');
-        if (btnNaoLpCancelar) {
-            btnNaoLpCancelar.addEventListener('click', function() {
-                mostrarConfirmaNaoLp(false);
-            });
-        }
-        var btnNaoLpConfirmar = document.getElementById('lp-editar-nao-lp-confirmar');
-        if (btnNaoLpConfirmar) {
-            btnNaoLpConfirmar.addEventListener('click', marcarNaoLp);
         }
         var btnBuscarNoEditar = document.getElementById('lp-editar-buscar');
         var aposFecharEditar = null;
@@ -2992,9 +2988,6 @@
         var btnVisualizarFila = document.getElementById('lp-fila-visualizar');
         var btnOkFila = document.getElementById('lp-fila-ok');
         var btnEnviarSeiFila = document.getElementById('lp-fila-enviar-sei');
-        var confirmaSeiFila = document.getElementById('lp-fila-confirma-sei');
-        var btnSeiCancelar = document.getElementById('lp-fila-sei-cancelar');
-        var btnSeiConfirmar = document.getElementById('lp-fila-sei-confirmar');
         var btnProximoFila = document.getElementById('lp-fila-proximo');
         var enderecamentoFila = document.getElementById('lp-fila-enderecamento');
         var wrapBlocoFila = document.getElementById('lp-fila-bloco-wrap');
@@ -3040,8 +3033,9 @@
             return '';
         }
 
-        function mostrarConfirmaSei(visivel) {
-            if (confirmaSeiFila) confirmaSeiFila.classList.toggle('d-none', !visivel);
+        function erroOperacaoFila(texto) {
+            textoAlertaFila(erroFila, '');
+            if (window.lpAviso && texto) window.lpAviso.erro(texto);
         }
 
         function mostrarBotoesFila(estado) {
@@ -3050,7 +3044,6 @@
             if (btnOkFila) btnOkFila.classList.toggle('d-none', estado !== 'preview');
             if (btnEnviarSeiFila) btnEnviarSeiFila.classList.toggle('d-none', estado !== 'preview');
             if (rodapeCoresFila) rodapeCoresFila.classList.toggle('d-none', estado !== 'preview');
-            if (estado !== 'preview') mostrarConfirmaSei(false);
         }
 
         function mostrarEstadoFila(estado) {
@@ -3186,7 +3179,7 @@
                 return;
             }
             if (!urlLinkDocumento) {
-                textoAlertaFila(erroFila, 'URL do link do documento não configurada.');
+                erroOperacaoFila('URL do link do documento não configurada.');
                 return;
             }
             var editor = editorAlvoFila();
@@ -3196,8 +3189,12 @@
             postJson(urlLinkDocumento, { protocolo_documento: numero, inline: true })
                 .then(function(result) {
                     var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
                     if (!result.ok || data.status !== 'success' || !data.link) {
-                        textoAlertaFila(erroFila, data.message || 'Não foi possível obter o link do documento.');
+                        erroOperacaoFila(data.message || 'Não foi possível obter o link do documento.');
                         return;
                     }
                     inserirHtmlFila(
@@ -3208,7 +3205,7 @@
                     );
                 })
                 .catch(function() {
-                    textoAlertaFila(erroFila, 'Falha ao obter o link do documento.');
+                    erroOperacaoFila('Falha ao obter o link do documento.');
                 })
                 .finally(function() {
                     if (btnCitarFila && selectCitarFila && !selectCitarFila.disabled) {
@@ -3319,7 +3316,7 @@
         function buscarPreviewFila() {
             var linha = linhaDaFila();
             if (!linha || !urlPreviewDespacho) {
-                textoAlertaFila(erroFila, 'Não foi possível montar o preview do despacho.');
+                erroOperacaoFila('Não foi possível montar o preview do despacho.');
                 mostrarEstadoFila('aviso');
                 return;
             }
@@ -3330,8 +3327,12 @@
             })
                 .then(function(result) {
                     var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
                     if (!result.ok || data.status !== 'success') {
-                        textoAlertaFila(erroFila, data.message || 'Não foi possível montar o preview do despacho.');
+                        erroOperacaoFila(data.message || 'Não foi possível montar o preview do despacho.');
                         mostrarEstadoFila(preparoFila && preparoFila.estado === 'passo1' ? 'passo1' : 'aviso');
                         return;
                     }
@@ -3339,7 +3340,7 @@
                     pintarPreviewFila(data.conteudo_secoes);
                 })
                 .catch(function() {
-                    textoAlertaFila(erroFila, 'Falha ao montar o preview do despacho.');
+                    erroOperacaoFila('Falha ao montar o preview do despacho.');
                     mostrarEstadoFila('aviso');
                 })
                 .finally(function() {
@@ -3349,7 +3350,7 @@
 
         function carregarDespacho(row) {
             if (!row || !urlPreparar) {
-                textoAlertaFila(erroFila, 'Não foi possível abrir o despacho.');
+                erroOperacaoFila('Não foi possível abrir o despacho.');
                 mostrarEstadoFila('aviso');
                 return;
             }
@@ -3359,9 +3360,13 @@
             postJson(urlPreparar, { processo: row.processo, processo_lp_id: row.processo_lp_id })
                 .then(function(result) {
                     var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
                     if (!result.ok || data.status !== 'success') {
                         textoAlertaFila(avisoFila, '');
-                        textoAlertaFila(erroFila, data.message || 'Não foi possível abrir o despacho.');
+                        erroOperacaoFila(data.message || 'Não foi possível abrir o despacho.');
                         mostrarEstadoFila('aviso');
                         return;
                     }
@@ -3369,7 +3374,7 @@
                 })
                 .catch(function() {
                     textoAlertaFila(avisoFila, '');
-                    textoAlertaFila(erroFila, 'Falha ao abrir o despacho.');
+                    erroOperacaoFila('Falha ao abrir o despacho.');
                     mostrarEstadoFila('aviso');
                 });
         }
@@ -3448,7 +3453,7 @@
                 pintarPreviewFila(data.conteudo_secoes);
             })
             .catch(function() {
-                textoAlertaFila(erroFila, 'Falha ao visualizar o despacho.');
+                erroOperacaoFila('Falha ao visualizar o despacho.');
                 mostrarEstadoFila('passo1');
             })
             .finally(function() {
@@ -3469,8 +3474,12 @@
             postJson(urlConferir, { processo: linha.processo, processo_lp_id: linha.processo_lp_id })
                 .then(function(result) {
                     var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
                     if (!result.ok || data.status !== 'success') {
-                        textoAlertaFila(erroFila, data.message || 'Não foi possível marcar o despacho.');
+                        erroOperacaoFila(data.message || 'Não foi possível marcar o despacho.');
                         return;
                     }
                     marcarCertoLocal(true);
@@ -3478,7 +3487,7 @@
                     avancarFila();
                 })
                 .catch(function() {
-                    textoAlertaFila(erroFila, 'Falha ao marcar o despacho.');
+                    erroOperacaoFila('Falha ao marcar o despacho.');
                 })
                 .finally(function() {
                     if (btnOkFila) btnOkFila.disabled = false;
@@ -3490,13 +3499,12 @@
             if (!linha || !urlEnviarSei) return;
             var idBloco = controleBlocosFila ? controleBlocosFila.idAtual() : '';
             if (!idBloco) {
-                mostrarConfirmaSei(false);
                 textoAlertaFila(erroFila, 'Escolha o bloco de assinatura.');
                 return;
             }
             textoAlertaFila(erroFila, '');
-            if (btnSeiConfirmar) btnSeiConfirmar.disabled = true;
             if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = true;
+            var recarregou = false;
             postJson(urlEnviarSei, {
                 processo: linha.processo,
                 processo_lp_id: linha.processo_lp_id,
@@ -3515,25 +3523,26 @@
                 .then(function(result) {
                     var data = result.data || {};
                     if (data.reload) {
+                        recarregou = true;
                         window.location.reload();
                         return;
                     }
                     if (!result.ok || data.status !== 'success') {
-                        mostrarConfirmaSei(false);
-                        textoAlertaFila(erroFila, data.message || 'Não foi possível enviar o despacho ao SEI.');
-                        if (data.code === 'bloco_indisponivel' && controleBlocosFila) {
-                            controleBlocosFila.recarregar();
+                        if (data.code === 'bloco_indisponivel') {
+                            textoAlertaFila(erroFila, data.message || 'Não foi possível enviar o despacho ao SEI.');
+                            if (controleBlocosFila) controleBlocosFila.recarregar();
+                            return;
                         }
+                        erroOperacaoFila(data.message || 'Não foi possível enviar o despacho ao SEI.');
                         return;
                     }
-                    mostrarConfirmaSei(false);
                     avancarFila();
                 })
                 .catch(function() {
-                    textoAlertaFila(erroFila, 'Falha ao enviar o despacho ao SEI.');
+                    erroOperacaoFila('Falha ao enviar o despacho ao SEI.');
                 })
                 .finally(function() {
-                    if (btnSeiConfirmar) btnSeiConfirmar.disabled = false;
+                    if (recarregou) return;
                     if (btnEnviarSeiFila) btnEnviarSeiFila.disabled = !blocosProntosFila;
                 });
         }
@@ -3551,15 +3560,15 @@
             btnEnviarSeiFila.addEventListener('click', function() {
                 if (!blocosProntosFila) return;
                 textoAlertaFila(erroFila, '');
-                mostrarConfirmaSei(true);
+                if (!window.lpAviso) return;
+                window.lpAviso.alerta({
+                    mensagem: 'Incluir este despacho no SEI? O documento entra no processo.',
+                    rotulo: 'Confirmar',
+                    classeBotao: 'btn-primary bg-custom-green-1 border-0',
+                    aoConfirmar: enviarSeiFila
+                });
             });
         }
-        if (btnSeiCancelar) {
-            btnSeiCancelar.addEventListener('click', function() {
-                mostrarConfirmaSei(false);
-            });
-        }
-        if (btnSeiConfirmar) btnSeiConfirmar.addEventListener('click', enviarSeiFila);
         if (btnProximoFila) btnProximoFila.addEventListener('click', avancarFila);
         if (btnCitarFila) btnCitarFila.addEventListener('click', citarDocumentoFila);
         if (toggleCoresFila) toggleCoresFila.addEventListener('change', aplicarCoresFila);

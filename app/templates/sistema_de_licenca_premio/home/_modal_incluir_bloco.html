@@ -75,7 +75,13 @@
             select.classList.add('d-none');
             select.disabled = true;
             escreverAlerta(aviso, '');
-            escreverAlerta(erro, (data && data.message) || MSG_CONSULTA);
+            var msgFalha = (data && data.message) || MSG_CONSULTA;
+            if (msgFalha === 'Vínculo não informado.') {
+                escreverAlerta(erro, msgFalha);
+                return false;
+            }
+            escreverAlerta(erro, '');
+            if (window.lpAviso) window.lpAviso.erro(msgFalha);
             return false;
         }
         select.classList.remove('d-none');
@@ -199,15 +205,25 @@
                     window.location.reload();
                     return;
                 }
-                escreverAlerta(erroModal, data.message || 'Não foi possível incluir o despacho no bloco.');
-                if (data.code === 'bloco_indisponivel' && controleModal) {
-                    controleModal.recarregar();
+                if (data.code === 'bloco_indisponivel') {
+                    escreverAlerta(erroModal, data.message || 'Não foi possível incluir o despacho no bloco.');
+                    if (controleModal) controleModal.recarregar();
+                    btnConfirmar.disabled = false;
                     return;
+                }
+                if (data.status === 'success') {
+                    btnConfirmar.disabled = false;
+                    return;
+                }
+                escreverAlerta(erroModal, '');
+                if (window.lpAviso) {
+                    window.lpAviso.erro(data.message || 'Não foi possível incluir o despacho no bloco.');
                 }
                 btnConfirmar.disabled = false;
             })
             .catch(function () {
-                escreverAlerta(erroModal, 'Não foi possível incluir o despacho no bloco.');
+                escreverAlerta(erroModal, '');
+                if (window.lpAviso) window.lpAviso.erro('Não foi possível incluir o despacho no bloco.');
                 btnConfirmar.disabled = false;
             });
         });

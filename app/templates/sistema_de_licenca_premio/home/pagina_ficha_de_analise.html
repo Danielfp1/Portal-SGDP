@@ -1437,10 +1437,10 @@
             .catch(function (err) {
                 var msg = (err && err.message) ? err.message : 'Erro ao emitir a ficha. Tente novamente.';
                 if (emitirErro) {
-                    emitirErro.textContent = msg;
-                    emitirErro.classList.remove('d-none');
-                    emitirErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    emitirErro.textContent = '';
+                    emitirErro.classList.add('d-none');
                 }
+                if (window.lpAviso) window.lpAviso.erro(msg);
             })
             .finally(function () {
                 btnEmitir.disabled = false;
@@ -1472,6 +1472,11 @@
         }
         alertaModalDespacho.textContent = msg;
         alertaModalDespacho.classList.remove('d-none');
+    }
+
+    function erroSemCampo(msg) {
+        setAlertaModalDespacho('');
+        if (window.lpAviso && msg) window.lpAviso.erro(msg);
     }
 
     function ehDespachoConcessorioAutomatico() {
@@ -1573,7 +1578,7 @@
         motivoModeloRecomendado = 'Não foi possível obter a recomendação; modelo padrão de encaminhamento GEMOS e CORSET.';
         preencherSelectModelosDespacho(OPCOES_MODELO_DESPACHO_FALLBACK, idModeloRecomendado);
         atualizarAlertaMotivoDespacho();
-        if (msgErro) setAlertaModalDespacho(msgErro);
+        if (msgErro) erroSemCampo(msgErro);
     }
 
     function numeroEventoFichaAnalise() {
@@ -1781,15 +1786,16 @@
 
     function mostrarErroLinkProcesso(msg) {
         var despachoAberto = modalDespacho && modalDespacho.classList.contains('show');
-        if (despachoAberto) {
-            setAlertaModalDespacho(msg);
-            return;
-        }
         var modalPdf = document.getElementById('modal-pdf-preview-licenca-premio');
-        var alertaPdf = document.getElementById('lp-pdf-modal-processo-alerta');
-        if (modalPdf && modalPdf.classList.contains('show') && alertaPdf) {
-            alertaPdf.textContent = msg;
-            alertaPdf.classList.remove('d-none');
+        var pdfAberto = modalPdf && modalPdf.classList.contains('show');
+        if (despachoAberto || pdfAberto) {
+            setAlertaModalDespacho('');
+            var alertaPdf = document.getElementById('lp-pdf-modal-processo-alerta');
+            if (alertaPdf) {
+                alertaPdf.textContent = '';
+                alertaPdf.classList.add('d-none');
+            }
+            if (window.lpAviso && msg) window.lpAviso.erro(msg);
             return;
         }
         var alertaPagina = document.getElementById('lp-analise-processo-alerta');
@@ -2724,12 +2730,12 @@
             return;
         }
         if (!urlLinkDocumento) {
-            setAlertaModalDespacho('URL do link do documento não configurada.');
+            erroSemCampo('URL do link do documento não configurada.');
             return;
         }
         var editor = editorDespachoAlvo();
         if (!editor) {
-            setAlertaModalDespacho('Não foi possível inserir a citação.');
+            erroSemCampo('Não foi possível inserir a citação.');
             return;
         }
         setAlertaModalDespacho('');
@@ -2748,11 +2754,11 @@
         .then(function (result) {
             var data = result.data || {};
             if (data.reload) {
-                setAlertaModalDespacho(data.message || 'Não foi possível obter o link do documento.');
+                window.location.reload();
                 return;
             }
             if (!result.ok || data.status !== 'success' || !data.link) {
-                setAlertaModalDespacho(data.message || 'Não foi possível obter o link do documento.');
+                erroSemCampo(data.message || 'Não foi possível obter o link do documento.');
                 return;
             }
             var html = (
@@ -2764,7 +2770,7 @@
             inserirHtmlNoEditorDespacho(editor, html);
         })
         .catch(function () {
-            setAlertaModalDespacho('Falha ao obter o link do documento.');
+            erroSemCampo('Falha ao obter o link do documento.');
         })
         .finally(function () {
             if (btnCitarDespacho && selectCitarDespacho && !selectCitarDespacho.disabled) {
@@ -2878,7 +2884,7 @@
 
     function visualizarDespacho() {
         if (!urlPreviewDespacho) {
-            setAlertaModalDespacho('URL de preview não configurada.');
+            erroSemCampo('URL de preview não configurada.');
             return;
         }
         var campos = validarCamposDespacho();
@@ -2910,8 +2916,12 @@
         })
         .then(function (result) {
             var data = result.data || {};
+            if (data.reload) {
+                window.location.href = urlVoltar || window.location.href;
+                return;
+            }
             if (!result.ok || data.status !== 'success') {
-                setAlertaModalDespacho(data.message || 'Não foi possível montar o preview do despacho.');
+                erroSemCampo(data.message || 'Não foi possível montar o preview do despacho.');
                 return;
             }
             var secoes = data.conteudo_secoes || [];
@@ -2930,7 +2940,7 @@
             sincronizarBlocoNoPreview();
         })
         .catch(function () {
-            setAlertaModalDespacho('Falha ao montar o preview do despacho.');
+            erroSemCampo('Falha ao montar o preview do despacho.');
         })
         .finally(function () {
             if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = false;
@@ -2939,7 +2949,7 @@
 
     function salvarDadosDespacho() {
         if (!urlSalvarDespacho) {
-            setAlertaModalDespacho('URL de salvamento não configurada.');
+            erroSemCampo('URL de salvamento não configurada.');
             return;
         }
         abortarDetalharDocumentos();
@@ -3002,13 +3012,15 @@
                 window.location.href = urlVoltar || window.location.href;
                 return;
             }
-            setAlertaModalDespacho(data.message || 'Não foi possível salvar os dados do despacho.');
-            if (data.code === 'bloco_indisponivel' && controleBlocosDespacho) {
-                controleBlocosDespacho.recarregar();
+            if (data.code === 'bloco_indisponivel') {
+                setAlertaModalDespacho(data.message || 'Não foi possível salvar os dados do despacho.');
+                if (controleBlocosDespacho) controleBlocosDespacho.recarregar();
+                return;
             }
+            erroSemCampo(data.message || 'Não foi possível salvar os dados do despacho.');
         })
         .catch(function () {
-            setAlertaModalDespacho('Falha ao salvar dados do despacho.');
+            erroSemCampo('Falha ao salvar dados do despacho.');
         })
         .finally(function () {
             atualizarBotaoIncluirDespacho();

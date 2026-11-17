@@ -801,7 +801,8 @@
         function valorFiltroStatus() {
             if (!selFiltroStatus || !selFiltroStatus.value) return 'todos';
             var fs = String(selFiltroStatus.value).trim();
-            return fs || 'todos';
+            if (!fs || fs === '11' || fs === '12') return 'todos';
+            return fs;
         }
 
         function filtrosAtivos() {
@@ -857,6 +858,8 @@
             var termo = termoBuscaAtual();
             var filtradas = (state.rowsAll || []).filter(function(row) {
                 var r = row || {};
+                var statusId = String(r.status_id == null ? '' : r.status_id);
+                if (statusId === '11' || statusId === '12') return false;
                 if (fs !== 'todos') {
                     if (String(r.status_id) !== fs) return false;
                 }
@@ -881,7 +884,7 @@
                 var r = row || {};
                 if (r.status_id == null) return;
                 var id = String(r.status_id);
-                if (porId[id]) return;
+                if (id === '11' || id === '12' || porId[id]) return;
                 porId[id] = r.status != null ? String(r.status) : id;
             });
 
@@ -2485,6 +2488,11 @@
             alertaModalDespacho.classList.remove('d-none');
         }
 
+        function erroSemCampo(msg) {
+            setAlertaModalDespacho('');
+            if (window.lpAviso && msg) window.lpAviso.erro(msg);
+        }
+
         function obterSelectEvento(tipo) {
             return selectEventoReq;
         }
@@ -2679,7 +2687,7 @@
 
         function salvarDadosDespacho() {
             if (!urlSalvarDespacho) {
-                setAlertaModalDespacho('URL de salvamento não configurada.');
+                erroSemCampo('URL de salvamento não configurada.');
                 return;
             }
             abortarDetalharDocumentos();
@@ -2745,12 +2753,12 @@
                         window.location.reload();
                         return;
                     }
-                    setAlertaModalDespacho(
+                    erroSemCampo(
                         data.message || 'Não foi possível salvar os dados do despacho.'
                     );
                 })
                 .catch(function() {
-                    setAlertaModalDespacho('Falha ao salvar dados do despacho.');
+                    erroSemCampo('Falha ao salvar dados do despacho.');
                 })
                 .finally(function() {
                     if (btnModalGerarDespacho) btnModalGerarDespacho.disabled = false;

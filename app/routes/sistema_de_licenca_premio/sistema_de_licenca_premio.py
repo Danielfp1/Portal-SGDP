@@ -654,7 +654,7 @@ def despachos_concessorios():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def despachos_concessorios_listar():
-    """Proxy da listagem. O status vazio abre em 8."""
+    """Proxy da listagem. O status vazio abre em Todos."""
     if not acesso_despachos_concessorios_lp():
         return _resposta_despachos_concessorios_negada(json_response=True)
     payload = request.get_json(silent=True) or {}

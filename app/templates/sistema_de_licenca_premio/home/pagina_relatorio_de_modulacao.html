@@ -939,6 +939,11 @@
             alertaModalDespacho.classList.remove('d-none');
         }
 
+        function erroOperacaoModal(msg) {
+            mostrarAlertaModal('');
+            if (window.lpAviso && msg) window.lpAviso.erro(msg);
+        }
+
         function modeloSelecionado() {
             return selectModelo ? String(selectModelo.value || '').trim() : '';
         }
@@ -1799,7 +1804,7 @@
                         return;
                     }
                     if (!result.ok || data.status !== 'success') {
-                        mostrarAlertaModal(data.message || 'Não foi possível montar o despacho.');
+                        erroOperacaoModal(data.message || 'Não foi possível montar o despacho.');
                         atualizarBotaoVisualizar();
                         return;
                     }
@@ -1825,7 +1830,7 @@
                     substituirTokenAulasNoCorpo();
                 })
                 .catch(function() {
-                    mostrarAlertaModal('Não foi possível montar o despacho.');
+                    erroOperacaoModal('Não foi possível montar o despacho.');
                     atualizarBotaoVisualizar();
                 });
         }
@@ -1837,12 +1842,12 @@
                 return;
             }
             if (!urlLinkDocumento || !processo || !vinculoId) {
-                mostrarAlertaModal('Não foi possível obter o link do documento.');
+                erroOperacaoModal('Não foi possível obter o link do documento.');
                 return;
             }
             var editor = editorDespachoAlvo();
             if (!editor) {
-                mostrarAlertaModal('Não foi possível inserir a citação.');
+                erroOperacaoModal('Não foi possível inserir a citação.');
                 return;
             }
             mostrarAlertaModal('');
@@ -1864,7 +1869,7 @@
                 .then(function(result) {
                     var data = result.data || {};
                     if (!result.ok || data.status !== 'success' || !data.link) {
-                        mostrarAlertaModal(data.message || 'Não foi possível obter o link do documento.');
+                        erroOperacaoModal(data.message || 'Não foi possível obter o link do documento.');
                         return;
                     }
                     var html = (
@@ -1876,7 +1881,7 @@
                     inserirHtmlNoEditor(editor, html);
                 })
                 .catch(function() {
-                    mostrarAlertaModal('Falha ao obter o link do documento.');
+                    erroOperacaoModal('Falha ao obter o link do documento.');
                 })
                 .finally(function() {
                     if (btnCitar && selectCitar && !selectCitar.disabled) btnCitar.disabled = false;
@@ -1891,7 +1896,7 @@
                 return;
             }
             if (!editorEnderecamento || !editorCorpo) {
-                mostrarAlertaModal('Não foi possível ler o texto do despacho.');
+                erroOperacaoModal('Não foi possível ler o texto do despacho.');
                 return;
             }
             mostrarAlertaModal('');
@@ -1928,11 +1933,11 @@
                         window.location.reload();
                         return;
                     }
-                    mostrarAlertaModal(data.message || 'Erro ao enviar o despacho.');
+                    erroOperacaoModal(data.message || 'Erro ao enviar o despacho.');
                     if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
                 })
                 .catch(function() {
-                    mostrarAlertaModal('Erro ao enviar o despacho. Tente novamente.');
+                    erroOperacaoModal('Erro ao enviar o despacho. Tente novamente.');
                     if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
                 });
         }
