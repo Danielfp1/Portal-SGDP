@@ -39,7 +39,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_reabrir_processo
 
 
 ################################################################################################################################################################################################
@@ -1348,6 +1348,28 @@ def inlcuir_despachos_e_prints(ids: list):
             numero_processo = processo["processo"]
             prints = processo["eventos_json"]["rhnet"]["prints"]
 
+            # Verifica se o processo está aberto
+            response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
+            aberto = False
+            
+            response_consultar_processo = response_consultar.json()
+            status_consultar_processo = resposta_anexo_data.get("status", "").lower()
+
+            # Verifica se deu certo
+            if status_consultar_processo not in ["success", "sucesso"]:
+                mensagem_erro = resposta_anexo_data.get("message")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Erro ao consultar o processo - {mensagem_erro}"
+                raise Exception(f"Erro ao consultar processo: {mensagem_erro}")
+            
+            for unidade in response_consultar_processo['data']['UnidadesProcedimentoAberto']:
+                if str(idUnidade) == unidade['Unidade']['IdUnidade']:
+                    aberto = True
+                    break
+                
+            # Se não está aberto, ele reabre na unidade
+            if not aberto:
+                requisicao_reabrir_processo(idUnidade, processo['processo'])            
+            
             # ------------------ Inserir os prints ------------------
 
             for index, p in enumerate(prints):
@@ -1379,8 +1401,12 @@ def inlcuir_despachos_e_prints(ids: list):
                 atualizar_registro(processo["id"], processo["eventos_json"])
 
             # Exclui a pasta dos prints após todos terem sido inseridos no SEI
-            pasta = caminho_base / numero_processo
+            pasta = caminho_base / numero_processo / str(processo['vinculo'])
             if pasta.exists():
+                shutil.rmtree(pasta)
+
+            pasta = caminho_base / numero_processo 
+            if not any(pasta.iterdir()):
                 shutil.rmtree(pasta)
 
             #------------------ Inserir o documento ------------------
