@@ -49,6 +49,8 @@ MARKER_ENDERECAMENTO = "<!-- Endereçamento-assunto -->"
 MARKER_CORPO = "<!-- Corpo do Texto -->"
 ASSUNTO_FIXO = "Licença-prêmio"
 IDS_INDEFERIDO = frozenset({"indeferido_professor", "indeferido_administrativo"})
+IDS_CIENCIA_CRE = frozenset({"prorrogacao_sem_saldo", "ciencia_sem_direito"})
+IDS_DESTINO_CRE_COMPLETO = IDS_INDEFERIDO | IDS_CIENCIA_CRE
 IDS_CONCESSORIO = frozenset({
     "concessorio_professor",
     "concessorio_administrativo",
@@ -96,6 +98,7 @@ CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
     "trecho_implementacao",
     "trecho_referencia",
     "destino_cre",
+    "trecho_intermedio",
     "demanda_contratacao",
 })
 CLASSE_REVISAO_SISTEMA = "lp-revisao-sistema"
@@ -151,16 +154,35 @@ def _nome_cre_curto(cre: str | None) -> str:
     return texto
 
 
-def _destino_cre_encaminhamento(cre: str | None) -> str:
-    """Cidade da CRE no encaminhamento. Sem regional, fica 'de jurisdição'."""
+def _eh_centralizada(cre: str | None) -> bool:
+    return _nome_cre_curto(cre).casefold() == "centralizada"
+
+
+def _frase_unidade_lotacao(lotacao: str | None) -> str:
+    """Unidade da modulação. Sem nome, fica só 'unidade de lotação'."""
+    nome = str(lotacao or "").strip()
+    if not nome or nome == "-":
+        return "unidade de lotação"
+    return f"unidade de lotação {nome}"
+
+
+def _destino_cre_encaminhamento(cre: str | None, lotacao: str | None = None) -> str:
+    """Destino depois de 'remessa à'. Centralizada cita a unidade de lotação."""
+    if _eh_centralizada(cre):
+        return _frase_unidade_lotacao(lotacao)
     curto = _nome_cre_curto(cre)
     if not curto or curto == "-":
         return "Coordenação Regional de Educação de jurisdição"
-    if curto.casefold() == "centralizada":
-        return "Centralizada"
     if curto.casefold().startswith("coordenação regional"):
         return curto
     return f"Coordenação Regional de Educação de {curto}"
+
+
+def _trecho_intermedio_concessorio(cre: str | None, lotacao: str | None = None) -> str:
+    """Trecho depois de 'por intermédio' no parágrafo de regularidade formal."""
+    if _eh_centralizada(cre):
+        return f"da {_frase_unidade_lotacao(lotacao)}"
+    return "da Coordenação Regional de Educação de jurisdição"
 
 
 def _flexao_pessoa(sexo: Any) -> dict[str, str]:
@@ -209,11 +231,19 @@ def _flexao_pessoa(sexo: Any) -> dict[str, str]:
     }
 
 
-def _formatar_nome_cre(cre: str | None, template_id: str) -> str:
+def _formatar_nome_cre(
+    cre: str | None,
+    template_id: str,
+    lotacao: str | None = None,
+) -> str:
+    """
+    Complemento de 'à' no indeferido e nas ciências à CRE.
+    Centralizada cita a unidade de lotação. Os demais modelos recebem o nome curto.
+    """
+    if template_id in IDS_DESTINO_CRE_COMPLETO and _eh_centralizada(cre):
+        return _frase_unidade_lotacao(lotacao)
     curto = _nome_cre_curto(cre)
-    if template_id in IDS_INDEFERIDO:
-        if curto.casefold() == "centralizada":
-            return "Centralizada"
+    if template_id in IDS_DESTINO_CRE_COMPLETO:
         if curto.casefold().startswith("coordenação regional"):
             return curto
         return f"Coordenação Regional de Educação de {curto}"
@@ -530,7 +560,12 @@ def _preencher_concessorio_texto_novo(
     valores["trecho_restaram"] = trecho_restaram_quinquenios(len(ordens))
     valores["trecho_implementacao"] = trecho_periodos_aquisitivos(len(ordens))
     valores["trecho_referencia"] = trecho_referencia_quinquenios(ordens)
-    valores["destino_cre"] = _destino_cre_encaminhamento(dados.get("cre"))
+    valores["destino_cre"] = _destino_cre_encaminhamento(
+        dados.get("cre"), dados.get("lotacao"),
+    )
+    valores["trecho_intermedio"] = _trecho_intermedio_concessorio(
+        dados.get("cre"), dados.get("lotacao"),
+    )
     valores["demanda_contratacao"] = (
         "demanda contratação temporária"
         if bool(tokens.get("gera_contrato"))
@@ -628,7 +663,9 @@ def montar_conteudo_secoes_despacho_suplic(
         "nome_analista": nome_analista_txt,
         "evento_requerimento": evento_req,
         "evento_ficha": evento_ficha_txt,
-        "nome_cre": _formatar_nome_cre(dados.get("cre"), template_escolhido),
+        "nome_cre": _formatar_nome_cre(
+            dados.get("cre"), template_escolhido, dados.get("lotacao"),
+        ),
         "vinculo": str(dados.get("vinculo") or "-").strip() or "-",
         "quinquenios_usufruidos_ordinais": _texto_token(
             tokens.get("quinquenios_usufruidos_ordinais")

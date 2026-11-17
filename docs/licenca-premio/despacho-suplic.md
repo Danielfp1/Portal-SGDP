@@ -61,7 +61,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
 | `@evento_requerimento@` | número do passo 1 do modal (vazio se o HTML não usar) |
 | `@evento_ficha@` | `eventos_json.evento_ficha_analise` se preenchido; senão vazio para o analista completar no preview |
-| `@nome_cre@` | CRE dos dados do servidor (curto na ciência à CRE sem saldo e sem licença a usufruir; texto completo no indeferido) |
+| `@nome_cre@` | Destino depois de "à" no indeferido e nas ciências à CRE. CRE de cidade: `Coordenação Regional de Educação de` + nome curto. Centralizada: `unidade de lotação` + nome da lotação; sem nome, só `unidade de lotação` |
 | `@vinculo@` | número RH do vínculo (`Vinculo.vinculo`) |
 
 O Corpo do Texto do modelo **Encaminhamento GEMOS e CORSET** é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Os demais modelos do select usam o HTML correspondente em Z:. Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto). Não incluir `DESPACHO Nº…` nem bloco de assinatura eletrônica no HTML — o SEI gera número e assinatura.
@@ -87,7 +87,7 @@ No HTML **sem licença a usufruir**, o primeiro parágrafo troca “usufruiu tod
 
 Há três HTML de **despacho concessório** (unidade `12479`). Nos status 1 e 7 entram no select. No status 8 o select some e o servidor usa a recomendação: vínculo em gozo → `concessorio_prorrogacao`; senão `tipo_cargo` Prof ou cargo com `Professor` → `concessorio_professor`; senão `concessorio_administrativo`. Sem ranking a recomendação não é concessório e o Visualizar não gera HTML. `evento_despacho_concessorio` no JSON **não** escolhe o modelo — só cita o concessório anterior no teor (número de outro processo).
 
-`concessorio_administrativo` e `concessorio_professor` usam o corpo com RELATÓRIO, MANIFESTAÇÃO, CONCLUSÃO, ENCAMINHAMENTO e DECISÃO, nas classes do SEI (`Item_Nivel1`, texto justificado, assinatura centralizada). O administrativo cita a Lei nº 10.460/1988; o professor, a Lei nº 13.909/2001. A secretária no texto é Aparecida de Fátima Gavioli Soares Pereira. O sexo do servidor (`F`/`M` em `buscar_dados_do_servidor`) flexiona servidora/servidor; sem sexo, fica servidor(a). A lista traz só quinquênio não usufruído e não interrompido. `@trecho_afastamentos@` olha os quinquênios ainda não usufruídos: só `SUSPENSO - ADQUIRIDO` fala em suspensão; só `INTERROMPIDO` fala em interrupção; os dois juntos falam em suspensão e interrupção; todos `ADQUIRIDO` dizem que não houve afastamento. Quinquênio já usufruído não muda esse trecho. `@de_interessado@` e `@trecho_restaram@` continuam no mesmo parágrafo. Meses e períodos de fruição seguem o saldo (status 1 e 7) ou `qtd_meses_concedido` e `data_inicial_gozo` (status 8). No administrativo, `gera_contrato` desmarcado escreve “não demanda contratação temporária”; marcado, “demanda”. O professor não leva essa frase. CRE vazia vira “de jurisdição”. Faltando cargo, vínculo, requerimento, quinquênio pendente, meses ou início do gozo, o preview devolve erro e não deixa colchete. A prorrogação continua o HTML anterior.
+`concessorio_administrativo` e `concessorio_professor` usam o corpo com RELATÓRIO, MANIFESTAÇÃO, CONCLUSÃO, ENCAMINHAMENTO e DECISÃO, nas classes do SEI (`Item_Nivel1`, texto justificado, assinatura centralizada). O administrativo cita a Lei nº 10.460/1988; o professor, a Lei nº 13.909/2001. A secretária no texto é Aparecida de Fátima Gavioli Soares Pereira. O sexo do servidor (`F`/`M` em `buscar_dados_do_servidor`) flexiona servidora/servidor; sem sexo, fica servidor(a). A lista traz só quinquênio não usufruído e não interrompido. `@trecho_afastamentos@` olha os quinquênios ainda não usufruídos: só `SUSPENSO - ADQUIRIDO` fala em suspensão; só `INTERROMPIDO` fala em interrupção; os dois juntos falam em suspensão e interrupção; todos `ADQUIRIDO` dizem que não houve afastamento. Quinquênio já usufruído não muda esse trecho. `@de_interessado@` e `@trecho_restaram@` continuam no mesmo parágrafo. Meses e períodos de fruição seguem o saldo (status 1 e 7) ou `qtd_meses_concedido` e `data_inicial_gozo` (status 8). No administrativo, `gera_contrato` desmarcado escreve “não demanda contratação temporária”; marcado, “demanda”. O professor não leva essa frase. CRE vazia vira “de jurisdição”. CRE Centralizada, no encaminhamento (`@destino_cre@`) e no parágrafo de regularidade formal (`@trecho_intermedio@`), cita a unidade de lotação; sem nome, fica só “unidade de lotação”. CRE de cidade mantém “de jurisdição” nesse parágrafo. Faltando cargo, vínculo, requerimento, quinquênio pendente, meses ou início do gozo, o preview devolve erro e não deixa colchete. A prorrogação continua o HTML anterior.
 
 | Arquivo | Quando (regra do Access) | Teor |
 |---------|--------------------------|------|
@@ -154,11 +154,11 @@ Placeholders extras do indeferido (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@a
 
 | Placeholder | Origem |
 |-------------|------------------|
-| `@nome_cre@` | CRE dos dados do servidor: `CENTRALIZADA` → `Centralizada`; senão `Coordenação Regional de Educação de ` + nome curto |
+| `@nome_cre@` | Destino depois de "à". CRE de cidade: `Coordenação Regional de Educação de` + nome curto. Centralizada: `unidade de lotação` + nome da lotação; sem nome, só `unidade de lotação` |
 
 No Access, `eventoProrrog` e `insertMeses` entram na assinatura da função e **não** no HTML. O número do documento gravado após a inclusão reusa o campo `eventoDespachoConcessorio`.
 
-`@nome_cre@` no indeferido é o texto **inteiro** (`Centralizada` ou `Coordenação Regional de Educação de …`). Não confundir com a ciência à CRE (`prorrogacao_sem_saldo` e `ciencia_sem_direito`), em que `@nome_cre@` é só o nome da regional.
+`@nome_cre@` no indeferido e nas ciências à CRE (`prorrogacao_sem_saldo` e `ciencia_sem_direito`) é o texto inteiro depois de "à": `Coordenação Regional de Educação de …`, ou `unidade de lotação` quando a regional é Centralizada.
 
 ### Payload (browser → Portal → API)
 
