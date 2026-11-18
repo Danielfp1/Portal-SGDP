@@ -98,7 +98,7 @@
                   aria-expanded="{{ 'true' if sistema.ativo else 'false' }}"
                   aria-controls="submenu-{{ loop.index }}">
                   <i class="bi {{ sistema.icone }}"></i>
-                  <span class="fw-medium flex-grow-1">{{ sistema.nome }}</span>
+                  <span class="fw-medium flex-grow-1">{{ sistema.nome_menu }}</span>
                   <i class="bi bi-chevron-down submenu-chevron"></i>
                 </a>
                 <div class="collapse {% if sistema.ativo %}show{% endif %}" id="submenu-{{ loop.index }}" data-bs-parent="#lista-sistemas">
@@ -116,7 +116,7 @@
               {% else %}
                 <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if sistema.ativo %}active{% endif %}"
                   href="{{ sistema.url }}">
-                  <i class="bi {{ sistema.icone }}"></i> <span class="fw-medium">{{ sistema.nome }}</span>
+                  <i class="bi {{ sistema.icone }}"></i> <span class="fw-medium">{{ sistema.nome_menu }}</span>
                 </a>
               {% endif %}
             </li>

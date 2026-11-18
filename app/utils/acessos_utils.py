@@ -387,7 +387,7 @@ def get_navbar_sistemas() -> list[dict]:
     Monta os sistemas da sidebar e dos cards da home, com as páginas de cada um já filtradas pelo acesso do usuário.
 
     Returns:
-        list[dict]: Sistemas com "nome", "url", "icone", "ativo" e, quando houver, "paginas".
+        list[dict]: Sistemas com "nome", "nome_menu", "url", "icone", "ativo" e, quando houver, "paginas".
     """
 
     navbar = []
@@ -403,6 +403,9 @@ def get_navbar_sistemas() -> list[dict]:
         sistema["ativo"] = request.path.startswith(sistema["url"])
         sistema["icone"] = getattr(modulo, "ICONE", "bi-window")
 
+        # Nome exibido na sidebar, sem o "Sistema de" / "Sistema do"
+        sistema["nome_menu"] = sistema["nome"].removeprefix("Sistema de ").removeprefix("Sistema do ")
+
         # Páginas do submenu
         paginas = _montar_paginas(modulo, sistema) if modulo else []
         if paginas:
@@ -410,4 +413,5 @@ def get_navbar_sistemas() -> list[dict]:
 
         navbar.append(sistema)
 
-    return navbar
+    # Em ordem alfabética pelo nome exibido, sem diferenciar acentos e maiúsculas
+    return sorted(navbar, key=lambda sistema: formatar_nome_sistema(sistema["nome_menu"]))
