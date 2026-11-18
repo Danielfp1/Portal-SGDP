@@ -38,6 +38,8 @@ class Quinquenios(db.Model):
     justificativa:       Mapped[Optional[str]]  = mapped_column(String(255))
     registro_id:         Mapped[int]            = mapped_column(db.ForeignKey('SGDP_SISTEMA_LP_REGISTROS_CALCULO.id'),nullable=False)
     usufruida:           Mapped[bool]           = mapped_column(server_default=db.false())
+    # 3 fecha o quinquênio (usufruida). 1 ou 2 ficam no seguinte, ainda sem usufruida.
+    meses_usufruidos:    Mapped[int]            = mapped_column(SmallInteger, nullable=False, default=0, server_default=text("0"))
 
     # Relacionamentos
     vinculo:             Mapped["Vinculo"]           = db.relationship("Vinculo", back_populates='quinquenios_lp')
