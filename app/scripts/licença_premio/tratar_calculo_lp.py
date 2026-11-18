@@ -6,9 +6,20 @@ from datetime import date, datetime
 from sqlalchemy import create_engine
 from sqlalchemy import text, bindparam
 from time import sleep
+import importlib.util
 import os
 import sys
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
+
+def _carregar_montar_quinquenios():
+    """Carrega a numeração ao lado deste script, sem colocar a pasta no path."""
+    caminho = os.path.join(os.path.dirname(__file__), "ordem_quinquenio_importacao.py")
+    spec = importlib.util.spec_from_file_location("ordem_quinquenio_importacao_lp", caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo.montar_quinquenios_importados
+
+montar_quinquenios_importados = _carregar_montar_quinquenios()
 
 # Imports locais
 from app.config.db import db
@@ -19,6 +30,7 @@ from app.config.config import create_context
 
 vinculos_ids_erros = list()
 vinculos_ids_sucesso = list()
+
 
 class TratamentoLicencaPremioORM:
     def __init__(self, access_path, db_session):
@@ -250,15 +262,7 @@ class TratamentoLicencaPremioORM:
                 response = response.to_dict(orient="records")
 
                 dados_atualizados.append(
-                    ([{
-                        "vinculo_id": vinculo[1],
-                        "ordem_quinquenio": i + 1,
-                        "inicio": df_row["DATA_INICIO_QUINQUENIO"].date(),
-                        "fim": df_row["DATA_FIM_QUINQUENIO"].date(),
-                        "status_q": df_row["STATUS"],
-                        "justificativa": df_row["OBS"],
-                        "usufruida": 0 if df_row["GOZADO"] is False else 1
-                    } for i, df_row in enumerate(response)],
+                    (montar_quinquenios_importados(vinculo[1], response),
                     {
                         "usuario_id": 147,
                         "data_calculo": data_calculo,
