@@ -13,7 +13,7 @@
 
         {# Links para os sistemas externos (abrem em janela pop-up), cada um com a cor e o logo do próprio site #}
         <style>
-            .link-externo { height: 52px; min-width: 150px; background-color: #fff; border: 1px solid; cursor: pointer; transition: filter .15s; }
+            .link-externo { height: 52px; background-color: #fff; border: 1px solid; cursor: pointer; transition: filter .15s; }
             .link-externo:hover { filter: brightness(0.94); }
         </style>
         <div class="d-flex flex-wrap gap-3">
@@ -32,6 +32,11 @@
                     style="border-color: #0994DC;" title="SEI"
                     onclick="abrirLink('https://sei.go.gov.br/sei/')">
                 <img src="{{ url_for('static', filename='base/home/icones/sei.png') }}" height="34" alt="SEI">
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center"
+                    style="border-color: #0A528F;" title="SIGE"
+                    onclick="abrirLink('https://sige.educacao.go.gov.br/sige/login.asp')">
+                <img src="{{ url_for('static', filename='base/home/icones/sige.png') }}" height="32" alt="SIGE">
             </button>
             <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
                     onclick="abrirLink('https://modulacao.educacao.go.gov.br/')">
@@ -60,8 +65,8 @@
         {% set mes_ano = (["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"][calendarios.mes - 1] ~ "/" ~ calendarios.ano) if calendarios.mes else "" %}
         <div class="row g-4 flex-grow-1">
 
-            {# Calendários empilhados à esquerda (1/3 da largura), a folha em cima #}
-            <div class="col-lg-4 d-flex flex-column gap-4">
+            {# Calendários empilhados à esquerda, a folha em cima; 5/12 da largura até 1400px (para os títulos não quebrarem com a sidebar aberta) e 1/3 acima disso #}
+            <div class="col-lg-5 col-xxl-4 d-flex flex-column gap-3">
 
                 {# Calendário da folha de pagamento #}
                 <div class="card calendario rounded-4 shadow-lg overflow-hidden">
@@ -146,7 +151,7 @@
                 .seta-carrossel { width: 36px; height: 36px; border-radius: 50%; background-color: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; }
                 #carrossel-home .carousel-indicators { left: 50%; right: auto; transform: translateX(-50%); margin: 0 0 .75rem; padding: 0 .5rem; border-radius: 1rem; background-color: rgba(0, 0, 0, .35); } /* pílula escura, como as setas, para as barrinhas aparecerem sobre fundo claro */
             </style>
-            <div class="col-lg-8 d-flex">
+            <div class="col-lg-7 col-xxl-8 d-flex">
                 {# O carrossel é absoluto para ocupar a altura da coluna sem esticar a página; a altura mínima vale quando a tela é estreita e ele desce para baixo dos calendários #}
                 <div class="position-relative flex-grow-1" style="min-height: 420px;">
                     <div id="carrossel-home" class="carousel slide position-absolute top-0 start-0 w-100 h-100 shadow-lg rounded-4 overflow-hidden bg-dark" data-bs-ride="carousel">
@@ -156,6 +161,7 @@
                             ("aviso1.jpeg", "A importância do ponto eletrônico para a sua aposentadoria"),
                             ("aviso2.jpeg", "Cerimônia de premiação do X Concurso Literário de Redação Bariani Ortencio, dia 29/10/2026, no Teatro Goiânia"),
                             ("aviso3.jpeg", "Confraternização dos servidores da SEDUC, dia 11/12/2026, das 12h às 17h, no Club Ferreira Pacheco"),
+                            ("Teste.jpg", "Confraternização dos servidores da SEDUC, dia 11/12/2026, das 12h às 17h, no Club Ferreira Pacheco"),
                             ("image.jpg", "SEDUC"),
                         ] %}
 
