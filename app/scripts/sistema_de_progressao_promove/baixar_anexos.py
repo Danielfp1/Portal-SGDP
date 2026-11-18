@@ -15,7 +15,7 @@ from selenium.common.exceptions import NoSuchElementException, StaleElementRefer
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from utils.selenium_utils import iniciar_chrome, switch_to_frame
-from utils.sei_utils import realizar_login_with_credentials, trocar_unidade, buscar_processo
+from utils.sei_utils import realizar_login_with_credentials, trocar_unidade, buscar_processo, abrir_arvore
 from app.services.sistema_de_progressao_promove.importar_progressao.extracao_documentos_service import identificar_documento, extrair_dados_documentos_service
 
 ACELERADORES = {
@@ -151,6 +151,7 @@ def baixar_processos():
                     buscar_processo(driver, processo)
 
                     switch_to_frame(driver, (By.ID, "ifrArvore"))
+                    abrir_arvore(driver)
                     elements = driver.find_elements(By.CLASS_NAME, "infraArvoreNo")
 
                     for element in elements:
