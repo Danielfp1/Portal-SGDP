@@ -86,7 +86,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Aposentadoria'] = '1.9.6' # Sistema de Cadastro de Processos
-    app.config['Sistema de Atestados'] = '1.4.1'
+    app.config['Sistema de Atestados'] = '1.5.0'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.8'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.5'
@@ -107,8 +107,8 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Licença Prêmio'] = '0.2.3'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
-    app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
+    app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
@@ -476,6 +476,12 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
     from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
     from app.models.base.CodigoOcorrencia import CodigoOcorrencia
+    from app.models.sistema_de_folha_de_pagamento.EsquemaVersaoFrequencia import EsquemaVersaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.ExecucaoFrequencia import ExecucaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.FotoFrequencia import FotoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
+    from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Simbolo import Simbolo
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Componente import Componente
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Valor import Valor
@@ -487,6 +493,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Movimentacao import Movimentacao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.MovimentacaoItem import MovimentacaoItem
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Historico import Historico
+    from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
