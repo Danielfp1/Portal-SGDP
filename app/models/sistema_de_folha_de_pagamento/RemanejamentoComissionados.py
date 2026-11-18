@@ -41,9 +41,3 @@ class RemanejamentoComissionados(db.Model):
     # Relacionamentos
     ocupacao:               Mapped["OcupacaoComissionados"] = relationship(back_populates="remanejamentos")
     unidade_destino:        Mapped["UnidadeComissionados"] = relationship()
-
-    @property
-    def vencido(self) -> bool:
-        """Está aberto (sem data_fim) e a data prevista de término já passou."""
-
-        return self.data_fim is None and self.data_prevista_fim is not None and self.data_prevista_fim < date.today()
