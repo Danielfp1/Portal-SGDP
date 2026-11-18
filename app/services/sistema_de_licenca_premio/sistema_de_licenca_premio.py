@@ -40,7 +40,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco
 
 ################################################################################################################################################################################################
 # Globais
@@ -1979,3 +1979,112 @@ def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dic
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": dados_requerimento}
+
+
+def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_query: list = [], nro_processo: int = None, tamanho_per_page: int = 8) -> dict:
+    try:
+        pagina_requerimentos = int(pagina_requerimentos)
+        tamanho_per_page = int(tamanho_per_page)
+        if nro_processo:
+            nro_processo = int(nro_processo)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/lista_requerimentos_analise_sgdp",
+                                        params={
+                                            "pagina_requerimentos": pagina_requerimentos,
+                                            "tamanho_per_page": tamanho_per_page,
+                                            "nro_processo": nro_processo,
+                                            "filtros_query": json.dumps(filtros_query)
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do processo de requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: lista_requerimentos_analise_sgdp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Lista de requerimentos aguardando análise da SGDP buscada com sucesso!", "data": data}
+
+
+def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo_servidor: int | str) -> dict:
+    try:
+        nro_processo_servidor = int(nro_processo_servidor)
+        vinculo_servidor = int(vinculo_servidor)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
+                                        params={
+                                            "nro_processo_servidor": nro_processo_servidor,
+                                            "vinculo_servidor": vinculo_servidor
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão.")
+        data = response.get("data")
+
+        data["dt_inicio_gozo"] = datetime.strptime(data["dt_inicio_gozo"], "%a, %d %b %Y %H:%M:%S %Z")
+        data["dt_inicio_gozo"] = data["dt_inicio_gozo"].strftime("%Y-%m-%d")
+
+    except Exception as e:
+        logging.error("Service error: read_analise_sgdp_detalhes_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Detalhes do requerimento em questão buscados com sucesso!", "data": data}
+
+
+def analise_sgdp_editar_detalhes_service(detalhes_requerimento) -> dict:
+    try:
+        detalhes_requerimento_data = detalhes_requerimento.data
+        del detalhes_requerimento_data["csrf_token"]
+        detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
+        for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
+            detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
+            detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
+
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
+                                        json={
+                                            "request_data": detalhes_requerimento_data
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível editar os detalhes do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        try:
+            response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+            response = response.json()
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
+
+        except Exception as e:
+            logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
+            return {"status": "error", "message": f"{str(e)}", "data": ""}
+        else:
+            return {"status": "success", "message": "Detalhes do requerimento em questão editados e Despacho concessório incluído ao bloco de assinaturas com sucesso!", "data": data}
+
+
+def lista_filtros_requerimentos_lp_service() -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/lista_filtros_requerimentos_lp",
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca dos filtros de requerimentos da página.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Lista de filtros buscada com sucesso!", "data": data}
