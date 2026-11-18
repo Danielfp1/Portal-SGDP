@@ -108,7 +108,11 @@
             <td data-celula="processo">{{ s.processo }}</td>
             <td class="cell-servidor" data-celula="servidor">{{ s.nome }}</td>
             <td class="cell-cpf" data-celula="cpf">{{ s.cpf }}</td>
-            <td class="cell-vinculo" data-celula="vinculo">{{ s.vinculo }}</td>
+            {# Vínculo encerrado ou sem lotação: a concessão é barrada, e a parcela sai da esteira pela lixeira #}
+            <td class="cell-vinculo" data-celula="vinculo">
+              {{ s.vinculo }}
+              {% if s.erro_vinculo %}<span class="etapa etapa--erro">{{ s.erro_vinculo }}</span>{% endif %}
+            </td>
             {# A data em ISO no data-valor é o que a ordenação compara #}
             <td class="cell-data" data-celula="inicio_gozo" data-valor="{{ s.inicio_gozo_iso or '' }}">
               {{ s.inicio_gozo or "-" }}
@@ -135,7 +139,7 @@
     </table>
   </div>
 
-  <!-- Barra de ações: o Voltar na ponta esquerda e as etapas à direita. Cada etapa só habilita com linha marcada elegível para ela -->
+  <!-- Barra de ações: o Voltar na ponta esquerda, as etapas no centro e a lixeira na ponta direita. Cada botão só habilita com linha marcada elegível para ele -->
   <div class="barra-acoes">
     <span class="barra-acoes__contador" id="contadorSelecao">nenhuma selecionada</span>
 
@@ -148,7 +152,7 @@
         <span>Voltar</span>
       </a>
 
-      <!-- As etapas ficam no centro da barra, com o Voltar sozinho na ponta esquerda -->
+      <!-- As etapas ficam no centro da barra, entre o Voltar na ponta esquerda e a lixeira na ponta direita -->
       <div class="barra-acoes__etapas">
         {% for acao, texto, rotulo, verbo, variante in botoes %}
           <button type="button" class="btn-toolbar {{ variante }}" data-acao="{{ acao }}" data-rotulo="{{ rotulo }}" data-verbo="{{ verbo }}"
@@ -157,6 +161,18 @@
           </button>
         {% endfor %}
       </div>
+
+      <!-- Lixeira na ponta direita, espelhando o Voltar: tira da esteira as parcelas de vínculo encerrado ou sem lotação que ainda não têm documento no SEI -->
+      <button type="button" class="btn-toolbar btn-toolbar--vermelho btn-toolbar--icone barra-acoes__lixeira" data-acao="excluir" data-rotulo="Excluir"
+              data-verbo="Excluir as férias" aria-label="Excluir as férias com erro de vínculo" title="Excluir as férias das solicitações selecionadas" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
     </div>
   </div>
 

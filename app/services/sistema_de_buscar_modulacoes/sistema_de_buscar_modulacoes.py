@@ -24,7 +24,6 @@ from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
-from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
 
 ################################################################################################################################################################################################
 # Serviços

@@ -39,6 +39,7 @@ class TabelaSuperintendente(db.Model):
     novo_processo:                  Mapped[bool] = mapped_column(server_default=db.false()) # 0 Verifiquei que é novo, 1 É novo.
     ciente_usuario:                 Mapped[Optional[str]] = mapped_column(String(1000)) # Registra o usuario_id do usuário que marcou ciência do processo novo.
     status_lp:                      Mapped[Optional[str]] = mapped_column(String(255)) # Categoriza a situação de Licença-Prêmio do servidor.
+    ocorrencias_finalizadas:        Mapped[Optional[dict]] = mapped_column(db.JSON) # Registra as ocorrências_id das ocorrências finalizadas.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

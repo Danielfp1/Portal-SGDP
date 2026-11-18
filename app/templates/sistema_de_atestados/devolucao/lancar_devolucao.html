@@ -7,11 +7,6 @@
         max-width: 95%;
     }
 
-    /* Espaçamento inferior para o conteúdo não ficar escondido atrás da barra fixa */
-    body {
-        padding-bottom: 100px;
-    }
-
     .table tbody tr.linha-zebra td {
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
@@ -68,7 +63,7 @@
         width: 100% !important;
         background-color: transparent !important;
         z-index: 9999 !important;
-        padding: 0.5rem 0 1rem 0 !important;
+        padding: 0.5rem 0 1.5rem 0 !important;
     }
 
     /* SISTEMA DE TOOLTIPS UNIFICADO */
@@ -158,6 +153,12 @@
     .tooltip-status:hover::after,
     .tooltip-status:hover::before {
         opacity: 1;
+    }
+
+    #btn-voltar {
+        margin-bottom: 90px !important;
+        position: relative;
+        z-index: 10;
     }
 </style>
 
@@ -357,7 +358,7 @@
                                                                         <div class="row g-1 align-items-center">
                                                                             <div class="col-4">
                                                                                 <label class="form-label mb-0 style-micro-label">Total (R$)</label>
-                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-valor-total" value="{{ dados_rubrica.valor_rubrica }}" readonly>
+                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-valor-total" value="{{ '%.2f'|format(dados_rubrica.valor_rubrica) }}" readonly>
                                                                             </div>
                                                                             <div class="col-4">
                                                                                 <label class="form-label mb-0 style-micro-label">Diária (R$)</label>
@@ -465,6 +466,6 @@
 
 </div>
 
-{% include 'sistema_de_atestados/solicitacao/scripts/_script_lancar_devolucao.html' %}
+{% include 'sistema_de_atestados/devolucao/scripts/_script_lancar_devolucao.html' %}
 
 {% endblock %}

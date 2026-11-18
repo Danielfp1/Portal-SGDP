@@ -184,9 +184,9 @@ class TratamentoLicencaPremioORM:
                             query = (
                                 """
                                     insert into
-                                        SGDP_SISTEMA_LP_QUINQUENIOS (vinculo_id, ordem_quinquenio, inicio, fim, status_q, justificativa, registro_id, usufruida)
+                                        SGDP_SISTEMA_LP_QUINQUENIOS (vinculo_id, ordem_quinquenio, inicio, fim, status_q, justificativa, registro_id, usufruida, meses_usufruidos)
                                     values
-                                        (:placeholder_vinculo_id, :placeholder_ordem_quinquenio, :placeholder_inicio, :placeholder_fim, :placeholder_status_q, :placeholder_justificativa, :placeholder_registro_id, :placeholder_usufruida)
+                                        (:placeholder_vinculo_id, :placeholder_ordem_quinquenio, :placeholder_inicio, :placeholder_fim, :placeholder_status_q, :placeholder_justificativa, :placeholder_registro_id, :placeholder_usufruida, :placeholder_meses_usufruidos)
                                 """
                             )
 
@@ -198,7 +198,8 @@ class TratamentoLicencaPremioORM:
                                 "placeholder_status_q": entry["status_q"],
                                 "placeholder_justificativa": entry["justificativa"],
                                 "placeholder_registro_id": registro_id,
-                                "placeholder_usufruida": entry["usufruida"]
+                                "placeholder_usufruida": entry["usufruida"],
+                                "placeholder_meses_usufruidos": 3 if entry["usufruida"] else 0,
                             })
                     
                         except Exception as e:

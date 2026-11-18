@@ -686,6 +686,7 @@
     </div>
 </div>
 
+{% include 'sistema_de_licenca_premio/home/_modal_incluir_bloco.html' %}
 <script>
     (function() {
         var boot = document.getElementById('lp-meus-boot');
@@ -800,7 +801,8 @@
         function valorFiltroStatus() {
             if (!selFiltroStatus || !selFiltroStatus.value) return 'todos';
             var fs = String(selFiltroStatus.value).trim();
-            return fs || 'todos';
+            if (!fs || fs === '11' || fs === '12') return 'todos';
+            return fs;
         }
 
         function filtrosAtivos() {
@@ -856,6 +858,8 @@
             var termo = termoBuscaAtual();
             var filtradas = (state.rowsAll || []).filter(function(row) {
                 var r = row || {};
+                var statusId = String(r.status_id == null ? '' : r.status_id);
+                if (statusId === '11' || statusId === '12') return false;
                 if (fs !== 'todos') {
                     if (String(r.status_id) !== fs) return false;
                 }
@@ -880,7 +884,7 @@
                 var r = row || {};
                 if (r.status_id == null) return;
                 var id = String(r.status_id);
-                if (porId[id]) return;
+                if (id === '11' || id === '12' || porId[id]) return;
                 porId[id] = r.status != null ? String(r.status) : id;
             });
 
@@ -1082,6 +1086,18 @@
                 return;
             }
 
+            var btnIncluirBloco = ev.target.closest('.lp-btn-incluir-bloco');
+            if (btnIncluirBloco && tbody.contains(btnIncluirBloco)) {
+                if (window.lpBlocoAssinatura) {
+                    window.lpBlocoAssinatura.abrir({
+                        processo: btnIncluirBloco.dataset.processo || '',
+                        processo_lp_id: btnIncluirBloco.dataset.processoLpId || '',
+                        vinculo_id: btnIncluirBloco.dataset.vinculoId || ''
+                    });
+                }
+                return;
+            }
+
             var btnFicha = ev.target.closest('.lp-btn-gerar-ficha, .lp-btn-analisar');
             if (btnFicha && tbody.contains(btnFicha)) {
                 abrirFichaAnalise(
@@ -1176,6 +1192,13 @@
         function montarAcoes(td, r) {
             var acoes = Array.isArray(r.acoes) ? r.acoes : [];
             var acao = acoes[0];
+            if (acao && acao.id === 'aguardando_assinatura') {
+                var textoAssinatura = document.createElement('span');
+                textoAssinatura.className = 'small text-muted';
+                textoAssinatura.textContent = acao.rotulo || 'Aguardando assinatura';
+                td.appendChild(textoAssinatura);
+                return;
+            }
             var mapa = {
                 analisar: { classe: 'lp-btn-analisar' },
                 gerar_despacho: { classe: 'lp-btn-gerar-despacho' },
@@ -1183,7 +1206,8 @@
                 encaminhar: { classe: 'lp-btn-encaminhar' },
                 gerar_ficha: { classe: 'lp-btn-gerar-ficha' },
                 gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' },
-                despacho_indeferido: { classe: 'btn-despacho-indeferido' }
+                despacho_indeferido: { classe: 'btn-despacho-indeferido' },
+                incluir_no_bloco: { classe: 'lp-btn-incluir-bloco' }
             };
             var meta = acao && acao.id ? mapa[acao.id] : null;
             if (!meta) {
@@ -1203,6 +1227,9 @@
             btn.dataset.statusId = r.status_id != null ? String(r.status_id) : '';
             if (acao.id === 'gerar_despacho' || acao.id === 'analisar' || acao.id === 'gerar_ficha') {
                 btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
+            }
+            if (acao.id === 'incluir_no_bloco') {
+                btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
             if (acao.id === 'assinar_despacho') {
                 var eventoDespacho = r.evento_para_assinar != null ?
@@ -2461,6 +2488,11 @@
             alertaModalDespacho.classList.remove('d-none');
         }
 
+        function erroSemCampo(msg) {
+            setAlertaModalDespacho('');
+            if (window.lpAviso && msg) window.lpAviso.erro(msg);
+        }
+
         function obterSelectEvento(tipo) {
             return selectEventoReq;
         }
@@ -2655,7 +2687,7 @@
 
         function salvarDadosDespacho() {
             if (!urlSalvarDespacho) {
-                setAlertaModalDespacho('URL de salvamento não configurada.');
+                erroSemCampo('URL de salvamento não configurada.');
                 return;
             }
             abortarDetalharDocumentos();
@@ -2721,12 +2753,12 @@
                         window.location.reload();
                         return;
                     }
-                    setAlertaModalDespacho(
+                    erroSemCampo(
                         data.message || 'Não foi possível salvar os dados do despacho.'
                     );
                 })
                 .catch(function() {
-                    setAlertaModalDespacho('Falha ao salvar dados do despacho.');
+                    erroSemCampo('Falha ao salvar dados do despacho.');
                 })
                 .finally(function() {
                     if (btnModalGerarDespacho) btnModalGerarDespacho.disabled = false;
@@ -2774,6 +2806,7 @@
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
                     tds[1].appendChild(btnProc);
+                    anexarMarcasNumeroProcesso(tds[1], r);
                 } else {
                     tds[1].textContent = '—';
                 }
@@ -2782,13 +2815,14 @@
 
                 pintarNumeroPosicao(tds[3], r.posicao_rank, r.criterios_posicao);
 
-                tds[3].textContent = formatarData(r.data_inicio);
+                tds[4].textContent = formatarData(r.data_inicio);
                 preencherInteressados(tds[5], r.interessados != null ? String(r.interessados).trim() : '');
                 tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
-                tds[7].textContent = r.assunto != null ? String(r.assunto) : '';
-                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[7].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
+                tds[8].textContent = r.assunto != null ? String(r.assunto) : '';
+                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                montarAcoes(tds[9], r);
+                montarAcoes(tds[10], r);
 
                 tbody.appendChild(tr);
             });
