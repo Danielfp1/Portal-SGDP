@@ -10,6 +10,7 @@ import shutil
 import json
 import time
 import traceback
+import re
 from typing import Any, Dict, List, Optional
 from urllib import response
 from pathlib import Path
@@ -2013,12 +2014,20 @@ def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_
         if nro_processo:
             nro_processo = int(nro_processo)
 
+        filtros_atribuidos = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("atribuidos")] if filtros_query else []
+        filtros_cre = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("coordenacao")] if filtros_query else []
+        filtros_status = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("status")] if filtros_query else []
+        filtros_cargos = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("cargos")] if filtros_query else []
+
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/lista_requerimentos_analise_sgdp",
                                         params={
                                             "pagina_requerimentos": pagina_requerimentos,
                                             "tamanho_per_page": tamanho_per_page,
                                             "nro_processo": nro_processo,
-                                            "filtros_query": json.dumps(filtros_query)
+                                            "filtros_atribuidos": json.dumps(filtros_atribuidos),
+                                            "filtros_cre": json.dumps(filtros_cre),
+                                            "filtros_status": json.dumps(filtros_status),
+                                            "filtros_cargos": json.dumps(filtros_cargos)
                                         },
                                         timeout=300
                                     )
