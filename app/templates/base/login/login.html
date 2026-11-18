@@ -3,34 +3,24 @@
 {% block head %}
 <title>Login</title>
 
-{# Fundo verde escuro da tela de login #}
+{# Foto da SEDUC no fundo da tela de login, com uma máscara escura por cima #}
 <style>
-    body { background-color: #0c3a1a; }
+    body { background-color: #0b1e3a; }
     .login-fundo {
         position: fixed;
         inset: 0;
         z-index: -1;
         pointer-events: none;
-        background: linear-gradient(150deg, #0a3015 0%, #0f4420 45%, #1f6f2a 100%);
+        background:
+            linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)),
+            url("{{ url_for('static', filename='base/login/fundo_login.jpg') }}") center / cover no-repeat;
     }
-    .login-fundo svg { width: 100%; height: 100%; display: block; }
 </style>
 {% endblock %}
 
 {% block content %}
-    {# Ondas de luz do fundo: são translúcidas, então clareiam onde se sobrepõem #}
-    <div class="login-fundo">
-        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g fill="#bdf2a6">
-                <path fill-opacity="0.05" d="M0,40 C320,320 760,480 1440,560 L1440,900 L0,900 Z"/>
-                <path fill-opacity="0.05" d="M0,500 C420,360 900,190 1440,130 L1440,900 L0,900 Z"/>
-                <path fill-opacity="0.06" d="M0,330 C320,430 760,530 1440,580 L1440,640 C780,610 320,500 0,430 Z"/>
-                <path fill-opacity="0.04" d="M0,680 C320,520 760,470 1440,480 L1440,900 L0,900 Z"/>
-                <path fill-opacity="0.05" d="M0,900 C220,770 540,680 920,700 C1160,712 1320,750 1440,770 L1440,900 Z"/>
-                <path fill-opacity="0.04" d="M260,0 C420,180 640,300 1000,360 C1200,392 1340,380 1440,360 L1440,0 Z"/>
-            </g>
-        </svg>
-    </div>
+    {# Fundo da tela de login #}
+    <div class="login-fundo"></div>
 
     <form action="/login" method="post" class="align-self-center my-auto border rounded-4 p-4 container-sm bg-white shadow-lg" style="max-width: 500px;">
 
@@ -39,7 +29,7 @@
 
         
         {# Título #}
-        <h1 class="text-center fw-light">LOGIN</h1>
+        <h2 class="text-center">PORTAL SGDP</h2>
 
         {# Usuário e senha #}
         <label for="cpf" class="form-label">CPF:</label>
