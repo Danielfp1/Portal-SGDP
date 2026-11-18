@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
     from app.models.base.CHMatriz import CHMatriz
     from app.models.base.AcertoEfetivo import AcertoEfetivo
+    from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -118,7 +119,8 @@ class Vinculo(db.Model):
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
-    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')                    
+    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')
+    faltas:                             Mapped["FaltasVinculo"] = db.relationship("FaltasVinculo", back_populates="vinculo")
     
     # processos:                          Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
     # dados_cessao_vinculo:               Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
