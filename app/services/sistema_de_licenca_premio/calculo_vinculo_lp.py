@@ -312,8 +312,12 @@ def checar_lp_meses(
 def contar_lp_usufruidas_90_dias(
     itens: List[Dict[str, Any]],
     ids_confirmados: Optional[Set[int]] = None,
-) -> int:
-    """Quantidade de LPs de 90 dias, na mesma regra do script marcar_lp_usurfruidos."""
+) -> Dict[str, int]:
+    """Blocos de 90 dias e os meses que sobram (0, 1 ou 2).
+
+    Cada bloco completo é uma LP usufruída. O resto dos dias vira meses
+    pela divisão inteira por 30. Abaixo de 30 dias o mês não fecha.
+    """
     registros = sorted(
         filtrar_ocorrencias_do_calculo(itens, ids_confirmados),
         key=lambda x: x.get("data_de_inicio") or "",
@@ -329,7 +333,10 @@ def contar_lp_usufruidas_90_dias(
         while acumulado_dias >= 90:
             lp_usufruidos += 1
             acumulado_dias -= 90
-    return lp_usufruidos
+    return {
+        "quantidade": lp_usufruidos,
+        "meses_parciais": acumulado_dias // 30,
+    }
 
 
 def montar_payload_calculo_vinculo(
@@ -592,13 +599,21 @@ def calcular_vinculo_lp_service(
             }
         itens = lp_resp.get("data") or []
 
-    quantidade = contar_lp_usufruidas_90_dias(
+    contagem = contar_lp_usufruidas_90_dias(
         itens if isinstance(itens, list) else [],
         _ids_confirmados_set(lp_confirmadas),
     )
+    quantidade = contagem["quantidade"]
+    meses_parciais = contagem["meses_parciais"]
     marcacao = _post_json(
         "/api/sistema_de_licenca_premio/marcar_lp_usufruidas",
-        {"data": [{"vinculo_id": vinculo_id_int, "quantidade_lp_usufruidas": quantidade}]},
+        {
+            "data": [{
+                "vinculo_id": vinculo_id_int,
+                "quantidade_lp_usufruidas": quantidade,
+                "meses_parciais": meses_parciais,
+            }],
+        },
         timeout=API_TIMEOUT_GRAVAR,
     )
     if isinstance(marcacao, dict) and marcacao.get("status") == "error":
@@ -638,6 +653,7 @@ def calcular_vinculo_lp_service(
         "vinculo_id": vinculo_id_int,
         "quinquenios": len(payload.get("quinquenios") or []),
         "lp_usufruidas": quantidade,
+        "meses_parciais": meses_parciais,
     }
 
 
