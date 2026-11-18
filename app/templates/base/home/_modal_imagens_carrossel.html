@@ -1,0 +1,63 @@
+{# Modal em que os administradores do Sistema de Acessos adicionam, ordenam e removem as imagens do carrossel da página inicial #}
+<div class="modal fade" id="modalImagensCarrossel" tabindex="-1" aria-labelledby="modalImagensCarrosselLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header bg-custom-green-1 text-white">
+                <h5 class="modal-title" id="modalImagensCarrosselLabel"><i class="bi bi-images me-2"></i>Imagens da página inicial</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+
+                {# Imagens cadastradas, na ordem do carrossel; as vencidas continuam aqui para poderem ser removidas #}
+                <h6 class="fw-semibold">Imagens cadastradas</h6>
+                {% if imagens %}
+                    <ul class="list-group mb-4">
+                        {% for imagem in imagens %}
+                            <li class="list-group-item d-flex align-items-center gap-3">
+                                <img src="{{ url_for('home_page.imagem_carrossel', imagem_id=imagem.id) }}" class="rounded object-fit-cover flex-shrink-0" width="96" height="60" loading="lazy" alt="">
+                                <div class="flex-grow-1">
+                                    <div>{{ imagem.descricao }}</div>
+                                    {% if not imagem.vigente %}
+                                        <span class="badge bg-secondary">Vencida em {{ imagem.data_fim }}</span>
+                                    {% elif imagem.data_fim %}
+                                        <small class="text-muted">Aparece até {{ imagem.data_fim }}</small>
+                                    {% else %}
+                                        <small class="text-muted">Sem data de fim</small>
+                                    {% endif %}
+                                </div>
+                                <div class="btn-group btn-group-sm flex-shrink-0">
+                                    <button type="button" class="btn btn-outline-secondary" title="Subir" onclick="moverImagemCarrossel({{ imagem.id }}, 'subir')" {% if loop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary" title="Descer" onclick="moverImagemCarrossel({{ imagem.id }}, 'descer')" {% if loop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
+                                    <button type="button" class="btn btn-outline-danger" title="Remover" onclick="removerImagemCarrossel({{ imagem.id }})"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-4">Nenhuma imagem cadastrada. Enquanto isso, o carrossel mostra o logo da SEDUC.</p>
+                {% endif %}
+
+                {# Imagem nova, que entra no fim do carrossel #}
+                <h6 class="fw-semibold">Adicionar imagem</h6>
+                <form id="formImagemCarrossel" onsubmit="event.preventDefault(); gravarImagemCarrossel();">
+                    <div class="mb-3">
+                        <label for="arquivoImagemCarrossel" class="form-label">Imagem</label>
+                        <input type="file" class="form-control" id="arquivoImagemCarrossel" accept="image/*" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descricaoImagemCarrossel" class="form-label">Descrição</label>
+                        <input type="text" class="form-control" id="descricaoImagemCarrossel" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dataFimImagemCarrossel" class="form-label">Aparece até <small class="text-muted">(opcional)</small></label>
+                        <input type="date" class="form-control" id="dataFimImagemCarrossel">
+                    </div>
+                    <button type="submit" class="btn btn-success" id="botaoGravarImagemCarrossel"><i class="bi bi-plus-lg me-1"></i>Adicionar</button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>

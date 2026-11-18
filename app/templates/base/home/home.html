@@ -156,39 +156,51 @@
                 <div class="position-relative flex-grow-1" style="min-height: 420px;">
                     <div id="carrossel-home" class="carousel slide position-absolute top-0 start-0 w-100 h-100 shadow-lg rounded-4 overflow-hidden bg-dark" data-bs-ride="carousel">
 
-                        {# Imagens do carrossel (arquivo em base/imagens e descrição); para incluir uma nova, basta acrescentar uma linha #}
-                        {% set imagens_carrossel = [
-                            ("aviso1.jpeg", "A importância do ponto eletrônico para a sua aposentadoria"),
-                            ("aviso2.jpeg", "Cerimônia de premiação do X Concurso Literário de Redação Bariani Ortencio, dia 29/10/2026, no Teatro Goiânia"),
-                            ("aviso3.jpeg", "Confraternização dos servidores da SEDUC, dia 11/12/2026, das 12h às 17h, no Club Ferreira Pacheco"),
-                            ("Teste.jpg", "Confraternização dos servidores da SEDUC, dia 11/12/2026, das 12h às 17h, no Club Ferreira Pacheco"),
-                            ("image.jpg", "SEDUC"),
-                        ] %}
+                        {# Imagens que ainda estão no prazo, cadastradas no banco pelo botão "Gerenciar imagens" #}
+                        {% set imagens_carrossel = imagens | selectattr("vigente") | list %}
 
-                        {# Indicadores: um botão por imagem #}
-                        <div class="carousel-indicators">
-                            {% for imagem in imagens_carrossel %}
-                                <button type="button" data-bs-target="#carrossel-home" data-bs-slide-to="{{ loop.index0 }}" {% if loop.first %}class="active" aria-current="true"{% endif %} aria-label="Imagem {{ loop.index }}"></button>
-                            {% endfor %}
-                        </div>
+                        {% if imagens_carrossel %}
 
-                        {# Imagens: a de trás, ampliada e desfocada, preenche as laterais; a da frente aparece inteira #}
-                        <div class="carousel-inner h-100">
-                            {% for arquivo, descricao in imagens_carrossel %}
-                                <div class="carousel-item h-100 overflow-hidden {% if loop.first %}active{% endif %}">
-                                    <img src="{{ url_for('static', filename='base/imagens/' ~ arquivo) }}" class="carrossel-fundo position-absolute top-0 start-0 w-100 h-100 object-fit-cover" alt="" aria-hidden="true">
-                                    <img src="{{ url_for('static', filename='base/imagens/' ~ arquivo) }}" class="position-relative d-block w-100 h-100 object-fit-contain" alt="{{ descricao }}">
-                                </div>
-                            {% endfor %}
-                        </div>
+                            {# Indicadores: um botão por imagem #}
+                            <div class="carousel-indicators">
+                                {% for imagem in imagens_carrossel %}
+                                    <button type="button" data-bs-target="#carrossel-home" data-bs-slide-to="{{ loop.index0 }}" {% if loop.first %}class="active" aria-current="true"{% endif %} aria-label="Imagem {{ loop.index }}"></button>
+                                {% endfor %}
+                            </div>
 
-                        {# Setas dentro da imagem: círculo escuro translúcido #}
-                        <button type="button" class="carousel-control-prev" data-bs-target="#carrossel-home" data-bs-slide="prev" title="Anterior" aria-label="Anterior">
-                            <span class="seta-carrossel"><i class="bi bi-chevron-left"></i></span>
-                        </button>
-                        <button type="button" class="carousel-control-next" data-bs-target="#carrossel-home" data-bs-slide="next" title="Próxima" aria-label="Próxima">
-                            <span class="seta-carrossel"><i class="bi bi-chevron-right"></i></span>
-                        </button>
+                            {# Imagens: a de trás, ampliada e desfocada, preenche as laterais; a da frente aparece inteira #}
+                            <div class="carousel-inner h-100">
+                                {% for imagem in imagens_carrossel %}
+                                    <div class="carousel-item h-100 overflow-hidden {% if loop.first %}active{% endif %}">
+                                        <img src="{{ url_for('home_page.imagem_carrossel', imagem_id=imagem.id) }}" class="carrossel-fundo position-absolute top-0 start-0 w-100 h-100 object-fit-cover" alt="" aria-hidden="true">
+                                        <img src="{{ url_for('home_page.imagem_carrossel', imagem_id=imagem.id) }}" class="position-relative d-block w-100 h-100 object-fit-contain" alt="{{ imagem.descricao }}">
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {# Setas dentro da imagem: círculo escuro translúcido #}
+                            <button type="button" class="carousel-control-prev" data-bs-target="#carrossel-home" data-bs-slide="prev" title="Anterior" aria-label="Anterior">
+                                <span class="seta-carrossel"><i class="bi bi-chevron-left"></i></span>
+                            </button>
+                            <button type="button" class="carousel-control-next" data-bs-target="#carrossel-home" data-bs-slide="next" title="Próxima" aria-label="Próxima">
+                                <span class="seta-carrossel"><i class="bi bi-chevron-right"></i></span>
+                            </button>
+
+                        {% else %}
+
+                            {# Sem imagem no prazo, aparece o logo da SEDUC #}
+                            <div class="h-100 d-flex align-items-center justify-content-center bg-white">
+                                <img src="{{ url_for('static', filename='base/imagens/SEDUC.png') }}" class="w-50 h-50 object-fit-contain" alt="Secretaria de Estado da Educação">
+                            </div>
+
+                        {% endif %}
+
+                        {# Botão dos administradores do Sistema de Acessos para cuidar das imagens; fica acima das setas #}
+                        {% if pode_editar %}
+                            <button type="button" class="btn btn-light btn-sm position-absolute top-0 end-0 m-3 shadow-sm" style="z-index: 3;" onclick="abrirModalImagensCarrossel()">
+                                <i class="bi bi-images me-1"></i>Gerenciar imagens
+                            </button>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -196,6 +208,11 @@
         </div>
 
     </div>
+
+    {# Modal das imagens do carrossel, só para os administradores do Sistema de Acessos #}
+    {% if pode_editar %}
+        {% include 'base/home/_modal_imagens_carrossel.html' %}
+    {% endif %}
 
     {# Scripts #}
     {% include 'base/home/_scripts.html' %}
