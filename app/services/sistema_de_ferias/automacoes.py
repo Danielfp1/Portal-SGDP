@@ -544,9 +544,22 @@ def _executar_despacho(solicitacao, automacoes):
             ("nome", "nome do servidor"),
             ("cpf", "CPF"),
             ("cargo", "cargo"),
+            ("vinculo", "vínculo"),
             ("lotacao", "unidade do servidor"),
             ("referencia", "referência da folha"),
         ), "o despacho")
+
+        # O cargo sai com a classe, o nível e o vínculo: "Professor - Classe IV, Nível: G, Vínculo: 221669". Só o professor
+        # tem classe, gravada "Professor - IV" no banco, e só quem tem nível (o efetivo) o mostra.
+        cargo = solicitacao.get("cargo")
+
+        if cargo in ("Professor - I", "Professor - II", "Professor - III", "Professor - IV"):
+            cargo = cargo.replace("Professor - ", "Professor - Classe ")
+
+        if str(solicitacao.get("nivel_salarial") or "").strip():
+            cargo = f"{cargo}, Nível: {solicitacao['nivel_salarial'].strip()}"
+
+        cargo = f"{cargo}, Vínculo: {solicitacao.get('vinculo')}"
 
         # O link da concessão foi gravado quando ela foi gerada. A concessão de antes disso o busca no SEI, já com o
         # processo aberto na SUFOP; nos demais casos o processo só é reaberto com o documento montado, logo abaixo.
@@ -572,7 +585,7 @@ def _executar_despacho(solicitacao, automacoes):
         corpo = preencher_modelo(modelo, "do despacho", {
             "nome_completo": solicitacao.get("nome"),
             "cpf": solicitacao.get("cpf"),
-            "cargo": solicitacao.get("cargo"),
+            "cargo": cargo,
             "lotacao": unidade.get("nome"),
             "referencia": solicitacao.get("referencia"),
             "documento_concessao": Markup('<a target="_blank" rel="noopener noreferrer" href="{}">{}</a>').format(
