@@ -128,14 +128,25 @@
                     Monitoramento consolidado por Coordenação Regional e Unidade
                 </p>
             </div>
-
-            <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-md-end">
-                <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
-                    Mês de Referência
-                </span>
-                <span class="fs-5 fw-bold text-success">
-                    <i class="bi bi-calendar3 me-1"></i>{{ dados.mes_referencia or "Sem registros" }}
-                </span>
+        
+            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-md-end">
+                    <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
+                        Mês de Referência Folha
+                    </span>
+                    <span class="fs-5 fw-bold text-success">
+                        <i class="bi bi-calendar3 me-1"></i>{{ dados.mes_referencia or "Sem registros" }}
+                    </span>
+                </div>
+            
+                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-md-end">
+                    <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
+                        Previsão de Fechamento
+                    </span>
+                    <span class="fs-5 fw-bold text-primary">
+                        <i class="bi bi-calendar-check me-1"></i>{{ dados.mes_referencia_corte or "Sem registros" }}
+                    </span>
+                </div>
             </div>
         </div>
     </div>

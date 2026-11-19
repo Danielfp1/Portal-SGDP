@@ -43,6 +43,7 @@ def obter_dados_dashboard_faltas(coordencao_id=None) -> dict:
         if not primeiro_registro:
           return {
               "mes_referencia": None,
+              "mes_referencia_corte": None,
               "coordenacao_filtrada_id": coordencao_id,
               "resumo": {
                   "total_faltas": 0,
@@ -57,6 +58,7 @@ def obter_dados_dashboard_faltas(coordencao_id=None) -> dict:
           }
 
         mes_referencia = primeiro_registro.mes_referencia
+        mes_referencia_corte = _calcular_mes_corte(mes_referencia)
         hoje = date.today()
 
         filtros = [
@@ -213,6 +215,7 @@ def obter_dados_dashboard_faltas(coordencao_id=None) -> dict:
 
         return {
             "mes_referencia": mes_referencia,
+            "mes_referencia_corte": mes_referencia_corte,
             "coordenacao_filtrada_id": coordencao_id,
             "resumo": {
                 "total_faltas": total_faltas_geral,
@@ -238,6 +241,25 @@ def _atraso_para_minutos(atraso_str: str) -> int:
     return horas * 60 + minutos
   except ValueError:
     return 0
+
+def _calcular_mes_corte(mes_ref: str):
+  """Recebe 'MM/YYYY' e retorna 'MM/YYYY' referente a 2 meses depois."""
+  if not mes_ref or "/" not in mes_ref:
+    return None
+  try:
+    mes_str, ano_str = mes_ref.strip().split("/")
+    mes = int(mes_str)
+    ano = int(ano_str)
+
+    mes_corte = mes + 3
+    ano_corte = ano
+    if mes_corte > 12:
+      mes_corte -= 12
+      ano_corte += 1
+
+    return f"05/{mes_corte:02d}/{ano_corte}"
+  except (ValueError, TypeError):
+    return None
 
 def atualiza_tabela_service(caminho_arquivo: str) -> pd.DataFrame:
     """
