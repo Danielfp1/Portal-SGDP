@@ -493,6 +493,9 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Movimentacao import Movimentacao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.MovimentacaoItem import MovimentacaoItem
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Historico import Historico
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Concessao import Concessao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoAto import ConcessaoAto
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoHistorico import ConcessaoHistorico
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
     from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 
