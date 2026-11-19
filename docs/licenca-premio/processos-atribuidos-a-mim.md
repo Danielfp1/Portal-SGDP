@@ -226,7 +226,7 @@ Status 5 (SUPLIC 2 e 3, ou 11):
 |------|----------|-------|
 | `gerar_ficha` | sem `evento_ficha_analise` e com `vinculo_id` | **Analisar** |
 
-Clique em **Analisar** (status 5) abre `GET /ficha_de_analise?vinculo_id=&processo=`. Clique em **Analisar** (status 1) abre `GET /ficha_de_analise?processo=&cpf=` e inclui `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular** e **Elaborar despacho** ficam na página Análise (status 1). No status 5: **Analisar** continua na coluna mesmo com a ficha já no SEI. Na página: **Recalcular**, **Confirmar**, cards da ficha e **Enviar ao SEI** (com alerta para substituir a ficha já incluída). Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
+Clique em **Analisar** (status 5) abre `GET /ficha_de_analise?vinculo_id=&processo=`. Clique em **Analisar** (status 1) abre `GET /ficha_de_analise?processo=&cpf=` e inclui `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular** e **Elaborar despacho** ficam na página Análise (status 1). No status 5: **Analisar** continua na coluna mesmo com a ficha já no SEI (linhas que ainda não foram reenviadas). Na página: **Recalcular**, **Confirmar**, cards da ficha e **Enviar ao SEI** (com alerta para substituir a ficha já incluída). O envio aceito pelo SEI passa a linha para o status 6. Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
 
 Status 4 (GEMOS 8 ou 11):
 
@@ -428,7 +428,7 @@ As chaves **`evento_despacho_mdl`** e **`evento_anexo_mdl` foram removidas** do 
 | `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI — ficou no lugar de `evento_anexo_mdl` |
 | `evento_despacho_gemos` | Despacho GEMOS (modulação) — ficou no lugar de `evento_despacho_mdl` |
 | `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI — ficou no lugar de `evento_anexo_mdl` |
-| `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI (status 5) |
+| `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI; o envio aceito passa o status de 5 para 6 |
 | `evento_despacho_concessorio` | Gravado ao incluir o despacho concessório no SEI (status 8) |
 | `evento_despacho_indeferido` | Gravado ao incluir o despacho de indeferimento no SEI (status 7) |
 
@@ -501,8 +501,8 @@ Outros `status_id` receberão botões em entregas futuras.
 31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 32. Status **Ficha de análise** (`status_id = 5`) com `vinculo_id` e sem `evento_ficha_analise` → **Analisar**.
 33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
-34. **Emitir PDF** só abre o preview; **Enviar ao SEI** inclui o PDF, flash com link, `evento_ficha_analise` gravado, `status_id` permanece 5.
-35. Após enviar, a coluna Ação do status 5 mostra `—`.
+34. **Emitir PDF** só abre o preview e não muda o status. **Enviar ao SEI** aceito pelo SEI inclui o PDF, flash com link e a ida para a Análise Final, grava `evento_ficha_analise` e passa `status_id` de 5 para 6. Recusa do SEI deixa a linha no 5.
+35. Após o envio aceito, a linha sai do status 5: em Processos Atribuídos a Mim a coluna Ação mostra `—` e a linha aparece na Análise Final.
 36. Segundo **Enviar ao SEI** → alerta inline (HTTP 409); banco e SEI sem documento duplicado.
 
 ## Relacionado

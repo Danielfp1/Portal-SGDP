@@ -2549,7 +2549,7 @@ def enviar_ficha_de_analise():
         )
         if resultado.get("status") == "success":
             mensagem_base = resultado.get("message") or (
-                "Ficha de análise gerada e incluída no SEI com sucesso."
+                "Ficha de análise gerada e incluída no SEI. O processo foi para a Análise Final."
             )
             flash(
                 _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),

@@ -89,6 +89,10 @@ Body: `{ "processo", "decisao": "favoravel" | "desfavoravel" }`.
 
 Negação de acesso à fila: `O usuário não possui permissão para a Análise Final.`
 
+## Chegada na fila
+
+O envio da ficha aceito pelo SEI (`enviar_ficha_de_analise`) grava `evento_ficha_analise` e, no mesmo commit, passa `status_id` de 5 (Ficha de análise) para 6. Vale no primeiro envio e na substituição. Se o SEI recusar, a linha fica no 5. Se a ficha antiga for excluída e a nova não entrar, o número é limpo e o status continua 5. Emitir PDF e salvar os campos da ficha não mudam o status. No 6 esta rota de envio recusa. Linha devolvida ao 5 pelo modal de Despachos Concessórios pode ser enviada de novo; o SEI aceito leva outra vez ao 6. Linhas que já estavam no 5 com ficha gravada continuam no 5 até um novo envio aceito.
+
 ## Fora desta tela
 
-Passagem do status 5 para o 6. Documento de parecer no SEI. Novo nível de acesso.
+Documento de parecer no SEI. Novo nível de acesso.
