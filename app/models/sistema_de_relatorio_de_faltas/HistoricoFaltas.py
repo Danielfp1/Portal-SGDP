@@ -36,6 +36,8 @@ class HistoricoFaltas(db.Model):
     atraso:                     Mapped[str] = mapped_column(String(10), server_default="**:**")
     falta:                      Mapped[int] = mapped_column(default=0)
     num_servidores:             Mapped[int] = mapped_column(default=0)
+    num_servidores_atraso:      Mapped[int] = mapped_column(default=0)
+    num_servidores_falta:       Mapped[int] = mapped_column(default=0)
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
 
