@@ -12,7 +12,6 @@
     var urlLpUsufruidas = boot.getAttribute("data-url-lp-usufruidas") || "";
     var urlAfastamentos = boot.getAttribute("data-url-afastamentos") || "";
     var urlAverbacoes = boot.getAttribute("data-url-averbacoes") || "";
-    var ocultarOrdemInterrompido = boot.getAttribute("data-ocultar-ordem-interrompido") === "1";
     var modoModal = !!(btnDetalhes && modalEl);
     var modal = modoModal ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
 
@@ -28,6 +27,13 @@
         if (valor === null || valor === undefined) return "-";
         var t = String(valor).trim();
         return t ? t : "-";
+    }
+
+    function textoOrdemQuinquenio(valor) {
+        if (valor === null || valor === undefined) return "-";
+        var t = String(valor).trim();
+        if (!t || Number(t) === 0) return "-";
+        return t;
     }
 
     function vinculoIdAtual() {
@@ -88,9 +94,7 @@
             if (interrompido) {
                 tr.className = "table-danger";
             }
-            var ordem = (interrompido && ocultarOrdemInterrompido)
-                ? ""
-                : textoOuTraco(q.ordem_quinquenio);
+            var ordem = textoOrdemQuinquenio(q.ordem_quinquenio);
             tr.innerHTML =
                 "<td>" + ordem + "</td>" +
                 "<td>" + formatarDataBr(q.inicio) + "</td>" +

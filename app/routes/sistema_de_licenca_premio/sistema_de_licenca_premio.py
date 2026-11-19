@@ -7,12 +7,14 @@ from io import BytesIO
 import base64
 from app.config.requests import requests_session
 import os
+import re
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup, escape
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -100,7 +102,11 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_registros_automaçoes,
     inlcuir_despachos_e_prints,
     inserir_sei_documento_indeferido_service,
-    read_detalhes_requerimento_indefericao_doc_service
+    read_detalhes_requerimento_indefericao_doc_service,
+    lista_requerimentos_analise_sgdp_service,
+    read_analise_sgdp_detalhes_service,
+    analise_sgdp_editar_detalhes_service,
+    lista_filtros_requerimentos_lp_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -2704,3 +2710,76 @@ def read_detalhes_requerimento_indefericao_doc():
         return response, 500
     else:
         return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
+
+
+@sistema_de_licenca_premio_blueprint.route("/analise_sgdp_page", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def analise_sgdp_page():
+    detalhes_requerimento = Detalhes_requerimento()
+
+    if request.method == "GET":
+        request_data = request.args
+        pagina_requerimentos = request_data.get("pagina_requerimentos", 1)
+        filtros_query = list(request_data.keys())
+        nro_processo = request_data.get("input-nro_processo-filtro", "").strip()
+
+        response = lista_filtros_requerimentos_lp_service()
+        if response.get("status") != "success":
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+        lista_filtros = response.get("data")
+
+        response = lista_requerimentos_analise_sgdp_service(pagina_requerimentos=pagina_requerimentos, filtros_query=filtros_query, nro_processo=nro_processo)
+        if response.get("status") != "success":
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+        response = response.get("data")
+
+        paginas_totais = response.get("paginas_totais")
+        pagina_atual = response.get("pagina")
+        lista_requerimentos = response.get("requerimentos")
+        filtros_ativos = [re.sub(r"^.*?-", "", item) for item in filtros_query]
+
+        return render_template("sistema_de_licenca_premio/home/analise_sgdp_pagina.html",
+            paginas_totais=paginas_totais,
+            pagina_atual=pagina_atual,
+            lista_requerimentos=lista_requerimentos,
+            detalhes_requerimento=detalhes_requerimento,
+            lista_filtros=lista_filtros,
+            filtros_ativos=filtros_ativos,
+            nro_processo=nro_processo
+        )
+
+    elif request.method == "POST":
+        if detalhes_requerimento.validate_on_submit():
+
+            response = analise_sgdp_editar_detalhes_service(detalhes_requerimento=detalhes_requerimento)
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
+
+        else:
+            return {"status": "error", "message": f"\"{next(iter(detalhes_requerimento.errors))}\": {detalhes_requerimento.errors[next(iter(detalhes_requerimento.errors))]}", "data": ""}, 400
+    else:
+        return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
+
+
+@sistema_de_licenca_premio_blueprint.route("/read_analise_sgdp_detalhes", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def read_analise_sgdp_detalhes():
+    if request.method == "GET":
+        request_data = request.args
+        nro_processo_servidor = request_data.get("nro_processo_servidor")
+        vinculo_servidor = request_data.get("vinculo_servidor")
+
+        if not nro_processo_servidor or not vinculo_servidor:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = read_analise_sgdp_detalhes_service(nro_processo_servidor=nro_processo_servidor, vinculo_servidor=vinculo_servidor)
+
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+    else:
+        return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405

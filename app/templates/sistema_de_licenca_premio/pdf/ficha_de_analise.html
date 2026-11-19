@@ -483,7 +483,7 @@
             <tbody>
                 {% for q in dados.quinquenios %}
                 <tr>
-                    <td>{{ loop.index }}º</td>
+                    <td>{% if q.ordem_quinquenio is defined %}{% if q.ordem_quinquenio|int == 0 %}-{% else %}{{ q.ordem_quinquenio }}º{% endif %}{% else %}{{ loop.index }}º{% endif %}</td>
                     <td class="c">{{ formatar_data_br(q.inicio) }}</td>
                     <td class="c">{{ formatar_data_br(q.fim) }}</td>
                     <td>{{ q.status | default('', true) }}</td>

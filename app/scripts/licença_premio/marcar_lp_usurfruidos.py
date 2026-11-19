@@ -60,7 +60,7 @@ def checar_lp_usufruidas(lista_vinculos: list[int]) -> dict:
     """
     Recebe uma lista de vínculos e retorna:
     {
-        vinculo_id: quantidade_lp_usufruidas
+        vinculo_id: {"quantidade": 2, "meses_parciais": 1}
     }
     """
 
@@ -96,15 +96,14 @@ def marcar_lp_usufruidos(mapa_lp: dict):
     """
     Recebe:
     {
-        16921: 2,
-        243838: 1,
-        23082: 3
+        16921: {"quantidade": 2, "meses_parciais": 1},
+        243838: {"quantidade": 1, "meses_parciais": 0},
     }
 
     E envia no formato exigido pela API:
     {
         "data": [
-            { "vinculo_id": 16921, "quantidade_lp_usufruidas": 2 },
+            { "vinculo_id": 16921, "quantidade_lp_usufruidas": 2, "meses_parciais": 1 },
             ...
         ]
     }
@@ -113,9 +112,10 @@ def marcar_lp_usufruidos(mapa_lp: dict):
     data = [
         {
             "vinculo_id": vinculo_id,
-            "quantidade_lp_usufruidas": quantidade
+            "quantidade_lp_usufruidas": contagem["quantidade"],
+            "meses_parciais": contagem["meses_parciais"],
         }
-        for vinculo_id, quantidade in mapa_lp.items()
+        for vinculo_id, contagem in mapa_lp.items()
     ]
 
     response = requests_session.post(

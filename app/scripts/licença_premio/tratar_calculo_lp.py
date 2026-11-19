@@ -12,6 +12,9 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o 
 
 # Imports locais
 from app.config.db import db
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    proxima_ordem_quinquenio,
+)
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
 from app.config.config import create_context
@@ -19,6 +22,7 @@ from app.config.config import create_context
 
 vinculos_ids_erros = list()
 vinculos_ids_sucesso = list()
+
 
 class TratamentoLicencaPremioORM:
     def __init__(self, access_path, db_session):
@@ -184,9 +188,9 @@ class TratamentoLicencaPremioORM:
                             query = (
                                 """
                                     insert into
-                                        SGDP_SISTEMA_LP_QUINQUENIOS (vinculo_id, ordem_quinquenio, inicio, fim, status_q, justificativa, registro_id, usufruida)
+                                        SGDP_SISTEMA_LP_QUINQUENIOS (vinculo_id, ordem_quinquenio, inicio, fim, status_q, justificativa, registro_id, usufruida, meses_usufruidos)
                                     values
-                                        (:placeholder_vinculo_id, :placeholder_ordem_quinquenio, :placeholder_inicio, :placeholder_fim, :placeholder_status_q, :placeholder_justificativa, :placeholder_registro_id, :placeholder_usufruida)
+                                        (:placeholder_vinculo_id, :placeholder_ordem_quinquenio, :placeholder_inicio, :placeholder_fim, :placeholder_status_q, :placeholder_justificativa, :placeholder_registro_id, :placeholder_usufruida, :placeholder_meses_usufruidos)
                                 """
                             )
 
@@ -198,7 +202,8 @@ class TratamentoLicencaPremioORM:
                                 "placeholder_status_q": entry["status_q"],
                                 "placeholder_justificativa": entry["justificativa"],
                                 "placeholder_registro_id": registro_id,
-                                "placeholder_usufruida": entry["usufruida"]
+                                "placeholder_usufruida": entry["usufruida"],
+                                "placeholder_meses_usufruidos": 3 if entry["usufruida"] else 0,
                             })
                     
                         except Exception as e:
@@ -248,16 +253,26 @@ class TratamentoLicencaPremioORM:
                 response = self.buscar_tabela_access(vinculo[0])
                 response = response.to_dict(orient="records")
 
-                dados_atualizados.append(
-                    ([{
+                quinquenios = []
+                ordem = 0
+                for df_row in response:
+                    inicio = df_row["DATA_INICIO_QUINQUENIO"].date()
+                    fim = df_row["DATA_FIM_QUINQUENIO"].date()
+                    ordem, ordem_gravada = proxima_ordem_quinquenio(
+                        ordem, df_row["STATUS"], inicio, fim
+                    )
+                    quinquenios.append({
                         "vinculo_id": vinculo[1],
-                        "ordem_quinquenio": i + 1,
-                        "inicio": df_row["DATA_INICIO_QUINQUENIO"].date(),
-                        "fim": df_row["DATA_FIM_QUINQUENIO"].date(),
+                        "ordem_quinquenio": ordem_gravada,
+                        "inicio": inicio,
+                        "fim": fim,
                         "status_q": df_row["STATUS"],
                         "justificativa": df_row["OBS"],
-                        "usufruida": 0 if df_row["GOZADO"] is False else 1
-                    } for i, df_row in enumerate(response)],
+                        "usufruida": 0 if df_row["GOZADO"] is False else 1,
+                    })
+
+                dados_atualizados.append(
+                    (quinquenios,
                     {
                         "usuario_id": 147,
                         "data_calculo": data_calculo,

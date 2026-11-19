@@ -3114,7 +3114,7 @@
             const data = await response.json();
 
             if (!response.ok || data["status"] !== "success") {
-                modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+                modalAviso("error", "Erro", data["message"] || `Não foi possível inserir o documento no SEI, tente novamente.`);
                 return;
             }
             else {
@@ -3124,7 +3124,7 @@
 
         }
         catch (err) {
-            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+            modalAviso("error", "Erro", data["message"] || `Erro na tentativa de inserção de documento no SEI, tente novamente.`);
             console.error(err);
         }
         finally {
@@ -3172,7 +3172,7 @@
         const data = await response.json();
 
         if (!response.ok || data["status"] !== "success") {
-            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+            modalAviso("error", "Erro", data["message"] || `Não foi possível buscar os dados do indeferimento, tente novamente.`);
             return;
         }
         else {
