@@ -6,7 +6,7 @@
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
 - **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. A busca e a troca de vínculo ficam no modal **Buscar servidor**. Com `vinculo_id` já gravado, o modal abre em **Não é esse vínculo ou servidor?**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
-- **5 Ficha de análise:** os cards da ficha, **Recalcular**, coluna **Confirmar**, **Considerar** editável, **Emitir PDF** e **Enviar ao SEI**. Sem **Elaborar despacho**. Com `evento_ficha_analise` já gravado, **Enviar ao SEI** pede confirmação para excluir a ficha antiga e incluir a nova.
+- **5 Ficha de análise:** os cards da ficha, **Recalcular**, coluna **Confirmar**, **Considerar** editável, **Emitir PDF** e **Enviar ao SEI**. Sem **Elaborar despacho**. Com `evento_ficha_analise` já gravado, **Enviar ao SEI** pede confirmação para excluir a ficha antiga e incluir a nova. O alerta avisa que, se o SEI aceitar, o processo vai para a Análise Final. O primeiro envio, sem número, não abre esse alerta.
 - **7 Indeferido:** vínculo e servidor; **Elaborar despacho**. Sem Recalcular e sem cards da ficha.
 - **8 Despacho Concessório:** vínculo e servidor. Sem a chave do bloco: **Gerar despacho concessório**. Com `pendente`: **Incluir no bloco** (modal curto, só o select). Com o id do bloco: texto **Aguardando assinatura**, sem botão. Sem Recalcular e sem cards da ficha. O modal de gerar não tem select de modelo nem campo de início do gozo: mostra o modelo recomendado, `data_inicial_gozo` e `qtd_meses_concedido` em texto. `evento_requerimento` e `evento_ficha_analise` já no JSON: o modal só mostra o link (sem select). Se faltar a ficha, pede o número deste processo. Na prorrogação, o concessório anterior é sempre número digitado (outro processo; sem select deste processo). O número anterior, sozinho, não troca o botão da página.
 
@@ -66,7 +66,7 @@ Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: a
 | Nome | `Servidor.nome` |
 | CPF | `Servidor.cpf` |
 | Nº do vínculo | `Vinculo.vinculo` (número RH; não é `vinculo_id`) |
-| Cargo | `Vinculo.cargo.descricao` |
+| Cargo | Texto montado na busca da ficha. O nome segue a mesma regra do Goiás Prev; a letra de `Vinculo.nivel_salarial`, quando existe, entra depois, separada por vírgula. `Professor Assistente` seguido de letra: `Professor Assistente, Nível "A"`; com letra de salário: `Professor Assistente, Nível "A", Referência "H"`. Nome com professor e hífen: o primeiro `-` vira `, Classe ` (`Professor, Classe IV, Nível "G"`). `Agente Administrativo Educacional Técnico` mantém o nome e, com letra, usa `Nível`. Os demais, inclusive apoio, mantêm o nome e, com letra, usam `Referência`. Sem letra, fica só o nome |
 | Função | `Modulacao.funcao.descricao` da modulação vigente (`funcao` em `buscar_dados_ficha`) |
 | Lotação | `Modulacao.unidade.nome_analitico` (fallback `nome_folha`) |
 | CRE | `Modulacao.unidade.coordenacao_regional.nome` |
@@ -132,11 +132,11 @@ O Portal grava de novo os campos da ficha (`salvar_dados_ficha`), gera o mesmo P
 | `NivelAcesso` | `0` |
 | Chave | `eventos_json.evento_ficha_analise` |
 
-A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller e `vinculo_id` da linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha, sem `substituir: true` → HTTP 409 e o documento permanece. Com `substituir: true`, a API exclui o documento de `evento_ficha_analise` (unidade `12479`) e inclui o PDF novo no lugar. Exclusão falha: o antigo permanece e o novo não entra. Exclusão ok e inclusão falha: o evento é limpo e o próximo envio inclui direto. A leitura fecha antes da chamada ao SEI. **Não** altera `status_id`.
+A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller e `vinculo_id` da linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha, sem `substituir: true` → HTTP 409 e o documento permanece no status 5. Com `substituir: true`, a API exclui o documento de `evento_ficha_analise` (unidade `12479`) e inclui o PDF novo no lugar. Exclusão falha: o antigo permanece, o novo não entra e o status continua 5. Exclusão ok e inclusão falha: o evento é limpo, o status continua 5 e o próximo envio aceito inclui direto e passa para o 6. A leitura fecha antes da chamada ao SEI. Quando o SEI aceita, o mesmo commit grava o número e passa `status_id` de 5 para 6 (Análise Final). Fora do 5 a rota recusa. **Emitir PDF** e salvar os campos da ficha não mudam o status.
 
-O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST. Os dois, quando já existe ficha, abrem o modal **Alerta** (padrão do encaminhar) citando o número do documento. **Cancelar** fecha só o alerta; o preview continua aberto se o clique veio dele. **Excluir e enviar** manda `substituir: true`. O primeiro envio inclui direto, sem esse alerta.
+O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST. Os dois, quando já existe ficha, abrem o modal **Alerta** (padrão do encaminhar) citando o número do documento e avisando que, se o SEI aceitar, o processo vai para a Análise Final. **Cancelar** fecha só o alerta; o preview continua aberto se o clique veio dele. **Excluir e enviar** manda `substituir: true`. O primeiro envio inclui direto, sem esse alerta.
 
-Sucesso: flash `success` com link do documento e redirect para Processos Atribuídos a Mim. Erro: alerta no modal do PDF (ou inline na ficha, se o clique for na página). Sem `alert()`.
+Sucesso, no primeiro envio e na substituição: flash `success` com o link do documento e a frase de que o processo foi para a Análise Final, e redirect para Processos Atribuídos a Mim. Erro: alerta no modal do PDF (ou inline na ficha, se o clique for na página). Sem `alert()`.
 
 ## Endpoints BFF
 
@@ -171,8 +171,8 @@ Processos Atribuídos a Mim (status 5 Ficha de análise)
     → JS busca dados consolidados (servidor + ProcessoLP + RankingLP)
     → cards da ficha, Recalcular, Confirmar e Considerar
     → Emitir PDF → preview no modal (footer Enviar ao SEI)
-    → Enviar ao SEI → se já houver ficha, alerta Excluir e enviar; senão inclui direto
-    → PDF no processo + evento_ficha_analise
+    → Enviar ao SEI → se já houver ficha, alerta Excluir e enviar (exclusão e ida para a Análise Final); senão inclui direto
+    → PDF no processo + evento_ficha_analise + status 6 (Análise Final)
 Home (card Ficha de análise, sem processo)
     → GET /ficha_de_analise
     → busca CPF ou nome → escolhe vínculo (sem associar_vinculo)

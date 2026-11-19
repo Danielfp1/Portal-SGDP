@@ -64,7 +64,7 @@ Depois que o processo passa na validação SEI, o script procura `evento_ficha_a
 
 `evento_requerimento` continua só da coluna `evento` do Access.
 
-Linha que já está no SQL e vigente no status 8: `app/scripts/licença_premio/preencher_ficha_analise_processos_lp.py` ([how-to](preencher-ficha-analise-processos-lp.md)). A ficha continua só na chave vazia. O mesmo script lê o Access e atualiza meses e quinquênios. Não mexe em requerimento nem status.
+Linha que já está no SQL e vigente no status 8: `app/scripts/licença_premio/preencher_ficha_analise_processos_lp.py` ([how-to](preencher-ficha-analise-processos-lp.md)). A ficha continua só na chave vazia. Esse script grava só `evento_ficha_analise`. Não mexe em requerimento, status, meses nem quinquênios.
 
 ## Status (Access e SGDP em paralelo)
 
