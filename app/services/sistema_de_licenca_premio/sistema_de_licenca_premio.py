@@ -28,6 +28,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
@@ -2074,14 +2075,14 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
         return {"status": "success", "message": "Detalhes do requerimento em questão buscados com sucesso!", "data": data}
 
 
-def analise_sgdp_editar_detalhes_service(detalhes_requerimento) -> dict:
+def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
     try:
-        detalhes_requerimento_data = detalhes_requerimento.data
-        del detalhes_requerimento_data["csrf_token"]
         detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
+        detalhes_requerimento_data["blocos_assinaturas"] = int(detalhes_requerimento_data["blocos_assinaturas"])
         for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
             detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
+            detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
 
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
                                         json={
@@ -2099,10 +2100,27 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento) -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         try:
-            response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
-            response = response.json()
-            if response.get("status") != "success":
-                raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
+            if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
+
+                response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
+                response = response.json()
+                if response.get("status") != "success":
+                    raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
+                blocos_assinaturas = response.get("data").get("Blocos")
+
+                # Retira dos blocos de assinaturas que estão incluídos
+                for bloco in blocos_assinaturas:
+                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                        raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
+                else:
+                    # Incluí no bloco de assinatura selecionado
+                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
 
         except Exception as e:
             logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
@@ -2126,3 +2144,29 @@ def lista_filtros_requerimentos_lp_service() -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Lista de filtros buscada com sucesso!", "data": data}
+
+
+def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
+    try:
+        unidade_suplic = UNIDADE_SUPLIC
+        bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
+        bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
+        anotacao = encaminhar_docs_bloco_data.get("anotacao")
+
+        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=unidade_suplic, unidade_destino=unidade_suplic, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
+        if response[0]:
+            raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
+
+        data = ""
+        if response[1]:
+            data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
+        if response[2]:
+            data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
+        if data:
+            raise ConnectionError(data)
+
+    except Exception as e:
+        logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}

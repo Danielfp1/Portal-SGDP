@@ -1,20 +1,27 @@
 from flask_wtf import FlaskForm
-from markupsafe import Markup
-from wtforms import SubmitField, FormField, validators, IntegerField, DateField, StringField, SelectField, FloatField, BooleanField, MonthField, FieldList, HiddenField
+from wtforms import FormField, validators, IntegerField, DateField, StringField, SelectField, BooleanField, FieldList, HiddenField
 from wtforms.validators import ValidationError
+
+from .blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_VALIDOS
 
 class Quinquenios(FlaskForm):
     class Meta:
         csrf = False
 
-    ordem_quinquenio = IntegerField(
-        label="Ordem",
+    id_quinquenio = HiddenField(
+        label="id",
         validators=[
             validators.input_required()
         ],
         render_kw={
             "readonly": True
         }
+    )
+    ordem_quinquenio = StringField(
+        label="Ordem",
+        validators=[
+            validators.input_required()
+        ]
     )
     inicio = DateField(
         label="Data de ínicio",
@@ -166,7 +173,7 @@ class Detalhes_requerimento(FlaskForm):
     )
     blocos_assinaturas = SelectField(
         label="Bloco de assinatura",
-        choices=[(1954785, "5 - Professor (Gerente e Secretária)"), (1954786, "6 - Professor (Gerente e Secretária)"), (1954806, "7 - Administrativo (Gerente e Secretária)"), (1954788, "8 - Administrativo (Gerente e Secretária)")],
+        choices=BLOCOS_ASSINATURAS,
         validators=[
             validators.input_required()
         ]
