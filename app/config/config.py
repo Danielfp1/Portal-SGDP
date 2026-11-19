@@ -57,6 +57,7 @@ from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relator
 from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove import sistema_de_progressao_promove_blueprint
 from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
+from app.routes.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import sistema_de_relatorio_de_faltas_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
 
@@ -153,6 +154,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
     app.register_blueprint(sistema_de_licenca_premio_blueprint, url_prefix='/sistema_de_licenca_premio')
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
+    app.register_blueprint(sistema_de_relatorio_de_faltas_blueprint, url_prefix='/sistema_de_relatorio_de_faltas')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
     app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
