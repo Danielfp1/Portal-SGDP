@@ -2757,7 +2757,8 @@ def analise_sgdp_page():
             lista_origem=lista_origem,
             lista_filtros=lista_filtros,
             filtros_ativos=filtros_ativos,
-            nro_processo=nro_processo
+            nro_processo=nro_processo,
+            hide_btn_voltar=True
         )
 
     elif request.method == "POST":

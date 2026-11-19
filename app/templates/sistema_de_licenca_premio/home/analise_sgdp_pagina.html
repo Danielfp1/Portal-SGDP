@@ -564,12 +564,12 @@
 {% block lp_content %}
 
 
-    <div class="lp-processo-outer">
+    <div class="w-100">
         <h2 class="text-center my-3">ANÁLISE - SGDP</h2>
         {# Formulário de filtros #}
         <form id="form-filtros-requerimentos" method="GET" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}"></form>
 
-        <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 62vh; max-height: 62vh; max-width: 85vw;">
+        <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 67vh; max-height: 67vh; max-width: 100%;">
             <div class="lp-filtros-toolbar mb-3 d-flex align-items-end" style="min-height: 6vh; max-height: 6vh;">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
                     <label for="lp-processo-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
@@ -654,6 +654,7 @@
             </div>
         </div>
     </div>
+        <a href="{{ url_for('sistema_de_licenca_premio.home_page') }}" class="text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2 " style="max-width: 100px;" id="btn-voltar"><img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar" height="20" class="mt-1"><span>Voltar</span></a>
 
     {# Modal de Análise #}
     <div class="modal fade" id="lp-editar-vazios-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-titulo" aria-hidden="true">
