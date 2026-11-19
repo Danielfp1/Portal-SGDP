@@ -608,7 +608,7 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" title="Atualizar a página" aria-label="Atualizar a página" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
                 </div>
                 <div class="d-flex align-items-center gap-2" style="margin-bottom: 4px;">
-                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="lp-blocos-assinaturas" title="Controlar blocos de assinaturas" aria-label="Controlar blocos de assinaturas">Blocos de assinaturas</button>
+                    <button type="button" class="btn btn-sm bg-custom-green-1 text-white text-nowrap" id="lp-blocos-assinaturas" title="Controlar blocos de assinaturas" aria-label="Controlar blocos de assinaturas">Blocos de assinaturas</button>
                 </div>
             </div>
             <div class="table-responsive lp-processo-table-card">
@@ -1060,6 +1060,29 @@
         const element_modal_filtros = document.getElementById("lp-blocos-assinaturas-modal");
         const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
         modal_filtros.show();
+    })
+
+    const select_bloco_origem = document.getElementById("bloco_origem");
+    select_bloco_origem.addEventListener("change", () => {
+        const select_bloco_encaminhar = document.getElementById("bloco_destino");
+        const bloco_origem = parseInt(select_bloco_origem.value);
+
+        if (bloco_origem === 1954782) {
+            select_bloco_encaminhar.value = 1954785;
+            return;
+        }
+        else if (bloco_origem === 1954775) {
+            select_bloco_encaminhar.value = 1954786;
+            return;
+        }
+        else if (bloco_origem === 1954778) {
+            select_bloco_encaminhar.value = 1954806;
+            return;
+        }
+        else if (bloco_origem === 1954780) {
+            select_bloco_encaminhar.value = 1954788;
+            return;
+        }
     })
 
 </script>
