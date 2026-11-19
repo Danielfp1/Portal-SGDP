@@ -226,7 +226,7 @@ Status 5 (SUPLIC 2 e 3, ou 11):
 |------|----------|-------|
 | `gerar_ficha` | sem `evento_ficha_analise` e com `vinculo_id` | **Analisar** |
 
-Clique em **Analisar** (status 5) abre `GET /ficha_de_analise?vinculo_id=&processo=`. Clique em **Analisar** (status 1) abre `GET /ficha_de_analise?processo=&cpf=` e inclui `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular** e **Elaborar despacho** ficam na página Análise (status 1). Cards da ficha e **Enviar ao SEI** só no status 5. Com `evento_ficha_analise` já gravado, a coluna mostra `—`. Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
+Clique em **Analisar** (status 5) abre `GET /ficha_de_analise?vinculo_id=&processo=`. Clique em **Analisar** (status 1) abre `GET /ficha_de_analise?processo=&cpf=` e inclui `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular** e **Elaborar despacho** ficam na página Análise (status 1). No status 5: **Analisar** continua na coluna mesmo com a ficha já no SEI. Na página: **Recalcular**, **Confirmar**, cards da ficha e **Enviar ao SEI** (com alerta para substituir a ficha já incluída). Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
 
 Status 4 (GEMOS 8 ou 11):
 

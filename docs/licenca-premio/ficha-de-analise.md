@@ -6,7 +6,7 @@
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
 - **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. A busca e a troca de vínculo ficam no modal **Buscar servidor**. Com `vinculo_id` já gravado, o modal abre em **Não é esse vínculo ou servidor?**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
-- **5 Ficha de análise:** os cards da ficha, **Emitir PDF** e **Enviar ao SEI**. Sem **Recalcular**, sem coluna **Confirmar** e sem **Elaborar despacho**. A coluna **Considerar** das averbações fica visível e travada com a escolha gravada.
+- **5 Ficha de análise:** os cards da ficha, **Recalcular**, coluna **Confirmar**, **Considerar** editável, **Emitir PDF** e **Enviar ao SEI**. Sem **Elaborar despacho**. Com `evento_ficha_analise` já gravado, **Enviar ao SEI** pede confirmação para excluir a ficha antiga e incluir a nova.
 - **7 Indeferido:** vínculo e servidor; **Elaborar despacho**. Sem Recalcular e sem cards da ficha.
 - **8 Despacho Concessório:** vínculo e servidor. Sem a chave do bloco: **Gerar despacho concessório**. Com `pendente`: **Incluir no bloco** (modal curto, só o select). Com o id do bloco: texto **Aguardando assinatura**, sem botão. Sem Recalcular e sem cards da ficha. O modal de gerar não tem select de modelo nem campo de início do gozo: mostra o modelo recomendado, `data_inicial_gozo` e `qtd_meses_concedido` em texto. `evento_requerimento` e `evento_ficha_analise` já no JSON: o modal só mostra o link (sem select). Se faltar a ficha, pede o número deste processo. Na prorrogação, o concessório anterior é sempre número digitado (outro processo; sem select deste processo). O número anterior, sozinho, não troca o botão da página.
 
@@ -23,7 +23,7 @@ Entrada principal: botão **Analisar** em [Processos Atribuídos a Mim](processo
 
 O card da home continua apontando para a mesma rota (sem query). Sem processo, buscar por CPF ou nome e escolher o vínculo não chama `associar_vinculo` e não grava `ProcessoLP`. `history.replaceState` atualiza `vinculo_id`. Com vínculo: tabelas, **Recalcular**, coluna **Confirmar**, cards da ficha e **Emitir PDF**. **Enviar ao SEI** e **Elaborar despacho** ficam ocultos. Nº Processo SEI fica em branco e readonly. **Voltar** vai para a home. `buscar_dados_ficha` com `processo` vazio devolve servidor, idade e `processo_aposentadoria`, com `status_id` nulo e sem eventos.
 
-Com processo, `buscar_dados_ficha` devolve `status_id`: **Recalcular** e a coluna **Confirmar** no status 1; no status 5 os dois ficam ocultos. **Elaborar despacho** nos status 1, 7 e 8 (no 8 o rótulo segue o bloco: **Gerar despacho concessório**, **Incluir no bloco** ou o texto **Aguardando assinatura**). Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo, o preview do PDF não recebe `onEnviarSei`.
+Com processo, `buscar_dados_ficha` devolve `status_id`: **Recalcular**, a coluna **Confirmar** e **Considerar** editável nos status 1 e 5. **Elaborar despacho** nos status 1, 7 e 8 (no 8 o rótulo segue o bloco: **Gerar despacho concessório**, **Incluir no bloco** ou o texto **Aguardando assinatura**). Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo, o preview do PDF não recebe `onEnviarSei`.
 
 `voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
 
@@ -35,11 +35,11 @@ Sem `vinculo_id` na URL, a página não redireciona. O modal **Buscar servidor**
 
 Com `vinculo_id` já na URL, **Não é esse vínculo ou servidor?** abre o mesmo modal. A escolha atualiza o card e o de cálculo. A busca não associa sozinha: o select começa em **Selecione o vínculo** e a troca ocorre no `change`, no mesmo `POST /associar_vinculo`. O body manda `processo_lp_id` da linha aberta e o BFF repassa esse id. Com duas ou mais linhas ativas, a gravação fica nessa linha. Depois do sucesso, o modal fecha e `history.replaceState` atualiza `vinculo_id`. Falha (409 de despacho já gravado, linha ambígua ou outra recusa da API): flash `error` e a página recarrega no vínculo anterior, para o modal de flash. O mesmo link vale na ficha sem processo, depois que o vínculo foi escolhido. Sem vínculo, o card também tem o botão **Buscar servidor**, que reabre o modal.
 
-## Recalcular (status 1 e ficha sem processo)
+## Recalcular (status 1, status 5 e ficha sem processo)
 
-No status 5, **Recalcular** e a coluna **Confirmar** ficam ocultos. Os checkboxes **Considerar** aparecem desabilitados com a escolha gravada. Nas tabelas de afastamentos e de licenças-prêmio concedidas, a linha que não entra no cálculo fica tachada (amarela desmarcada); o amarelo permanece. O PDF de afastamentos continua sem essas linhas. Na ficha sem processo, Recalcular e Confirmar aparecem junto com os cards da ficha e as linhas não ficam tachadas. **Considerar** fica editável.
+Nos status 1 e 5, e na ficha sem processo, **Recalcular** e a coluna **Confirmar** aparecem. **Considerar** fica editável. Linha amarela: o checkbox entra no Recalcular. As demais já vêm marcadas e travadas. A marcação nova só muda quinquênios e o PDF depois do Recalcular. O PDF de afastamentos continua sem as linhas que ficaram de fora. Na ficha sem processo, Recalcular e Confirmar aparecem junto com os cards da ficha.
 
-Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`, `processo` quando a página tem processo, `processo_lp_id` da linha aberta, `afastamentos_confirmados`, `lp_confirmadas` e `averbacoes_ids`, que pode ser `[]`). O Recalcular busca o vínculo em `POST /api/sistema_de_licenca_premio/buscar_dados_do_servidor`, não no banco do Portal. O Portal calcula quinquênios daquele vínculo (averbações escolhidas, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Cada bloco de 90 dias liga `usufruida` e grava 3 em `meses_usufruidos`. Os dias que sobram viram meses pela divisão inteira por 30 (0, 1 ou 2) e vão no próximo quinquênio que não esteja interrompido, sem ligar `usufruida`. Abaixo de 30 dias não vira mês. Sem essa linha, o resto não é gravado. O ranking continua com o total arredondado dos dias. Por padrão não usa ocorrências com `sujeito_confirmacao`. No status 1, a última coluna **Confirmar**: linhas amarelas têm checkbox editável (as marcadas entram naquele Recalcular); as demais já vêm marcadas e travadas. O flag `sujeito_confirmacao` **não** é gravado; a linha continua amarela.
+Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`, `processo` quando a página tem processo, `processo_lp_id` da linha aberta, `afastamentos_confirmados`, `lp_confirmadas` e `averbacoes_ids`, que pode ser `[]`). O Recalcular busca o vínculo em `POST /api/sistema_de_licenca_premio/buscar_dados_do_servidor`, não no banco do Portal. O Portal calcula quinquênios daquele vínculo (averbações escolhidas, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Cada bloco de 90 dias liga `usufruida` e grava 3 em `meses_usufruidos`. Os dias que sobram viram meses pela divisão inteira por 30 (0, 1 ou 2) e vão no próximo quinquênio que não esteja interrompido, sem ligar `usufruida`. Abaixo de 30 dias não vira mês. Sem essa linha, o resto não é gravado. O ranking continua com o total arredondado dos dias. Por padrão não usa ocorrências com `sujeito_confirmacao`. Nos status 1 e 5, e na ficha sem processo, a última coluna **Confirmar**: linhas amarelas têm checkbox editável (as marcadas entram naquele Recalcular); as demais já vêm marcadas e travadas. O flag `sujeito_confirmacao` **não** é gravado; a linha continua amarela.
 
 Com processo, o POST manda `processo` e, depois do cálculo, a API grava `ProcessoLP.ocorrencias_confirmadas_json` (`afastamentos`, `lp` e `averbacoes`). Check sem Recalcular não grava. Ao reabrir, `carregarDados` chama `licencaPremioDefinirConfirmadosDoProcesso` com esse JSON. Chave `averbacoes` ausente ou `null`: ainda não houve escolha (só a de início mais antigo). Lista `[]`: nenhuma marcada. Ids que saíram da lista: interseção; se ficar vazia, volta a mais antiga. O `sessionStorage` não restaura a coluna **Considerar** quando há processo. Sem processo, afastamentos, LP e averbações ficam no `sessionStorage` (`lp-confirmados-{vinculoId}`, campo `averbacoes`). A marcação grava na sessão ao marcar. O emitir manda `averbacoes_ids` no POST, e o PDF usa essa lista.
 
@@ -132,9 +132,9 @@ O Portal grava de novo os campos da ficha (`salvar_dados_ficha`), gera o mesmo P
 | `NivelAcesso` | `0` |
 | Chave | `eventos_json.evento_ficha_analise` |
 
-A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller, `vinculo_id` da linha e ausência de `evento_ficha_analise` **nessa** linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha → HTTP 409. Falha no SEI não grava o protocolo. **Não** altera `status_id`.
+A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller e `vinculo_id` da linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha, sem `substituir: true` → HTTP 409 e o documento permanece. Com `substituir: true`, a API exclui o documento de `evento_ficha_analise` (unidade `12479`) e inclui o PDF novo no lugar. Exclusão falha: o antigo permanece e o novo não entra. Exclusão ok e inclusão falha: o evento é limpo e o próximo envio inclui direto. A leitura fecha antes da chamada ao SEI. **Não** altera `status_id`.
 
-O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST.
+O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST. Os dois, quando já existe ficha, abrem o modal **Alerta** (padrão do encaminhar) citando o número do documento. **Cancelar** fecha só o alerta; o preview continua aberto se o clique veio dele. **Excluir e enviar** manda `substituir: true`. O primeiro envio inclui direto, sem esse alerta.
 
 Sucesso: flash `success` com link do documento e redirect para Processos Atribuídos a Mim. Erro: alerta no modal do PDF (ou inline na ficha, se o clique for na página). Sem `alert()`.
 
@@ -145,7 +145,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/ficha_de_analise` | GET | Abre a tela |
 | `/sistema_de_licenca_premio/buscar_servidor_por_termo` | POST | Busca por CPF ou nome (`{ "termo" }`); proxy da API LP. Distinto de `buscar_dados_do_servidor` (por `vinculo_id`) |
 | `/sistema_de_licenca_premio/associar_vinculo` | POST | Grava `vinculo_id` no ProcessoLP (sem SEI) |
-| `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1 e tela Cálculo); aceita `averbacoes_ids`. Com `processo`, a API grava `ocorrencias_confirmadas_json` (`afastamentos`, `lp` e `averbacoes`) |
+| `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1, status 5 e ficha sem processo); aceita `averbacoes_ids`. Com `processo`, a API grava `ocorrencias_confirmadas_json` (`afastamentos`, `lp` e `averbacoes`) |
 | `/sistema_de_licenca_premio/recomendar_template_despacho` | POST | Recomenda o modelo de despacho (status, ranking, quinquênios) |
 | `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do `template_id` com tokens preenchidos (consulta `LinkAcesso`; não inclui documento) |
 | `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1, 7 e 8); aceita `conteudo_secoes` editado, `template_id` e eventos faltantes |
@@ -169,9 +169,10 @@ Processos Atribuídos a Mim (status 5 Ficha de análise)
     → clica "Analisar"
     → GET /ficha_de_analise?vinculo_id=&processo=
     → JS busca dados consolidados (servidor + ProcessoLP + RankingLP)
-    → cards da ficha visíveis
+    → cards da ficha, Recalcular, Confirmar e Considerar
     → Emitir PDF → preview no modal (footer Enviar ao SEI)
-    → Enviar ao SEI (modal) → PDF no processo + evento_ficha_analise
+    → Enviar ao SEI → se já houver ficha, alerta Excluir e enviar; senão inclui direto
+    → PDF no processo + evento_ficha_analise
 Home (card Ficha de análise, sem processo)
     → GET /ficha_de_analise
     → busca CPF ou nome → escolhe vínculo (sem associar_vinculo)

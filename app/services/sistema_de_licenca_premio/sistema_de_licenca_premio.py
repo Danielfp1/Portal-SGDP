@@ -852,16 +852,20 @@ def enviar_ficha_de_analise_lp_bff_service(
     vinculo_id: int,
     conteudo_pdf: str,
     processo_lp_id: Any = None,
+    substituir: bool = False,
 ) -> Dict[str, Any]:
     """Encaminha o PDF da ficha de análise para inclusão no SEI via API SGDP."""
+    corpo: Dict[str, Any] = {
+        "processo": processo,
+        "vinculo_id": vinculo_id,
+        "conteudo_pdf": conteudo_pdf,
+        "processo_lp_id": processo_lp_id,
+    }
+    if substituir:
+        corpo["substituir"] = True
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_ficha_de_analise",
-        json={
-            "processo": processo,
-            "vinculo_id": vinculo_id,
-            "conteudo_pdf": conteudo_pdf,
-            "processo_lp_id": processo_lp_id,
-        },
+        json=corpo,
         timeout=120,
     )
     try:
