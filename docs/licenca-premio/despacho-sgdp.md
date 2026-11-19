@@ -31,7 +31,7 @@ O Portal **não** executa esses passos. Recriar prints RHNet, bloco de assinatur
 | Destinos após inclusão | SUCA `6627`, depois CRE (`unidadeSEI` / `UnidSup`) |
 | Bloco de assinatura Access | `1677532` |
 
-Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Assunto fixo `Licença-prêmio`. Nome do Superintendente vai literal no HTML, como no Access.
+O `@cargo@` usa o mesmo texto do card da ficha (descrição crua do cargo mais a letra de `nivel_salarial`). A linha `Função:` fica abaixo de `Cargo:` e sai do HTML quando a modulação não tem função. Endereçamento inclui `@vinculo@`. Assunto fixo `Licença-prêmio`. Nome do Superintendente vai literal no HTML, como no Access.
 
 `@prints@` entra como HTML (âncoras `DocumentoFormatado` + `LinkAcesso` dos prints RHNet, ligadas por vírgula e « e »). `@periodos_gozo@` entra como texto em linha (`de {dataIni} a {+3 meses}` repetido `qntQuinq` vezes, com vírgula / « e »), não como lista de parágrafos.
 
@@ -40,7 +40,8 @@ Placeholders:
 | Placeholder | Origem no Access |
 |-------------|------------------|
 | `@cpf@` | parâmetro `CPF` |
-| `@cargo@` | `CARGO` (com formatação de Classe se Professor) |
+| `@cargo@` | Mesmo texto do card da ficha. `Professor - IV` com letra `G` → `Professor, Classe IV, Nível "G"`. Sem letra, não entra `Nível` nem `Referência` no fim |
+| `@funcao@` | Função da modulação vigente, sem código. Sem função, a linha não entra no HTML |
 | `@vinculo@` | parâmetro `vinculo` |
 | `@lotacao@` | parâmetro `LOTACAO` |
 | `@assunto@` | fixo `Licença-prêmio` |

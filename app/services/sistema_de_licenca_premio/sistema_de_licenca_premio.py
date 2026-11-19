@@ -30,6 +30,10 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 from app.config.requests import requests_session
 from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
+from app.services.sistema_de_licenca_premio.cargo_ficha import (
+    formatar_cargo_ficha,
+    remover_paragrafo_funcao,
+)
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
     selecionar_averbacoes,
@@ -1676,6 +1680,10 @@ def inlcuir_despachos_e_prints(ids: list):
             with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html", "r", encoding="utf-8") as f:
                 corpoTexto = f.read()
 
+            funcao_despacho = str(processo.get("funcao") or "").strip()
+            if not funcao_despacho:
+                corpoTexto = remover_paragrafo_funcao(corpoTexto)
+
             # Tira as quebras de linha (\n) da string
             corpoTextoProcessado = corpoTexto.replace("\n", "")
             
@@ -1690,7 +1698,12 @@ def inlcuir_despachos_e_prints(ids: list):
             # Substitui os placeholders
             corpoTextoProcessado = corpoTexto.replace("@nome_servidor@", processo['nome'])
             corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
-            corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", processo['cargo'])
+            corpoTextoProcessado = corpoTextoProcessado.replace(
+                "@cargo@",
+                formatar_cargo_ficha(processo.get("cargo"), processo.get("nivel_salarial")),
+            )
+            if funcao_despacho:
+                corpoTextoProcessado = corpoTextoProcessado.replace("@funcao@", funcao_despacho)
             corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", str(processo['vinculo']))
             corpoTextoProcessado = corpoTextoProcessado.replace("@lotacao@", processo['lotacao'])
             corpoTextoProcessado = corpoTextoProcessado.replace("@qtd_meses@", str(processo['qtd_meses_concedido']))

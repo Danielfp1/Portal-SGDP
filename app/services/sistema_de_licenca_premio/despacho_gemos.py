@@ -10,6 +10,7 @@ from typing import Any
 
 from requests import RequestException
 
+from app.services.sistema_de_licenca_premio.cargo_ficha import formatar_cargo_ficha
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
     detalhar_documentos_processo_lp_service,
@@ -605,7 +606,10 @@ def _valores_despacho(
     valores = {
         "nome_servidor": _html_revisao(_texto(dados.get("nome")), pendente=False),
         "cpf": _html_revisao(mascarar_cpf_sigla(dados.get("cpf")), pendente=False),
-        "cargo": _html_revisao(_texto(dados.get("cargo_atual")), pendente=False),
+        "cargo": _html_revisao(
+            formatar_cargo_ficha(dados.get("cargo_atual"), dados.get("nivel_salarial")),
+            pendente=False,
+        ),
         "lotacao": _html_revisao(_texto(dados.get("lotacao")), pendente=False),
         "jurisdicao_cre": _html_revisao(
             _jurisdicao_cre(dados.get("cre")),
