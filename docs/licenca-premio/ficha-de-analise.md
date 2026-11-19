@@ -66,7 +66,7 @@ Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: a
 | Nome | `Servidor.nome` |
 | CPF | `Servidor.cpf` |
 | Nº do vínculo | `Vinculo.vinculo` (número RH; não é `vinculo_id`) |
-| Cargo | `Vinculo.cargo.descricao` |
+| Cargo | Texto montado na busca da ficha. O nome segue a mesma regra do Goiás Prev; a letra de `Vinculo.nivel_salarial`, quando existe, entra depois, separada por vírgula. `Professor Assistente` seguido de letra: `Professor Assistente, Nível "A"`; com letra de salário: `Professor Assistente, Nível "A", Referência "H"`. Nome com professor e hífen: o primeiro `-` vira `, Classe ` (`Professor, Classe IV, Nível "G"`). `Agente Administrativo Educacional Técnico` mantém o nome e, com letra, usa `Nível`. Os demais, inclusive apoio, mantêm o nome e, com letra, usam `Referência`. Sem letra, fica só o nome |
 | Função | `Modulacao.funcao.descricao` da modulação vigente (`funcao` em `buscar_dados_ficha`) |
 | Lotação | `Modulacao.unidade.nome_analitico` (fallback `nome_folha`) |
 | CRE | `Modulacao.unidade.coordenacao_regional.nome` |
