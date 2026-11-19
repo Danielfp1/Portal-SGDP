@@ -2543,6 +2543,7 @@ def enviar_ficha_de_analise():
             vinculo_id=vinculo_id_int,
             conteudo_pdf=conteudo_pdf,
             processo_lp_id=payload.get("processo_lp_id"),
+            substituir=payload.get("substituir") is True,
         )
         if resultado.get("status") == "success":
             mensagem_base = resultado.get("message") or (

@@ -2,6 +2,8 @@
 Lê uma planilha Excel do SALIS e insere em SGDP_SISTEMA_LP_AFASTAMENTOS.
 
 Não grava linha invalidada. sujeito_confirmacao fica 0 e origem fica SALIS.
+A coluna de vínculo da planilha não escolhe o registro: cada linha entra pelo
+CPF e vira um afastamento em cada vínculo que cruza o período da licença.
 O tipo_afastamento sai dos pares já gravados na tabela: quando o mesmo
 tipo_de_ocorrencia tem mais de uma sigla, usa a mais frequente entre as que
 não são MANUAL_GEVAN. MANUAL_GEVAN só entra quando é a única sigla daquele texto.
@@ -110,8 +112,8 @@ def exigir_colunas(mapa: dict, colunas_planilha) -> None:
     for nome in ("tipo_de_ocorrencia", "data_de_inicio", "data_de_termino"):
         if nome not in mapa:
             faltando.append(nome)
-    if "vinculo_id" not in mapa and "cpf" not in mapa:
-        faltando.append("vinculo_id ou cpf")
+    if "cpf" not in mapa:
+        faltando.append("cpf")
     if not faltando:
         return
     titulos = ", ".join(str(coluna) for coluna in colunas_planilha)
@@ -171,38 +173,6 @@ def limpar_tipo(valor):
     if not texto or texto.lower() in TEXTOS_VAZIOS:
         return None
     return texto
-
-
-def para_inteiro(valor):
-    """Converte vínculo da planilha em id. '24.981' vira 24981. '104470 MATERNIDADE' vira 104470."""
-    if valor is None or isinstance(valor, bool):
-        return None
-    try:
-        if pd.isna(valor):
-            return None
-    except TypeError:
-        pass
-    if isinstance(valor, int):
-        return valor if valor > 0 else None
-    if isinstance(valor, float):
-        if valor != int(valor) or valor <= 0:
-            return None
-        return int(valor)
-
-    texto = str(valor).strip()
-    if " " in texto:
-        texto = texto.split()[0]
-    if texto.endswith(".0"):
-        texto = texto[:-2]
-    partes = texto.split(".")
-    grupos_de_milhar = len(partes) > 1 and all(parte.isdigit() for parte in partes)
-    grupos_de_milhar = grupos_de_milhar and all(len(parte) == 3 for parte in partes[1:])
-    if grupos_de_milhar:
-        texto = "".join(partes)
-    if not texto.isdigit():
-        return None
-    numero = int(texto)
-    return numero if numero > 0 else None
 
 
 def digitos_cpf(valor):
@@ -347,102 +317,20 @@ def consultar_em_lotes(valores: list, sql: str) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def buscar_vinculos_por_id(ids: list) -> pd.DataFrame:
-    """Devolve vinculo_id e o CPF gravado no servidor."""
-    sql = """
-        SELECT v.id AS vinculo_id, s.cpf AS cpf
-        FROM SGDP_VINCULOS v
-        INNER JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
-        WHERE v.id IN ({placeholders})
-    """
-    return consultar_em_lotes(ids, sql)
-
-
 def buscar_vinculos_por_cpf(cpfs: list) -> pd.DataFrame:
-    """Localiza vínculos pelo CPF só com dígitos."""
+    """Localiza os vínculos do CPF, com as datas de inclusão e exclusão."""
     sql = """
         SELECT
             v.id AS vinculo_id,
             s.cpf AS cpf,
+            v.data_inicio AS data_inicio_vinculo,
+            v.data_fim AS data_fim_vinculo,
             REPLACE(REPLACE(REPLACE(s.cpf, '.', ''), '-', ''), ' ', '') AS cpf_digitos
         FROM SGDP_VINCULOS v
         INNER JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
         WHERE REPLACE(REPLACE(REPLACE(s.cpf, '.', ''), '-', ''), ' ', '') IN ({placeholders})
     """
     return consultar_em_lotes(cpfs, sql)
-
-
-def resolver_por_id(df: pd.DataFrame):
-    """Mantém quem tem vinculo_id que existe em SGDP_VINCULOS."""
-    df = df.copy()
-    df["vinculo_id"] = df["vinculo_id"].map(para_inteiro)
-    com_id = df[df["vinculo_id"].notna()].copy()
-    sem_id = df[df["vinculo_id"].isna()].copy()
-    if com_id.empty:
-        return com_id, sem_id
-
-    ids = sorted({int(valor) for valor in com_id["vinculo_id"].tolist()})
-    banco = buscar_vinculos_por_id(ids)
-    if banco.empty:
-        return com_id.iloc[0:0].copy(), pd.concat([sem_id, com_id], ignore_index=True)
-
-    banco["vinculo_id"] = banco["vinculo_id"].astype(int)
-    cpf_por_id = banco.drop_duplicates("vinculo_id").set_index("vinculo_id")["cpf"]
-    com_id["vinculo_id"] = com_id["vinculo_id"].astype(int)
-    existe = com_id["vinculo_id"].isin(set(cpf_por_id.index))
-    validos = com_id[existe].copy()
-    validos["cpf"] = validos["vinculo_id"].map(cpf_por_id)
-    return validos, pd.concat([sem_id, com_id[~existe]], ignore_index=True)
-
-
-def resolver_por_cpf(df: pd.DataFrame):
-    """
-    Usa o CPF quando a linha não tem vínculo.
-    CPF com mais de um vínculo não é escolhido.
-    """
-    if df.empty or "cpf" not in df.columns:
-        vazio = df.iloc[0:0].copy() if not df.empty else pd.DataFrame()
-        return vazio, df, vazio
-
-    df = df.copy()
-    df["cpf_digitos"] = df["cpf"].map(digitos_cpf)
-    sem_cpf = df[df["cpf_digitos"].isna()].copy()
-    com_cpf = df[df["cpf_digitos"].notna()].copy()
-    if com_cpf.empty:
-        return com_cpf, sem_cpf, com_cpf.iloc[0:0].copy()
-
-    cpfs = sorted(set(com_cpf["cpf_digitos"].tolist()))
-    banco = buscar_vinculos_por_cpf(cpfs)
-    if banco.empty:
-        return com_cpf.iloc[0:0].copy(), pd.concat([sem_cpf, com_cpf], ignore_index=True), com_cpf.iloc[0:0].copy()
-
-    banco["cpf_digitos"] = banco["cpf_digitos"].astype(str).str.replace(r"\D", "", regex=True).str.zfill(11)
-    contagem = banco.groupby("cpf_digitos")["vinculo_id"].nunique()
-    unicos = set(contagem[contagem == 1].index)
-    varios = set(contagem[contagem > 1].index)
-    escolhidos = banco[banco["cpf_digitos"].isin(unicos)].drop_duplicates("cpf_digitos")
-    id_por_cpf = escolhidos.set_index("cpf_digitos")["vinculo_id"].astype(int)
-    cpf_por_cpf = escolhidos.set_index("cpf_digitos")["cpf"]
-
-    unico = com_cpf[com_cpf["cpf_digitos"].isin(unicos)].copy()
-    unico["vinculo_id"] = unico["cpf_digitos"].map(id_por_cpf).astype(int)
-    unico["cpf"] = unico["cpf_digitos"].map(cpf_por_cpf)
-    ambiguos = com_cpf[com_cpf["cpf_digitos"].isin(varios)].copy()
-    sem_cadastro = com_cpf[~com_cpf["cpf_digitos"].isin(unicos | varios)].copy()
-    return unico.drop(columns=["cpf_digitos"]), pd.concat([sem_cpf, sem_cadastro], ignore_index=True), ambiguos
-
-
-def resolver_vinculos(df: pd.DataFrame):
-    """Resolve o vínculo pela coluna da planilha ou, na falta dela, pelo CPF."""
-    if "vinculo_id" not in df.columns:
-        df = df.copy()
-        df["vinculo_id"] = None
-    por_id, resto = resolver_por_id(df)
-    por_cpf, sem_vinculo, ambiguos = resolver_por_cpf(resto)
-    partes = [parte for parte in (por_id, por_cpf) if not parte.empty]
-    if not partes:
-        return df.iloc[0:0].copy(), sem_vinculo, ambiguos
-    return pd.concat(partes, ignore_index=True), sem_vinculo, ambiguos
 
 
 def como_data(valor):
@@ -461,6 +349,100 @@ def como_data(valor):
     if isinstance(valor, date):
         return valor
     return None
+
+
+def vinculo_cruza_licenca(inicio_vinculo, fim_vinculo, inicio_licenca, fim_licenca) -> bool:
+    """Verdadeiro quando o vínculo está aberto em algum dia da licença."""
+    inicio_licenca = como_data(inicio_licenca)
+    fim_licenca = como_data(fim_licenca)
+    if inicio_licenca is None or fim_licenca is None:
+        return False
+    inicio_vinculo = como_data(inicio_vinculo)
+    if inicio_vinculo is not None and inicio_vinculo > fim_licenca:
+        return False
+    fim_vinculo = como_data(fim_vinculo)
+    if fim_vinculo is not None and fim_vinculo < inicio_licenca:
+        return False
+    return True
+
+
+def agrupar_vinculos(banco: pd.DataFrame) -> dict:
+    """Agrupa os vínculos do banco pelo CPF de 11 dígitos."""
+    if banco.empty:
+        return {}
+    tabela = banco.copy()
+    tabela["cpf_digitos"] = (
+        tabela["cpf_digitos"].astype(str).str.replace(r"\D", "", regex=True).str.zfill(11)
+    )
+    tabela = tabela.drop_duplicates("vinculo_id")
+    grupos = {}
+    for vinculo in tabela.itertuples(index=False):
+        grupos.setdefault(vinculo.cpf_digitos, []).append(vinculo)
+    return grupos
+
+
+def linha_do_vinculo(linha, vinculo) -> dict:
+    """Copia a licença da planilha para um vínculo, sem recortar as datas."""
+    return {
+        "linha_planilha": linha.linha_planilha,
+        "vinculo_id": int(vinculo.vinculo_id),
+        "cpf": vinculo.cpf,
+        "data_de_inicio": linha.data_de_inicio,
+        "data_de_termino": linha.data_de_termino,
+        "tipo_de_ocorrencia": linha.tipo_de_ocorrencia,
+        "tipo_afastamento": linha.tipo_afastamento,
+    }
+
+
+def expandir_por_cpf(df: pd.DataFrame):
+    """
+    Grava a licença em cada vínculo do CPF que cruza o período.
+    A coluna de vínculo da planilha não escolhe o registro.
+    """
+    vazio = pd.DataFrame(columns=[
+        "linha_planilha",
+        "vinculo_id",
+        "cpf",
+        "data_de_inicio",
+        "data_de_termino",
+        "tipo_de_ocorrencia",
+        "tipo_afastamento",
+    ])
+    if df.empty or "cpf" not in df.columns:
+        return vazio, df, vazio.iloc[0:0].copy()
+
+    trabalho = df.copy()
+    trabalho["cpf_digitos"] = trabalho["cpf"].map(digitos_cpf)
+    sem_cpf = trabalho[trabalho["cpf_digitos"].isna()].drop(columns=["cpf_digitos"])
+    com_cpf = trabalho[trabalho["cpf_digitos"].notna()]
+    if com_cpf.empty:
+        return vazio, sem_cpf, vazio.iloc[0:0].copy()
+
+    banco = buscar_vinculos_por_cpf(sorted(set(com_cpf["cpf_digitos"].tolist())))
+    por_cpf = agrupar_vinculos(banco)
+    expandidos = []
+    sem_periodo = []
+    for linha in com_cpf.itertuples(index=True):
+        escolhidos = [
+            vinculo
+            for vinculo in por_cpf.get(linha.cpf_digitos, [])
+            if vinculo_cruza_licenca(
+                vinculo.data_inicio_vinculo,
+                vinculo.data_fim_vinculo,
+                linha.data_de_inicio,
+                linha.data_de_termino,
+            )
+        ]
+        if not escolhidos:
+            sem_periodo.append(linha.Index)
+            continue
+        expandidos.extend(linha_do_vinculo(linha, vinculo) for vinculo in escolhidos)
+
+    if not expandidos:
+        prontos = vazio
+    else:
+        prontos = pd.DataFrame(expandidos)
+    return prontos, sem_cpf, com_cpf.loc[sem_periodo].drop(columns=["cpf_digitos"])
 
 
 def chave_afastamento(vinculo_id, inicio, fim, tipo) -> tuple:
@@ -671,7 +653,7 @@ def preparar_inclusao(arquivo: str, aba):
             print(f"  {aviso}")
 
     com_tipo, sem_tipo = aplicar_tipo(com_data, mapa_tipos)
-    com_vinculo, sem_vinculo, ambiguos = resolver_vinculos(com_tipo)
+    com_vinculo, sem_cpf, sem_periodo = expandir_por_cpf(com_tipo)
 
     if not com_vinculo.empty:
         repetido = com_vinculo.duplicated(
@@ -690,8 +672,8 @@ def preparar_inclusao(arquivo: str, aba):
         "sem_data": sem_data,
         "invertida": invertida,
         "sem_tipo": sem_tipo,
-        "sem_vinculo": sem_vinculo,
-        "ambiguos": ambiguos,
+        "sem_cpf": sem_cpf,
+        "sem_periodo": sem_periodo,
         "repetidos": repetidos,
         "ja_existentes": ja_existentes,
         "ja_na_planilha": ja_na_planilha,
@@ -704,8 +686,8 @@ def imprimir_resumo(resultado: dict) -> None:
     print(f"Início posterior ao término: {len(resultado['invertida'])}")
     print(f"Tipo sem correspondência na tabela: {len(resultado['sem_tipo'])}")
     imprimir_tipos_desconhecidos(resultado["sem_tipo"])
-    print(f"Sem vínculo: {len(resultado['sem_vinculo'])}")
-    print(f"CPF com mais de um vínculo: {len(resultado['ambiguos'])}")
+    print(f"Sem CPF: {len(resultado['sem_cpf'])}")
+    print(f"Nenhum vínculo no período: {len(resultado['sem_periodo'])}")
     print(f"Repetidos na planilha: {len(resultado['repetidos'])}")
     print(f"Ocorrência já existe na planilha: {len(resultado['ja_na_planilha'])}")
     print(f"Já existentes na tabela: {len(resultado['ja_existentes'])}")
@@ -723,8 +705,8 @@ def main():
             com_motivo(resultado["sem_data"], "sem data válida"),
             com_motivo(resultado["invertida"], "início posterior ao término"),
             com_motivo(resultado["sem_tipo"], "tipo sem correspondência na tabela"),
-            com_motivo(resultado["sem_vinculo"], "sem vínculo"),
-            com_motivo(resultado["ambiguos"], "CPF com mais de um vínculo"),
+            com_motivo(resultado["sem_cpf"], "sem CPF"),
+            com_motivo(resultado["sem_periodo"], "nenhum vínculo no período"),
             com_motivo(resultado["repetidos"], "repetido na planilha"),
             com_motivo(resultado["ja_na_planilha"], "ocorrência já existe na planilha"),
             com_motivo(resultado["ja_existentes"], "já existe na tabela"),
