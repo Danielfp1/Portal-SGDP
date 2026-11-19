@@ -9,6 +9,7 @@ import time
 import re
 import os
 import base64
+import logging
 
 # Imports de terceiros
 from flask import session
@@ -604,3 +605,69 @@ def requisicao_enviar_email(idUnidade, processo, remetente, destinatario, assunt
 
     json = response.json()
     return json
+
+
+def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_destino: int, bloco_origem: int, bloco_destino: int, anotacao: str = "") -> tuple:
+    try:
+        idUnidade01 = int(unidade_origem)
+        idUnidade02 = int(unidade_destino)
+        idBloco01 = int(bloco_origem)
+        idBloco02 = int(bloco_destino)
+        lista_erros_incluir = set()
+        lista_erros_retirar = set()
+        lista_docs_incluidos = set()
+        lista_docs_retirados = set()
+
+        response = requisicao_consultar_bloco(idUnidade=idUnidade01, idBloco=idBloco01, sinRetornarProtocolos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            logging.error("Não foi possível consultar o bloco requisitado. Bloco requisitado: %s", idBloco01)
+            raise ConnectionError(f"Não foi possível consultar o bloco requisitado. Bloco requisitado: {idBloco01}")
+        request_data = response.get("data")
+        lista_documentos = [documento for documento in request_data.get("Protocolos") if documento.get("Assinaturas")]
+
+        for documento in lista_documentos:
+            tentativa = 0
+            incluido = False
+            retirado = False
+            while tentativa < 5:
+                try:
+                    if not incluido:
+                        response = requisicao_incluir_documento_bloco(idUnidade=idUnidade02, idBloco=idBloco02, protocoloDocumento=documento.get("ProtocoloFormatado"), anotacao=anotacao)
+                        response = response.json()
+                        if response.get("status") != "success":
+                            logging.error("Não foi possível consultar o bloco requisitado. Bloco requisitado: %s", idBloco01)
+                            lista_erros_incluir.add(documento.get("ProtocoloFormatado"))
+                            raise ConnectionError("Não foi possível incluir o documento do bloco requisitado.")
+                        else:
+                            incluido = True
+                            lista_docs_incluidos.add(documento.get("ProtocoloFormatado"))
+            
+                except Exception as e:
+                    logging.error("Service error: docs_assinados_bloco01_encaminhar_bloco02. Erro: %s", e)
+                    tentativa = tentativa + 1
+                    if tentativa >= 5:
+                        tentativa = 5
+                    time.sleep(1)
+                else:
+                    try:
+                        if not retirado:
+                            response = requisicao_retirar_documento_bloco(idUnidade=idUnidade01, idBloco=idBloco01, protocoloDocumento=documento.get("ProtocoloFormatado"))
+                            response = response.json()
+                            if response.get("status") != "success":
+                                logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", documento.get("ProtocoloFormatado"))
+                                raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
+                            else:
+                                retirado = True
+                                lista_docs_retirados.add(documento.get("ProtocoloFormatado"))
+
+                    except Exception as e:
+                        logging.error("Service error: docs_assinados_bloco01_encaminhar_bloco02. Erro: %s", e)
+                        lista_erros_retirar.add(documento.get("ProtocoloFormatado"))
+                    tentativa = 5
+
+    except Exception as e:
+        logging.error("Service error: docs_assinados_bloco01_encaminhar_bloco02. Erro: %s", e)
+        return (False, lista_docs_incluidos, lista_docs_retirados)
+    else:
+        return (True, lista_erros_incluir, lista_erros_retirar)

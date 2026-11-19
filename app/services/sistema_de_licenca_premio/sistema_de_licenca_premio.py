@@ -28,6 +28,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
@@ -2074,10 +2075,8 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
         return {"status": "success", "message": "Detalhes do requerimento em questão buscados com sucesso!", "data": data}
 
 
-def analise_sgdp_editar_detalhes_service(detalhes_requerimento) -> dict:
+def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
     try:
-        detalhes_requerimento_data = detalhes_requerimento.data
-        del detalhes_requerimento_data["csrf_token"]
         detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
         for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
             detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
@@ -2126,3 +2125,29 @@ def lista_filtros_requerimentos_lp_service() -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Lista de filtros buscada com sucesso!", "data": data}
+
+
+def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
+    try:
+        unidade_suplic = UNIDADE_SUPLIC
+        bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
+        bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
+        anotacao = encaminhar_docs_bloco_data.get("anotacao")
+
+        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=unidade_suplic, unidade_destino=unidade_suplic, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
+        if response[0]:
+            raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
+
+        data = ""
+        if response[1]:
+            data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
+        if response[2]:
+            data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
+        if data:
+            raise ConnectionError(data)
+
+    except Exception as e:
+        logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
