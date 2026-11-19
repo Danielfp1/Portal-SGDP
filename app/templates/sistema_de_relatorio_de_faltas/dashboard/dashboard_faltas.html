@@ -117,9 +117,33 @@
 {% block content %}
 <div class="py-4 px-2 px-md-0">
 
+    {# Mensagens Flash de retorno da atualização #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-3">
+                {% for category, message in messages %}
+                    {% set alert_class = 'alert-' + (category if category in ['success', 'danger', 'warning', 'info'] else 'info') %}
+                    <div class="alert {{ alert_class }} alert-dismissible fade show shadow-sm border" role="alert">
+                        {% if category == 'success' %}
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                        {% elif category == 'danger' %}
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        {% elif category == 'warning' %}
+                            <i class="bi bi-exclamation-circle-fill me-2"></i>
+                        {% else %}
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
     {# Cabeçalho do Dashboard #}
     <div class="card border border-dark-subtle shadow-sm mb-4">
-        <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
             <div>
                 <h1 class="h4 fw-bold text-dark mb-1">
                     <i class="bi bi-bar-chart-line-fill text-success me-2"></i>Painel de Faltas e Atrasos (SFR)
@@ -147,6 +171,19 @@
                         <i class="bi bi-calendar-check me-1"></i>{{ dados.mes_referencia_corte or "Sem registros" }}
                     </span>
                 </div>
+
+                {% if nivel_acesso is defined and nivel_acesso >= 3 %}
+                    <button
+                        type="button"
+                        class="btn btn-success d-flex align-items-center gap-2 px-3 py-2 shadow-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalAtualizarFaltas"
+                        style="height: 64px;"
+                    >
+                        <i class="bi bi-file-earmark-arrow-up fs-5"></i>
+                        <span class="fw-semibold">Atualizar Planilha</span>
+                    </button>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -372,11 +409,16 @@
 
     {# Seção de Gráficos BI #}
     <div class="row g-4 mb-3">
+        {# Gráfico Superior Esquerdo: Alterna entre "Faltas por Coordenação" e "Evolução Histórica da Coordenação" #}
         <div class="col-12 col-lg-6">
             <div class="card border border-dark-subtle shadow-sm h-100">
                 <div class="card-header bg-white border-bottom border-dark-subtle py-3">
-                    <h2 class="h6 fw-bold text-dark mb-0">Faltas por Coordenação Regional</h2>
-                    <small class="text-muted">Clique em uma barra para filtrar a coordenação</small>
+                    <h2 id="titulo-chart-coordenacoes" class="h6 fw-bold text-dark mb-0">
+                        Faltas por Coordenação Regional
+                    </h2>
+                    <small id="subtitulo-chart-coordenacoes" class="text-muted">
+                        Clique em uma barra para filtrar a coordenação
+                    </small>
                 </div>
                 <div class="card-body">
                     <div style="position: relative; height: 320px;">
@@ -385,11 +427,14 @@
                 </div>
             </div>
         </div>
-
+    
+        {# Gráfico Superior Direito: Unidades #}
         <div class="col-12 col-lg-6">
             <div class="card border border-dark-subtle shadow-sm h-100">
                 <div class="card-header bg-white border-bottom border-dark-subtle py-3">
-                    <h2 id="titulo-chart-unidades" class="h6 fw-bold text-dark mb-0">Top 15 Unidades por Faltas</h2>
+                    <h2 id="titulo-chart-unidades" class="h6 fw-bold text-dark mb-0">
+                        Top 15 Unidades por Faltas
+                    </h2>
                     <small class="text-muted">Atualiza automaticamente conforme a coordenação selecionada</small>
                 </div>
                 <div class="card-body">
@@ -399,9 +444,85 @@
                 </div>
             </div>
         </div>
+    
+        {# Gráfico Inferior Largo: Comparativo Histórico Geral (Oculto quando uma coordenação é selecionada) #}
+        <div id="card-chart-historico-geral" class="col-12">
+            <div class="card border border-dark-subtle shadow-sm">
+                <div class="card-header bg-white border-bottom border-dark-subtle py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                    <div>
+                        <h2 class="h6 fw-bold text-dark mb-0">
+                            <i class="bi bi-clock-history me-2 text-success"></i>Top 15 Coordenações — Evolução de Faltas, Servidores c/ Falta e Servidores c/ Atraso (Início do Mês vs. Atual)
+                        </h2>
+                        <small class="text-muted">
+                            Ordenado pelas 15 coordenações com maior número de servidores com falta ou atraso no início do mês
+                        </small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 400px;">
+                        <canvas id="chartHistoricoGeral"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
 </div>
+
+{# Modal de Upload da Planilha de Faltas (Apenas nível >= 3) #}
+{% if nivel_acesso is defined and nivel_acesso >= 3 %}
+<div class="modal fade" id="modalAtualizarFaltas" tabindex="-1" aria-labelledby="modalAtualizarFaltasLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border border-dark-subtle shadow">
+            <div class="modal-header bg-light border-bottom border-dark-subtle">
+                <h5 class="modal-title fw-bold text-dark" id="modalAtualizarFaltasLabel">
+                    <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Atualizar Planilha de Faltas
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <form
+                id="form-atualizar-faltas"
+                action="{{ url_for('.atualizar_faltas') }}"
+                method="POST"
+                enctype="multipart/form-data"
+                onsubmit="const btn = document.getElementById('btn-enviar-planilha'); btn.disabled = true; btn.innerHTML = '<span class=\'spinner-border spinner-border-sm me-2\' role=\'status\' aria-hidden=\'true\'></span>Processando...';"
+            >
+                {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="arquivo_faltas" class="form-label fw-semibold small text-uppercase text-secondary">
+                            Selecione o relatório consolidado (.xls)
+                        </label>
+                        <input
+                            type="file"
+                            class="form-control border-dark-subtle"
+                            id="arquivo_faltas"
+                            name="arquivo_faltas"
+                            accept=".xls"
+                            required
+                        >
+                        <div class="form-text text-muted small mt-2">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Arquivo padrão exportado do SFR (ex: <code>EmitirFaltaAtrasoConsolidado.xls</code>).
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light border-top border-dark-subtle">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btn-enviar-planilha" class="btn btn-success fw-semibold">
+                        <i class="bi bi-upload me-1"></i>Enviar e Atualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 {# Payload JSON seguro vindo do Flask #}
 <script id="dados-bi-payload" type="application/json">

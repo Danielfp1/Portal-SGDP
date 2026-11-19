@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let chartCoordInstance = null;
     let chartUnidInstance = null;
+    let chartHistoricoGeralInstance = null;
 
     // =========================================================================
     // UTILITÁRIOS
@@ -105,7 +106,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (dispararEventos) {
             if (dropdownBox.id === "dropdown-coordenacao") {
                 atualizarOpcoesUnidade();
-                renderChartUnidades(idSelecionado, modoSelecionado);
+                atualizarSecaoGraficos(idSelecionado, modoSelecionado);
             }
             aplicarFiltros();
         }
@@ -236,7 +237,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const coordObj = payload.coordenacoes.find(c => String(c.id) === String(coordId));
         const todasUnidades = coordObj && coordObj.unidades ? coordObj.unidades : [];
 
-        // Filtra usando o atributo booleano `eh_sede` (inep == None)
         const unidadesDisponiveis = modo === "escolas"
             ? todasUnidades.filter(u => !u.eh_sede)
             : todasUnidades;
@@ -271,7 +271,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         vincularEventosItensDropdown(dropdownUnidade);
 
-        // Se o modo for "sede", seleciona automaticamente a unidade com `eh_sede === true`
         if (modo === "sede") {
             const unidadeSede = unidadesDisponiveis.find(u => u.eh_sede);
             if (unidadeSede) {
@@ -287,10 +286,36 @@ document.addEventListener("DOMContentLoaded", function () {
     // GRÁFICOS BI (CHART.JS)
     // =========================================================================
 
-    function renderChartCoordenacoes() {
+    function atualizarSecaoGraficos(coordIdSelecionada = "", modo = "todos") {
+        const cardHistoricoGeral = document.getElementById("card-chart-historico-geral");
+
+        if (!coordIdSelecionada) {
+            if (cardHistoricoGeral) cardHistoricoGeral.classList.remove("d-none");
+            renderChartCoordenacoesGeral();
+            renderChartUnidades("", "todos");
+            renderChartHistoricoGeral();
+        } else {
+            if (cardHistoricoGeral) cardHistoricoGeral.classList.add("d-none");
+            renderChartHistoricoCoordenacaoUnica(coordIdSelecionada);
+            renderChartUnidades(coordIdSelecionada, modo);
+        }
+    }
+
+    // 1A. Superior Esquerdo (Sem filtro): Faltas por Coordenação Regional
+    function renderChartCoordenacoesGeral() {
         const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
+        const titulo = document.getElementById("titulo-chart-coordenacoes");
+        const subtitulo = document.getElementById("subtitulo-chart-coordenacoes");
+
+        titulo.textContent = "Faltas por Coordenação Regional";
+        subtitulo.textContent = "Clique em uma barra para filtrar a coordenação";
+
         const labels = payload.grafico_coordenacoes.map(c => c.nome);
         const valores = payload.grafico_coordenacoes.map(c => c.total_faltas);
+
+        if (chartCoordInstance) {
+            chartCoordInstance.destroy();
+        }
 
         chartCoordInstance = new Chart(ctx, {
             type: "bar",
@@ -314,15 +339,118 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 },
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.y)}`
+                        }
+                    }
                 },
                 scales: {
-                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
                 }
             }
         });
     }
 
+    // 1B. Superior Esquerdo (Com coordenação selecionada): Início do Mês vs. Atual da Coordenação
+    function renderChartHistoricoCoordenacaoUnica(coordIdSelecionada) {
+        const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
+        const titulo = document.getElementById("titulo-chart-coordenacoes");
+        const subtitulo = document.getElementById("subtitulo-chart-coordenacoes");
+
+        const histCoord = (payload.historico_coordenacoes || []).find(
+            h => String(h.coordenacao_id) === String(coordIdSelecionada)
+        );
+        const coordObj = payload.coordenacoes.find(
+            c => String(c.id) === String(coordIdSelecionada)
+        );
+
+        const nomeCoord = histCoord
+            ? histCoord.coordenacao_nome
+            : (coordObj ? coordObj.nome : "Coordenação Selecionada");
+
+        titulo.textContent = "Comparativo no Mês: Início do Mês vs. Atual";
+        subtitulo.textContent = `${nomeCoord} — Total de Faltas, Servidores c/ Falta e Servidores c/ Atraso`;
+
+        const inicial = histCoord
+            ? histCoord.inicial
+            : { falta: 0, num_servidores_falta: 0, num_servidores_atraso: 0 };
+        const atual = histCoord
+            ? histCoord.atual
+            : { falta: 0, num_servidores_falta: 0, num_servidores_atraso: 0 };
+
+        if (chartCoordInstance) {
+            chartCoordInstance.destroy();
+        }
+
+        chartCoordInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: ["Início do Mês", "Atual"],
+                datasets: [
+                    {
+                        label: "Total de Faltas",
+                        data: [inicial.falta || 0, atual.falta || 0],
+                        backgroundColor: "#dc3545",
+                        borderRadius: 6,
+                        barPercentage: 0.65
+                    },
+                    {
+                        label: "Servidores c/ Falta",
+                        data: [inicial.num_servidores_falta || 0, atual.num_servidores_falta || 0],
+                        backgroundColor: "#f59e0b",
+                        borderRadius: 6,
+                        barPercentage: 0.65
+                    },
+                    {
+                        label: "Servidores c/ Atraso",
+                        data: [inicial.num_servidores_atraso || 0, atual.num_servidores_atraso || 0],
+                        backgroundColor: "#0d6efd",
+                        borderRadius: 6,
+                        barPercentage: 0.65
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top"
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) =>
+                                ` ${context.dataset.label}: ${formatarMilhar(context.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Quantidade"
+                        },
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Superior Direito: Faltas por Unidade
     function renderChartUnidades(coordIdSelecionada = "", modo = "todos") {
         const ctx = document.getElementById("chartUnidades").getContext("2d");
         const titulo = document.getElementById("titulo-chart-unidades");
@@ -367,10 +495,138 @@ document.addEventListener("DOMContentLoaded", function () {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.x)}`
+                        }
+                    }
                 },
                 scales: {
-                    x: { beginAtZero: true, ticks: { precision: 0 } }
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 3. Inferior Largo (Sem filtro): Top 15 Coordenações com mais num_servidores no início do mês
+    function renderChartHistoricoGeral() {
+        const canvas = document.getElementById("chartHistoricoGeral");
+        if (!canvas) return;
+
+        const ctx = canvas.getContext("2d");
+
+        // Ordena pelo maior num_servidores no 1º registro (início do mês) e limita às 15 primeiras
+        const historicoTop15 = [...(payload.historico_coordenacoes || [])]
+            .sort((a, b) => (b.inicial?.num_servidores || 0) - (a.inicial?.num_servidores || 0))
+            .slice(0, 15);
+
+        const labels = historicoTop15.map(h => h.coordenacao_nome);
+
+        const faltasInicial = historicoTop15.map(h => h.inicial?.falta || 0);
+        const faltasAtual = historicoTop15.map(h => h.atual?.falta || 0);
+
+        const servFaltaInicial = historicoTop15.map(h => h.inicial?.num_servidores_falta || 0);
+        const servFaltaAtual = historicoTop15.map(h => h.atual?.num_servidores_falta || 0);
+
+        const servAtrasoInicial = historicoTop15.map(h => h.inicial?.num_servidores_atraso || 0);
+        const servAtrasoAtual = historicoTop15.map(h => h.atual?.num_servidores_atraso || 0);
+
+        if (chartHistoricoGeralInstance) {
+            chartHistoricoGeralInstance.destroy();
+        }
+
+        chartHistoricoGeralInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: "Faltas (Início do Mês)",
+                        data: faltasInicial,
+                        backgroundColor: "rgba(220, 53, 69, 0.38)",
+                        borderColor: "#dc3545",
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Faltas (Atual)",
+                        data: faltasAtual,
+                        backgroundColor: "#dc3545",
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Falta (Início do Mês)",
+                        data: servFaltaInicial,
+                        backgroundColor: "rgba(245, 158, 11, 0.42)",
+                        borderColor: "#f59e0b",
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Falta (Atual)",
+                        data: servFaltaAtual,
+                        backgroundColor: "#f59e0b",
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Atraso (Início do Mês)",
+                        data: servAtrasoInicial,
+                        backgroundColor: "rgba(13, 110, 253, 0.38)",
+                        borderColor: "#0d6efd",
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Atraso (Atual)",
+                        data: servAtrasoAtual,
+                        backgroundColor: "#0d6efd",
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const idx = elements[0].index;
+                        const itemClicado = historicoTop15[idx];
+                        if (itemClicado) {
+                            definirCoordenacaoProgramaticamente(itemClicado.coordenacao_id, "todos");
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top"
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) =>
+                                ` ${context.dataset.label}: ${formatarMilhar(context.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Quantidade"
+                        },
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
                 }
             }
         });
@@ -464,17 +720,13 @@ document.addEventListener("DOMContentLoaded", function () {
     btnLimpar.addEventListener("click", () => {
         inputBusca.value = "";
         checkApenasFalta.checked = false;
-        // Se o usuário tiver acesso restrito, restaura para a coordenação dele; caso contrário, limpa para "Todas"
         definirCoordenacaoProgramaticamente(coordInicialId, "todos");
     });
 
-    renderChartCoordenacoes();
-
     if (coordInicialId) {
-        // Já seleciona a coordenação, libera/popula o select de unidades e atualiza gráficos e tabela
         definirCoordenacaoProgramaticamente(coordInicialId, "todos");
     } else {
-        renderChartUnidades("", "todos");
+        atualizarSecaoGraficos("", "todos");
         aplicarFiltros();
     }
 });
