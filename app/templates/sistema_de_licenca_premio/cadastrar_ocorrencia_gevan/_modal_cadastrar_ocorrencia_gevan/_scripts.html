@@ -903,7 +903,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // 2. Preenchimento dos Detalhes (Grid)
             document.getElementById('vinculo_interessado').value = vinculoId;
-            document.getElementById('display_cpf_interessado').textContent = d.cpf || '-';
+            document.getElementById('display_cpf_interessado').textContent = d.cpf ? String(d.cpf).replace(/\D/g, '') : '-';
             document.getElementById('display_sexo_interessado').textContent = d.sexo || '-';
             
             // CORREÇÃO: d.data_inicio (conforme data-data_inicio no HTML)

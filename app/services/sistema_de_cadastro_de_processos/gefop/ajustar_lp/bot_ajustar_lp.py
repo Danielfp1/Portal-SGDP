@@ -686,7 +686,7 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
             EC.presence_of_element_located((By.NAME, "OK"))
         )
 
-        # botao_ok.click()
+        botao_ok.click()
 
         # Clica em aceitar o alerta que aparecer
         try:

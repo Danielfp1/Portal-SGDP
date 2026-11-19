@@ -88,17 +88,17 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.5' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.9.6' # Sistema de Cadastro de Processos
     app.config['Sistema de Atestados'] = '1.5.0'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.7'
-    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.4'
-    app.config['Sistema de Buscar Modulações PGE'] = '1.0.7'
-    app.config['Sistema de Consultas de PAD'] = '1.1'
+    app.config['Sistema de Buscar Modulações'] = '1.0.8'
+    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.5'
+    app.config['Sistema de Buscar Modulações PGE'] = '1.0.8'
+    app.config['Sistema de Consultas de PAD'] = '1.2'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Documentos SEI'] = '0.2.9'
+    app.config['Sistema de Documentos SEI'] = '0.2.91'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
@@ -108,7 +108,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
-    app.config['Sistema de Licença Prêmio'] = '0.1.5'
+    app.config['Sistema de Licença Prêmio'] = '0.1.6'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
@@ -500,6 +500,18 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
     from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
     from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Simbolo import Simbolo
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Componente import Componente
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Valor import Valor
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RubricaComponente import RubricaComponente
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Escola import Escola
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.EscolaVaga import EscolaVaga
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Lotacao import Lotacao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Quadro import Quadro
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Movimentacao import Movimentacao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.MovimentacaoItem import MovimentacaoItem
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Historico import Historico
+    from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma

@@ -91,21 +91,76 @@ function converterDataParaTimestamp(dataStr) {
     return Number.isNaN(parsed) ? null : parsed;
 }
 
-// Verifica se dois intervalos de datas se sobrepõem
-function periodosTemSobreposicao(inicio1, termino1, inicio2, termino2) {
-    const tsInicio1 = converterDataParaTimestamp(inicio1);
-    const tsTermino1 = converterDataParaTimestamp(termino1 || inicio1);
-    const tsInicio2 = converterDataParaTimestamp(inicio2);
-    const tsTermino2 = converterDataParaTimestamp(termino2 || inicio2);
-
-    if (tsInicio1 === null || tsTermino1 === null || tsInicio2 === null || tsTermino2 === null) {
-        return false;
+// Extrai { mes, ano, texto, inicioTs, fimTs } de uma string de competência (ex: "03/2024")
+function parseCompetenciaMesAno(compRaw) {
+    if (!compRaw) return null;
+    const str = String(compRaw).trim();
+    let m = str.match(/(\d{1,2})\s*\/\s*(\d{4})/);
+    let mes = null;
+    let ano = null;
+    if (m) {
+        mes = Number(m[1]);
+        ano = Number(m[2]);
+    } else {
+        m = str.match(/(\d{4})\s*-\s*(\d{1,2})/);
+        if (m) {
+            ano = Number(m[1]);
+            mes = Number(m[2]);
+        }
     }
+    if (!mes || !ano || mes < 1 || mes > 12) return null;
+    const inicioTs = new Date(ano, mes - 1, 1).getTime();
+    const fimTs = new Date(ano, mes, 0).getTime(); // último dia do mês da competência
+    const texto = `${String(mes).padStart(2, '0')}/${ano}`;
+    return { mes, ano, texto, inicioTs, fimTs };
+}
 
-    const maiorInicio = Math.max(tsInicio1, tsInicio2);
-    const menorTermino = Math.min(tsTermino1, tsTermino2);
+// Extrai todas as competências válidas da Tabela de Competências de uma Devolução
+function obterCompetenciasDaDevolucao(dev) {
+    if (!dev || typeof dev !== 'object') return [];
+    const listaBruta = Array.isArray(dev.gridRhAlign)
+        ? dev.gridRhAlign
+        : (Array.isArray(dev.competencias) ? dev.competencias : []);
+    const resultado = [];
+    listaBruta.forEach(comp => {
+        let compStr = '';
+        if (comp && typeof comp === 'object' && !Array.isArray(comp)) {
+            compStr = comp.competencia ?? '';
+        } else if (Array.isArray(comp)) {
+            compStr = comp.find(c => /\d{1,2}\s*\/\s*\d{4}/.test(String(c || ''))) || comp[0] || '';
+        } else {
+            compStr = String(comp || '');
+        }
+        const parsed = parseCompetenciaMesAno(compStr);
+        if (parsed) {
+            resultado.push(parsed);
+        }
+    });
+    return resultado;
+}
 
-    return maiorInicio <= menorTermino;
+// Retorna a lista de competências (MM/YYYY) da Devolução cujo mês está dentro do período da Ocorrência
+function obterCompetenciasEmConflito(ocorr, dev) {
+    if (!ocorr || !dev) return [];
+    const tsInicioOcorr = converterDataParaTimestamp(ocorr.data_de_inicio || ocorr.data_de_termino);
+    const tsTerminoOcorr = converterDataParaTimestamp(ocorr.data_de_termino || ocorr.data_de_inicio);
+    if (tsInicioOcorr === null || tsTerminoOcorr === null) return [];
+
+    const inicioOcorr = Math.min(tsInicioOcorr, tsTerminoOcorr);
+    const terminoOcorr = Math.max(tsInicioOcorr, tsTerminoOcorr);
+
+    const competenciasDev = obterCompetenciasDaDevolucao(dev);
+    const conflitantes = [];
+
+    competenciasDev.forEach(comp => {
+        const maiorInicio = Math.max(inicioOcorr, comp.inicioTs);
+        const menorTermino = Math.min(terminoOcorr, comp.fimTs);
+        if (maiorInicio <= menorTermino && !conflitantes.includes(comp.texto)) {
+            conflitantes.push(comp.texto);
+        }
+    });
+
+    return conflitantes;
 }
 
 function ordenarDevolucoesCronologicamente(lista) {
@@ -119,6 +174,27 @@ function ordenarDevolucoesCronologicamente(lista) {
         const tsTransB = converterDataParaTimestamp(b.data_da_transacao) || Number.MAX_SAFE_INTEGER;
         return tsTransA - tsTransB;
     });
+}
+
+function htmlBotaoRedirectCadastrarAcerto() {
+    if (window.location.pathname.includes('gefop_cadastrar_acerto')) {
+        return '';
+    }
+    const baseUrl = "{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_cadastrar_acerto') }}";
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const procEl = document.getElementById('devModalProcesso');
+    const params = new URLSearchParams();
+    if (selectMes && selectMes.value) params.set('mes', selectMes.value);
+    if (inputAno && inputAno.value) params.set('ano', inputAno.value);
+    if (procEl && procEl.textContent && procEl.textContent.trim() !== '-') {
+        params.set('query', procEl.textContent.trim());
+    }
+    const href = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+    return `
+        <a href="${href}" class="btn btn-xs btn-danger py-0 px-2 ms-auto text-nowrap fw-bold shadow-sm">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Cadastrar Acerto
+        </a>`;
 }
 
 // ============================================================================
@@ -137,17 +213,21 @@ function renderizarCardOcorrencia(dados, indice, total, conflitosDevolucoesCompl
     const transacaoBadge = dataTransacao ? `<span class="badge text-bg-secondary"><i class="bi bi-clock-history me-1"></i>Transação: ${dataTransacao}</span>` : '';
     const periodoBadge = (dataInicio || dataTermino) ? `<span class="badge text-bg-dark"><i class="bi bi-calendar-range me-1"></i>Período: ${periodoTexto}</span>` : '';
 
-    // Cria alertas dinâmicos listando as Devoluções correspondentes (#5 - Identificador: 2211329, etc.)
+    // Cria alertas dinâmicos listando as Devoluções correspondentes e as Competências em conflito
     let alertaConflitoHtml = '';
     if (conflitosDevolucoesCompletos && conflitosDevolucoesCompletos.length > 0) {
         const refs = conflitosDevolucoesCompletos.map(dev => {
             const numCard = `#${dev.indice + 1}`;
             const idDev = dev.identificador ? ` (Identificador: ${dev.identificador})` : '';
-            return `${numCard}${idDev}`;
+            const comps = Array.isArray(dev.competencias) && dev.competencias.length > 0
+                ? ` [Comp.: ${dev.competencias.join(', ')}]`
+                : '';
+            return `${numCard}${idDev}${comps}`;
         }).join(', ');
 
-        alertaConflitoHtml = `<div class="alert alert-danger py-1 px-2 mb-2 small fw-bold d-flex align-items-center gap-1">
-               <i class="bi bi-exclamation-triangle-fill fs-6"></i> Alerta: Coincide com o período da Ocorrência de Devolução ${refs}!
+        alertaConflitoHtml = `<div class="alert alert-danger py-1 px-2 mb-2 small fw-bold d-flex align-items-center justify-content-between flex-wrap gap-2">
+               <span><i class="bi bi-exclamation-triangle-fill fs-6 me-1"></i>Alerta: Período coincide com a Competência da Ocorrência de Devolução ${refs}!</span>
+               ${htmlBotaoRedirectCadastrarAcerto()}
            </div>`;
     }
 
@@ -214,28 +294,41 @@ function renderizarCardDevolucao(dados, indice, total, conflitosOcorrenciasCompl
     const transacaoBadge = dataTransacao ? `<span class="badge text-bg-secondary"><i class="bi bi-clock-history me-1"></i>Transação: ${dataTransacao}</span>` : '';
     const periodoBadge = (dataInicio || dataTermino) ? `<span class="badge text-bg-primary"><i class="bi bi-calendar-range me-1"></i>Período: ${periodoTexto}</span>` : '';
 
-    // Cria alertas dinâmicos listando as Ocorrências correspondentes (#5 - Identificador: 2610346, etc.)
+    // Cria alertas dinâmicos listando as Ocorrências correspondentes e as Competências em conflito
     let alertaConflitoHtml = '';
+    const competenciasEmConflitoSet = new Set();
     if (conflitosOcorrenciasCompletos && conflitosOcorrenciasCompletos.length > 0) {
         const refs = conflitosOcorrenciasCompletos.map(ocorr => {
             const numCard = `#${ocorr.indice + 1}`;
             const idOcorr = ocorr.identificador ? ` (Identificador: ${ocorr.identificador})` : '';
-            return `${numCard}${idOcorr}`;
+            if (Array.isArray(ocorr.competencias)) {
+                ocorr.competencias.forEach(c => competenciasEmConflitoSet.add(c));
+            }
+            const comps = Array.isArray(ocorr.competencias) && ocorr.competencias.length > 0
+                ? ` [Comp.: ${ocorr.competencias.join(', ')}]`
+                : '';
+            return `${numCard}${idOcorr}${comps}`;
         }).join(', ');
 
-        alertaConflitoHtml = `<div class="alert alert-danger py-1 px-2 mb-2 small fw-bold d-flex align-items-center gap-1">
-               <i class="bi bi-exclamation-triangle-fill fs-6"></i> Alerta: Coincide com o período da Ocorrência ${refs}!
+        alertaConflitoHtml = `<div class="alert alert-danger py-1 px-2 mb-2 small fw-bold d-flex align-items-center justify-content-between flex-wrap gap-2">
+               <span><i class="bi bi-exclamation-triangle-fill fs-6 me-1"></i>Alerta: Competência coincide com o período da Ocorrência ${refs}!</span>
+               ${htmlBotaoRedirectCadastrarAcerto()}
            </div>`;
     }
 
     const competencias = Array.isArray(dados.gridRhAlign) ? dados.gridRhAlign : [];
     let linhasCompetenciaHtml = competencias.length > 0 ? competencias.map(comp => {
-        const competencia = escapeAttr(comp.competencia ?? (Array.isArray(comp) ? comp[0] : ''));
+        const competenciaRaw = comp.competencia ?? (Array.isArray(comp) ? comp[0] : '');
+        const competencia = escapeAttr(competenciaRaw);
         const valor = escapeAttr(comp.valor ?? (Array.isArray(comp) ? comp[1] : ''));
+        const parsedComp = parseCompetenciaMesAno(competenciaRaw);
+        const emConflito = parsedComp && competenciasEmConflitoSet.has(parsedComp.texto);
+        const rowClass = emConflito ? 'table-danger' : 'table-primary';
+        const textClass = emConflito ? 'text-danger' : 'text-primary';
         return `
-            <tr class="table-primary">
-                <td><input type="text" class="form-control form-control-sm bg-white fw-semibold text-primary" value="${competencia}" readonly></td>
-                <td><input type="text" class="form-control form-control-sm bg-white fw-semibold text-primary" value="${valor}" readonly></td>
+            <tr class="${rowClass}">
+                <td><input type="text" class="form-control form-control-sm bg-white fw-semibold ${textClass}" value="${competencia}" readonly></td>
+                <td><input type="text" class="form-control form-control-sm bg-white fw-semibold ${textClass}" value="${valor}" readonly></td>
             </tr>
         `;
     }).join('') : `<tr><td colspan="2" class="text-center text-muted small py-2">Nenhuma competência encontrada.</td></tr>`;
@@ -349,23 +442,33 @@ async function abrirModalDadosDevolucao(vinculo, processo = '', servidorNome = '
     let listaDevolucoes = [];
 
     function renderizarTudoComCruzamento() {
-        // Mapeia conflitos para Ocorrências contendo índice e identificador
+        // Mapeia conflitos para Ocorrências verificando se o período da Ocorrência cai no mês da Competência da Devolução
         const ocorrenciasComConflito = listaOcorrencias.map((ocorr, idxOcorr) => {
             const conflitosDev = [];
             listaDevolucoes.forEach((dev, idxDev) => {
-                if (periodosTemSobreposicao(ocorr.data_de_inicio, ocorr.data_de_termino, dev.data_de_inicio, dev.data_de_termino)) {
-                    conflitosDev.push({ indice: idxDev, identificador: dev.identificador });
+                const competenciasConflitantes = obterCompetenciasEmConflito(ocorr, dev);
+                if (competenciasConflitantes.length > 0) {
+                    conflitosDev.push({
+                        indice: idxDev,
+                        identificador: dev.identificador,
+                        competencias: competenciasConflitantes
+                    });
                 }
             });
             return { ...ocorr, conflitos: conflitosDev };
         });
 
-        // Mapeia conflitos para Devoluções contendo índice e identificador
+        // Mapeia conflitos para Devoluções verificando se alguma Competência cai no período da Ocorrência
         const devolucoesComConflito = listaDevolucoes.map((dev, idxDev) => {
             const conflitosOcorr = [];
             listaOcorrencias.forEach((ocorr, idxOcorr) => {
-                if (periodosTemSobreposicao(dev.data_de_inicio, dev.data_de_termino, ocorr.data_de_inicio, ocorr.data_de_termino)) {
-                    conflitosOcorr.push({ indice: idxOcorr, identificador: ocorr.identificador });
+                const competenciasConflitantes = obterCompetenciasEmConflito(ocorr, dev);
+                if (competenciasConflitantes.length > 0) {
+                    conflitosOcorr.push({
+                        indice: idxOcorr,
+                        identificador: ocorr.identificador,
+                        competencias: competenciasConflitantes
+                    });
                 }
             });
             return { ...dev, conflitos: conflitosOcorr };
