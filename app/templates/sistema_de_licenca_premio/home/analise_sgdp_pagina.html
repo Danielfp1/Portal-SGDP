@@ -569,7 +569,7 @@
         {# Formulário de filtros #}
         <form id="form-filtros-requerimentos" method="GET" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}"></form>
 
-        <div class="lp-processo-table-scroll mx-auto" style="min-height: 65vh; max-height: 65vh; max-width: 85vw;">
+        <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 62vh; max-height: 62vh; max-width: 85vw;">
             <div class="lp-filtros-toolbar mb-3 d-flex align-items-end" style="min-height: 6vh; max-height: 6vh;">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
                     <label for="lp-processo-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
@@ -648,7 +648,7 @@
                     </tbody>
                 </table>
             </div>
-            <div id="lp-processo-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-3">
+            <div id="lp-processo-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-auto">
                 <button type="submit" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-anterior" form="form-filtros-requerimentos" {% if pagina_atual == 1 %}disabled{% endif %}>Anterior</button><span class="small text-muted" id="lp-processo-paginas">Página&nbsp;{{ pagina_atual }}&nbsp;de&nbsp;{{ paginas_totais }}</span><button type="submit" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-proximo" form="form-filtros-requerimentos" {% if pagina_atual == paginas_totais %}disabled{% endif %}>Próximo</button>
                 <input id="pagina_requerimentos" name="pagina_requerimentos" form="form-filtros-requerimentos" value="{{ pagina_atual }}" type="hidden">
             </div>
