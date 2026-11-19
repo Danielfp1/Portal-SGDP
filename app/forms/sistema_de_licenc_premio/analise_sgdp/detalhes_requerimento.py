@@ -8,7 +8,16 @@ class Quinquenios(FlaskForm):
     class Meta:
         csrf = False
 
-    ordem_quinquenio = IntegerField(
+    id_quinquenio = HiddenField(
+        label="id",
+        validators=[
+            validators.input_required()
+        ],
+        render_kw={
+            "readonly": True
+        }
+    )
+    ordem_quinquenio = StringField(
         label="Ordem",
         validators=[
             validators.input_required()
@@ -170,7 +179,3 @@ class Detalhes_requerimento(FlaskForm):
         ]
     )
     quinquenios = FieldList(FormField(Quinquenios), min_entries=0)
-
-    def validate_blocos_assinaturas(self, field):
-        if field.data not in BLOCOS_VALIDOS:
-            raise ValidationError(f"Por favor, selecione um bloco de encaminhamento válido. Bloco selecionado: {field.data}")

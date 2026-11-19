@@ -28,7 +28,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
-from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
@@ -2078,9 +2078,11 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
 def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
     try:
         detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
+        detalhes_requerimento_data["blocos_assinaturas"] = int(detalhes_requerimento_data["blocos_assinaturas"])
         for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
             detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
+            detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
 
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
                                         json={
@@ -2098,10 +2100,27 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         try:
-            response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
-            response = response.json()
-            if response.get("status") != "success":
-                raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
+            if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
+
+                response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
+                response = response.json()
+                if response.get("status") != "success":
+                    raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
+                blocos_assinaturas = response.get("data").get("Blocos")
+
+                # Retira dos blocos de assinaturas que estão incluídos
+                for bloco in blocos_assinaturas:
+                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                        raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
+                else:
+                    # Incluí no bloco de assinatura selecionado
+                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
 
         except Exception as e:
             logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
