@@ -1,9 +1,8 @@
 # Importar quinquênios do cálculo (Access)
 
-**Data:** 18/11/2026  
+**Data:** 19/11/2026  
 **Repositório:** `Portal-SGDP`  
-**Script:** `app/scripts/licença_premio/tratar_calculo_lp.py`  
-**Numeração:** `app/scripts/licença_premio/ordem_quinquenio_importacao.py`
+**Script:** `app/scripts/licença_premio/tratar_calculo_lp.py`
 
 ## O que faz
 
@@ -24,8 +23,8 @@ A fila são os vínculos distintos de `SGDP_SISTEMA_LP_PROCESSOS` vigentes (`inv
 
 ## Ordem do quinquênio
 
-O Access numera cada linha. O Portal repete o número quando o período anterior ficou interrompido.
+A mesma regra do Recalcular (`proxima_ordem_quinquenio`). A ordem começa em 1, na sequência já ordenada pelo início.
 
-A ordem começa em 1, na sequência já ordenada pelo início. Sobe quando o status anterior não é exatamente `INTERROMPIDO` (sem espaços nas pontas). Se o anterior for `INTERROMPIDO`, a linha atual repete o número — inclusive várias interrupções seguidas e o período logo depois delas. `ADQUIRIDO`, `SUSPENSO - ADQUIRIDO` e qualquer outro status sobem o número.
+Interrompido conta quando o fim alcança o quinquênio fechado (`início + 5 anos − 1 dia`) ou passa dele. O período seguinte sobe o número. Interrompido mais curto grava 0 e não consome número. Dois curtos seguidos ficam 0 e 0. `ADQUIRIDO` e `SUSPENSO - ADQUIRIDO` sobem o número mesmo com intervalo menor.
 
-Exemplo: 1 adquirido, 2 interrompido, 2 adquirido, 3 suspenso, 4 suspenso.
+Exemplo curto: 1 adquirido, 0 interrompido (`1999-12-02` a `2003-01-26`), 2 adquirido. Exemplo longo: 1 adquirido, 2 interrompido (`1999-12-02` a `2004-12-03`), 3 adquirido.

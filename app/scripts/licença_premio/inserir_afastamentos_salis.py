@@ -5,6 +5,8 @@ Não grava linha invalidada. sujeito_confirmacao fica 0 e origem fica SALIS.
 O tipo_afastamento sai dos pares já gravados na tabela: quando o mesmo
 tipo_de_ocorrencia tem mais de uma sigla, usa a mais frequente entre as que
 não são MANUAL_GEVAN. MANUAL_GEVAN só entra quando é a única sigla daquele texto.
+Dois textos curtos do SALIS têm sigla fixa: TRATAMENTO DE SAÚDE vira LMA e
+DOENÇA EM PESSOA DA FAMÍLIA vira LMB.
 
 Sem --inserir o script só mostra o resumo e não grava.
 
@@ -35,6 +37,10 @@ from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
 
 ORIGEM_SALIS = "SALIS"
 SUJEITO_CONFIRMACAO = False
+SIGLAS_SALIS = {
+    "TRATAMENTO DE SAÚDE": "LMA",
+    "DOENÇA EM PESSOA DA FAMÍLIA": "LMB",
+}
 TAMANHO_LOTE = 500
 SIGLA_SO_MANUAL = "MANUAL_GEVAN"
 
@@ -309,11 +315,21 @@ def carregar_mapa_tipos() -> tuple:
     return mapa, avisos
 
 
+def sigla_do_texto(texto, mapa: dict):
+    """Sigla fixa do SALIS, ou a sigla já usada na tabela para o mesmo texto."""
+    if texto is None:
+        return None
+    sigla = SIGLAS_SALIS.get(texto)
+    if sigla:
+        return sigla
+    return mapa.get(texto)
+
+
 def aplicar_tipo(df: pd.DataFrame, mapa: dict):
     """Preenche tipo_afastamento. Linha com texto desconhecido fica de fora."""
     df = df.copy()
     df["tipo_de_ocorrencia"] = df["tipo_de_ocorrencia"].map(limpar_tipo)
-    df["tipo_afastamento"] = df["tipo_de_ocorrencia"].map(mapa)
+    df["tipo_afastamento"] = df["tipo_de_ocorrencia"].map(lambda texto: sigla_do_texto(texto, mapa))
     reconhecido = df["tipo_de_ocorrencia"].notna() & df["tipo_afastamento"].notna()
     return df[reconhecido].copy(), df[~reconhecido].copy()
 

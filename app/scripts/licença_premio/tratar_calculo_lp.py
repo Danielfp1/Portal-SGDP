@@ -6,23 +6,15 @@ from datetime import date, datetime
 from sqlalchemy import create_engine
 from sqlalchemy import text, bindparam
 from time import sleep
-import importlib.util
 import os
 import sys
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
-def _carregar_montar_quinquenios():
-    """Carrega a numeração ao lado deste script, sem colocar a pasta no path."""
-    caminho = os.path.join(os.path.dirname(__file__), "ordem_quinquenio_importacao.py")
-    spec = importlib.util.spec_from_file_location("ordem_quinquenio_importacao_lp", caminho)
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
-    return modulo.montar_quinquenios_importados
-
-montar_quinquenios_importados = _carregar_montar_quinquenios()
-
 # Imports locais
 from app.config.db import db
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    proxima_ordem_quinquenio,
+)
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
 from app.config.config import create_context
@@ -261,8 +253,26 @@ class TratamentoLicencaPremioORM:
                 response = self.buscar_tabela_access(vinculo[0])
                 response = response.to_dict(orient="records")
 
+                quinquenios = []
+                ordem = 0
+                for df_row in response:
+                    inicio = df_row["DATA_INICIO_QUINQUENIO"].date()
+                    fim = df_row["DATA_FIM_QUINQUENIO"].date()
+                    ordem, ordem_gravada = proxima_ordem_quinquenio(
+                        ordem, df_row["STATUS"], inicio, fim
+                    )
+                    quinquenios.append({
+                        "vinculo_id": vinculo[1],
+                        "ordem_quinquenio": ordem_gravada,
+                        "inicio": inicio,
+                        "fim": fim,
+                        "status_q": df_row["STATUS"],
+                        "justificativa": df_row["OBS"],
+                        "usufruida": 0 if df_row["GOZADO"] is False else 1,
+                    })
+
                 dados_atualizados.append(
-                    (montar_quinquenios_importados(vinculo[1], response),
+                    (quinquenios,
                     {
                         "usuario_id": 147,
                         "data_calculo": data_calculo,

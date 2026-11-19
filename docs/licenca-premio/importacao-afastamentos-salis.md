@@ -12,7 +12,7 @@ Lê um `.xlsx` e insere em `SGDP_SISTEMA_LP_AFASTAMENTOS`.
 |--------|-------|
 | `sujeito_confirmacao` | `0` |
 | `origem` | `SALIS` |
-| `tipo_afastamento` | sigla já usada na tabela para o mesmo `tipo_de_ocorrencia` |
+| `tipo_afastamento` | sigla fixa do SALIS, ou a sigla já usada na tabela para o mesmo `tipo_de_ocorrencia` |
 | `vinculo_id` / `cpf` | da planilha; o CPF gravado é o de `SGDP_SERVIDORES` |
 | `data_de_inicio` / `data_de_termino` | da planilha |
 | `tipo_de_ocorrencia` | texto da planilha |
@@ -21,7 +21,9 @@ Linha com data de invalidação preenchida (ou coluna de invalidado marcada) nã
 
 ## Tipo
 
-O script lê os pares que já existem em `SGDP_SISTEMA_LP_AFASTAMENTOS`. Quando o mesmo texto tem mais de uma sigla, usa a mais frequente entre as que não são `MANUAL_GEVAN`. `MANUAL_GEVAN` só é usada quando é a única sigla daquele texto. Texto que não está na tabela não é inserido; o resumo lista esses tipos.
+Dois textos curtos do SALIS têm sigla fixa, independente do que já está na tabela: `TRATAMENTO DE SAÚDE` vira `LMA` e `DOENÇA EM PESSOA DA FAMÍLIA` vira `LMB`. O `tipo_de_ocorrencia` gravado continua o texto da planilha.
+
+Nos demais textos, o script lê os pares que já existem em `SGDP_SISTEMA_LP_AFASTAMENTOS`. Quando o mesmo texto tem mais de uma sigla, usa a mais frequente entre as que não são `MANUAL_GEVAN`. `MANUAL_GEVAN` só é usada quando é a única sigla daquele texto. Texto que não está na tabela nem nesse de-para não é inserido; o resumo lista esses tipos.
 
 ## Como rodar
 
