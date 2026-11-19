@@ -100,13 +100,13 @@ def configure_flask(app) -> None:
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
-    app.config['Sistema de Férias'] = '1.2.0'
+    app.config['Sistema de Férias'] = '1.2.1'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
     app.config['Sistema de Finanças'] = '1.0.6'
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
-    app.config['Sistema de Licença Prêmio'] = '0.1.6'
+    app.config['Sistema de Licença Prêmio'] = '0.2.3'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
@@ -343,6 +343,7 @@ def initialize_models():
     from app.models.base.Funcao import Funcao
     from app.models.base.Ferias import Ferias
     from app.models.base.FuncaoHistorico import FuncaoHistorico
+    from app.models.base.ImagemCarrossel import ImagemCarrossel
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Municipio import Municipio
     from app.models.base.Referencia import Referencia
@@ -496,6 +497,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.MovimentacaoItem import MovimentacaoItem
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Historico import Historico
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
+    from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
