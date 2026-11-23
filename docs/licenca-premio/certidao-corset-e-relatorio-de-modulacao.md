@@ -142,8 +142,8 @@ A função não escolhe o HTML. Professora em função administrativa (como Dina
 
 Campos que a view não tem (comparativo financeiro, porte da lotação, escolaridade detalhada, **data da modulação**) saem vazios no PDF live. `NM_TABELA_MODULACAO` é o nome da tabela de origem (situação da modulação), não uma data — não vai na coluna Data da Modulação. `graduacao` preenche o curso, se vier. Cargo usa `cargo_id` e `nivel_salarial` do vínculo.
 
-O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial`.
-O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial`.
+O campo **Cargo** imprime o mesmo texto da ficha, com vírgula e aspas. `cargo_id` 1–4 ou nome `P-IV`: `Professor, Classe IV, Nível "G"`. `cargo_id` 5–8: `Professor Assistente, Nível "A", Referência "H"`. Os demais mantêm a descrição e, com letra, fecham com `Referência "H"`. O sufixo ` - 22.493` sai do nome. Sem letra de salário, não entra `Nível` nem `Referência` no fim. A letra vem de `SGDP_VINCULOS.nivel_salarial`.
+O campo **Cargo** imprime o mesmo texto da ficha, com vírgula e aspas. `cargo_id` 1–4 ou nome `P-IV`: `Professor, Classe IV, Nível "G"`. `cargo_id` 5–8: `Professor Assistente, Nível "A", Referência "H"`. Os demais mantêm a descrição e, com letra, fecham com `Referência "H"`. O sufixo ` - 22.493` sai do nome. Sem letra de salário, não entra `Nível` nem `Referência` no fim. A letra vem de `SGDP_VINCULOS.nivel_salarial`.
 
 | Função | Camada | Rota |
 |--------|--------|------|
