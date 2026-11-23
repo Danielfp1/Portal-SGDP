@@ -58,7 +58,7 @@ def _extrair_estruturas_salariais() -> list:
             .filter(
                 or_(
                     and_(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo"),
-                    CargoGrupo.id == 19
+                    CargoGrupo.id.in_([6, 12, 19])
                 )
             )\
             .all()
