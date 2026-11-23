@@ -1687,7 +1687,7 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
         continuar = True
         pagina = 1
         while continuar:
-            response = buscar_progressoes_solicitadas(query="", status="AGUARDANDO DESPACHO", page=pagina)
+            response = buscar_progressoes_solicitadas(query="", status="INCLUSO PORTARIA", page=pagina)
             if response.get("status") != "success":
                 raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
 

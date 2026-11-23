@@ -38,14 +38,24 @@ def criar_processo(processo, vinculo_id):
 
 
 def criar_solicitacao_progressao(processo_id: int, dados: dict):
+    """
+    Cria a solicitação de progressão do processo. A pontuação e os pontos excedentes vêm do anexo do simulador
+    PROMOVE, gravados no JSON pelo script ler_anexos.py (campos "pontuacao" e "pontuacao_excedente").
+    """
     try:
+        pontuacao = dados.get("pontuacao")
+        pontuacao_excedente = dados.get("pontuacao_excedente")
+        if pontuacao is None or pontuacao_excedente is None:
+            logging.warning("Pontuação e/ou pontos excedentes ausentes no JSON; rode o ler_anexos.py antes de importar.")
+
         progressao = Progressao(
             processo_id=processo_id,
             nivel_atual=dados["nivel_atual"],
             proximo_nivel=dados["proximo_nivel"],
             status="INCLUSO PORTARIA",
             usuario_id=2,
-            pontos=0.0,
+            pontos=float(pontuacao) if pontuacao is not None else 0.0,
+            pontos_excedentes=float(pontuacao_excedente) if pontuacao_excedente is not None else None,
             dados_pessoais={**dados["dados_pessoais"], "importado": True} # Flag que identifica a progressão importada do SEI
         )
 
