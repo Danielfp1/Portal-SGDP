@@ -139,6 +139,21 @@ def realizar_login_sei(driver: webdriver, exception: bool = True, socket: bool =
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
+    # Garante que estamos na Aba 1 (handle 0 - exclusiva para o SEI)
+    try:
+        if driver.window_handles and driver.current_window_handle != driver.window_handles[0]:
+            driver.switch_to.window(driver.window_handles[0])
+    except Exception:
+        pass
+
+    # Se já estivermos na aba do SEI e logados, não recarrega nem faz login novamente
+    try:
+        driver.switch_to.default_content()
+        if "sei.go.gov.br" in (driver.current_url or ""):
+            if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
+                return True
+    except Exception:
+        pass
 
     # Acessa a página de login
     driver.get("https://sei.go.gov.br")

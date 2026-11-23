@@ -64,12 +64,18 @@ def executar_lote(processos, assinaturas):
                 match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
                 cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
 
-                # Passamos o driver deste trabalhador. O 'gerar_docs' usará este e NÃO irá fechá-lo.
-                # Se a janela do Chrome for fechada no meio do processo, abre outra e refaz o processo uma vez.
-                # Os documentos que já foram gerados não são gerados de novo (o gerar_docs confere no verificar_documentos_suap)
+                # Passamos 1 único driver deste trabalhador (com 2 abas: Aba 1 = SEI, Aba 2 = RHNet).
                 driver = drivers[numero]
                 for tentativa in range(2):
-                    result = gerar_docs(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+                    result = gerar_docs(
+                        processo,
+                        cpf,
+                        vinculo,
+                        assinaturas,
+                        driver=driver,
+                        ano_vinculo=ano_vinculo,
+                        cargo_vinculo=cargo_vinculo,
+                    )
                     try:
                         driver.current_url
                         break
@@ -79,13 +85,12 @@ def executar_lote(processos, assinaturas):
                             driver.quit()
                         except Exception:
                             pass
-                        # Guarda o Chrome novo na lista, para ser fechado no fim do lote
                         driver = drivers[numero] = start_new_driver_session()
                         if result.get('success'):
                             break
 
                 if result.get('login_failed'):
-                    raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI expirada.")
+                    raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI/RHNet expirada.")
 
                 results[indice] = {
                     'processo': processo,
@@ -97,7 +102,7 @@ def executar_lote(processos, assinaturas):
             erros.append(e)
 
     try:
-        # Um Chrome por trabalhador, abertos um de cada vez (o ChromeDriverManager pode baixar o driver, e duas chamadas juntas se atrapalham)
+        # Um Chrome por trabalhador (usando 2 abas internas: Aba 1 para SEI e Aba 2 para RHNet)
         for _ in range(min(THREADS, len(processos))):
             drivers.append(start_new_driver_session())
 
