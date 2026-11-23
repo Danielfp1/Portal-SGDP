@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, SmallInteger, String, Unicode, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, SmallInteger, String, Unicode
 from sqlalchemy.dialects.mssql import DATETIME2
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,12 +15,12 @@ if TYPE_CHECKING:
 class Escola(db.Model):
     __tablename__ = "SGDP_SISTEMA_FOLHA_PAGAMENTO_FCGRAT_ESCOLAS"
     __table_args__ = (
-        UniqueConstraint("inep", name="UQ_FCGRAT_ESCOLAS_INEP"),
+        Index("IX_FCGRAT_ESCOLA_INEP", "inep"),  # Não único: a unicidade do INEP informado é garantida no service.
         CheckConstraint("tipo IN ('COMUM', 'CEPI', 'AGRO', 'FLOR', 'CECA')", name="CK_FCGRAT_ESCOLAS_TIPO"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    inep: Mapped[str] = mapped_column(String(8))
+    inep: Mapped[str | None] = mapped_column(String(8))
     nome: Mapped[str] = mapped_column(Unicode(200))
     municipio: Mapped[str] = mapped_column(Unicode(100))
     cre: Mapped[str] = mapped_column(Unicode(150))
