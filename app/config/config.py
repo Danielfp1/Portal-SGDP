@@ -90,7 +90,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Aposentadoria'] = '1.9.61' # Sistema de Cadastro de Processos
     app.config['Sistema de Atestados'] = '1.5.0'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.81'
+    app.config['Sistema de Buscar Modulações'] = '1.0.82'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.51'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.81'
     app.config['Sistema de Consultas de PAD'] = '1.2'
