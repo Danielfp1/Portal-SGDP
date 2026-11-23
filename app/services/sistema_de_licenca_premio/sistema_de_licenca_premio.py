@@ -28,7 +28,12 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco, requisicao_consultar_processo
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
+from app.services.sistema_de_licenca_premio.cargo_ficha import (
+    formatar_cargo_ficha,
+    remover_paragrafo_funcao,
+)
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
     selecionar_averbacoes,
@@ -852,16 +857,20 @@ def enviar_ficha_de_analise_lp_bff_service(
     vinculo_id: int,
     conteudo_pdf: str,
     processo_lp_id: Any = None,
+    substituir: bool = False,
 ) -> Dict[str, Any]:
     """Encaminha o PDF da ficha de análise para inclusão no SEI via API SGDP."""
+    corpo: Dict[str, Any] = {
+        "processo": processo,
+        "vinculo_id": vinculo_id,
+        "conteudo_pdf": conteudo_pdf,
+        "processo_lp_id": processo_lp_id,
+    }
+    if substituir:
+        corpo["substituir"] = True
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_ficha_de_analise",
-        json={
-            "processo": processo,
-            "vinculo_id": vinculo_id,
-            "conteudo_pdf": conteudo_pdf,
-            "processo_lp_id": processo_lp_id,
-        },
+        json=corpo,
         timeout=120,
     )
     try:
@@ -1671,6 +1680,10 @@ def inlcuir_despachos_e_prints(ids: list):
             with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html", "r", encoding="utf-8") as f:
                 corpoTexto = f.read()
 
+            funcao_despacho = str(processo.get("funcao") or "").strip()
+            if not funcao_despacho:
+                corpoTexto = remover_paragrafo_funcao(corpoTexto)
+
             # Tira as quebras de linha (\n) da string
             corpoTextoProcessado = corpoTexto.replace("\n", "")
             
@@ -1685,7 +1698,12 @@ def inlcuir_despachos_e_prints(ids: list):
             # Substitui os placeholders
             corpoTextoProcessado = corpoTexto.replace("@nome_servidor@", processo['nome'])
             corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
-            corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", processo['cargo'])
+            corpoTextoProcessado = corpoTextoProcessado.replace(
+                "@cargo@",
+                formatar_cargo_ficha(processo.get("cargo"), processo.get("nivel_salarial")),
+            )
+            if funcao_despacho:
+                corpoTextoProcessado = corpoTextoProcessado.replace("@funcao@", funcao_despacho)
             corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", str(processo['vinculo']))
             corpoTextoProcessado = corpoTextoProcessado.replace("@lotacao@", processo['lotacao'])
             corpoTextoProcessado = corpoTextoProcessado.replace("@qtd_meses@", str(processo['qtd_meses_concedido']))
@@ -1828,9 +1846,10 @@ def gerar_tag_prints(prints: list):
 
     return ", ".join(tags[:-1]) + f" e {tags[-1]}"
 
-def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: str, interessado: str, interessado_corpo: str):
+def inserir_sei_documento_indeferido_service(id_requerimento: int | str, nro_processo: int | str, modelo: str, interessado: str, interessado_corpo: str):
     try:
         nro_processo = int(nro_processo)
+        id_requerimento = int(id_requerimento)
         
         response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto=interessado_corpo, corpoTexto=modelo, assinatura="")
         response = response.json()
@@ -1840,7 +1859,7 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: st
         evento_despacho_indeferido = int(data.get("DocumentoFormatado"))
 
         # Atualiza os eventos com o evento do despacho de indeferimento
-        response = update_eventos_json_processos_service(nro_processo=nro_processo, evento_despacho_indeferido=evento_despacho_indeferido)
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, evento_despacho_indeferido=evento_despacho_indeferido)
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível atualizar os dados dos eventos do JSON do requerimento.")
 
@@ -1856,7 +1875,7 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: st
         #    raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
 
         # Atualiza o status do requerimento como concluído
-        response = update_status_requerimento_service(nro_processo=nro_processo, status_requerimento=12)
+        response = update_status_requerimento_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=12)
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível atualizar o status do requerimento como concluído (indeferido).")
 
@@ -1867,10 +1886,11 @@ def inserir_sei_documento_indeferido_service(nro_processo: int | str, modelo: st
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": evento_despacho_indeferido}
 
 
-def update_eventos_json_processos_service(nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
+def update_eventos_json_processos_service(id_requerimento: int, nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
     try:
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_eventos_json_processos",
                                         json={
+                                            "id_requerimento": id_requerimento,
                                             "nro_processo": nro_processo,
                                             "evento_requerimento": evento_requerimento,
                                             "evento_despacho_suplic": evento_despacho_suplic,
@@ -1893,20 +1913,24 @@ def update_eventos_json_processos_service(nro_processo: int, evento_requerimento
         return response
 
 
-def update_status_requerimento_service(nro_processo: int, status_requerimento: int) -> dict:
+def update_status_requerimento_service(id_requerimento: int, nro_processo: int, status_requerimento: int) -> dict:
     try:
+        id_requerimento = int(id_requerimento)
+        nro_processo = int(nro_processo)
+        status_requerimento = int(status_requerimento)
+
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_status_requerimento",
                                         json={
+                                            "id_requerimento": id_requerimento,
                                             "nro_processo": nro_processo,
                                             "status_requerimento": status_requerimento
                                         },
-                                        timeout=300
-                                    )
+                                        timeout=300)
         response = response.json()
 
     except Exception as e:
         logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
-        raise
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return response
 
@@ -1928,13 +1952,15 @@ def read_id_unidade_retornar_processo_service(nro_processo: int) -> dict:
         return response
 
 
-def read_detalhes_requerimento_indefericao_doc_service(nro_processo: int) -> dict:
+def read_detalhes_requerimento_indefericao_doc_service(id_requerimento: int, nro_processo: int) -> dict:
     try:
         nro_processo = int(nro_processo)
+        id_requerimento = int(id_requerimento)
 
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_detalhes_requerimento_indefericao_doc",
                                         params={
-                                            "nro_processo": nro_processo
+                                            "nro_processo": nro_processo,
+                                            "id_requerimento": id_requerimento
                                         },
                                         timeout=300
                                     )
@@ -2013,6 +2039,7 @@ def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_
         tamanho_per_page = int(tamanho_per_page)
         if nro_processo:
             nro_processo = int(nro_processo)
+            pagina_requerimentos = 1
 
         filtros_atribuidos = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("atribuidos")] if filtros_query else []
         filtros_cre = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("coordenacao")] if filtros_query else []
@@ -2060,6 +2087,14 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
             raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão.")
         data = response.get("data")
 
+        response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão.")
+        request_data = response.get("data")
+
+        data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
+        data["nro_processo"] = nro_processo_servidor
         data["dt_inicio_gozo"] = datetime.strptime(data["dt_inicio_gozo"], "%a, %d %b %Y %H:%M:%S %Z")
         data["dt_inicio_gozo"] = data["dt_inicio_gozo"].strftime("%Y-%m-%d")
 
@@ -2070,14 +2105,14 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
         return {"status": "success", "message": "Detalhes do requerimento em questão buscados com sucesso!", "data": data}
 
 
-def analise_sgdp_editar_detalhes_service(detalhes_requerimento) -> dict:
+def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
     try:
-        detalhes_requerimento_data = detalhes_requerimento.data
-        del detalhes_requerimento_data["csrf_token"]
         detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
+        detalhes_requerimento_data["blocos_assinaturas"] = int(detalhes_requerimento_data["blocos_assinaturas"])
         for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
             detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
+            detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
 
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
                                         json={
@@ -2095,10 +2130,27 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento) -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         try:
-            response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
-            response = response.json()
-            if response.get("status") != "success":
-                raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
+            if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
+
+                response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
+                response = response.json()
+                if response.get("status") != "success":
+                    raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
+                blocos_assinaturas = response.get("data").get("Blocos")
+
+                # Retira dos blocos de assinaturas que estão incluídos
+                for bloco in blocos_assinaturas:
+                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                        raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
+                else:
+                    # Incluí no bloco de assinatura selecionado
+                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
 
         except Exception as e:
             logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
@@ -2122,3 +2174,56 @@ def lista_filtros_requerimentos_lp_service() -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Lista de filtros buscada com sucesso!", "data": data}
+
+
+def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
+    try:
+        unidade_suplic = UNIDADE_SUPLIC
+        bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
+        bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
+        anotacao = encaminhar_docs_bloco_data.get("anotacao")
+
+        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=unidade_suplic, unidade_destino=unidade_suplic, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
+        if response[0]:
+            raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
+
+        data = ""
+        if response[1]:
+            data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
+        if response[2]:
+            data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
+        if data:
+            raise ConnectionError(data)
+
+    except Exception as e:
+        logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
+
+
+def retornar_ficha_analise_service(id_requerimento: int, nro_processo: int, status_requerimento: int = 5) -> dict:
+    try:
+        id_requerimento = int(id_requerimento)
+        nro_processo = int(nro_processo)
+        status_requerimento = int(status_requerimento)
+
+        # Limpa o evento do Despacho concessório
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, evento_despacho_concessorio="")
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível limpar o JSON do Despacho concessório.")
+
+    except Exception as e:
+        logging.error("Service error: retornar_ficha_analise_service-01. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        try:
+            response = update_status_requerimento_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
+            if response.get("status") != "success":
+                return {"status": "success", "message": "Não foi possível retornar o requerimento para análise da ficha."}
+
+        except Exception as e:
+            logging.error("Service error: retornar_ficha_analise_service-02. Erro: %s", e)
+            return {"status": "error", "message": f"{str(e)}", "data": ""}
+        else:
+            return {"status": "success", "message": "Ação completada com sucesso!", "data": ""}

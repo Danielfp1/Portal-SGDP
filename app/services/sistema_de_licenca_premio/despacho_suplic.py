@@ -7,6 +7,10 @@ import os
 import re
 from typing import Any
 
+from app.services.sistema_de_licenca_premio.cargo_ficha import (
+    formatar_cargo_ficha,
+    remover_paragrafo_funcao,
+)
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
     get_link_documento_lp_service,
@@ -73,6 +77,7 @@ TOKENS_HTML_DESPACHO = frozenset({
 CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
     "cpf",
     "cargo",
+    "funcao",
     "vinculo",
     "lotacao",
     "assunto",
@@ -133,13 +138,12 @@ def _separar_secoes_template(conteudo: str) -> tuple[str, str]:
     return enderecamento.strip(), corpo.strip()
 
 
-def _formatar_cargo_despacho(cargo_atual: str | None) -> str:
-    if not cargo_atual:
+def _formatar_cargo_despacho(cargo_atual: str | None, nivel_salarial: Any = None) -> str:
+    """Cargo do despacho: o mesmo texto do card da ficha."""
+    texto = formatar_cargo_ficha(cargo_atual, nivel_salarial)
+    if not texto or texto == "-":
         return "-"
-    texto = cargo_atual.strip()
-    if "Professor -" in texto:
-        return texto.replace(" - ", ", Classe ", 1)
-    return texto.split(" - ", 1)[0].strip() or "-"
+    return texto
 
 
 def _nome_cre_curto(cre: str | None) -> str:
@@ -655,7 +659,10 @@ def montar_conteudo_secoes_despacho_suplic(
     # Despacho no SEI (não do HTML em Z:). A API LP envia Interessados no incluir_documento.
     valores = {
         "cpf": cpf_formatado,
-        "cargo": _formatar_cargo_despacho(dados.get("cargo_atual")),
+        "cargo": _formatar_cargo_despacho(
+            dados.get("cargo_atual"),
+            dados.get("nivel_salarial"),
+        ),
         "lotacao": str(dados.get("lotacao") or "-"),
         "assunto": ASSUNTO_FIXO,
         "nome_interessado": nome_servidor,
@@ -695,6 +702,12 @@ def montar_conteudo_secoes_despacho_suplic(
         inicio_informado=inicio_gozo,
         revisao=eh_concessorio,
     )
+    funcao_despacho = str(dados.get("funcao") or "").strip()
+    if funcao_despacho:
+        valores["funcao"] = funcao_despacho
+    else:
+        enderecamento = remover_paragrafo_funcao(enderecamento)
+
     texto_novo = template_escolhido in IDS_CONCESSORIO_TEXTO_NOVO
     if texto_novo:
         _preencher_concessorio_texto_novo(valores, tokens, dados)

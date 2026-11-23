@@ -684,6 +684,21 @@
 </div>
 
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
+<div class="modal fade" id="modal-confirmar-substituir-ficha" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-confirmar-substituir-ficha-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-left: 5px solid #ffc107;">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-confirmar-substituir-ficha-titulo">Alerta</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="modal-confirmar-substituir-ficha-texto"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-confirmar-substituir-ficha">Excluir e enviar</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
@@ -1033,7 +1048,7 @@
         }
         if (status === STATUS_CALCULO) {
             subtituloAnalise.innerHTML =
-                'Confira o cálculo e preencha a ficha. <strong>Emitir PDF</strong> abre o preview. <strong>Enviar ao SEI</strong> no modal inclui o PDF no processo.';
+                'Confira o cálculo e preencha a ficha. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. <strong>Emitir PDF</strong> abre o preview. <strong>Enviar ao SEI</strong> inclui o PDF no processo.';
             return;
         }
         if (status === STATUS_INDEFERIDO) {
@@ -1083,7 +1098,7 @@
         var ehFichaAnalise = status === STATUS_CALCULO;
         var ehDespachoEtapa = status === STATUS_INDEFERIDO || status === STATUS_DESPACHO_CONCESSORIO;
         var mostrarFicha = (ehFichaAnalise && temContexto) || semProcessoComVinculo;
-        var mostrarAnalise = (ehAnaliseSuplic && temContexto) || semProcessoComVinculo;
+        var mostrarRecalcular = ((ehAnaliseSuplic || ehFichaAnalise) && temContexto) || semProcessoComVinculo;
         var mostrarElaborar = (ehAnaliseSuplic || ehDespachoEtapa) && temContexto;
         var mostrarEnviarSei = ehFichaAnalise && temContexto;
 
@@ -1095,8 +1110,8 @@
         }
         if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarEnviarSei);
         atualizarCardBusca();
-        if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
-        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
+        if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarRecalcular);
+        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarRecalcular);
         if (typeof window.licencaPremioRedesenharAverbacoes === 'function') {
             window.licencaPremioRedesenharAverbacoes();
         }
@@ -1284,7 +1299,7 @@
         });
     }
 
-    // ── Calcular vínculo (status 1) ───────────────────────────────────────
+    // ── Calcular vínculo (status 1, status 5 e ficha sem processo) ─────────
 
     if (btnCalcular) {
         btnCalcular.addEventListener('click', function () {
@@ -1360,13 +1375,38 @@
         return payload;
     }
 
+    var opcoesEnvioFichaPendente = null;
+
+    function abrirConfirmacaoSubstituirFicha(opcoes) {
+        var numero = numeroEventoFichaAnalise();
+        var modalEl = document.getElementById('modal-confirmar-substituir-ficha');
+        var texto = document.getElementById('modal-confirmar-substituir-ficha-texto');
+        if (!numero || !modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+            mostrarErroFicha('Não foi possível confirmar a exclusão da ficha anterior.');
+            return;
+        }
+        opcoesEnvioFichaPendente = opcoes;
+        if (texto) {
+            texto.textContent =
+                'A ficha ' + numero + ' já está no processo. Ela será excluída do SEI e a nova ficha entra no lugar. Se o SEI aceitar, o processo vai para a Análise Final.';
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
     function enviarFichaAoSei(opcoes) {
         opcoes = opcoes || {};
+        if (!opcoes.substituir && numeroEventoFichaAnalise()) {
+            abrirConfirmacaoSubstituirFicha(opcoes);
+            return;
+        }
         var payload = coletarPayload();
+        if (opcoes.substituir) payload.substituir = true;
         var mostrarErro = typeof opcoes.mostrarErro === 'function' ? opcoes.mostrarErro : mostrarErroFicha;
         var botaoModal = opcoes.botao;
 
         if (!payload.vinculo_id || !payload.processo || !urlEnviar) {
+            substituicaoFichaEmAndamento = false;
+            if (btnConfirmarSubstituirFicha) btnConfirmarSubstituirFicha.disabled = false;
             mostrarErro('Processo ou vínculo não informado.');
             return;
         }
@@ -1402,6 +1442,8 @@
             mostrarErro('Erro ao enviar a ficha ao SEI. Tente novamente.');
         })
         .finally(function () {
+            substituicaoFichaEmAndamento = false;
+            if (btnConfirmarSubstituirFicha) btnConfirmarSubstituirFicha.disabled = false;
             if (botaoModal) botaoModal.disabled = false;
             if (btnEnviarSei) btnEnviarSei.disabled = false;
             if (btnEmitir) btnEmitir.disabled = false;
@@ -1457,6 +1499,23 @@
     if (btnEnviarSei) {
         btnEnviarSei.addEventListener('click', function () {
             enviarFichaAoSei();
+        });
+    }
+
+    var substituicaoFichaEmAndamento = false;
+    var btnConfirmarSubstituirFicha = document.getElementById('btn-confirmar-substituir-ficha');
+    if (btnConfirmarSubstituirFicha) {
+        btnConfirmarSubstituirFicha.addEventListener('click', function () {
+            if (substituicaoFichaEmAndamento) return;
+            var opcoes = opcoesEnvioFichaPendente || {};
+            opcoes.substituir = true;
+            opcoesEnvioFichaPendente = null;
+            substituicaoFichaEmAndamento = true;
+            btnConfirmarSubstituirFicha.disabled = true;
+            var modalEl = document.getElementById('modal-confirmar-substituir-ficha');
+            var instancia = modalEl && bootstrap.Modal.getInstance(modalEl);
+            if (instancia) instancia.hide();
+            enviarFichaAoSei(opcoes);
         });
     }
 

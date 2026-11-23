@@ -82,10 +82,9 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 | Condição | `id` | Rótulo |
 |----------|------|--------|
-| sem `evento_ficha_analise` e com `vinculo_id` | `gerar_ficha` | Analisar |
-| com `evento_ficha_analise` | — | coluna `—` |
+| sempre | `gerar_ficha` | Analisar |
 
-Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular** e a coluna **Confirmar** no status 1 e na ficha sem processo (card da home, sem query). No status 5 os dois ficam ocultos. **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
+Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Com ficha já no SEI, **Enviar ao SEI** confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
 
 ## Status 4 (implementado — análise e avisos)
 ## Status 4 (implementado — análise e avisos)

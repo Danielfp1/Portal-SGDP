@@ -15,6 +15,7 @@ from markupsafe import Markup, escape
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
+from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -106,7 +107,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     lista_requerimentos_analise_sgdp_service,
     read_analise_sgdp_detalhes_service,
     analise_sgdp_editar_detalhes_service,
-    lista_filtros_requerimentos_lp_service
+    lista_filtros_requerimentos_lp_service,
+    encaminhar_docs_blocos_service,
+    retornar_ficha_analise_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -2543,10 +2546,11 @@ def enviar_ficha_de_analise():
             vinculo_id=vinculo_id_int,
             conteudo_pdf=conteudo_pdf,
             processo_lp_id=payload.get("processo_lp_id"),
+            substituir=payload.get("substituir") is True,
         )
         if resultado.get("status") == "success":
             mensagem_base = resultado.get("message") or (
-                "Ficha de análise gerada e incluída no SEI com sucesso."
+                "Ficha de análise gerada e incluída no SEI. O processo foi para a Análise Final."
             )
             flash(
                 _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),
@@ -2682,11 +2686,12 @@ def inserir_sei_documento_indeferido():
         modelo = request_json.get("modelo")
         interessado = request_json.get("interessado")
         interessado_corpo = request_json.get("interessado_corpo")
+        id_requerimento = request_json.get("id_requerimento")
 
-        if not nro_processo or not modelo or not interessado:
+        if not nro_processo or not modelo or not interessado or not id_requerimento:
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado, interessado_corpo=interessado_corpo)
+        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado, interessado_corpo=interessado_corpo, id_requerimento=id_requerimento)
         if response.get("status") == "success":
             return response, 200
         return response, 500
@@ -2699,12 +2704,14 @@ def inserir_sei_documento_indeferido():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def read_detalhes_requerimento_indefericao_doc():
     if request.method == "GET":
-        nro_processo = request.args.get("nro_processo")
+        request_data = request.args
+        nro_processo = request_data.get("nro_processo")
+        id_requerimento = request_data.get("id_requerimento")
 
         if not nro_processo:
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = read_detalhes_requerimento_indefericao_doc_service(nro_processo=nro_processo)
+        response = read_detalhes_requerimento_indefericao_doc_service(id_requerimento=id_requerimento, nro_processo=nro_processo)
         if response.get("status") == "success":
             return response, 200
         return response, 500
@@ -2717,6 +2724,7 @@ def read_detalhes_requerimento_indefericao_doc():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def analise_sgdp_page():
     detalhes_requerimento = Detalhes_requerimento()
+    encaminhar_docs_bloco = Encaminhar_documentos_bloco()
 
     if request.method == "GET":
         request_data = request.args
@@ -2740,26 +2748,41 @@ def analise_sgdp_page():
         pagina_atual = response.get("pagina")
         lista_requerimentos = response.get("requerimentos")
         filtros_ativos = [re.sub(r"^.*?-", "", item) for item in filtros_query]
+        lista_blocos = [bloco[1] for bloco in BLOCOS_ASSINATURAS if bloco[1].lower() != "selecione"]
+        lista_origem = [bloco[1] for bloco in BLOCOS_ORIGEM if bloco[1].lower() != "selecione"]
 
         return render_template("sistema_de_licenca_premio/home/analise_sgdp_pagina.html",
             paginas_totais=paginas_totais,
             pagina_atual=pagina_atual,
             lista_requerimentos=lista_requerimentos,
             detalhes_requerimento=detalhes_requerimento,
+            encaminhar_docs_bloco=encaminhar_docs_bloco,
+            lista_blocos=lista_blocos,
+            lista_origem=lista_origem,
             lista_filtros=lista_filtros,
             filtros_ativos=filtros_ativos,
-            nro_processo=nro_processo
+            nro_processo=nro_processo,
+            hide_btn_voltar=True
         )
 
     elif request.method == "POST":
         if detalhes_requerimento.validate_on_submit():
+            del detalhes_requerimento.data["csrf_token"]
 
-            response = analise_sgdp_editar_detalhes_service(detalhes_requerimento=detalhes_requerimento)
+            response = analise_sgdp_editar_detalhes_service(detalhes_requerimento_data=detalhes_requerimento.data)
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
+
+        elif encaminhar_docs_bloco.validate_on_submit():
+            del encaminhar_docs_bloco.data["csrf_token"]
+
+            response = encaminhar_docs_blocos_service(encaminhar_docs_bloco_data=encaminhar_docs_bloco.data)
             flash(response.get("message"), response.get("status"))
             return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
 
         else:
-            return {"status": "error", "message": f"\"{next(iter(detalhes_requerimento.errors))}\": {detalhes_requerimento.errors[next(iter(detalhes_requerimento.errors))]}", "data": ""}, 400
+            flash("Um ou mais campos preenchidos incorretamente ou inválidos, tente novamente.", "error")
+            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
     else:
         return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
 
@@ -2781,5 +2804,26 @@ def read_analise_sgdp_detalhes():
         if response.get("status") == "success":
             return response, 200
         return response, 500
+    else:
+        return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
+
+
+@sistema_de_licenca_premio_blueprint.route("/retornar_ficha_analise", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def retornar_ficha_analise():
+    if request.method == "POST":
+        status_requerimento = request.form.get("status_requerimento")
+        nro_processo = request.form.get("nro_processo")
+        id_requerimento = request.form.get("id_requerimento")
+
+        if not status_requerimento:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = retornar_ficha_analise_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+
     else:
         return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
