@@ -28,6 +28,8 @@ from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import fina
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
+from app.config.db import db
+from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
 from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
@@ -2282,6 +2284,118 @@ def marcar_ciencia_todos_novos_gefop():
         return jsonify({"status": "error", "message": str(e)}), 500
     
 # ======================================================================
+# Parâmetros SUAP (ParametroSistema)
+# ======================================================================
+ELEMENTOS_PARAMETROS_SUAP = (
+    "nomeSGDP",
+    "cargoSGDP",
+    "nomeGEVAN",
+    "cargoGEVAN",
+    "blocoInterno",
+    "blocoApostila",
+)
+
+
+def _carregar_parametros_suap() -> dict:
+    """
+    Lê os parâmetros do modal SUAP diretamente na tabela SGDP_PARAMETRO_SISTEMA (ParametroSistema).
+    """
+    valores = {chave: "" for chave in ELEMENTOS_PARAMETROS_SUAP}
+    try:
+        registros = (
+            db.session.query(ParametroSistema)
+            .filter(
+                ParametroSistema.elemento.in_(
+                    list(ELEMENTOS_PARAMETROS_SUAP) + ["blocoApostila"]
+                )
+            )
+            .order_by(ParametroSistema.id.asc())
+            .all()
+        )
+        for reg in registros:
+            chave = str(reg.elemento or "").strip()
+            val = str(reg.valor).strip() if reg.valor is not None else ""
+            if chave in valores:
+                valores[chave] = val
+            elif chave == "blocoDespacho" and not valores.get("blocoApostila"):
+                valores["blocoApostila"] = val
+    except Exception as e:
+        logging.error(f"Erro ao carregar parâmetros SUAP de ParametroSistema: {e}")
+    return valores
+
+
+def _salvar_parametros_suap(dados: dict, usuario_id: int | None = None) -> dict:
+    """
+    Salva ou atualiza os parâmetros do modal SUAP na tabela SGDP_PARAMETRO_SISTEMA.
+    """
+    sgdp = dados.get("sgdp") or {}
+    gevan = dados.get("gevan") or {}
+    blocos = dados.get("blocos") or {}
+
+    mapa_novos = {
+        "nomeSGDP": dados.get("nomeSGDP") if "nomeSGDP" in dados else sgdp.get("nome"),
+        "cargoSGDP": dados.get("cargoSGDP") if "cargoSGDP" in dados else sgdp.get("cargo"),
+        "nomeGEVAN": dados.get("nomeGEVAN") if "nomeGEVAN" in dados else gevan.get("nome"),
+        "cargoGEVAN": dados.get("cargoGEVAN") if "cargoGEVAN" in dados else gevan.get("cargo"),
+        "blocoInterno": dados.get("blocoInterno") if "blocoInterno" in dados else blocos.get("interno"),
+        "blocoApostila": (
+            dados.get("blocoApostila")
+            if "blocoApostila" in dados
+            else (blocos.get("apostila") or blocos.get("assinatura"))
+        ),
+    }
+
+    try:
+        for elemento, valor in mapa_novos.items():
+            if valor is None:
+                continue
+            valor_str = str(valor).strip()
+            registro = (
+                db.session.query(ParametroSistema)
+                .filter(ParametroSistema.elemento == elemento)
+                .order_by(ParametroSistema.id.desc())
+                .first()
+            )
+            if registro:
+                registro.valor = valor_str
+                if usuario_id:
+                    registro.usuario_id = usuario_id
+                registro.atualizado_em = datetime.now()
+            else:
+                novo_reg = ParametroSistema(
+                    elemento=elemento,
+                    valor=valor_str,
+                    usuario_id=usuario_id,
+                )
+                db.session.add(novo_reg)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Erro ao salvar parâmetros SUAP em ParametroSistema: {e}")
+        raise
+
+    return _carregar_parametros_suap()
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/suap/parametros_assinatura", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def parametros_assinatura_suap():
+    try:
+        if request.method == "POST":
+            dados = request.get_json(silent=True) or {}
+            usuario_id = (session.get("usuario") or {}).get("id")
+            parametros = _salvar_parametros_suap(dados, usuario_id=usuario_id)
+            return jsonify({"status": "success", "parametros": parametros}), 200
+
+        parametros = _carregar_parametros_suap()
+        return jsonify({"status": "success", "parametros": parametros}), 200
+    except Exception as e:
+        logging.error(f"Erro em parametros_assinatura_suap: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# ======================================================================
 # Página SUAP
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/suap_page", methods=["GET"])
@@ -2365,6 +2479,8 @@ def suap_page():
         processos_novos = []
         tem_processo_novo = False
 
+    parametros_suap = _carregar_parametros_suap()
+
     # Retornamos todos os dados para a página HTML
     return render_template(
         "sistema_de_cadastro_de_processos/suap/suap.html",
@@ -2384,6 +2500,7 @@ def suap_page():
         status=status,
         query=query,
         templates=templates_dict,
+        parametros_suap=parametros_suap,
 
         processos_novos=processos_novos, 
         tem_processo_novo=tem_processo_novo,

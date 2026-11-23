@@ -20,8 +20,8 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
     nome_gevan = assinaturas.get('gevan', {}).get('nome')
     cargo_gevan = assinaturas.get('gevan', {}).get('cargo')
     bloco_interno = assinaturas.get('blocos', {}).get('interno')
-    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura')
-    bloco_despacho = assinaturas.get('blocos', {}).get('despacho')
+    bloco_apostila = assinaturas.get('blocos', {}).get('apostila')
+    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura') or bloco_apostila
 
     driver_proprio = False
 
@@ -48,7 +48,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         # As conferências (Despacho, Portaria, Diário e RHNet) vêm antes de gravar no SEI,
         # para o processo não ficar com documento enviado e marcado como falha
 
-        # 1. EXTRAÇÃO DE DADOS DO DESPACHO DO GABINETE
+        # 1. EXTRAÇÃO DE DADOS DO DESPACHO DO GABINETE (Aba 1 - SEI)
         # Esta função deve navegar até o documento e usar Regex
         evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha = extract_data_from_sei(driver, process_number)
         if not all([evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha]):
@@ -57,13 +57,13 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
                 raise Exception("O Despacho do Gabinete é de retificação. Gere os documentos deste processo pelo Apostilamento Retificado.")
             raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
 
-        # 2. EXTRAIR DADOS: PORTARIA E DIÁRIO
+        # 2. EXTRAIR DADOS: PORTARIA E DIÁRIO (Aba 1 - SEI)
         evento_portaria = check_for_portaria(driver, process_number)
         diario_date, temp_download_dir = check_diario_date(driver, process_number)
         if not evento_portaria or not diario_date:
             raise Exception("Portaria ou Data do Diário não encontradas.")
 
-        # 3. CONSULTA RHNET (Expresso)
+        # 3. CONSULTA RHNET (Expresso) (Aba 2 - RHNet)
         person_name, vinculo_number, temp_dir_path = automate_RHnet(
             cpf_number=cpf,
             vinculo=vinculo,

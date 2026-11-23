@@ -4,7 +4,7 @@ from app.services.sistema_de_cadastro_de_processos.gefop.gefop_rhnet_lote import
 import time
 import logging
 from selenium.webdriver.common.by import By
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def executar_lote_finalizar(processos, mes, ano):
     """
@@ -23,7 +23,8 @@ def executar_lote_finalizar(processos, mes, ano):
         # Iniciamos o driver UMA VEZ para o lote todo
         driver = iniciar_chrome()
 
-        if not realizar_login(driver):
+        # if not realizar_login(driver):
+        if not realizar_login_portal_antigo(driver):
             raise Exception("Falha no login do RHNet (Expresso).")
 
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))

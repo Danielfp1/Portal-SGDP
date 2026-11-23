@@ -147,10 +147,10 @@ def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, sock
     # Clica no botão de login
     click(driver, (By.NAME, 'submit'))
 
-    # # Verifica se o login foi realizado com sucesso
-    # WebDriverWait(driver, 5).until(EC.any_of(
-    #     EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e senha e tente novamente."]')),
-    #     EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))))
+    # Verifica se o login foi realizado com sucesso
+    WebDriverWait(driver, 15).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e senha e tente novamente."]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))))
 
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
@@ -162,9 +162,9 @@ def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, sock
     if socket:
         socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
 
-    # # Se o login falhou, lança exceção
-    # if exception:
-    #     raise Exception("Erro ao realizar login no sistema Expresso.")
+    # Se o login falhou, lança exceção
+    if exception:
+        raise Exception("Erro ao realizar login no sistema Expresso.")
     
     # Retorna False se o login falhou
     return False
