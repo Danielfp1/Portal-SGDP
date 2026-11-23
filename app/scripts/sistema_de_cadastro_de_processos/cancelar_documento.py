@@ -92,28 +92,28 @@ def cancelar_documento_api(session, id_documento_bruto, processo_gerado):
 
     id_doc_limpo = id_documento_bruto.replace('.', '').replace('-', '').replace('/', '').strip()
 
-    payload_enviar = {
-        "IdUnidade": "16003",
-        "ProtocoloProcedimento": processo_gerado,
-        "UnidadesDestino": ["12482"], # Deve ser uma lista
-        "SinManterAbertoUnidade": "S",
-        "SinRemoverAnotacao": "N",
-        "SinEnviarEmailNotificacao": "N",
-        "DataRetornoProgramado": "",
-        "DiasRetornoProgramado": "",
-        "SinDiasUteisRetornoProgramado": "N",
-        "SinReabrir": "N"
-    }
-    response_info_func = session.post(url_enviar, json=payload_enviar, timeout=30)
+    # payload_enviar = {
+    #     "IdUnidade": "16003",
+    #     "ProtocoloProcedimento": processo_gerado,
+    #     "UnidadesDestino": ["12482"], # Deve ser uma lista
+    #     "SinManterAbertoUnidade": "S",
+    #     "SinRemoverAnotacao": "N",
+    #     "SinEnviarEmailNotificacao": "N",
+    #     "DataRetornoProgramado": "",
+    #     "DiasRetornoProgramado": "",
+    #     "SinDiasUteisRetornoProgramado": "N",
+    #     "SinReabrir": "N"
+    # }
+    # response_info_func = session.post(url_enviar, json=payload_enviar, timeout=30)
 
     url_cancelamento = f"{BASE_URL}/cancelar_documento"
     
     # Limpa formatação (remove pontos, traços e barras) para enviar apenas números
     
     payload = {
-        "IdUnidade": "12482",
+        "IdUnidade": "12479",
         "ProtocoloDocumento": id_doc_limpo,
-        "Motivo": "Documento cancelado por processo automatizado para fins de reemissão contendo erro material."
+        "Motivo": "A Secretaria não assinou o documento"
     }
     
     try:
@@ -126,7 +126,7 @@ def cancelar_documento_api(session, id_documento_bruto, processo_gerado):
             else:
                 logging.error(f"   ❌ Documento {id_doc_limpo}: Falha API - {res_json.get('message')}")
         elif resp.status_code == 502:
-            response_info_func = session.post(url_enviar, json=payload_enviar, timeout=30)
+            response_info_func = session.post(url_enviar, timeout=30)
             resp = session.post(url_cancelamento, json=payload, timeout=30)
 
         else:

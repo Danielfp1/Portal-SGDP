@@ -18,7 +18,7 @@ from app.config.db import db
 from app.utils.formatacoes_utils import mes_para_numero
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_chrome, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option, send_keys, alert_is_present, remove_implicit_wait_for
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS
 
 
@@ -42,7 +42,8 @@ def _extrair_referencias(servidores: list) -> list:
     with iniciar_chrome() as driver:
 
         # Realiza o login
-        realizar_login(driver)
+        # realizar_login(driver)
+        realizar_login_portal_antigo(driver)
 
         # Entra no RHNet
         click(driver, (By.XPATH ,'//*[text()="RHNet"]'))

@@ -7,7 +7,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from app.utils.selenium_utils import click_on_invisible_element
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 
 from app.utils.selenium_utils import iniciar_chrome
@@ -53,7 +53,8 @@ def bot_ajustar_lp_rhnet_lote(processos, mes, ano):
     try:
         driver = iniciar_chrome()
 
-        if not realizar_login(driver):
+        # if not realizar_login(driver):
+        if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
 

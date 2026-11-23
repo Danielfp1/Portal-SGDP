@@ -16,7 +16,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from app.config.db import db
 from app.models.base.CodigoOcorrencia import CodigoOcorrencia
 from app.utils.selenium_utils import iniciar_chrome, click_on_invisible_element, switch_to_frame
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 from app.utils.db_utils import set_ultima_atualizacao
 
 # =================================================================================================================================================================
@@ -39,7 +39,8 @@ def buscar_codigos_ocorrencias() -> dict:
         with iniciar_chrome() as driver:
 
             # Entra no RHNet
-            realizar_login(driver)
+            # realizar_login(driver)
+            realizar_login_portal_antigo(driver)
             click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
             janela_original = driver.current_window_handle
 

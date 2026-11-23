@@ -63,6 +63,7 @@ from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blu
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
+from app.routes.sistema_de_relatorio_goiasprev.sistema_de_relatorio_goiasprev import sistema_de_relatorio_goiasprev_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -86,17 +87,17 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.6' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.9.61' # Sistema de Cadastro de Processos
     app.config['Sistema de Atestados'] = '1.5.0'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.8'
-    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.5'
-    app.config['Sistema de Buscar Modulações PGE'] = '1.0.8'
+    app.config['Sistema de Buscar Modulações'] = '1.0.81'
+    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.51'
+    app.config['Sistema de Buscar Modulações PGE'] = '1.0.81'
     app.config['Sistema de Consultas de PAD'] = '1.2'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Documentos SEI'] = '0.2.91'
+    app.config['Sistema de Documentos SEI'] = '0.2.92'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
@@ -116,6 +117,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Relatório Goiasprev'] = '0.1.0'
 
 def configure_blueprints(app) -> None:
     """
@@ -159,6 +161,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
     app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(sistema_de_relatorio_goiasprev_blueprint, url_prefix='/sistema_de_relatorio_goiasprev')
     
 
 def configure_dotenv() -> dict:

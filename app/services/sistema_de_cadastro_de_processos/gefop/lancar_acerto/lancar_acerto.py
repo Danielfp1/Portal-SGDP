@@ -16,7 +16,7 @@ from selenium.webdriver.common.alert import Alert
 
 from selenium import webdriver
 from app.config.socketio import socketio
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def _ultimo_dia_mes(mes, ano, referencia=None):
     """Retorna (dia, mes, ano) do último dia do mês de referência."""
@@ -64,7 +64,8 @@ def bot_lancar_acerto_rhnet(
             driver = iniciar_chrome()
             driver_proprio = True
 
-            if not realizar_login(driver):
+            # if not realizar_login(driver):
+            if not realizar_login_portal_antigo(driver):
                 logging.error("Login to RHnet failed.")
                 return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
 
@@ -134,7 +135,8 @@ def bot_lancar_acerto_rhnet_lote(processos, mes, ano):
     try:
         driver = iniciar_chrome()
 
-        if not realizar_login(driver):
+        # if not realizar_login(driver):
+        if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
 

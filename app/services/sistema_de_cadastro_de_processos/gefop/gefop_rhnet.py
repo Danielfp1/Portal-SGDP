@@ -15,12 +15,13 @@ from selenium.webdriver.common.alert import Alert
 from selenium import webdriver
 from app.config.socketio import socketio
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def automate_RHnet(processo, cpf_number, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano, driver=None,):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
     try:
-        if not realizar_login(driver):
+        # if not realizar_login(driver):
+        if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
         
