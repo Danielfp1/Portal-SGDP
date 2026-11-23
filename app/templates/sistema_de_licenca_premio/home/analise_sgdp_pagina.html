@@ -670,7 +670,7 @@
                     <div class="modal-body">
                         <div class="d-flex flex-row">
                             <div class="d-flex align-items-center w-50 ms-2">
-                                <button type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" title="Abrir processo no SEI" aria-label="Abrir processo no SEI"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></button>
+                                <a type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" href="" target="_blank"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></a>
                             </div>
                             <div class="w-50 ms-3 me-3">
                                 {{ detalhes_requerimento.blocos_assinaturas.label(class="ms-1") }}
@@ -716,7 +716,10 @@
                         <div class="d-flex flex-row ms-2 me-3">
                             <div class="w-50">
                                 <div class="ms-1">{{ detalhes_requerimento.status_requerimento.label }}</div>
-                                {{ detalhes_requerimento.status_requerimento(class="form-control pe-none bg-light") }}
+                                <div class="d-flex flex-row">
+                                    {{ detalhes_requerimento.status_requerimento(class="form-control pe-none bg-light flex-grow-1 me-1") }}
+                                    <button type="button" id="btn-retornar-ficha-analise" class="btn btn-danger">Retornar&nbsp;p/&nbsp;Análise</button>
+                                </div>
                             </div>
                             <div class="w-50 ms-3"><div class="ms-1"></div></div>
                         </div>
@@ -883,6 +886,32 @@
             </div>
         </form>
     </div>
+
+    {# Modal de confirmação #}
+    <div class="modal fade" id="modal-confirmar-acao" tabindex="-2" aria-modal="true" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 1100;">
+        <form id="form-retornar-ficha-analise" method="POST" action="{{ url_for('sistema_de_licenca_premio.retornar_ficha_analise') }}" hidden>
+            <input id="status_requerimento_p_analise" name="status_requerimento" value="5">
+            <input id="nro_processo_p_analise" name="nro_processo" value="">
+            <input id="id_requerimento_p_analise" name="id_requerimento" value="">
+        </form>
+        <div class="modal-dialog">
+            <div class="modal-content warning">
+                <div class="modal-header">
+                    <h1 id="modal-confirmar-acao-title" class="modal-title fs-5">DESEJA CONTINUAR?</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="modal-confirmar-acao-tipo" hidden></p>
+                    <p id="modal-confirmar-acao-text"></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="btn-modal-confirmar-acao-retornar-ficha-analise" type="submit" class="btn bg-custom-green-1 text-white" form="form-retornar-ficha-analise" hidden>CONFIRMAR</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 <script>
     const btns_abrir_analise = document.querySelectorAll(".btn-mostrar-detalhes");
     btns_abrir_analise.forEach((btn) => {
@@ -912,19 +941,26 @@
                 else {
                     const requerimento_data = data.data
 
-                    document.getElementById("id_requerimento").value = id_requerimento_processo;
+                    document.getElementById("id_requerimento").value = parseInt(id_requerimento_processo);
                     document.getElementById("cpf_servidor").value = requerimento_data.cpf_servidor;
                     document.getElementById("nome_servidor").value = requerimento_data.nome_servidor;
                     document.getElementById("cargo_servidor").value = requerimento_data.cargo_servidor;
                     document.getElementById("dt_inicio_gozo").value = requerimento_data.dt_inicio_gozo;
                     document.getElementById("qt_meses_gozo").value = requerimento_data.meses_concedidos;
                     document.getElementById("funcao_servidor").value = requerimento_data.funcao_servidor;
-                    document.getElementById("nro_processo_link_sei").textContent = nro_processo_servidor;
+                    document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
+                    document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
                     document.getElementById("vinculo_servidor").value = requerimento_data.vinculo_servidor;
                     document.getElementById("status_requerimento").value = requerimento_data.status_requerimento;
                     document.getElementById("evento_ficha_analise").value = requerimento_data.eventos_json.evento_ficha_analise;
                     document.getElementById("evento_requerimento_lp").value = requerimento_data.eventos_json.evento_requerimento;
                     document.getElementById("evento_despacho_concessorio").value = requerimento_data.eventos_json.evento_despacho_concessorio;
+
+                    // ==============================================================================================
+                    // Retornar para análise da ficha
+                    document.getElementById("nro_processo_p_analise").value = parseInt(nro_processo_servidor);
+                    document.getElementById("id_requerimento_p_analise").value = parseInt(id_requerimento_processo);
+                    // ==============================================================================================
 
                     requerimento_data.quinquenios.forEach((quinquenio, index) => {
                         if (quinquenio.ordem_quinquenio === 0) {quinquenio.ordem_quinquenio = "-"}
@@ -986,6 +1022,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = true;
                 document.getElementById("lp-filtros-atribuidos").hidden = false;
                 document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
             }
             else if (btn_event_target.id == "btn-filtro-coordenacoes") {
                 titulo_modal_filtros.textContent = "Originário da unidade superior:";
@@ -993,6 +1031,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = false;
                 document.getElementById("lp-filtros-atribuidos").hidden = true;
                 document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
             }
             else if (btn_event_target.id == "btn-filtro-status") {
                 titulo_modal_filtros.textContent = "Status:";
@@ -1000,6 +1040,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = true;
                 document.getElementById("lp-filtros-atribuidos").hidden = true;
                 document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
             }
             else if (btn_event_target.id == "btn-filtro-cargos") {
                 titulo_modal_filtros.textContent = "Servidores do cargo:";
@@ -1007,6 +1049,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = true;
                 document.getElementById("lp-filtros-atribuidos").hidden = true;
                 document.getElementById("lp-filtros-cargos").hidden = false;
+                document.getElementById("btn-filtrar-professores").hidden = false;
+                document.getElementById("btn-filtrar-administrativos").hidden = false;
             }
 
             const element_modal_filtros = document.getElementById("lp-filtros-modal");
@@ -1086,6 +1130,26 @@
             return;
         }
     })
+
+    const btn_retornar_ficha_analise = document.getElementById("btn-retornar-ficha-analise");
+    btn_retornar_ficha_analise.addEventListener("click", () => {
+        const element_modal_texto = document.getElementById("modal-confirmar-acao-text");
+        const nro_processo = parseInt(document.getElementById("nro_processo_link_sei").textContent);
+        const id_requerimento = parseInt(document.getElementById("id_requerimento").value);
+
+
+        document.getElementById("btn-modal-confirmar-acao-retornar-ficha-analise").hidden = false;
+
+        element_modal_texto.textContent = `Tem certeza que deseja retornar o processo "${nro_processo}" para a a análise da ficha?`
+        const element_modal_filtros = document.getElementById("modal-confirmar-acao");
+        const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
+        modal_filtros.show();
+    })
+
+    // const btn_modal_confirmacao_confirmar = document.getElementById("btn-modal-confirmar-acao");
+    // btn_modal_confirmacao_confirmar.addEventListener("click", (event) => {
+        // event.preventDefault();
+    // })
 
 </script>
 

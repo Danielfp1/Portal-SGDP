@@ -403,6 +403,7 @@
 <template id="tpl-lp-meus-linha">
     <tr>
         <td hidden></td>
+        <td hidden></td>
         <td class="text-center"></td>
         <td class="text-center"></td>
         <td class="text-center lp-cell-posicao"></td>
@@ -677,6 +678,7 @@
                     Voltar
                 </button>
                 <p id="nro_processo_inserir_sei" hidden></p>
+                <p id="id_requerimento_inserir_sei" hidden></p>
                 <p id="interessado_inserir_sei" hidden></p>
                 <button id="inserir-documento-indeferimento" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="btn_inserir_sei()" disabled>
                     Incluir no SEI
@@ -1052,14 +1054,17 @@
             if (btnDespachoIndeferido && tbody.contains(btnDespachoIndeferido)) {
                 const tr_clicked = ev.target.closest("tr");
                 const tds = tr_clicked.querySelectorAll('td');
-                const nro_processo = tds[0].textContent;
-                const interessado = tds[5].textContent;
+                const id_requerimento = tds[0].textContent;
+                const nro_processo = tds[1].textContent;
+                const interessado = tds[6].textContent;
 
                 const btn_nro_processo = document.getElementById("btn-nro_processo-modal-indeferido");
                 const element_nro_processo = document.getElementById("nro_processo_inserir_sei");
+                const element_id_requerimento = document.getElementById("id_requerimento_inserir_sei");
                 const element_interessado = document.getElementById("interessado_inserir_sei");
                 btn_nro_processo.textContent = nro_processo;
                 element_nro_processo.textContent = nro_processo;
+                element_id_requerimento.textContent = id_requerimento;
                 element_interessado.textContent = interessado;
 
                 const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
@@ -1079,7 +1084,7 @@
                 const modalDespacho = document.getElementById('lp-analise-modal-despacho');
                 const modal_despacho = bootstrap.Modal.getOrCreateInstance(modalDespacho);
 
-                data = await buscar_dados_indeferimento_doc(nro_processo);
+                data = await buscar_dados_indeferimento_doc(nro_processo, id_requerimento);
                 atualizar_dados_documento_indeferimento(data);
 
                 modal_despacho.show();
@@ -2793,7 +2798,8 @@
                 var tds = tr.querySelectorAll('td');
 
                 var procRaw = r.processo != null ? String(r.processo) : '';
-                tds[0].textContent = procRaw
+                tds[0].textContent = row.processo_lp_id
+                tds[1].textContent = procRaw
                 if (procRaw) {
                     var btnProc = document.createElement('button');
                     btnProc.type = 'button';
@@ -2805,24 +2811,24 @@
                     ico.className = 'bi bi-box-arrow-up-right';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[1].appendChild(btnProc);
-                    anexarMarcasNumeroProcesso(tds[1], r);
+                    tds[2].appendChild(btnProc);
+                    anexarMarcasNumeroProcesso(tds[2], r);
                 } else {
-                    tds[1].textContent = '—';
+                    tds[2].textContent = '—';
                 }
 
-                tds[2].textContent = r.status != null ? String(r.status) : '';
+                tds[3].textContent = r.status != null ? String(r.status) : '';
 
-                pintarNumeroPosicao(tds[3], r.posicao_rank, r.criterios_posicao);
+                pintarNumeroPosicao(tds[4], r.posicao_rank, r.criterios_posicao);
 
-                tds[4].textContent = formatarData(r.data_inicio);
-                preencherInteressados(tds[5], r.interessados != null ? String(r.interessados).trim() : '');
-                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
-                tds[7].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
-                tds[8].textContent = r.assunto != null ? String(r.assunto) : '';
-                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[5].textContent = formatarData(r.data_inicio);
+                preencherInteressados(tds[6], r.interessados != null ? String(r.interessados).trim() : '');
+                tds[7].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[8].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
+                tds[9].textContent = r.assunto != null ? String(r.assunto) : '';
+                tds[10].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                montarAcoes(tds[10], r);
+                montarAcoes(tds[11], r);
 
                 tbody.appendChild(tr);
             });
@@ -3093,6 +3099,8 @@
 
             const element_nro_processo = document.getElementById("nro_processo_inserir_sei");
             const nro_processo = element_nro_processo.textContent.trim();
+            const element_id_requerimento = document.getElementById("id_requerimento_inserir_sei");
+            const id_requerimento = element_id_requerimento.textContent.trim();
             const element_interessado = document.getElementById("interessado_inserir_sei");
             const interessado = element_interessado.textContent.trim();
             const element_modelo = document.getElementById("lp-selecionar-modelo-indeferimento");
@@ -3106,7 +3114,8 @@
                     nro_processo: nro_processo,
                     modelo: modelo,
                     interessado: interessado,
-                    interessado_corpo: interessado_corpo
+                    interessado_corpo: interessado_corpo,
+                    id_requerimento: id_requerimento
                 })
             });
 
@@ -3163,8 +3172,8 @@
         input_nome_gerente_gevan.value = input_nome_gerente_gevan.defaultValue;
     });
 
-    async function buscar_dados_indeferimento_doc(nro_processo) {
-        const params = new URLSearchParams({nro_processo: nro_processo})
+    async function buscar_dados_indeferimento_doc(nro_processo, id_requerimento) {
+        const params = new URLSearchParams({nro_processo: nro_processo, id_requerimento: id_requerimento})
         const response = await fetch(`/sistema_de_licenca_premio/read_detalhes_requerimento_indefericao_doc?${params}`, {
             method: 'GET',
             headers: {'Accept': 'application/json'}
