@@ -655,8 +655,8 @@
         <form method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}">
             {{ detalhes_requerimento.hidden_tag() }}
             {{ detalhes_requerimento.id_requerimento }}
-            <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                <div class="modal-content" style="height: 90vh; width: 55vw;">
+            <div class="modal-dialog modal-dialog-scrollable" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content" style="height: 90vh;">
                     <div class="modal-header">
                         <h5 class="modal-title" id="lp-editar-vazios-titulo">Detalhes</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
@@ -772,8 +772,8 @@
 
     {# Modal de filtros #}
     <div class="modal fade" id="lp-filtros-modal" tabindex="-1" aria-labelledby="lp-filtros-modal" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content" style="width: 55vw;">
+            <div class="modal-dialog" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="lp-titulo-tipo-filtro"></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
