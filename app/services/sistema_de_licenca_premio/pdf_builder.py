@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from datetime import date, datetime, timedelta
 from typing import Any, Iterable
 
@@ -11,6 +10,7 @@ from dateutil.relativedelta import relativedelta
 from flask import render_template
 from playwright.sync_api import sync_playwright
 
+from app.services.sistema_de_licenca_premio.cargo_ficha import formatar_cargo_ficha
 from app.services.sistema_de_licenca_premio.utils import formatar_data_br
 
 
@@ -163,59 +163,6 @@ def _aplicar_calculos_de_tempo(payload: dict[str, Any]) -> None:
         )
 
 
-_CLASSES_PROFESSOR = {1: "I", 2: "II", 3: "III", 4: "IV"}
-_NIVEIS_ASSISTENTE = {5: "A", 6: "B", 7: "C", 8: "D"}
-_RE_CLASSE_P = re.compile(
-    r"(?:p[\s\-]?|professor[\s\-]*)(iv|iii|ii|i)\b",
-    re.IGNORECASE,
-)
-
-
-def _classe_romana_no_nome(cargo_nome: str) -> str | None:
-    """Extrai I–IV de nomes como P-IV ou Professor - III."""
-    match = _RE_CLASSE_P.search((cargo_nome or "").strip())
-    if not match:
-        return None
-    romano = match.group(1).upper()
-    if romano in {"I", "II", "III", "IV"}:
-        return romano
-    return None
-
-
-def formatar_cargo_relatorio_de_modulacao(
-    cargo_id: Any,
-    cargo_nome: str | None,
-    nivel_salarial: str | None,
-) -> str:
-    """
-    Monta o texto do cargo no Relatório de Modulação.
-
-    P-I a P-IV (ids 1–4 ou nome): Professor, Classe {I–IV}. Nível {nivel_salarial}.
-    Assistente (ids 5–8): Professor, Nível {A–D}, Referência {nivel_salarial}.
-    Demais: {cargo}, Referência {nivel_salarial}.
-    """
-    nivel = (str(nivel_salarial).strip() if nivel_salarial not in (None, "") else "")
-    cargo_id_int: int | None
-    try:
-        cargo_id_int = int(cargo_id) if cargo_id not in (None, "") else None
-    except (TypeError, ValueError):
-        cargo_id_int = None
-
-    classe = _CLASSES_PROFESSOR.get(cargo_id_int) if cargo_id_int is not None else None
-    if classe is None:
-        classe = _classe_romana_no_nome(cargo_nome or "")
-
-    if classe:
-        return f"Professor, Classe {classe}. Nível {nivel}".strip()
-
-    if cargo_id_int in _NIVEIS_ASSISTENTE:
-        letra = _NIVEIS_ASSISTENTE[cargo_id_int]
-        return f"Professor, Nível {letra}, Referência {nivel}".strip()
-
-    descricao = (cargo_nome or "Cargo").strip() or "Cargo"
-    return f"{descricao}, Referência {nivel}".strip()
-
-
 # =================================================================================================================================================================
 # Playwright / Chrome do sistema (dev e executavel PyInstaller)
 # =================================================================================================================================================================
@@ -303,10 +250,10 @@ def build_relatorio_de_modulacao_pdf(dados: dict[str, Any] | None) -> bytes:
     display_header_footer porque @page @bottom-left não é suportado pelo Chromium.
     """
     payload = dict(dados or {})
-    payload["cargo_formatado"] = formatar_cargo_relatorio_de_modulacao(
-        payload.get("cargo_id"),
+    payload["cargo_formatado"] = formatar_cargo_ficha(
         payload.get("CARGO"),
         payload.get("nivel_salarial"),
+        payload.get("cargo_id"),
     )
     if not payload.get("gerado_em"):
         payload["gerado_em"] = datetime.now().strftime("%d/%m/%Y às %H:%M")
