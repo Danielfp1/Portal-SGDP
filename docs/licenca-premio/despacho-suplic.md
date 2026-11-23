@@ -54,7 +54,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Placeholder | Origem |
 |-------------|--------|
 | `@cpf@` | CPF formatado (`buscar_dados_do_servidor`) |
-| `@cargo@` | Mesmo texto do card da ficha: descrição crua de `cargo_atual` mais a letra de `nivel_salarial`. `H-I`, `I-I` e `J-I` viram `H`, `I` e `J`. `Professor - IV` com letra `G` → `Professor, Classe IV, Nível "G"`. `Professor Assistente A` com `H` → `Professor Assistente, Nível "A", Referência "H"`. Apoio com `H` termina em `Referência "H"`; técnico, em `Nível "H"`. Sem letra, não entra `Nível` nem `Referência` no fim. A escolha do modelo professor ou administrativo continua na descrição crua |
+| `@cargo@` | Mesmo texto do card da ficha: descrição crua de `cargo_atual` mais a letra de `nivel_salarial`. `H-I`, `I-I` e `J-I` viram `H`, `I` e `J`. O sufixo final ` - ` com só o número da lei sai: `Agente Administrativo Educacional Técnico - 22.493` com `J` → `Agente Administrativo Educacional Técnico, Nível "J"`. `Professor - IV` com letra `G` → `Professor, Classe IV, Nível "G"`. `Professor Assistente A` com `H` → `Professor Assistente, Nível "A", Referência "H"`. Apoio com `H` termina em `Referência "H"`. Sem letra, não entra `Nível` nem `Referência` no fim. A escolha do modelo professor ou administrativo continua na descrição crua |
 | `@funcao@` | `funcao` da modulação vigente, sem código. Linha `Função:` logo abaixo de `Cargo:`, com a mesma marcação daquela linha, inclusive o ponto quando a linha do cargo já tem ponto. Sem função, o parágrafo sai do HTML |
 | `@lotacao@` | `lotacao` dos dados do servidor |
 | `@assunto@` | fixo `Licença-prêmio` |
