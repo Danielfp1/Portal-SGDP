@@ -19,8 +19,8 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
     nome_gevan = assinaturas.get('gevan', {}).get('nome')
     cargo_gevan = assinaturas.get('gevan', {}).get('cargo')
     bloco_interno = assinaturas.get('blocos', {}).get('interno')
-    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura')
-    bloco_despacho = assinaturas.get('blocos', {}).get('despacho')
+    bloco_apostila = assinaturas.get('blocos', {}).get('apostila')
+    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura') or bloco_apostila
 
     driver_proprio = False
 

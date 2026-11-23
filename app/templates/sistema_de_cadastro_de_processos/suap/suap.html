@@ -209,9 +209,10 @@
             <span>Voltar</span>
         </a>
     </div>
-<!-- Passa os templates do banco para o JavaScript -->
+<!-- Passa os templates e parâmetros do banco para o JavaScript -->
 <script>
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+    window.PARAMETROS_SUAP_DB = {{ (parametros_suap or {}) | tojson | safe }};
 </script>
 
 {% include 'sistema_de_cadastro_de_processos/suap/_scripts.html' ignore missing %}
