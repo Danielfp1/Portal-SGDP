@@ -1595,6 +1595,18 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         "quinquenios_nao_usufruidos": str(total_nao_usufruidos),
     }
 
+    # Cargo já formatado pela API em /api/sistema_de_licenca_premio/buscar_dados_ficha.
+    resposta_ficha = buscar_dados_ficha_bff_service(
+        vinculo_id_int,
+        processo,
+        form_data.get("processo_lp_id"),
+    )
+    if resposta_ficha.get("status") == "success":
+        dados_ficha = resposta_ficha.get("data") or {}
+        dados["cargo_ficha"] = dados_ficha.get("cargo_atual") or ""
+        # ProcessoLP.data_inicio (SGDP_SISTEMA_LP_PROCESSOS), em YYYY-MM-DD.
+        dados["data_inicio"] = dados_ficha.get("data_inicio") or ""
+
     dados["averbacao"] = calcular_averbacao_formatada(averbacoes)
     dados["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
     dados["tempo_total"] = calcular_tempo_total_formatado(

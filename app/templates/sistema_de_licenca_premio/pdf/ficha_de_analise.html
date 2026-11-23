@@ -1,568 +1,1308 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
     <meta charset="utf-8" />
-    <title>Ficha de análise — Licença Prêmio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ficha de Análise — Licença-Prêmio</title>
+
     <style>
-        @page {
-            size: A4;
-            margin: 14mm 10mm 15mm 15mm;
-        }
-        
-        html,
-        body {
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-            margin: 0;
-            padding: 0;
-        }
-        
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 11pt;
-            color: #000;
+        /* =====================================================
+           01. IDENTIDADE VISUAL E CONFIGURAÇÃO
+        ===================================================== */
+
+        :root {
+            --azul: #17324F;
+            --azul-escuro: #10263C;
+            --azul-medio: #345673;
+            --azul-suave: #EDF2F7;
+
+            --verde: #198754;
+            --verde-escuro: #146C43;
+            --verde-suave: #EDF6F0;
+
+            --ciano: #168A9B;
+            --ciano-suave: #EDF6F7;
+
+            --texto: #293747;
+            --texto-secundario: #657487;
+            --texto-claro: #8996A5;
+
+            --borda: #DFE5EC;
+            --borda-forte: #CFD8E2;
+
+            --fundo: #F5F7FA;
+            --branco: #FFFFFF;
+
+            --amarelo: #B88625;
+            --amarelo-suave: #FBF5E9;
         }
 
-        /* ── Página genérica ── */
+        @page {
+            size: A4;
+            margin: 12mm 13mm 13mm 13mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+            font-size: 9pt;
+            font-weight: 400;
+            color: var(--texto);
+            line-height: 1.5;
+            background: var(--branco);
+        }
+
+        /* =====================================================
+           02. ESTRUTURA DAS PÁGINAS
+        ===================================================== */
+
         .page {
             width: auto;
             min-height: auto;
             padding: 0;
-            box-sizing: border-box;
             position: relative;
             page-break-after: always;
+            break-after: page;
         }
-        
+
         .page:last-child {
-            page-break-after: avoid;
+            page-break-after: auto;
+            break-after: auto;
         }
 
-        /* ── Título ── */
-        .titulo {
-            text-align: center;
-            font-weight: bold;
-            font-size: 11pt;
-            margin: 0 0 14pt;
-            margin-bottom: 8mm;
+        /* =====================================================
+           03. CABEÇALHO INSTITUCIONAL
+        ===================================================== */
+
+        .cabecalho-institucional {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14pt;
+            padding: 0 0 12pt;
+            margin-bottom: 17pt;
+            border-bottom: 1pt solid var(--borda);
+            position: relative;
         }
 
-        /* ── Linhas de campos (sem bordas de tabela) ── */
+        .cabecalho-institucional::after {
+            content: "";
+            position: absolute;
+            bottom: -1pt;
+            left: 0;
+            width: 58pt;
+            height: 2pt;
+            background: var(--verde);
+        }
+
+        .cabecalho-identidade {
+            display: flex;
+            align-items: center;
+            gap: 11pt;
+            min-width: 0;
+        }
+
+        .logo-institucional {
+            width: 65pt;
+            height: 48pt;
+            min-width: 65pt;
+            border: none;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        .logo-institucional img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .identificacao-orgao {
+            min-width: 0;
+        }
+
+        .identificacao-orgao .orgao-superior {
+            display: block;
+            color: var(--texto-secundario);
+            font-size: 7.2pt;
+            font-weight: 500;
+            letter-spacing: 0.65pt;
+            text-transform: uppercase;
+            margin-bottom: 3pt;
+        }
+
+        .identificacao-orgao .orgao-nome {
+            display: block;
+            color: var(--azul);
+            font-size: 10pt;
+            font-weight: 600;
+            letter-spacing: 0.1pt;
+        }
+
+        .identificacao-orgao .orgao-setor {
+            display: block;
+            color: var(--texto-secundario);
+            font-size: 7.5pt;
+            font-weight: 400;
+            margin-top: 2pt;
+        }
+
+        .cabecalho-documento {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .cabecalho-documento .documento-tipo {
+            display: block;
+            font-size: 7pt;
+            color: var(--texto-secundario);
+            text-transform: uppercase;
+            letter-spacing: 0.7pt;
+            font-weight: 500;
+        }
+
+        .cabecalho-documento .documento-categoria {
+            display: block;
+            font-size: 9pt;
+            color: var(--azul);
+            font-weight: 600;
+            margin-top: 4pt;
+        }
+
+        .cabecalho-documento .documento-data {
+            display: block;
+            font-size: 8pt;
+            color: var(--texto-secundario);
+            margin-top: 3pt;
+        }
+
+        /* =====================================================
+           04. TÍTULOS PRINCIPAIS
+        ===================================================== */
+
+        .titulo,
+        .p2-titulo {
+            position: relative;
+            text-align: left;
+            font-size: 14pt;
+            font-weight: 600;
+            letter-spacing: -0.15pt;
+            line-height: 1.35;
+            color: var(--azul);
+            margin: 0 0 17pt;
+            padding: 0 0 10pt 11pt;
+            border-bottom: 1pt solid var(--borda);
+            border-left: 3pt solid var(--verde);
+        }
+
+        .titulo::after,
+        .p2-titulo::after {
+            content: "";
+            position: absolute;
+            bottom: -1pt;
+            left: 11pt;
+            width: 45pt;
+            height: 1.5pt;
+            background: var(--verde);
+        }
+
+        /* =====================================================
+           05. GRUPOS DE INFORMAÇÕES
+        ===================================================== */
+
+        .grupo {
+            margin-bottom: 13pt;
+        }
+
+        .grupo.cinza {
+            background: #F7F9FB;
+            border: 0.75pt solid var(--borda);
+            border-radius: 4pt;
+            padding: 10pt 10pt 3pt;
+        }
+
+        .grupo.borda {
+            border-left: 2.5pt solid var(--borda-forte);
+            padding-left: 10pt;
+        }
+
+        .grupo.borda.azul {
+            border-left-color: var(--azul-medio);
+        }
+
+        .grupo.borda.verde {
+            border-left-color: var(--verde);
+        }
+
+        .grupo.borda.ciano {
+            border-left-color: var(--ciano);
+        }
+
+        /* =====================================================
+           06. LINHAS E CAMPOS
+        ===================================================== */
+
         .linha {
             display: flex;
-            align-items: baseline;
-            margin-bottom: 8mm;
+            gap: 9pt;
+            margin-bottom: 8pt;
+            width: 100%;
         }
-        
+
         .campo {
-            display: flex;
-            align-items: baseline;
-            white-space: nowrap;
+            display: block;
+            box-sizing: border-box;
+            min-width: 0;
         }
-        
+
         .campo .rotulo {
-            font-weight: bold;
-            padding-right: 3pt;
+            display: block;
+            font-size: 7.2pt;
+            font-weight: 600;
+            color: var(--texto-secundario);
+            margin-bottom: 4pt;
+            text-transform: uppercase;
+            letter-spacing: 0.4pt;
         }
-        
+
         .campo .valor {
-            font-weight: normal;
+            display: block;
+            font-size: 9pt;
+            font-weight: 400;
+            color: var(--texto);
+            background: var(--branco);
+            border: 0.75pt solid var(--borda);
+            border-radius: 3pt;
+            padding: 6pt 8pt;
+            min-height: 21pt;
+            overflow-wrap: anywhere;
         }
 
-        /* larguras de coluna para linhas com 2-3-4 colunas */
+        .campo .valor.forte {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 10.5pt;
+            color: var(--azul);
+            letter-spacing: 0.1pt;
+            padding: 8pt;
+            border-left: 2.5pt solid var(--verde);
+        }
+
+        /* =====================================================
+           07. DESTAQUE DO TEMPO DE SERVIÇO
+        ===================================================== */
+
+        .campo.destaque {
+            background: var(--verde-suave);
+            border: 0.75pt solid #D4E6DA;
+            border-radius: 4pt;
+            padding: 9pt 10pt;
+        }
+
+        .campo.destaque .rotulo {
+            color: var(--verde-escuro);
+            font-size: 7.5pt;
+        }
+
+        .campo.destaque .valor {
+            background: var(--branco);
+            border: 0.75pt solid #D4E6DA;
+            font-size: 12pt;
+            font-weight: 600;
+            color: var(--verde-escuro);
+            min-height: 25pt;
+            padding: 6pt 9pt;
+        }
+
+        /* =====================================================
+           08. LARGURAS DAS COLUNAS
+        ===================================================== */
+
         .col-100 {
-            flex: 0 0 100%;
-        }
-        
-        .col-50 {
-            flex: 0 0 50%;
-        }
-        
-        .col-34 {
-            flex: 0 0 34%;
-        }
-        
-        .col-33 {
-            flex: 0 0 33%;
-        }
-        
-        .col-66 {
-            flex: 0 0 66%;
-        }
-        
-        .col-30 {
-            flex: 0 0 30%;
-        }
-        
-        .col-35 {
-            flex: 0 0 35%;
-        }
-        
-        .col-15 {
-            flex: 0 0 15%;
-        }
-        
-        .col-20 {
-            flex: 0 0 20%;
-        }
-        
-        .col-25 {
-            flex: 0 0 25%;
+            flex: 1 1 100%;
         }
 
-        /* ── Tabela de afastamentos / quinquênios ── */
+        .col-66 {
+            flex: 2 1 0;
+        }
+
+        .col-50 {
+            flex: 1 1 0;
+        }
+
+        .col-35 {
+            flex: 1 1 0;
+        }
+
+        .col-34 {
+            flex: 1 1 0;
+        }
+
+        .col-33 {
+            flex: 1 1 0;
+        }
+
+        .col-30 {
+            flex: 1 1 0;
+        }
+
+        .col-25 {
+            flex: 1 1 0;
+        }
+
+        .col-20 {
+            flex: 1 1 0;
+        }
+
+        .col-15 {
+            flex: 1 1 0;
+        }
+
+        /* =====================================================
+           09. TABELAS
+        ===================================================== */
+
         table.afast,
         table.quinq {
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 8pt;
-            font-size: 11pt;
-            margin-bottom: 8mm;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 8.5pt;
+            border: 0.75pt solid var(--borda);
+            border-radius: 4pt;
+            overflow: hidden;
+            margin: 7pt 0 15pt;
         }
-        
-        table.afast thead tr,
-        table.quinq thead tr {
-            background: #E9FBEE;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-        }
-        
+
         table.afast thead,
         table.quinq thead {
             display: table-header-group;
         }
-        
-        table.afast tr,
-        table.quinq tr {
-            break-inside: avoid-page;
-            page-break-inside: avoid;
+
+        table.afast thead tr,
+        table.quinq thead tr {
+            background: var(--azul);
         }
-        
+
         table.afast th,
+        table.quinq th {
+            font-weight: 600;
+            font-size: 7.8pt;
+            color: var(--branco);
+            padding: 8pt;
+            text-align: center;
+            border-bottom: 1.5pt solid var(--verde);
+            letter-spacing: 0.2pt;
+        }
+
         table.afast td,
         table.quinq td {
-            padding: 3pt 5pt;
+            padding: 7pt 8pt;
             text-align: left;
-            border: none;
             vertical-align: middle;
-            padding-bottom: 3.5mm;
+            color: #35465A;
+            font-weight: 400;
+            border-bottom: 0.5pt solid #E8EDF2;
         }
-        
-        table.quinq th {
-            padding: 3pt 5pt;
-            text-align: center;
-            border: none;
-            vertical-align: middle;
-            padding-bottom: 3.5mm;
+
+        table.afast tbody tr:nth-child(even),
+        table.quinq tbody tr:nth-child(even) {
+            background: #F5F8FA;
         }
-        
-        table.afast th {
-            font-weight: bold;
-            text-align: center;
+
+        table.afast tbody tr:nth-child(odd),
+        table.quinq tbody tr:nth-child(odd) {
+            background: var(--branco);
         }
-        
-        table.quinq th {
-            font-weight: bold;
+
+        table.afast tbody tr:last-child td,
+        table.quinq tbody tr:last-child td {
+            border-bottom: none;
         }
-        
+
+        table.afast tr,
+        table.quinq tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
         table.afast td.c,
         table.quinq td.c {
             text-align: center;
         }
 
-        /* pequeno checkbox quadrado (coluna Usufruída) */
+        table.quinq td:first-child {
+            font-weight: 600;
+            text-align: center;
+            width: 35pt;
+            color: var(--azul);
+        }
+
+        td.vazio {
+            text-align: center !important;
+            font-style: italic;
+            color: var(--texto-claro) !important;
+            padding: 13pt !important;
+        }
+
+        /* =====================================================
+           10. BADGES DE STATUS
+        ===================================================== */
+
+        .badge {
+            display: inline-block;
+            padding: 3pt 9pt;
+            border-radius: 3pt;
+            background: var(--azul-suave);
+            border: 0.5pt solid #D7E1EB;
+            color: var(--azul);
+            font-size: 7.5pt;
+            font-weight: 500;
+        }
+
+        /* =====================================================
+           11. CHECKBOX DOS QUINQUÊNIOS
+        ===================================================== */
+
         .cb-quinq {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 10pt;
-            height: 10pt;
-            border: 0.4pt solid #000;
+            width: 12pt;
+            height: 12pt;
+            border: 0.75pt solid #BCC8D4;
+            border-radius: 2pt;
+            background: var(--branco);
             vertical-align: middle;
             font-size: 8pt;
-            font-weight: bold;
+            font-weight: 600;
             line-height: 1;
+            color: var(--branco);
         }
 
-        /* ── Página 2 ── */
-        .p2-titulo {
-            text-align: center;
-            font-weight: bold;
-            font-size: 11pt;
-            margin: 0 0 4pt;
-            margin-bottom: 8mm;
-        }
-        
-        .bloco-motivacao {
-            margin: 8pt 0 4pt;
-            margin-bottom: 16mm;
+        .cb-quinq.marcado {
+            background: var(--verde);
+            border-color: var(--verde);
         }
 
-        /* bloco de texto simples */
+        /* =====================================================
+           12. BLOCOS DA ANÁLISE
+        ===================================================== */
+
+        .bloco-motivacao,
         .bloco {
-            margin: 8pt 0 4pt;
-            margin-bottom: 8mm;
+            margin: 0 0 14pt;
         }
-        
+
+        .bloco-motivacao p,
         .bloco p {
-            margin: 3pt 0;
-            margin-bottom: 8mm;
+            margin: 0;
         }
 
-        /* checkboxes grandes (NÃO GERA / GERA CONTRATO) */
-        .afastamento-linha {
+        .bloco-motivacao p strong,
+        .bloco p strong {
+            display: block;
+            font-size: 7.5pt;
+            font-weight: 600;
+            color: var(--texto-secundario);
+            margin-bottom: 5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.4pt;
+        }
+
+        .caixa {
+            display: block;
+            border: 0.75pt solid var(--borda);
+            border-radius: 4pt;
+            padding: 8pt 9pt;
+            min-height: 22pt;
+            background: var(--branco);
+            color: var(--texto);
+            font-size: 9pt;
+            font-weight: 400;
+        }
+
+        .bloco-motivacao .caixa {
+            min-height: 85pt;
+            white-space: pre-line;
+            text-align: justify;
+            line-height: 1.65;
+            background: #F8FAFC;
+            padding: 12pt;
+        }
+
+        /* =====================================================
+           13. TOTAIS DOS QUINQUÊNIOS
+        ===================================================== */
+
+        .bloco.totais {
             display: flex;
-            align-items: center;
             gap: 10pt;
-            margin: 6pt 0;
+            margin-top: 18pt;
         }
-        
-        .afastamento-linha .rotulo {
-            font-weight: bold;
-            padding-right: 6pt;
-        }
-        
-        .opcao-grande {
+
+        .bloco.totais p {
+            flex: 1 1 0;
             display: flex;
             align-items: center;
-            gap: 4pt;
-            font-weight: bold;
-            font-size: 15pt;
+            justify-content: space-between;
+            gap: 8pt;
+            border-radius: 4pt;
+            padding: 11pt;
+            color: var(--texto);
         }
-        
-        .cb-grande {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 18pt;
-            height: 18pt;
-            border: 1pt solid #000;
-            background: #fff;
-            flex-shrink: 0;
-            font-size: 12pt;
-            font-weight: bold;
+
+        .bloco.totais p strong {
+            display: inline;
+            margin: 0;
+            font-size: 8pt;
+            font-weight: 500;
+            line-height: 1.5;
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--texto);
+        }
+
+        .bloco.totais .num {
+            font-size: 20pt;
+            font-weight: 600;
             line-height: 1;
-        }
-        
-        /* ── Coluna GEVAN / Superintendente (lado a lado) ── */
-        .manifesta-container {
-            display: flex;
-            margin-top: 10pt;
-            position: relative;
-        }
-        
-        .manifesta-col {
-            flex: 0 0 50%;
-            padding-right: 8pt;
-        }
-        
-        .manifesta-col+.manifesta-col {
-            padding-left: 12pt;
-            padding-right: 0;
-            border-left: 2pt solid #000;
-        }
-        
-        .manifesta-titulo {
-            font-weight: bold;
-            font-size: 11pt;
-            margin: 0 0 4pt;
-            margin-bottom: 8mm;
-        }
-        
-        .manifesta-titulo span.nome {
-            font-size: 15pt;
-            margin-bottom: 8mm;
-        }
-        /* checkboxes de favorável/desfavorável */
-        .check-opcoes {
-            margin: 4pt 0;
-        }
-        
-        .check-linha {
-            display: flex;
-            align-items: center;
-            gap: 6pt;
-            margin: 6pt 0;
-        }
-        
-        .cb-gray {
-            display: inline-block;
-            width: 18pt;
-            height: 18pt;
-            background: #A6A6A6;
-            flex-shrink: 0;
+            color: var(--azul);
         }
 
-        /* assinatura */
-        .assinatura {
-            margin-top: 12pt;
-            font-weight: bold;
-            font-size: 11pt;
-        }
-        
-        .assinatura .linha-assin {
-            display: inline-block;
-            min-width: 120pt;
-            border-bottom: 1pt solid #000;
-            margin: 0 2pt;
-        }
-        
-        .assinatura .linha-data {
-            display: inline-block;
-            min-width: 90pt;
-            border-bottom: 1pt solid #000;
-            margin: 0 2pt;
+        .bloco.totais p.usuf {
+            background: var(--verde-suave);
+            border: 0.75pt solid #D1E5D8;
+            border-left: 3pt solid var(--verde);
         }
 
-        /* analista no rodapé */
+        .bloco.totais p.nao-usuf {
+            background: var(--amarelo-suave);
+            border: 0.75pt solid #EFE1C3;
+            border-left: 3pt solid var(--amarelo);
+        }
+
+        /* =====================================================
+           14. ASSINATURA
+        ===================================================== */
+
         .analista-rodape {
-            margin-top: 10mm;
-            text-align: right;
-            font-weight: bold;
-            font-size: 11pt;
+            margin-top: 35pt;
+            padding-top: 38pt;
+            border-top: 1pt solid var(--borda);
+            text-align: center;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
-        
+
+        .analista-rodape .assinatura-box {
+            display: inline-block;
+            min-width: 240pt;
+            border-top: 0.75pt solid #8795A5;
+            padding-top: 7pt;
+        }
+
         .analista-rodape .cargo {
-            font-size: 11pt;
+            font-size: 8pt;
+            font-weight: 500;
+            color: var(--texto-secundario);
         }
+
+        .analista-rodape .nome-analista {
+            font-size: 10pt;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--azul);
+            margin-top: 3pt;
+        }
+
+        /* =====================================================
+           15. IMPRESSÃO E PAGINAÇÃO FLEXÍVEL
+        ===================================================== */
+
+        @media print {
+
+            html,
+            body {
+                width: 100%;
+                background: var(--branco);
+            }
+
+            .page {
+                margin: 0;
+            }
+
+            .cabecalho-institucional,
+            .titulo,
+            .p2-titulo,
+            .grupo,
+            .campo.destaque,
+            .bloco.totais p,
+            .caixa,
+            table.afast,
+            table.quinq,
+            .analista-rodape {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .titulo,
+            .p2-titulo,
+            .cabecalho-institucional {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .grupo,
+            .linha,
+            .campo.destaque,
+            .bloco-motivacao,
+            .bloco,
+            .bloco.totais,
+            .analista-rodape {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            table.afast,
+            table.quinq {
+                break-inside: auto;
+                page-break-inside: auto;
+            }
+
+            table.afast tr,
+            table.quinq tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            table.afast thead,
+            table.quinq thead {
+                display: table-header-group;
+            }
+
+            .analista-rodape {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+
+        /* =====================================================
+           16. COMPATIBILIDADE COM VISUALIZAÇÃO NA TELA
+        ===================================================== */
+
+        @media screen {
+
+            body {
+                background: #E9EDF2;
+                padding: 20px 0;
+            }
+
+            .page {
+                max-width: 780px;
+                margin: 0 auto 20px;
+                padding: 35px 40px;
+                background: var(--branco);
+                box-shadow: 0 3px 18px rgba(20, 38, 60, 0.08);
+            }
+        }
+
     </style>
 </head>
 
 <body>
+
+    <!-- =====================================================
+         PÁGINA 1 - DADOS FUNCIONAIS
+    ====================================================== -->
+
     <div class="page">
-        <div class="titulo">FICHA DE ANÁLISE DE LICENÇA PRÊMIO - DATA {{ formatar_data_br(dados.data_referencia) }}</div>
 
-        <div class="linha">
-            <div class="campo col-50">
-                <span class="rotulo">Nº Processo:</span>
-                <span class="valor">{{ dados.numero_processo | default('', true) }}</span>
+        <!-- CABEÇALHO INSTITUCIONAL -->
+
+        <div class="cabecalho-institucional">
+
+            <div class="cabecalho-identidade">
+
+                <div class="logo-institucional">
+                    <img
+                        src="data:image/png;base64,{{ logo_base64 }}"
+                        alt="Logotipo institucional"
+                    />
+                </div>
+
+                <div class="identificacao-orgao">
+
+                    <span class="orgao-superior">
+                        Administração Pública Estadual
+                    </span>
+
+                    <span class="orgao-nome">
+                        Identificação Institucional
+                    </span>
+
+                    <span class="orgao-setor">
+                        Unidade Administrativa
+                    </span>
+
+                </div>
+
             </div>
-            <div class="campo col-50">
-                <span class="rotulo">Vínculo:</span>
-                <span class="valor">{{ dados.vinculo | default('', true) }}</span>
+
+            <div class="cabecalho-documento">
+
+                <span class="documento-tipo">
+                    Documento administrativo
+                </span>
+
+                <span class="documento-categoria">
+                    Licença-Prêmio
+                </span>
+
+                <span class="documento-data">
+                    Referência: {{ formatar_data_br(dados.data_referencia) }}
+                </span>
+
             </div>
+
         </div>
 
-        <div class="linha">
-            <div class="campo col-100">
-                <span class="rotulo">Nome:</span>
-                <span class="valor">{{ dados.nome | default('', true) }}</span>
-            </div>
+        <!-- TÍTULO -->
+
+        <div class="titulo">
+            FICHA DE ANÁLISE DE LICENÇA PRÊMIO
         </div>
 
-        <div class="linha">
-            <div class="campo col-34">
-                <span class="rotulo">Data de Nascimento:</span>
-                <span class="valor">{{ formatar_data_br(dados.data_nascimento) }}</span>
+        <!-- IDENTIFICAÇÃO DO SERVIDOR -->
+
+        <div class="grupo cinza">
+
+            <div class="linha">
+
+                <!-- NÚMERO DO PROCESSO -->
+                <div class="campo col-25" style="flex: 17 1 0;">
+                    <span class="rotulo">Nº Processo</span>
+                    <span class="valor">
+                        {{ dados.numero_processo | default('', true) }}
+                    </span>
+                </div>
+
+                <!-- DATA DE INÍCIO -->
+                <div class="campo col-20" style="flex: 13 1 0;">
+                    <span class="rotulo">Data de Início</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.data_inicio) }}
+                    </span>
+                </div>
+
+                <!-- CARGO ATUAL -->
+                <div class="campo col-40" style="flex: 50 1 0; min-width: 0;">
+                    <span class="rotulo">Cargo Atual</span>
+                    <span class="valor">
+                        {{ dados.cargo_ficha | default(dados.cargo_atual, true) | default('', true) }}
+                    </span>
+                </div>
+
+                <!-- VÍNCULO -->
+                <div class="campo col-15" style="flex: 9 1 0;">
+                    <span class="rotulo">Vínculo</span>
+                    <span class="valor">
+                        {{ dados.vinculo | default('', true) }}
+                    </span>
+                </div>
+
             </div>
-            <div class="campo col-33">
-                <span class="rotulo">Idade:</span>
-                <span class="valor">{{ dados.idade | default('', true) }}</span>
+
+
+
+            <!-- NOME DO SERVIDOR -->
+            <div class="linha">
+
+                <div class="campo col-100">
+                    <span class="rotulo">Nome do Servidor</span>
+                    <span class="valor forte">
+                        {{ dados.nome | default('', true) }}
+                    </span>
+                </div>
+
             </div>
-            <div class="campo col-33">
-                <span class="rotulo">CPF:</span>
-                <span class="valor">{{ dados.cpf | default('', true) }}</span>
+
+            <div class="linha">
+
+                <div class="campo col-34" style="flex: 22 1 0;">
+                    <span class="rotulo">Data de Nascimento</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.data_nascimento) }}
+                    </span>
+                </div>
+
+                <div class="campo col-33" style="flex: 10 1 0;">
+                    <span class="rotulo">Idade</span>
+                    <span class="valor">
+                        {{ dados.idade | default('', true) }}
+                    </span>
+                </div>
+
+                <div class="campo col-33" style="flex: 20 1 0;">
+                    <span class="rotulo">CPF</span>
+                    <span class="valor">
+                        {{ dados.cpf | default('', true) }}
+                    </span>
+                </div>
+
+                <div class="campo col-20" style="flex: 14 1 0;">
+                    <span class="rotulo">Data de Nomeação</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.nomeia) }}
+                    </span>
+                </div>
+
             </div>
+
         </div>
 
-        <div class="linha">
-            <div class="campo col-34">
-                <span class="rotulo">Contrata:</span>
-                <span class="valor">{{ formatar_data_br(dados.contrata) }}</span>
+        <!-- HISTÓRICO FUNCIONAL -->
+
+
+        
+        <div class="grupo borda azul">
+
+            <div class="linha">
+
+                {% if dados.contrata %}
+                <div class="campo col-34">
+                    <span class="rotulo">Contrata</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.contrata) }}
+                    </span>
+                </div>
+                {% endif %}
+                
+                {% if dados.rescinde %}
+                <div class="campo col-33">
+                    <span class="rotulo">Rescinde</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.rescinde) }}
+                    </span>
+                </div>
+                {% endif %}
+
+            
+                
+                {% if dados.exonera %}
+                <div class="campo col-34">
+                    <span class="rotulo">Exonera</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.exonera) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.opcao %}
+                <div class="campo col-33">
+                    <span class="rotulo">Opção</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.opcao) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.enquadra %}
+                <div class="campo col-33">
+                    <span class="rotulo">Enquadra</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.enquadra) }}
+                    </span>
+                </div>
+                {% endif %}
+                
+                {% if dados.cancela_opcao %}
+                <div class="campo col-50">
+                    <span class="rotulo">Cancela Opção</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.cancela_opcao) }}
+                    </span>
+                </div>
+                {% endif %}
+
             </div>
-            <div class="campo col-33">
-                <span class="rotulo">Rescinde:</span>
-                <span class="valor">{{ formatar_data_br(dados.rescinde) }}</span>
-            </div>
-            <div class="campo col-33">
-                <span class="rotulo">Nomeia:</span>
-                <span class="valor">{{ formatar_data_br(dados.nomeia) }}</span>
-            </div>
+
         </div>
 
-        <div class="linha">
-            <div class="campo col-34">
-                <span class="rotulo">Exonera:</span>
-                <span class="valor">{{ formatar_data_br(dados.exonera) }}</span>
+        <!-- TEMPO DE SERVIÇO -->
+
+        <div class="grupo borda verde">
+
+            <div class="linha">
+
+                <div class="campo col-50">
+                    <span class="rotulo">Averbação</span>
+                    <span class="valor">
+                        {{ dados.averbacao | default('', true) }}
+                    </span>
+                </div>
+
+                <div class="campo col-50">
+                    <span class="rotulo">Afastamento</span>
+                    <span class="valor">
+                        {{ dados.afastamento_soma | default('', true) }}
+                    </span>
+                </div>
+
             </div>
-            <div class="campo col-33">
-                <span class="rotulo">Opção:</span>
-                <span class="valor">{{ formatar_data_br(dados.opcao) }}</span>
+
+            <div class="linha">
+
+                <div class="campo col-100 destaque">
+
+                    <span class="rotulo">
+                        Tempo Total de Serviço
+                    </span>
+
+                    <span class="valor">
+                        {{ dados.tempo_total | default('', true) }}
+                    </span>
+
+                </div>
+
             </div>
-            <div class="campo col-33">
-                <span class="rotulo">Enquadra:</span>
-                <span class="valor">{{ formatar_data_br(dados.enquadra) }}</span>
-            </div>
+
         </div>
 
-        <div class="linha">
-            <div class="campo col-50">
-                <span class="rotulo">Cargo Atual:</span>
-                <span class="valor">{{ dados.cargo_atual | default('', true) }}</span>
+        <!-- LOTAÇÃO -->
+
+        <div class="grupo borda ciano">
+
+            <div class="linha">
+
+                <div class="campo col-66">
+                    <span class="rotulo">Lotação</span>
+                    <span class="valor">
+                        {{ dados.lotacao | default('', true) }}
+                    </span>
+                </div>
+
+                <div class="campo col-34">
+                    <span class="rotulo">CRE</span>
+                    <span class="valor">
+                        {{ dados.cre | default('', true) }}
+                    </span>
+                </div>
+
             </div>
-            <div class="campo col-50">
-                <span class="rotulo">Cancela Opção:</span>
-                <span class="valor">{{ formatar_data_br(dados.cancela_opcao) }}</span>
+
+            <div class="linha">
+
+                <div class="campo col-100">
+                    <span class="rotulo">Habilitação</span>
+                    <span class="valor">
+                        {{ dados.habilitacao | default('', true) }}
+                    </span>
+                </div>
+
             </div>
+
         </div>
 
-        <div class="linha">
-            <div class="campo col-50">
-                <span class="rotulo">Averbação:</span>
-                <span class="valor">{{ dados.averbacao | default('', true) }}</span>
-            </div>
-            <div class="campo col-50">
-                <span class="rotulo">Afastamento:</span>
-                <span class="valor">{{ dados.afastamento_soma | default('', true) }}</span>
-            </div>
-        </div>
-
-        <div class="linha">
-            <div class="campo col-100">
-                <span class="rotulo">Total:</span>
-                <span class="valor">{{ dados.tempo_total | default('', true) }}</span>
-            </div>
-        </div>
-
-        <div class="linha">
-            <div class="campo col-66">
-                <span class="rotulo">Lotação:</span>
-                <span class="valor">{{ dados.lotacao | default('', true) }}</span>
-            </div>
-            <div class="campo col-34">
-                <span class="rotulo">CRE:</span>
-                <span class="valor">{{ dados.cre | default('', true) }}</span>
-            </div>
-        </div>
-
-        <div class="linha">
-            <div class="campo col-100">
-                <span class="rotulo">Habilitação:</span>
-                <span class="valor">{{ dados.habilitacao | default('', true) }}</span>
-            </div>
-        </div>
+        <!-- AFASTAMENTOS -->
 
         <table class="afast">
+
             <thead>
                 <tr>
                     <th style="text-align: left;">
-                        Afastamento</th>
-                    <th>Data Início</th>
-                    <th>Data Fim</th>
+                        Afastamento
+                    </th>
+
+                    <th style="width: 22%;">
+                        Data Início
+                    </th>
+
+                    <th style="width: 22%;">
+                        Data Fim
+                    </th>
                 </tr>
             </thead>
+
             <tbody>
+
                 {% for a in dados.afastamentos %}
+
                 <tr>
-                    <td>{{ a.tipo_de_ocorrencia | default('', true) }}</td>
-                    <td class="c">{{ formatar_data_br(a.data_de_inicio) }}</td>
-                    <td class="c">{{ formatar_data_br(a.data_de_termino) }}</td>
+
+                    <td>
+                        {{ a.tipo_de_ocorrencia | default('', true) }}
+                    </td>
+
+                    <td class="c">
+                        {{ formatar_data_br(a.data_de_inicio) }}
+                    </td>
+
+                    <td class="c">
+                        {{ formatar_data_br(a.data_de_termino) }}
+                    </td>
+
                 </tr>
+
                 {% else %}
+
                 <tr>
-                    <td colspan="3" style="text-align:center">Nenhum registro.</td>
+                    <td colspan="3" class="vazio">
+                        Nenhum registro.
+                    </td>
                 </tr>
+
                 {% endfor %}
+
             </tbody>
+
         </table>
+
     </div>
 
+    <!-- =====================================================
+         PÁGINA 2 - ANÁLISE DAS LICENÇAS-PRÊMIO
+    ====================================================== -->
+
     <div class="page">
-        <div class="p2-titulo">Situação das Licenças Prêmio</div>
+
+        <!-- CABEÇALHO INSTITUCIONAL -->
+
+        <div class="cabecalho-institucional">
+
+            <div class="cabecalho-identidade">
+
+                <div class="logo-institucional">
+                    <img
+                        src="data:image/png;base64,{{ logo_base64 }}"
+                        alt="Logotipo da Secretaria de Estado da Educação"
+                    />
+                </div>
+
+                <div class="identificacao-orgao">
+
+                    <span class="orgao-superior">
+                        Administração Pública Estadual
+                    </span>
+
+                    <span class="orgao-nome">
+                        Identificação Institucional
+                    </span>
+
+                    <span class="orgao-setor">
+                        Unidade Administrativa
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="cabecalho-documento">
+
+                <span class="documento-tipo">
+                    Documento administrativo
+                </span>
+
+                <span class="documento-categoria">
+                    Análise de Licença-Prêmio
+                </span>
+
+                <span class="documento-data">
+                    Referência: {{ formatar_data_br(dados.data_referencia) }}
+                </span>
+
+            </div>
+
+        </div>
+
+        <!-- TÍTULO -->
+
+        <div class="p2-titulo">
+            Situação das Licenças-Prêmio
+        </div>
+
+        <!-- QUINQUÊNIOS -->
 
         <table class="quinq">
+
             <thead>
                 <tr>
+
                     <th></th>
+
                     <th>Início</th>
+
                     <th>Fim</th>
+
                     <th>Status</th>
-                    <th>Usufruída</th>
+
+                    <th style="width: 60pt;">
+                        Usufruída
+                    </th>
+
                 </tr>
             </thead>
+
             <tbody>
+
                 {% for q in dados.quinquenios %}
+
                 <tr>
-                    <td>{% if q.ordem_quinquenio is defined %}{% if q.ordem_quinquenio|int == 0 %}-{% else %}{{ q.ordem_quinquenio }}º{% endif %}{% else %}{{ loop.index }}º{% endif %}</td>
-                    <td class="c">{{ formatar_data_br(q.inicio) }}</td>
-                    <td class="c">{{ formatar_data_br(q.fim) }}</td>
-                    <td>{{ q.status | default('', true) }}</td>
-                    <td class="c"><span class="cb-quinq">{% if q.usufruida %}X{% endif %}</span></td>
+
+                    <td>
+                        {{ loop.index }}º
+                    </td>
+
+                    <td class="c">
+                        {{ formatar_data_br(q.inicio) }}
+                    </td>
+
+                    <td class="c">
+                        {{ formatar_data_br(q.fim) }}
+                    </td>
+
+                    <td class="c">
+
+                        {% if q.status %}
+
+                        <span class="badge">
+                            {{ q.status }}
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td class="c">
+
+                        <span class="cb-quinq {% if q.usufruida %}marcado{% endif %}">
+
+                            {% if q.usufruida %}
+                                X
+                            {% endif %}
+
+                        </span>
+
+                    </td>
+
                 </tr>
+
                 {% else %}
+
                 <tr>
-                    <td colspan="5" style="text-align:center">Nenhum registro.</td>
+                    <td colspan="5" class="vazio">
+                        Nenhum registro.
+                    </td>
                 </tr>
+
                 {% endfor %}
+
             </tbody>
+
         </table>
 
+        <!-- MOTIVAÇÃO -->
+
         <div class="bloco-motivacao">
-            <p><strong>Motivação:</strong> {{ dados.motivacao | default('', true) }}</p>
+
+            <p>
+
+                <strong>
+                    Motivação
+                </strong>
+
+                <span class="caixa">
+                    {{ dados.motivacao | default('', true) }}
+                </span>
+
+            </p>
+
         </div>
+
+        <!-- PROCESSO DE APOSENTADORIA -->
 
         <div class="bloco">
-            <p><strong>Processo de aposentadoria nº:</strong> {{ dados.processo_aposentadoria | default('', true) }}</p>
+
+            <p>
+
+                <strong>
+                    Processo de aposentadoria nº
+                </strong>
+
+                <span class="caixa">
+                    {{ dados.processo_aposentadoria | default('', true) }}
+                </span>
+
+            </p>
+
         </div>
 
-        <div class="bloco">
-            <p><strong>Total de Quinquênios Usufruídos:</strong> {{ dados.quinquenios_usufruidos | default('0', true) }}</p>
-            <p><strong>Total de Quinquênios NÃO Usufruídos:</strong> {{ dados.quinquenios_nao_usufruidos | default('0', true) }}</p>
+        <!-- INDICADORES DOS QUINQUÊNIOS -->
+
+        <div class="bloco totais">
+
+            <p class="usuf">
+
+                <strong>
+                    Total de Quinquênios Usufruídos:
+                </strong>
+
+                <span class="num">
+                    {{ dados.quinquenios_usufruidos | default('0', true) }}
+                </span>
+
+            </p>
+
+            <p class="nao-usuf">
+
+                <strong>
+                    Total de Quinquênios NÃO Usufruídos:
+                </strong>
+
+                <span class="num">
+                    {{ dados.quinquenios_nao_usufruidos | default('0', true) }}
+                </span>
+
+            </p>
+
         </div>
 
-        <div class="afastamento-linha">
-            <span class="rotulo">O Afastamento:</span>
-            <div class="opcao-grande">
-                <span class="cb-grande">{% if not dados.afastamento_gera_contrato %}X{% endif %}</span>
-                NÃO GERA CONTRATO
-            </div>
-            <div class="opcao-grande" style="margin-left: 20pt;">
-                <span class="cb-grande">{% if dados.afastamento_gera_contrato %}X{% endif %}</span>
-                GERA CONTRATO
-            </div>
-        </div>
-
-        <div class="manifesta-container">
-            <div class="manifesta-col">
-                <p class="manifesta-titulo">Manifestação da <span class="nome">GEVAN</span></p>
-                <div class="check-opcoes">
-                    <div class="check-linha">
-                        <span class="cb-gray"></span>
-                        <strong>FAVORÁVEL</strong>
-                    </div>
-                    <div class="check-linha">
-                        <span class="cb-gray"></span>
-                        <strong>DESFAVORÁVEL</strong>
-                    </div>
-                </div>
-                <div class="assinatura">
-                    Assinatura: <span class="linha-assin"></span><br>
-                    Data: <span class="linha-data"></span>
-                </div>
-            </div>
-            <div class="manifesta-col">
-                <p class="manifesta-titulo">Manifestação da <span class="nome">Secretária</span></p>
-                <div class="check-opcoes">
-                    <div class="check-linha">
-                        <span class="cb-gray"></span>
-                        <strong>FAVORÁVEL</strong>
-                    </div>
-                    <div class="check-linha">
-                        <span class="cb-gray"></span>
-                        <strong>DESFAVORÁVEL</strong>
-                    </div>
-                </div>
-                <div class="assinatura">
-                    Assinatura: <span class="linha-assin"></span><br>
-                    Data: <span class="linha-data"></span>
-                </div>
-            </div>
-        </div>
+        <!-- ASSINATURA DO ANALISTA -->
 
         <div class="analista-rodape">
-            <div class="cargo">{{ dados.analista_cargo | default('Analista', true) }}:</div>
-            <div>{{ dados.analista_nome | default('', true) }}</div>
+
+            <div class="assinatura-box">
+
+                <div class="cargo">
+                    {{ dados.analista_cargo | default('Analista', true) }}:
+                </div>
+
+                <div class="nome-analista">
+                    {{ dados.analista_nome | default('', true) }}
+                </div>
+
+            </div>
+
         </div>
+
     </div>
 
 </body>
