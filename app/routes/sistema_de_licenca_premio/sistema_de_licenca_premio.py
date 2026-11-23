@@ -108,7 +108,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     read_analise_sgdp_detalhes_service,
     analise_sgdp_editar_detalhes_service,
     lista_filtros_requerimentos_lp_service,
-    encaminhar_docs_blocos_service
+    encaminhar_docs_blocos_service,
+    retornar_ficha_analise_service,
+    listar_blocos_assinaturas_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -2685,11 +2687,12 @@ def inserir_sei_documento_indeferido():
         modelo = request_json.get("modelo")
         interessado = request_json.get("interessado")
         interessado_corpo = request_json.get("interessado_corpo")
+        id_requerimento = request_json.get("id_requerimento")
 
-        if not nro_processo or not modelo or not interessado:
+        if not nro_processo or not modelo or not interessado or not id_requerimento:
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado, interessado_corpo=interessado_corpo)
+        response = inserir_sei_documento_indeferido_service(nro_processo=nro_processo, modelo=modelo, interessado=interessado, interessado_corpo=interessado_corpo, id_requerimento=id_requerimento)
         if response.get("status") == "success":
             return response, 200
         return response, 500
@@ -2702,12 +2705,14 @@ def inserir_sei_documento_indeferido():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def read_detalhes_requerimento_indefericao_doc():
     if request.method == "GET":
-        nro_processo = request.args.get("nro_processo")
+        request_data = request.args
+        nro_processo = request_data.get("nro_processo")
+        id_requerimento = request_data.get("id_requerimento")
 
         if not nro_processo:
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = read_detalhes_requerimento_indefericao_doc_service(nro_processo=nro_processo)
+        response = read_detalhes_requerimento_indefericao_doc_service(id_requerimento=id_requerimento, nro_processo=nro_processo)
         if response.get("status") == "success":
             return response, 200
         return response, 500
@@ -2739,13 +2744,21 @@ def analise_sgdp_page():
             flash(response.get("message"), response.get("status"))
             return redirect(url_for("sistema_de_licenca_premio.home_page"))
         response = response.get("data")
-
         paginas_totais = response.get("paginas_totais")
         pagina_atual = response.get("pagina")
         lista_requerimentos = response.get("requerimentos")
+
+        response = listar_blocos_assinaturas_service()
+        if response.get("status") != "success":
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+        lista_blocos_assinaturas = response.get("data")
+
         filtros_ativos = [re.sub(r"^.*?-", "", item) for item in filtros_query]
-        lista_blocos = [bloco[1] for bloco in BLOCOS_ASSINATURAS if bloco[1].lower() != "selecione"]
-        lista_origem = [bloco[1] for bloco in BLOCOS_ORIGEM if bloco[1].lower() != "selecione"]
+        status_filtro_ativo = any(item.startswith("status-") for item in filtros_query)
+        atribuicao_filtro_ativo = any(item.startswith("atribuidos-") for item in filtros_query)
+        coord_reg_filtro_ativo = any(item.startswith("coordenacao-") for item in filtros_query)
+        cargo_filtro_ativo = any(item.startswith("cargos-") for item in filtros_query)
 
         return render_template("sistema_de_licenca_premio/home/analise_sgdp_pagina.html",
             paginas_totais=paginas_totais,
@@ -2753,11 +2766,14 @@ def analise_sgdp_page():
             lista_requerimentos=lista_requerimentos,
             detalhes_requerimento=detalhes_requerimento,
             encaminhar_docs_bloco=encaminhar_docs_bloco,
-            lista_blocos=lista_blocos,
-            lista_origem=lista_origem,
             lista_filtros=lista_filtros,
             filtros_ativos=filtros_ativos,
             nro_processo=nro_processo,
+            lista_blocos_assinaturas=lista_blocos_assinaturas,
+            status_filtro_ativo=status_filtro_ativo,
+            atribuicao_filtro_ativo=atribuicao_filtro_ativo,
+            coord_reg_filtro_ativo=coord_reg_filtro_ativo,
+            cargo_filtro_ativo=cargo_filtro_ativo,
             hide_btn_voltar=True
         )
 
@@ -2800,5 +2816,26 @@ def read_analise_sgdp_detalhes():
         if response.get("status") == "success":
             return response, 200
         return response, 500
+    else:
+        return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
+
+
+@sistema_de_licenca_premio_blueprint.route("/retornar_ficha_analise", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def retornar_ficha_analise():
+    if request.method == "POST":
+        status_requerimento = request.form.get("status_requerimento")
+        nro_processo = request.form.get("nro_processo")
+        id_requerimento = request.form.get("id_requerimento")
+
+        if not status_requerimento:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = retornar_ficha_analise_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+
     else:
         return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405

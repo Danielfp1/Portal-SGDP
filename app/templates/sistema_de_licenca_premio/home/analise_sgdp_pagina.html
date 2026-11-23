@@ -572,22 +572,16 @@
         <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 67vh; max-height: 67vh; max-width: 100%;">
             <div class="lp-filtros-toolbar mb-3 d-flex align-items-end" style="min-height: 6vh; max-height: 6vh;">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
-                    <label for="lp-processo-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
-                    <button id="btn-filtro-atribuidos" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Atribuições</button>
+                    <button id="btn-filtro-status" {% if status_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Status</button>
                 </div>
-                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
-                    <label for="lp-processo-filtro-cre" class="form-label small mb-1 text-muted">Coordenação</label>
-                    <button id="btn-filtro-coordenacoes" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Coordenações</button>
-                </div>
-                <!--
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
-                    <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
-                    <button id="btn-filtro-status" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Status</button>
+                    <button id="btn-filtro-atribuidos" {% if atribuicao_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Atribuição</button>
                 </div>
-                -->
                 <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
-                    <label for="lp-processo-filtro-cargo" class="form-label small mb-1 text-muted">Cargo</label>
-                    <button class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal" id="btn-filtro-cargos">Cargos</button>
+                    <button id="btn-filtro-coordenacoes" {% if coord_reg_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Coordenação Reg.</button>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
+                    <button id="btn-filtro-cargos" {% if cargo_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Cargo</button>
                 </div>
                 <div class="lp-filtro-busca d-flex flex-column">
                     <div class="w-75">
@@ -599,13 +593,13 @@
                             <input type="text" class="form-control form-control-sm lp-input-busca-processo lp-filtros-processos" id="input-nro_processo-filtro" name="input-nro_processo-filtro" placeholder="Parte do número" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" form="form-filtros-requerimentos" value="{{ nro_processo }}">
                         </div>
                         <div class="w-25">
-                            <button type="submit" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-meus-btn-buscar" title="Buscar" aria-label="Buscar processo" form="form-filtros-requerimentos"><i class="bi bi-search" aria-hidden="true"></i></button>
+                            <button type="submit" class="btn btn-outline-success lp-btn-busca-processo" id="lp-meus-btn-buscar" title="Buscar" aria-label="Buscar processo" form="form-filtros-requerimentos"><i class="bi bi-search" aria-hidden="true"></i></button>
                         </div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2" style="margin-bottom: 4px;">
-                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="lp-processo-btn-limpar" title="Limpar filtros" aria-label="Limpar filtros">Limpar</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" title="Atualizar a página" aria-label="Atualizar a página" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" id="lp-processo-btn-limpar" title="Limpar filtros" aria-label="Limpar filtros">Limpar</button>
+                    <button type="button" class="btn btn-sm btn-outline-success text-nowrap" title="Atualizar a página" aria-label="Atualizar a página" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
                 </div>
                 <div class="d-flex align-items-center gap-2" style="margin-bottom: 4px;">
                     <button type="button" class="btn btn-sm bg-custom-green-1 text-white text-nowrap" id="lp-blocos-assinaturas" title="Controlar blocos de assinaturas" aria-label="Controlar blocos de assinaturas">Blocos de assinaturas</button>
@@ -642,7 +636,7 @@
                                 <td class="lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
                                 <td class="text-center lp-cell-cpf">{{ requerimento["cpf_servidor"] }}</td>
                                 <td class="lp-cell-marcadores text-center">{{ requerimento["vinculo_servidor"] }}</td>
-                                <td class="text-center lp-cell-despacho"><button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button></td>
+                                <td class="text-center lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -661,8 +655,8 @@
         <form method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}">
             {{ detalhes_requerimento.hidden_tag() }}
             {{ detalhes_requerimento.id_requerimento }}
-            <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                <div class="modal-content" style="height: 90vh; width: 55vw;">
+            <div class="modal-dialog modal-dialog-scrollable" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content" style="height: 90vh;">
                     <div class="modal-header">
                         <h5 class="modal-title" id="lp-editar-vazios-titulo">Detalhes</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
@@ -670,7 +664,7 @@
                     <div class="modal-body">
                         <div class="d-flex flex-row">
                             <div class="d-flex align-items-center w-50 ms-2">
-                                <button type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" title="Abrir processo no SEI" aria-label="Abrir processo no SEI"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></button>
+                                <a type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" href="" target="_blank"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></a>
                             </div>
                             <div class="w-50 ms-3 me-3">
                                 {{ detalhes_requerimento.blocos_assinaturas.label(class="ms-1") }}
@@ -716,7 +710,10 @@
                         <div class="d-flex flex-row ms-2 me-3">
                             <div class="w-50">
                                 <div class="ms-1">{{ detalhes_requerimento.status_requerimento.label }}</div>
-                                {{ detalhes_requerimento.status_requerimento(class="form-control pe-none bg-light") }}
+                                <div class="d-flex flex-row">
+                                    {{ detalhes_requerimento.status_requerimento(class="form-control pe-none bg-light flex-grow-1 me-1") }}
+                                    <button type="button" id="btn-retornar-ficha-analise" class="btn btn-danger">Retornar&nbsp;p/&nbsp;Análise</button>
+                                </div>
                             </div>
                             <div class="w-50 ms-3"><div class="ms-1"></div></div>
                         </div>
@@ -775,8 +772,8 @@
 
     {# Modal de filtros #}
     <div class="modal fade" id="lp-filtros-modal" tabindex="-1" aria-labelledby="lp-filtros-modal" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content" style="width: 55vw;">
+            <div class="modal-dialog" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="lp-titulo-tipo-filtro"></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
@@ -839,8 +836,8 @@
 
     {# Modal de controle de blocos de assinaturas #}
     <div class="modal fade" id="lp-blocos-assinaturas-modal" tabindex="-1" aria-labelledby="lp-blocos-assinaturas-modal" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content" style="width: 55vw;">
+            <div class="modal-dialog" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="lp-titulo-tipo-filtro">Controle de blocos de assinaturas</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
@@ -859,19 +856,20 @@
                         </div>
                         <div class="mt-3">
                             <h5 class="modal-title mb-2">Lista de blocos:</h5>
-                            <div class="d-flex flex-row w-75">
+                            <div class="d-flex flex-row w-100">
                                 <div class="w-50">
-                                    {% for bloco in lista_origem %}
-                                        <p class="mb-0 ms-3">{{ bloco }}</p>
+                                    {% for bloco in lista_blocos_assinaturas["blocos_origem"] %}
+                                        <p class="mb-0 ms-3" {% if bloco["estado"] | lower == "a" %}style="color: green;"{% elif bloco["estado"] | lower == "r" %}style="color: lightseagreen;"{% elif bloco["estado"] | lower == "d" %}style="color: red;"{% endif %}>{{ bloco["rotulo_opcao"] }}</p>
                                     {% endfor %}
                                 </div>
                                 <div class="w-50">
-                                    {% for bloco in lista_blocos %}
-                                        <p class="mb-0 ms-3">{{ bloco }}</p>
+                                    {% for bloco in lista_blocos_assinaturas["blocos_destino"] %}
+                                        <p class="mb-0 ms-3" {% if bloco["estado"] | lower == "a" %}style="color: green;"{% elif bloco["estado"] | lower == "r" %}style="color: lightseagreen;"{% elif bloco["estado"] | lower == "d" %}style="color: red;"{% endif %}>{{ bloco["rotulo_opcao"] }}</p>
                                     {% endfor %}
                                 </div>
                             </div>
-                            <p class="m-0 mt-3" style="color: green; font-size: small;">Blocos não disponibilizados</p>
+                            <p class="m-0 mt-3" style="color: green; font-size: small;">Blocos em aberto</p>
+                            <p class="m-0" style="color: lightseagreen; font-size: small;">Blocos retornados</p>
                             <p class="m-0" style="color: red; font-size: small;">Blocos disponibilizados</p>
                         </div>
                     </div>
@@ -883,6 +881,32 @@
             </div>
         </form>
     </div>
+
+    {# Modal de confirmação #}
+    <div class="modal fade" id="modal-confirmar-acao" tabindex="-2" aria-modal="true" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 1100;">
+        <form id="form-retornar-ficha-analise" method="POST" action="{{ url_for('sistema_de_licenca_premio.retornar_ficha_analise') }}" hidden>
+            <input id="status_requerimento_p_analise" name="status_requerimento" value="5">
+            <input id="nro_processo_p_analise" name="nro_processo" value="">
+            <input id="id_requerimento_p_analise" name="id_requerimento" value="">
+        </form>
+        <div class="modal-dialog">
+            <div class="modal-content warning">
+                <div class="modal-header">
+                    <h1 id="modal-confirmar-acao-title" class="modal-title fs-5">DESEJA CONTINUAR?</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="modal-confirmar-acao-tipo" hidden></p>
+                    <p id="modal-confirmar-acao-text"></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="btn-modal-confirmar-acao-retornar-ficha-analise" type="submit" class="btn bg-custom-green-1 text-white" form="form-retornar-ficha-analise" hidden>CONFIRMAR</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 <script>
     const btns_abrir_analise = document.querySelectorAll(".btn-mostrar-detalhes");
     btns_abrir_analise.forEach((btn) => {
@@ -912,19 +936,26 @@
                 else {
                     const requerimento_data = data.data
 
-                    document.getElementById("id_requerimento").value = id_requerimento_processo;
+                    document.getElementById("id_requerimento").value = parseInt(id_requerimento_processo);
                     document.getElementById("cpf_servidor").value = requerimento_data.cpf_servidor;
                     document.getElementById("nome_servidor").value = requerimento_data.nome_servidor;
                     document.getElementById("cargo_servidor").value = requerimento_data.cargo_servidor;
                     document.getElementById("dt_inicio_gozo").value = requerimento_data.dt_inicio_gozo;
                     document.getElementById("qt_meses_gozo").value = requerimento_data.meses_concedidos;
                     document.getElementById("funcao_servidor").value = requerimento_data.funcao_servidor;
-                    document.getElementById("nro_processo_link_sei").textContent = nro_processo_servidor;
+                    document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
+                    document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
                     document.getElementById("vinculo_servidor").value = requerimento_data.vinculo_servidor;
                     document.getElementById("status_requerimento").value = requerimento_data.status_requerimento;
                     document.getElementById("evento_ficha_analise").value = requerimento_data.eventos_json.evento_ficha_analise;
                     document.getElementById("evento_requerimento_lp").value = requerimento_data.eventos_json.evento_requerimento;
                     document.getElementById("evento_despacho_concessorio").value = requerimento_data.eventos_json.evento_despacho_concessorio;
+
+                    // ==============================================================================================
+                    // Retornar para análise da ficha
+                    document.getElementById("nro_processo_p_analise").value = parseInt(nro_processo_servidor);
+                    document.getElementById("id_requerimento_p_analise").value = parseInt(id_requerimento_processo);
+                    // ==============================================================================================
 
                     requerimento_data.quinquenios.forEach((quinquenio, index) => {
                         if (quinquenio.ordem_quinquenio === 0) {quinquenio.ordem_quinquenio = "-"}
@@ -986,6 +1017,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = true;
                 document.getElementById("lp-filtros-atribuidos").hidden = false;
                 document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
             }
             else if (btn_event_target.id == "btn-filtro-coordenacoes") {
                 titulo_modal_filtros.textContent = "Originário da unidade superior:";
@@ -993,6 +1026,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = false;
                 document.getElementById("lp-filtros-atribuidos").hidden = true;
                 document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
             }
             else if (btn_event_target.id == "btn-filtro-status") {
                 titulo_modal_filtros.textContent = "Status:";
@@ -1000,6 +1035,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = true;
                 document.getElementById("lp-filtros-atribuidos").hidden = true;
                 document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
             }
             else if (btn_event_target.id == "btn-filtro-cargos") {
                 titulo_modal_filtros.textContent = "Servidores do cargo:";
@@ -1007,6 +1044,8 @@
                 document.getElementById("lp-filtros-coordenacoes").hidden = true;
                 document.getElementById("lp-filtros-atribuidos").hidden = true;
                 document.getElementById("lp-filtros-cargos").hidden = false;
+                document.getElementById("btn-filtrar-professores").hidden = false;
+                document.getElementById("btn-filtrar-administrativos").hidden = false;
             }
 
             const element_modal_filtros = document.getElementById("lp-filtros-modal");
@@ -1086,6 +1125,26 @@
             return;
         }
     })
+
+    const btn_retornar_ficha_analise = document.getElementById("btn-retornar-ficha-analise");
+    btn_retornar_ficha_analise.addEventListener("click", () => {
+        const element_modal_texto = document.getElementById("modal-confirmar-acao-text");
+        const nro_processo = parseInt(document.getElementById("nro_processo_link_sei").textContent);
+        const id_requerimento = parseInt(document.getElementById("id_requerimento").value);
+
+
+        document.getElementById("btn-modal-confirmar-acao-retornar-ficha-analise").hidden = false;
+
+        element_modal_texto.textContent = `Tem certeza que deseja retornar o processo "${nro_processo}" para a a análise da ficha?`
+        const element_modal_filtros = document.getElementById("modal-confirmar-acao");
+        const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
+        modal_filtros.show();
+    })
+
+    // const btn_modal_confirmacao_confirmar = document.getElementById("btn-modal-confirmar-acao");
+    // btn_modal_confirmacao_confirmar.addEventListener("click", (event) => {
+        // event.preventDefault();
+    // })
 
 </script>
 

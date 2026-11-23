@@ -40,7 +40,7 @@ Placeholders:
 | Placeholder | Origem no Access |
 |-------------|------------------|
 | `@cpf@` | parâmetro `CPF` |
-| `@cargo@` | Mesmo texto do card da ficha. `Professor - IV` com letra `G` → `Professor, Classe IV, Nível "G"`. Sem letra, não entra `Nível` nem `Referência` no fim |
+| `@cargo@` | Mesmo texto do card da ficha. `Agente Administrativo Educacional Técnico - 22.493` com `J` → `Agente Administrativo Educacional Técnico, Nível "J"`. `Professor - IV` com letra `G` → `Professor, Classe IV, Nível "G"`. Sem letra, não entra `Nível` nem `Referência` no fim |
 | `@funcao@` | Função da modulação vigente, sem código. Sem função, a linha não entra no HTML |
 | `@vinculo@` | parâmetro `vinculo` |
 | `@lotacao@` | parâmetro `LOTACAO` |
