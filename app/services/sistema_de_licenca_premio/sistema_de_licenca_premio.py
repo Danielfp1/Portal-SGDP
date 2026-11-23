@@ -29,6 +29,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.config.requests import requests_session
 from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco, requisicao_consultar_processo
+from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.cargo_ficha import (
     formatar_cargo_ficha,
@@ -2096,13 +2097,13 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
                                     )
         response = response.json()
         if response.get("status") != "success":
-            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão.")
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 01.")
         data = response.get("data")
 
         response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
         response = response.json()
         if response.get("status") != "success":
-            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão.")
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
         request_data = response.get("data")
 
         data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
@@ -2239,3 +2240,34 @@ def retornar_ficha_analise_service(id_requerimento: int, nro_processo: int, stat
             return {"status": "error", "message": f"{str(e)}", "data": ""}
         else:
             return {"status": "success", "message": "Ação completada com sucesso!", "data": ""}
+
+
+def listar_blocos_assinaturas_service():
+    try: 
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/blocos_assinatura_despacho",
+                                        json={
+                                            "todos_blocos": True
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca dos filtros de requerimentos da página.")
+        lista_blocos_assinaturas = response.get("opcoes")
+
+        blocos_origem = [item[0] for item in BLOCOS_ORIGEM]
+        blocos_destino = [item[0] for item in BLOCOS_ASSINATURAS]
+        lista_blocos_assinaturas = {
+            "blocos_origem": [item for item in lista_blocos_assinaturas if int(item.get("id")) in blocos_origem],
+            "blocos_destino": [item for item in lista_blocos_assinaturas if int(item.get("id")) in blocos_destino]
+        }
+        for ui, _ in enumerate(lista_blocos_assinaturas["blocos_origem"]):
+            lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"].replace("Bloco Licença-Prêmio ", "").replace(" assinar p/ SUPLIC", "")
+        for ui, _ in enumerate(lista_blocos_assinaturas["blocos_destino"]):
+            lista_blocos_assinaturas["blocos_destino"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_destino"][ui]["rotulo_opcao"].replace("Bloco Licença-Prêmio ", "").replace(" assinar p/ SUPLIC", "")
+
+    except Exception as e:
+        logging.error("Service error: listar_blocos_assinaturas_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": lista_blocos_assinaturas}

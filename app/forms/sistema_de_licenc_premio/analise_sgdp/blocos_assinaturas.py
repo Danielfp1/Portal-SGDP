@@ -36,8 +36,8 @@ class Encaminhar_documentos_bloco(FlaskForm):
     )
 
     def validate_bloco_origem(self, field):
-        if field.data not in BLOCOS_VALIDOS:
+        if int(field.data) not in BLOCOS_VALIDOS:
             raise ValidationError(f"Por favor, selecione um bloco de origem válido. Bloco selecionado: {field.data}")
     def validate_bloco_destino(self, field):
-        if field.data not in BLOCOS_VALIDOS:
+        if int(field.data) not in BLOCOS_VALIDOS:
             raise ValidationError(f"Por favor, selecione um bloco de destino válido. Bloco selecionado: {field.data}")
