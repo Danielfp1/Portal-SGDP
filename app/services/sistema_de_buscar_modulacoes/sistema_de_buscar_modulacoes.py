@@ -47,12 +47,13 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
 
     # Inicia o driver
     driver = iniciar_chrome()
+    driver.maximize_window()
     # realizar_login_expresso(driver)
     realizar_login_portal_antigo(driver)
 
-    # Maximiza a janela antes de clicar no RHNet
-    driver.maximize_window()
-    WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
+    # Clica no RHNet via JavaScript, sem depender da posição do elemento na tela
+    WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]')))
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
 
     # Consulta de vínculos
     switch_to_frame(driver, (By.NAME, 'principal'))
