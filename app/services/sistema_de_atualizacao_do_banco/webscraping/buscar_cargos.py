@@ -12,7 +12,7 @@ from selenium.webdriver.common.by import By
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import *
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS, PATH_CARGOS_GRUPOS
 
@@ -34,7 +34,8 @@ def _extrair_cargos() -> tuple:
     with iniciar_chrome() as driver:
 
         # Realiza o login
-        realizar_login(driver)
+        # realizar_login(driver)
+        realizar_login_portal_antigo(driver)
 
         # Entra no RHNet
         click(driver, (By.XPATH ,'//*[text()="RHNet"]'))

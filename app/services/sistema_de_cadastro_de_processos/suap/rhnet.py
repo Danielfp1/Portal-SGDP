@@ -19,7 +19,7 @@ from app.utils.selenium_utils import click_on_invisible_element
 from selenium import webdriver
 from app.config.socketio import socketio
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
@@ -201,7 +201,8 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
     temp_dir_path = None
     
     try:
-        if not realizar_login(driver, exception=False, socket=False):
+        # if not realizar_login(driver, exception=False, socket=False):
+        if not realizar_login_portal_antigo(driver, exception=False, socket=False):
             raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
         
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
