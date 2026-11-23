@@ -572,6 +572,10 @@
         <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 67vh; max-height: 67vh; max-width: 100%;">
             <div class="lp-filtros-toolbar mb-3 d-flex align-items-end" style="min-height: 6vh; max-height: 6vh;">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
+                    <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
+                    <button id="btn-filtro-status" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Status</button>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
                     <label for="lp-processo-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
                     <button id="btn-filtro-atribuidos" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Atribuições</button>
                 </div>
@@ -579,12 +583,6 @@
                     <label for="lp-processo-filtro-cre" class="form-label small mb-1 text-muted">Coordenação</label>
                     <button id="btn-filtro-coordenacoes" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Coordenações</button>
                 </div>
-                <!--
-                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
-                    <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
-                    <button id="btn-filtro-status" class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal">Status</button>
-                </div>
-                -->
                 <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
                     <label for="lp-processo-filtro-cargo" class="form-label small mb-1 text-muted">Cargo</label>
                     <button class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal" id="btn-filtro-cargos">Cargos</button>
@@ -642,7 +640,7 @@
                                 <td class="lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
                                 <td class="text-center lp-cell-cpf">{{ requerimento["cpf_servidor"] }}</td>
                                 <td class="lp-cell-marcadores text-center">{{ requerimento["vinculo_servidor"] }}</td>
-                                <td class="text-center lp-cell-despacho"><button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button></td>
+                                <td class="text-center lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
