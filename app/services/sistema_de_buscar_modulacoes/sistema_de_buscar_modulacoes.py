@@ -50,6 +50,8 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
     # realizar_login_expresso(driver)
     realizar_login_portal_antigo(driver)
 
+    # Maximiza a janela antes de clicar no RHNet
+    driver.maximize_window()
     WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
     # Consulta de vínculos
