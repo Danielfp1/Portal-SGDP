@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import logging
+import re
+
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any, Iterable
+from flask import current_app, render_template
 
 from dateutil.relativedelta import relativedelta
 from flask import render_template
@@ -221,25 +226,52 @@ def _html_para_pdf(html: str, mensagem_erro: str, **pdf_kwargs) -> bytes:
         raise RuntimeError(f"{mensagem_erro} {_detalhe_erro_ascii(error)}") from error
 
 
+
 def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
     """
-    Converte o template HTML da ficha de analise em PDF.
+    Converte o template HTML da ficha de análise em PDF.
 
     Args:
-        dados: Dicionario com a estrutura esperada pelo template.
+        dados: Dicionário com a estrutura esperada pelo template.
 
     Returns:
-        bytes: Conteudo binario do PDF gerado.
+        bytes: Conteúdo binário do PDF gerado.
     """
     payload = dict(dados or {})
     _aplicar_calculos_de_tempo(payload)
+
+    # Localiza a imagem dentro de app/templates/base/imagens.
+    caminho_logo = (
+        Path(current_app.root_path)
+        / "app"
+        / "templates"
+        / "base"
+        / "imagens"
+        / "SEDUC.png"
+    )
+
+    if not caminho_logo.is_file():
+        raise FileNotFoundError(
+            f"Logo institucional não encontrada: {caminho_logo}"
+        )
+
+    # Converte a imagem PNG para Base64.
+    logo_base64 = base64.b64encode(
+        caminho_logo.read_bytes()
+    ).decode("ascii")
 
     html = render_template(
         "sistema_de_licenca_premio/pdf/ficha_de_analise.html",
         dados=payload,
         formatar_data_br=formatar_data_br,
+        logo_base64=logo_base64,
     )
-    return _html_para_pdf(html, "Nao foi possivel gerar o PDF da ficha de analise.")
+
+    return _html_para_pdf(
+        html,
+        "Nao foi possivel gerar o PDF da ficha de analise."
+    )
+
 
 
 def build_relatorio_de_modulacao_pdf(dados: dict[str, Any] | None) -> bytes:
