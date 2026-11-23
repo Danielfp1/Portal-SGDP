@@ -2039,6 +2039,7 @@ def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_
         tamanho_per_page = int(tamanho_per_page)
         if nro_processo:
             nro_processo = int(nro_processo)
+            pagina_requerimentos = 1
 
         filtros_atribuidos = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("atribuidos")] if filtros_query else []
         filtros_cre = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("coordenacao")] if filtros_query else []
