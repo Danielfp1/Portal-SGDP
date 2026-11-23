@@ -47,8 +47,8 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
 
     # Inicia o driver
     driver = iniciar_chrome()
-    realizar_login_expresso(driver)
-    # realizar_login_portal_antigo(driver)
+    # realizar_login_expresso(driver)
+    realizar_login_portal_antigo(driver)
 
     WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
