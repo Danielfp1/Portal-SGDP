@@ -544,6 +544,12 @@
             font-weight: 400;
         }
 
+        /* Carência LAP em vermelho, como na página da ficha. */
+        .campo .valor.alerta {
+            color: #B42318;
+            font-weight: 600;
+        }
+
         .bloco-motivacao .caixa {
             min-height: 85pt;
             white-space: pre-line;
@@ -907,9 +913,143 @@
 
             </div>
 
+            <!--
+                APOSENTADORIA E LAP: mesmos campos do card Servidor da página da ficha.
+                Cada campo só aparece quando tem valor; sem nenhum, a linha some.
+            -->
+
+            {% set lap = dados.informacoes_lap or {} %}
+
+            {% if dados.processo_aposentadoria or dados.data_prevista_aposentadoria or lap.devendo %}
+
+            <div class="linha">
+
+                {% if dados.processo_aposentadoria %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Processo de Aposentadoria
+                    </span>
+
+                    <span class="valor">
+                        {{ dados.processo_aposentadoria }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+                {% if dados.data_prevista_aposentadoria %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Data Previsão Aposentadoria
+                    </span>
+
+                    <span class="valor">
+                        {{ formatar_data_br(dados.data_prevista_aposentadoria) }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+                {% if lap.devendo %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Carência LAP
+                    </span>
+
+                    <span class="valor alerta">
+                        {{ lap.qtd_dias }} {{ 'dia' if lap.qtd_dias == 1 else 'dias' }}, até {{ formatar_data_br(lap.data_fim) }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
         </div>
 
 
+
+        <!--
+            MOVIMENTAÇÕES: datas preenchidas no card Movimentações da ficha.
+            Só aparecem as preenchidas; sem nenhuma, o grupo inteiro some.
+        -->
+
+        {% if dados.contrata or dados.exonera or dados.rescinde or dados.enquadra or dados.opcao or dados.cancela_opcao %}
+
+        <div class="grupo borda azul">
+
+            <div class="linha">
+
+                {% if dados.contrata %}
+                <div class="campo col-33">
+                    <span class="rotulo">Contrata</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.contrata) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.exonera %}
+                <div class="campo col-33">
+                    <span class="rotulo">Exonera</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.exonera) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.rescinde %}
+                <div class="campo col-33">
+                    <span class="rotulo">Rescinde</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.rescinde) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.enquadra %}
+                <div class="campo col-33">
+                    <span class="rotulo">Enquadra</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.enquadra) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.opcao %}
+                <div class="campo col-33">
+                    <span class="rotulo">Opção</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.opcao) }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dados.cancela_opcao %}
+                <div class="campo col-33">
+                    <span class="rotulo">Cancela Opção</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.cancela_opcao) }}
+                    </span>
+                </div>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% endif %}
 
         <!-- TEMPO DE SERVIÇO -->
 
@@ -1231,24 +1371,6 @@
                 #}
                 <span class="caixa">
                     {{- dados.motivacao | default('', true) | trim -}}
-                </span>
-
-            </p>
-
-        </div>
-
-        <!-- PROCESSO DE APOSENTADORIA -->
-
-        <div class="bloco">
-
-            <p>
-
-                <strong>
-                    Processo de aposentadoria nº
-                </strong>
-
-                <span class="caixa">
-                    {{ dados.processo_aposentadoria | default('', true) }}
                 </span>
 
             </p>
