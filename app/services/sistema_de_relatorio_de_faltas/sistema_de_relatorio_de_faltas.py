@@ -89,7 +89,7 @@ def obter_dados_dashboard_faltas_service(coordencao_id=None) -> dict:
             Vinculo.vinculo.label("vinculo_num"),
             Cargo.descricao.label("cargo_descricao"),
             Unidade.id.label("unidade_id"),
-            Unidade.nome_folha.label("unidade_nome"),
+            Unidade.nome_analitico.label("unidade_nome"),
             Unidade.mdl.label("unidade_mdl"),
             Unidade.inep.label("unidade_inep"),
             CoordenacaoRegional.id.label("coordenacao_regional_id"),
