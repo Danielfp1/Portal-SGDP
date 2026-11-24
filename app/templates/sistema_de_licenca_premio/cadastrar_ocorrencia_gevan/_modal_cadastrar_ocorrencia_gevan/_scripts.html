@@ -674,10 +674,15 @@ function renderizarTabelasOcorrencias(dados) {
                                     ${permitirAcao ? `
                                         <td class="text-center">
                                             ${(!oc.caminho_pdf && !oc.is_invalidado) ? `
-                                                <!-- Botão para registros do Access (Vincular) -->
-                                                <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
-                                                    <i class="bi bi-plus-lg"></i>
-                                                </button>
+                                                <!-- Botões para registros do Access (Vincular e Excluir) -->
+                                                <div class="d-flex justify-content-center gap-1">
+                                                    <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
+                                                        <i class="bi bi-plus-lg"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger py-0" onclick="excluirOcorrenciaGevan('${oc.id}')" title="Excluir Ocorrência">
+                                                        <i class="bi bi-trash-fill text-white"></i>
+                                                    </button>
+                                                </div>
                                             ` : (oc.caminho_pdf && !oc.is_invalidado) ? `
                                                 <!-- Botões para registros do GEVAN (Editar e Excluir) -->
                                                 <div class="d-flex justify-content-center gap-1">
@@ -727,13 +732,15 @@ async function excluirOcorrenciaGevan(id) {
         const res = await response.json();
         
         if (res.status === 'success') {
-            alert("Ocorrência excluída com sucesso!");
+            const vinculoId = document.getElementById('vinculo_interessado').value;
 
-            // A página recarrega com o modal aberto: guarda o que foi digitado, sem a edição da ocorrência excluída
+            // Remove a linha de edição caso a ocorrência excluída estivesse sendo editada abaixo
             document.querySelectorAll(`.ocorrencia-row[data-id-existente="${id}"]`).forEach(row => removeOcorrenciaRow(row.id.replace('row_data_', '')));
-            await salvarRascunhoGevan(document.getElementById('vinculo_interessado').value).catch(console.error);
+            await salvarRascunhoGevan(vinculoId).catch(console.error);
 
-            window.location.reload();
+            // Recarrega apenas as tabelas de ocorrências do modal sem fechar o modal nem recarregar a página
+            await carregarOcorrencias(vinculoId);
+            toggleInvalidadas();
         } else {
             throw new Error(res.message);
         }

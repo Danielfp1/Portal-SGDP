@@ -6,6 +6,7 @@
 import logging
 import traceback
 from datetime import date, datetime
+from email.utils import parsedate_to_datetime
 import unicodedata
 from holidays import Brazil
 import ast
@@ -142,10 +143,16 @@ def solicitacoes_unidade_page():
 
         # Busca informações relevantes para a consulta 
         nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
-        mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
+
+        modulacoes = session.get("modulacao") or []
+        if isinstance(modulacoes, dict):
+            modulacoes = [modulacoes]
+
+        mdl_ativo = next((mod["unidade"]["mdl"] for mod in modulacoes if modulacao_esta_ativa(mod, hoje) and mod.get("unidade")), None)
+        mdl = request.args.get("mdl", mdl_ativo)
 
         # Busca as unidades de acordo com o nivel do usuário
-        response = buscar_unidades(session['servidor']['id'], nivel_acesso, session['modulacao']['unidade']['mdl'], rota="consulta_solicitacoes_unidade")
+        response = buscar_unidades(session['servidor']['id'], nivel_acesso, mdl_ativo, rota="consulta_solicitacoes_unidade")
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
@@ -178,12 +185,36 @@ def solicitacoes_unidade_page():
         logging.error(f"Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}")
         return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
+def _para_date(valor) -> date | None:
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str):
+        try:
+            # Converte o formato da session do Flask: 'Tue, 19 May 2026 00:00:00 GMT'
+            return parsedate_to_datetime(valor).date()
+        except (TypeError, ValueError):
+            # Fallback caso venha em formato ISO: '2026-05-19'
+            return datetime.fromisoformat(valor).date()
+    return None
+
+def modulacao_esta_ativa(modulacao: dict, hoje: date) -> bool:
+    data_fim = _para_date(modulacao.get("data_fim"))
+    data_retirada = _para_date(modulacao.get("data_retirada"))
+
+    fim_valido = data_fim is None or data_fim > hoje
+    retirada_valida = data_retirada is None or data_retirada > hoje
+    return fim_valido and retirada_valida
+
 @sistema_de_atestados_blueprint.route("/solicitacoes_unidade/exportar", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def solicitacoes_unidade_export():
     try:
-        mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
+        mdl = request.args.get("mdl", None)
         
         response = exportar_solicitacoes_excel(mdl=mdl)
 
