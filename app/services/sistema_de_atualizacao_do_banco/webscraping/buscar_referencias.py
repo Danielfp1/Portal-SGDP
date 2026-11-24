@@ -40,7 +40,7 @@ def _extrair_referencias(servidores: list) -> list:
 
     # Inicia o driver
     with iniciar_chrome() as driver:
-
+        driver.maximize_window()
         # Realiza o login
         # realizar_login(driver)
         realizar_login_portal_antigo(driver)
