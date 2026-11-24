@@ -117,7 +117,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
-    app.config['Sistema de Relatório Goiasprev'] = '0.1.0'
+    app.config['Sistema de Relatório Goiasprev'] = '1.0.0'
 
 def configure_blueprints(app) -> None:
     """
