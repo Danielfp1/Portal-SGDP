@@ -430,38 +430,34 @@
     <div class="ficha-card d-none" id="lp-ficha-card-movimentacoes">
         <div class="ficha-card-header">
             <h2>Movimentações</h2>
-            <p class="ficha-card-subtitle">Datas dos atos administrativos vinculados a este processo. Preencha somente os aplicáveis.</p>
+            <p class="ficha-card-subtitle">Datas dos atos administrativos vinculados a este processo. Adicione somente os aplicáveis.</p>
         </div>
         <div class="ficha-card-body">
             <div class="mov-grid">
-                <div>
-                    <label class="ficha-label" for="contrata">Contrata</label>
-                    <input id="contrata" name="contrata" type="date" class="form-control form-control-sm">
+                {% for campo, rotulo in [
+                    ('contrata', 'Contrata'),
+                    ('exonera', 'Exonera'),
+                    ('rescinde', 'Rescinde'),
+                    ('enquadra', 'Enquadra'),
+                    ('opcao', 'Opção'),
+                    ('cancela_opcao', 'Cancela Opção'),
+                ] %}
+                <div class="mov-campo d-none" data-mov-campo="{{ campo }}" data-mov-rotulo="{{ rotulo }}">
+                    <label class="ficha-label" for="{{ campo }}">{{ rotulo }}</label>
+                    <div class="input-group input-group-sm">
+                        <input id="{{ campo }}" name="{{ campo }}" type="date" class="form-control form-control-sm">
+                        <button type="button" class="btn btn-outline-secondary mov-remover"
+                                title="Remover {{ rotulo }}" aria-label="Remover {{ rotulo }}">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-                <div>
-                    <label class="ficha-label" for="mov_nomeia">Nomeia</label>
-                    <input id="mov_nomeia" name="mov_nomeia" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="exonera">Exonera</label>
-                    <input id="exonera" name="exonera" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="rescinde">Rescinde</label>
-                    <input id="rescinde" name="rescinde" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="enquadra">Enquadra</label>
-                    <input id="enquadra" name="enquadra" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="opcao">Opção</label>
-                    <input id="opcao" name="opcao" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="cancela_opcao">Cancela Opção</label>
-                    <input id="cancela_opcao" name="cancela_opcao" type="date" class="form-control form-control-sm">
-                </div>
+                {% endfor %}
+            </div>
+            {# Botões das movimentações ocultas, montados por atualizarMovimentacoes() #}
+            <div id="mov-adicionar-wrap" class="d-flex flex-wrap align-items-center gap-2 mt-3 d-none">
+                <span class="ficha-label mb-0">Adicionar:</span>
+                <div id="mov-adicionar" class="d-flex flex-wrap gap-2"></div>
             </div>
         </div>
     </div>
@@ -910,15 +906,27 @@
             { rotulo: 'Função',   valor: fmt(data.funcao) },
             { rotulo: 'Lotação', valor: fmt(data.lotacao) },
             { rotulo: 'CRE',      valor: fmt(data.cre) },
-            { rotulo: 'Nomeação', valor: fmtData(data.data_inicio_vinculo) },
+            { rotulo: 'Data Início', valor: fmtData(data.data_inicio_vinculo) },
             { rotulo: 'Idade',    valor: fmt(data.idade) },
+            { rotulo: 'Processo Aposentadoria', valor: fmt(data.processo_aposentadoria), destaque: !!data.processo_aposentadoria },
+            { rotulo: 'Data Previsão Aposentadoria', valor: fmtData(data.data_prevista_aposentadoria), destaque: !!data.data_prevista_aposentadoria },
         ];
+
+        // Carência de LAP: só aparece quando o servidor ainda deve efetivo exercício
+        var lap = data.informacoes_lap;
+        if (lap && lap.devendo) {
+            campos.push({
+                rotulo: 'Carência LAP',
+                valor: lap.qtd_dias + (lap.qtd_dias === 1 ? ' dia' : ' dias') + ', até ' + fmtData(lap.data_fim),
+                destaque: true,
+            });
+        }
 
         var html = campos.map(function (c) {
             return (
                 '<div class="servidor-field">' +
                 '<label>' + c.rotulo + '</label>' +
-                '<div class="valor">' + c.valor + '</div>' +
+                '<div class="valor' + (c.destaque ? ' text-danger' : '') + '">' + c.valor + '</div>' +
                 '</div>'
             );
         }).join('');
@@ -1012,19 +1020,59 @@
         var movs = data.movimentacoes_json;
         if (movs && typeof movs === 'object') {
             setInputVal('contrata', movs.contrata);
-            setInputVal('mov_nomeia', movs.nomeia);
-            setInputClass('mov_nomeia', false);
             setInputVal('exonera', movs.exonera);
             setInputVal('rescinde', movs.rescinde);
             setInputVal('enquadra', movs.enquadra);
             setInputVal('opcao', movs.opcao);
             setInputVal('cancela_opcao', movs.cancela_opcao);
-            return;
         }
 
-        setInputVal('mov_nomeia', data.data_inicio_vinculo);
-        setInputClass('mov_nomeia', !!data.data_inicio_vinculo);
+        atualizarMovimentacoes();
     }
+
+    // ── Movimentações: só as preenchidas ou adicionadas pelo usuário ───────
+
+    function montarBotoesMovimentacoes() {
+        var wrap = document.getElementById('mov-adicionar-wrap');
+        var lista = document.getElementById('mov-adicionar');
+        if (!wrap || !lista) return;
+        lista.innerHTML = '';
+        document.querySelectorAll('.mov-campo.d-none').forEach(function (campo) {
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'btn btn-sm btn-outline-secondary py-0';
+            botao.textContent = '+ ' + campo.getAttribute('data-mov-rotulo');
+            botao.addEventListener('click', function () {
+                campo.classList.remove('d-none');
+                montarBotoesMovimentacoes();
+                var input = campo.querySelector('input');
+                if (input) input.focus();
+            });
+            lista.appendChild(botao);
+        });
+        wrap.classList.toggle('d-none', !lista.children.length);
+    }
+
+    function atualizarMovimentacoes() {
+        document.querySelectorAll('.mov-campo').forEach(function (campo) {
+            var input = campo.querySelector('input');
+            campo.classList.toggle('d-none', !(input && input.value));
+        });
+        montarBotoesMovimentacoes();
+    }
+
+    document.querySelectorAll('.mov-remover').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            var campo = botao.closest('.mov-campo');
+            var input = campo.querySelector('input');
+            input.value = '';
+            input.classList.remove('input-autofill');
+            campo.classList.add('d-none');
+            montarBotoesMovimentacoes();
+        });
+    });
+
+    montarBotoesMovimentacoes();
 
     function definirVinculoAtual(id) {
         vinculoId = String(id || '').trim();
@@ -1365,9 +1413,6 @@
         payload.numero_processo = processo;
         if (processoLpId) payload.processo_lp_id = processoLpId;
         payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
-        // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
-        var movNomeia = document.getElementById('mov_nomeia');
-        payload.mov_nomeia = movNomeia ? movNomeia.value : '';
         if (!processo && typeof window.licencaPremioColetarConfirmados === 'function') {
             var confirmados = window.licencaPremioColetarConfirmados();
             payload.averbacoes_ids = confirmados.averbacoes || [];
