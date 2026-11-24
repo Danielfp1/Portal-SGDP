@@ -2833,9 +2833,8 @@ def retornar_ficha_analise():
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
         response = retornar_ficha_analise_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
-        if response.get("status") == "success":
-            return response, 200
-        return response, 500
+        flash(response.get("message"), response.get("status"))
+        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
 
     else:
         return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
