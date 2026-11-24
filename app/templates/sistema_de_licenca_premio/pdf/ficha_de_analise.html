@@ -9,8 +9,8 @@
 
     <style>
         /* =====================================================
-           01. IDENTIDADE VISUAL E CONFIGURAÇÃO
-        ===================================================== */
+         * 01. IDENTIDADE VISUAL E CONFIGURAÇÃO
+         * ===================================================== */
 
         :root {
             --azul: #17324F;
@@ -41,7 +41,7 @@
 
         @page {
             size: A4;
-            margin: 12mm 13mm 13mm 13mm;
+            margin: 6mm 13mm 18mm 13mm;
         }
 
         * {
@@ -67,8 +67,8 @@
         }
 
         /* =====================================================
-           02. ESTRUTURA DAS PÁGINAS
-        ===================================================== */
+         * 02. ESTRUTURA DAS PÁGINAS
+         * ===================================================== */
 
         .page {
             width: auto;
@@ -85,16 +85,16 @@
         }
 
         /* =====================================================
-           03. CABEÇALHO INSTITUCIONAL
-        ===================================================== */
+         * 03. CABEÇALHO INSTITUCIONAL
+         * ===================================================== */
 
         .cabecalho-institucional {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 14pt;
-            padding: 0 0 12pt;
-            margin-bottom: 17pt;
+            padding: 0 0 4pt;
+            margin-bottom: 10pt;
             border-bottom: 1pt solid var(--borda);
             position: relative;
         }
@@ -112,14 +112,14 @@
         .cabecalho-identidade {
             display: flex;
             align-items: center;
-            gap: 11pt;
+            gap: 16pt;
             min-width: 0;
         }
 
         .logo-institucional {
-            width: 65pt;
-            height: 48pt;
-            min-width: 65pt;
+            width: 130pt;
+            height: 72pt;
+            min-width: 130pt;
             border: none;
             border-radius: 0;
             display: flex;
@@ -195,8 +195,8 @@
         }
 
         /* =====================================================
-           04. TÍTULOS PRINCIPAIS
-        ===================================================== */
+         * 04. TÍTULOS PRINCIPAIS
+         * ===================================================== */
 
         .titulo,
         .p2-titulo {
@@ -225,8 +225,8 @@
         }
 
         /* =====================================================
-           05. GRUPOS DE INFORMAÇÕES
-        ===================================================== */
+         * 05. GRUPOS DE INFORMAÇÕES
+         * ===================================================== */
 
         .grupo {
             margin-bottom: 13pt;
@@ -257,8 +257,8 @@
         }
 
         /* =====================================================
-           06. LINHAS E CAMPOS
-        ===================================================== */
+         * 06. LINHAS E CAMPOS
+         * ===================================================== */
 
         .linha {
             display: flex;
@@ -296,6 +296,10 @@
             overflow-wrap: anywhere;
         }
 
+        .campo .valor::after {
+            content: "\200B";
+        }
+
         .campo .valor.forte {
             font-weight: 600;
             text-transform: uppercase;
@@ -307,8 +311,8 @@
         }
 
         /* =====================================================
-           07. DESTAQUE DO TEMPO DE SERVIÇO
-        ===================================================== */
+         * 07. DESTAQUE DO TEMPO DE SERVIÇO
+         * ===================================================== */
 
         .campo.destaque {
             background: var(--verde-suave);
@@ -333,8 +337,8 @@
         }
 
         /* =====================================================
-           08. LARGURAS DAS COLUNAS
-        ===================================================== */
+         * 08. LARGURAS DAS COLUNAS
+         * ===================================================== */
 
         .col-100 {
             flex: 1 1 100%;
@@ -377,8 +381,8 @@
         }
 
         /* =====================================================
-           09. TABELAS
-        ===================================================== */
+         * 09. TABELAS
+         * ===================================================== */
 
         table.afast,
         table.quinq {
@@ -464,8 +468,8 @@
         }
 
         /* =====================================================
-           10. BADGES DE STATUS
-        ===================================================== */
+         * 10. BADGES DE STATUS
+         * ===================================================== */
 
         .badge {
             display: inline-block;
@@ -479,8 +483,8 @@
         }
 
         /* =====================================================
-           11. CHECKBOX DOS QUINQUÊNIOS
-        ===================================================== */
+         * 11. CHECKBOX DOS QUINQUÊNIOS
+         * ===================================================== */
 
         .cb-quinq {
             display: inline-flex;
@@ -504,8 +508,8 @@
         }
 
         /* =====================================================
-           12. BLOCOS DA ANÁLISE
-        ===================================================== */
+         * 12. BLOCOS DA ANÁLISE
+         * ===================================================== */
 
         .bloco-motivacao,
         .bloco {
@@ -540,6 +544,12 @@
             font-weight: 400;
         }
 
+        /* Carência LAP em vermelho, como na página da ficha. */
+        .campo .valor.alerta {
+            color: #B42318;
+            font-weight: 600;
+        }
+
         .bloco-motivacao .caixa {
             min-height: 85pt;
             white-space: pre-line;
@@ -550,8 +560,8 @@
         }
 
         /* =====================================================
-           13. TOTAIS DOS QUINQUÊNIOS
-        ===================================================== */
+         * 13. TOTAIS DOS QUINQUÊNIOS
+         * ===================================================== */
 
         .bloco.totais {
             display: flex;
@@ -601,8 +611,8 @@
         }
 
         /* =====================================================
-           14. ASSINATURA
-        ===================================================== */
+         * 14. ASSINATURA
+         * ===================================================== */
 
         .analista-rodape {
             margin-top: 35pt;
@@ -635,8 +645,8 @@
         }
 
         /* =====================================================
-           15. IMPRESSÃO E PAGINAÇÃO FLEXÍVEL
-        ===================================================== */
+         * 15. IMPRESSÃO E PAGINAÇÃO FLEXÍVEL
+         * ===================================================== */
 
         @media print {
 
@@ -706,8 +716,8 @@
         }
 
         /* =====================================================
-           16. COMPATIBILIDADE COM VISUALIZAÇÃO NA TELA
-        ===================================================== */
+         * 16. COMPATIBILIDADE COM VISUALIZAÇÃO NA TELA
+         * ===================================================== */
 
         @media screen {
 
@@ -724,7 +734,6 @@
                 box-shadow: 0 3px 18px rgba(20, 38, 60, 0.08);
             }
         }
-
     </style>
 </head>
 
@@ -752,36 +761,25 @@
                 <div class="identificacao-orgao">
 
                     <span class="orgao-superior">
-                        Administração Pública Estadual
+                        SEDUC - SECRETARIA DE ESTADO DA EDUCAÇÃO
                     </span>
 
                     <span class="orgao-nome">
-                        Identificação Institucional
+                        SUPLIC - Supervisão de Licenças
                     </span>
 
                     <span class="orgao-setor">
-                        Unidade Administrativa
+                        12479-SUPLIC
                     </span>
 
                 </div>
 
             </div>
 
-            <div class="cabecalho-documento">
-
-                <span class="documento-tipo">
-                    Documento administrativo
-                </span>
-
-                <span class="documento-categoria">
-                    Licença-Prêmio
-                </span>
-
-                <span class="documento-data">
-                    Referência: {{ formatar_data_br(dados.data_referencia) }}
-                </span>
-
-            </div>
+            <!--
+                Documento administrativo, Licença-Prêmio e Referência
+                ficam no rodapé (macro rodape no fim deste arquivo).
+            -->
 
         </div>
 
@@ -798,104 +796,219 @@
             <div class="linha">
 
                 <!-- NÚMERO DO PROCESSO -->
+
                 <div class="campo col-25" style="flex: 17 1 0;">
-                    <span class="rotulo">Nº Processo</span>
+
+                    <span class="rotulo">
+                        Nº Processo
+                    </span>
+
                     <span class="valor">
                         {{ dados.numero_processo | default('', true) }}
                     </span>
+
                 </div>
 
                 <!-- DATA DE INÍCIO -->
+
                 <div class="campo col-20" style="flex: 13 1 0;">
-                    <span class="rotulo">Data de Início</span>
-                    <span class="valor">
-                        {{ formatar_data_br(dados.data_inicio) }}
+
+                    <span class="rotulo">
+                        Data de Início
                     </span>
+
+                    <span class="valor">
+                        {{ formatar_data_br(dados.nomeia) }}
+                    </span>
+
                 </div>
 
                 <!-- CARGO ATUAL -->
+
                 <div class="campo col-40" style="flex: 50 1 0; min-width: 0;">
-                    <span class="rotulo">Cargo Atual</span>
+
+                    <span class="rotulo">
+                        Cargo Atual
+                    </span>
+
                     <span class="valor">
                         {{ dados.cargo_ficha | default(dados.cargo_atual, true) | default('', true) }}
                     </span>
+
                 </div>
 
                 <!-- VÍNCULO -->
+
                 <div class="campo col-15" style="flex: 9 1 0;">
-                    <span class="rotulo">Vínculo</span>
+
+                    <span class="rotulo">
+                        Vínculo
+                    </span>
+
                     <span class="valor">
                         {{ dados.vinculo | default('', true) }}
                     </span>
+
                 </div>
 
             </div>
 
-
-
             <!-- NOME DO SERVIDOR -->
+
             <div class="linha">
 
                 <div class="campo col-100">
-                    <span class="rotulo">Nome do Servidor</span>
+
+                    <span class="rotulo">
+                        Nome do Servidor
+                    </span>
+
                     <span class="valor forte">
                         {{ dados.nome | default('', true) }}
                     </span>
+
                 </div>
 
             </div>
+
+            <!-- DADOS PESSOAIS -->
 
             <div class="linha">
 
                 <div class="campo col-34" style="flex: 22 1 0;">
-                    <span class="rotulo">Data de Nascimento</span>
+
+                    <span class="rotulo">
+                        Data de Nascimento
+                    </span>
+
                     <span class="valor">
                         {{ formatar_data_br(dados.data_nascimento) }}
                     </span>
+
                 </div>
 
                 <div class="campo col-33" style="flex: 10 1 0;">
-                    <span class="rotulo">Idade</span>
+
+                    <span class="rotulo">
+                        Idade
+                    </span>
+
                     <span class="valor">
                         {{ dados.idade | default('', true) }}
                     </span>
+
                 </div>
 
                 <div class="campo col-33" style="flex: 20 1 0;">
-                    <span class="rotulo">CPF</span>
+
+                    <span class="rotulo">
+                        CPF
+                    </span>
+
                     <span class="valor">
                         {{ dados.cpf | default('', true) }}
                     </span>
-                </div>
 
-                <div class="campo col-20" style="flex: 14 1 0;">
-                    <span class="rotulo">Data de Nomeação</span>
-                    <span class="valor">
-                        {{ formatar_data_br(dados.nomeia) }}
-                    </span>
                 </div>
 
             </div>
 
+            <!--
+                APOSENTADORIA E LAP: mesmos campos do card Servidor da página da ficha.
+                Cada campo só aparece quando tem valor; sem nenhum, a linha some.
+            -->
+
+            {% set lap = dados.informacoes_lap or {} %}
+
+            {% if dados.processo_aposentadoria or dados.data_prevista_aposentadoria or lap.devendo %}
+
+            <div class="linha">
+
+                {% if dados.processo_aposentadoria %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Processo de Aposentadoria
+                    </span>
+
+                    <span class="valor">
+                        {{ dados.processo_aposentadoria }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+                {% if dados.data_prevista_aposentadoria %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Data Previsão Aposentadoria
+                    </span>
+
+                    <span class="valor">
+                        {{ formatar_data_br(dados.data_prevista_aposentadoria) }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+                {% if lap.devendo %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Carência LAP
+                    </span>
+
+                    <span class="valor alerta">
+                        {{ lap.qtd_dias }} {{ 'dia' if lap.qtd_dias == 1 else 'dias' }}, até {{ formatar_data_br(lap.data_fim) }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
         </div>
 
-        <!-- HISTÓRICO FUNCIONAL -->
 
 
-        
+        <!--
+            MOVIMENTAÇÕES: datas preenchidas no card Movimentações da ficha.
+            Só aparecem as preenchidas; sem nenhuma, o grupo inteiro some.
+        -->
+
+        {% if dados.contrata or dados.exonera or dados.rescinde or dados.enquadra or dados.opcao or dados.cancela_opcao %}
+
         <div class="grupo borda azul">
 
             <div class="linha">
 
                 {% if dados.contrata %}
-                <div class="campo col-34">
+                <div class="campo col-33">
                     <span class="rotulo">Contrata</span>
                     <span class="valor">
                         {{ formatar_data_br(dados.contrata) }}
                     </span>
                 </div>
                 {% endif %}
-                
+
+                {% if dados.exonera %}
+                <div class="campo col-33">
+                    <span class="rotulo">Exonera</span>
+                    <span class="valor">
+                        {{ formatar_data_br(dados.exonera) }}
+                    </span>
+                </div>
+                {% endif %}
+
                 {% if dados.rescinde %}
                 <div class="campo col-33">
                     <span class="rotulo">Rescinde</span>
@@ -905,13 +1018,11 @@
                 </div>
                 {% endif %}
 
-            
-                
-                {% if dados.exonera %}
-                <div class="campo col-34">
-                    <span class="rotulo">Exonera</span>
+                {% if dados.enquadra %}
+                <div class="campo col-33">
+                    <span class="rotulo">Enquadra</span>
                     <span class="valor">
-                        {{ formatar_data_br(dados.exonera) }}
+                        {{ formatar_data_br(dados.enquadra) }}
                     </span>
                 </div>
                 {% endif %}
@@ -925,17 +1036,8 @@
                 </div>
                 {% endif %}
 
-                {% if dados.enquadra %}
-                <div class="campo col-33">
-                    <span class="rotulo">Enquadra</span>
-                    <span class="valor">
-                        {{ formatar_data_br(dados.enquadra) }}
-                    </span>
-                </div>
-                {% endif %}
-                
                 {% if dados.cancela_opcao %}
-                <div class="campo col-50">
+                <div class="campo col-33">
                     <span class="rotulo">Cancela Opção</span>
                     <span class="valor">
                         {{ formatar_data_br(dados.cancela_opcao) }}
@@ -947,6 +1049,8 @@
 
         </div>
 
+        {% endif %}
+
         <!-- TEMPO DE SERVIÇO -->
 
         <div class="grupo borda verde">
@@ -954,17 +1058,27 @@
             <div class="linha">
 
                 <div class="campo col-50">
-                    <span class="rotulo">Averbação</span>
+
+                    <span class="rotulo">
+                        Averbação
+                    </span>
+
                     <span class="valor">
                         {{ dados.averbacao | default('', true) }}
                     </span>
+
                 </div>
 
                 <div class="campo col-50">
-                    <span class="rotulo">Afastamento</span>
+
+                    <span class="rotulo">
+                        Afastamento
+                    </span>
+
                     <span class="valor">
                         {{ dados.afastamento_soma | default('', true) }}
                     </span>
+
                 </div>
 
             </div>
@@ -994,17 +1108,27 @@
             <div class="linha">
 
                 <div class="campo col-66">
-                    <span class="rotulo">Lotação</span>
+
+                    <span class="rotulo">
+                        Lotação
+                    </span>
+
                     <span class="valor">
                         {{ dados.lotacao | default('', true) }}
                     </span>
+
                 </div>
 
                 <div class="campo col-34">
-                    <span class="rotulo">CRE</span>
+
+                    <span class="rotulo">
+                        CRE
+                    </span>
+
                     <span class="valor">
                         {{ dados.cre | default('', true) }}
                     </span>
+
                 </div>
 
             </div>
@@ -1012,10 +1136,15 @@
             <div class="linha">
 
                 <div class="campo col-100">
-                    <span class="rotulo">Habilitação</span>
+
+                    <span class="rotulo">
+                        Habilitação
+                    </span>
+
                     <span class="valor">
                         {{ dados.habilitacao | default('', true) }}
                     </span>
+
                 </div>
 
             </div>
@@ -1027,7 +1156,9 @@
         <table class="afast">
 
             <thead>
+
                 <tr>
+
                     <th style="text-align: left;">
                         Afastamento
                     </th>
@@ -1039,36 +1170,40 @@
                     <th style="width: 22%;">
                         Data Fim
                     </th>
+
                 </tr>
+
             </thead>
 
             <tbody>
 
                 {% for a in dados.afastamentos %}
 
-                <tr>
+                    <tr>
 
-                    <td>
-                        {{ a.tipo_de_ocorrencia | default('', true) }}
-                    </td>
+                        <td>
+                            {{ a.tipo_de_ocorrencia | default('', true) }}
+                        </td>
 
-                    <td class="c">
-                        {{ formatar_data_br(a.data_de_inicio) }}
-                    </td>
+                        <td class="c">
+                            {{ formatar_data_br(a.data_de_inicio) }}
+                        </td>
 
-                    <td class="c">
-                        {{ formatar_data_br(a.data_de_termino) }}
-                    </td>
+                        <td class="c">
+                            {{ formatar_data_br(a.data_de_termino) }}
+                        </td>
 
-                </tr>
+                    </tr>
 
                 {% else %}
 
-                <tr>
-                    <td colspan="3" class="vazio">
-                        Nenhum registro.
-                    </td>
-                </tr>
+                    <tr>
+
+                        <td colspan="3" class="vazio">
+                            Nenhum registro.
+                        </td>
+
+                    </tr>
 
                 {% endfor %}
 
@@ -1091,45 +1226,36 @@
             <div class="cabecalho-identidade">
 
                 <div class="logo-institucional">
+
                     <img
                         src="data:image/png;base64,{{ logo_base64 }}"
                         alt="Logotipo da Secretaria de Estado da Educação"
                     />
+
                 </div>
 
                 <div class="identificacao-orgao">
 
                     <span class="orgao-superior">
-                        Administração Pública Estadual
+                        SEDUC - SECRETARIA DE ESTADO DA EDUCAÇÃO
                     </span>
 
                     <span class="orgao-nome">
-                        Identificação Institucional
+                        SUPLIC - Supervisão de Licenças
                     </span>
 
                     <span class="orgao-setor">
-                        Unidade Administrativa
+                        12479-SUPLIC
                     </span>
 
                 </div>
 
             </div>
 
-            <div class="cabecalho-documento">
-
-                <span class="documento-tipo">
-                    Documento administrativo
-                </span>
-
-                <span class="documento-categoria">
-                    Análise de Licença-Prêmio
-                </span>
-
-                <span class="documento-data">
-                    Referência: {{ formatar_data_br(dados.data_referencia) }}
-                </span>
-
-            </div>
+            <!--
+                Documento administrativo, Licença-Prêmio e Referência
+                ficam no rodapé (macro rodape no fim deste arquivo).
+            -->
 
         </div>
 
@@ -1144,74 +1270,84 @@
         <table class="quinq">
 
             <thead>
+
                 <tr>
 
                     <th></th>
 
-                    <th>Início</th>
+                    <th>
+                        Início
+                    </th>
 
-                    <th>Fim</th>
+                    <th>
+                        Fim
+                    </th>
 
-                    <th>Status</th>
+                    <th>
+                        Status
+                    </th>
 
                     <th style="width: 60pt;">
                         Usufruída
                     </th>
 
                 </tr>
+
             </thead>
 
             <tbody>
 
                 {% for q in dados.quinquenios %}
 
-                <tr>
+                    <tr>
 
-                    <td>
-                        {{ loop.index }}º
-                    </td>
+                        <td>
+                            {{ loop.index }}&#xBA;
+                        </td>
 
-                    <td class="c">
-                        {{ formatar_data_br(q.inicio) }}
-                    </td>
+                        <td class="c">
+                            {{ formatar_data_br(q.inicio) }}
+                        </td>
 
-                    <td class="c">
-                        {{ formatar_data_br(q.fim) }}
-                    </td>
+                        <td class="c">
+                            {{ formatar_data_br(q.fim) }}
+                        </td>
 
-                    <td class="c">
+                        <td class="c">
 
-                        {% if q.status %}
+                            {% if q.status %}
 
-                        <span class="badge">
-                            {{ q.status }}
-                        </span>
+                                <span class="badge">
+                                    {{ q.status }}
+                                </span>
 
-                        {% endif %}
-
-                    </td>
-
-                    <td class="c">
-
-                        <span class="cb-quinq {% if q.usufruida %}marcado{% endif %}">
-
-                            {% if q.usufruida %}
-                                X
                             {% endif %}
 
-                        </span>
+                        </td>
 
-                    </td>
+                        <td class="c">
 
-                </tr>
+                            <span class="cb-quinq {% if q.usufruida %}marcado{% endif %}">
+
+                                {% if q.usufruida %}
+                                    X
+                                {% endif %}
+
+                            </span>
+
+                        </td>
+
+                    </tr>
 
                 {% else %}
 
-                <tr>
-                    <td colspan="5" class="vazio">
-                        Nenhum registro.
-                    </td>
-                </tr>
+                    <tr>
+
+                        <td colspan="5" class="vazio">
+                            Nenhum registro.
+                        </td>
+
+                    </tr>
 
                 {% endfor %}
 
@@ -1229,26 +1365,12 @@
                     Motivação
                 </strong>
 
+                {#
+                    pre-line mantém as quebras do texto digitado. O {{- -}} tira a
+                    quebra do próprio HTML, senão o texto começa uma linha abaixo.
+                #}
                 <span class="caixa">
-                    {{ dados.motivacao | default('', true) }}
-                </span>
-
-            </p>
-
-        </div>
-
-        <!-- PROCESSO DE APOSENTADORIA -->
-
-        <div class="bloco">
-
-            <p>
-
-                <strong>
-                    Processo de aposentadoria nº
-                </strong>
-
-                <span class="caixa">
-                    {{ dados.processo_aposentadoria | default('', true) }}
+                    {{- dados.motivacao | default('', true) | trim -}}
                 </span>
 
             </p>
@@ -1306,5 +1428,61 @@
     </div>
 
 </body>
-
 </html>
+
+{#
+    =====================================================
+    RODAPÉ DE CADA FOLHA
+    =====================================================
+
+    Não aparece no corpo da página: o build_ficha_de_analise_pdf chama
+    esta macro e manda o HTML ao Playwright (footer_template), que repete
+    em cada folha. Só vale estilo inline: o CSS de cima não chega aqui.
+#}
+
+{% macro rodape(dados, formatar_data_br) %}
+
+<div style="width: 100%; padding: 0 13mm; box-sizing: border-box;">
+
+    <div style="
+        padding-top: 4pt;
+        border-top: 0.75pt solid #DFE5EC;
+        font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+        font-size: 7pt;
+        color: #657487;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        -webkit-print-color-adjust: exact;
+    ">
+
+        <span style="
+            text-transform: uppercase;
+            letter-spacing: 0.7pt;
+            font-weight: 500;
+        ">
+            Documento administrativo
+        </span>
+
+        {#
+            Licença-Prêmio fica fora da ficha por enquanto.
+            Para mostrar, tire o comentário:
+
+            <span style="
+                font-size: 8pt;
+                font-weight: 600;
+                color: #17324F;
+            ">
+                Licença-Prêmio
+            </span>
+        #}
+
+        <span>
+            Referência: {{ formatar_data_br(dados.data_referencia) }}
+        </span>
+
+    </div>
+
+</div>
+
+{% endmacro %}

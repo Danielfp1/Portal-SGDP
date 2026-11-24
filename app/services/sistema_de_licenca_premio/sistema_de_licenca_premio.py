@@ -1544,8 +1544,14 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         quinquenio["usufruida"] = bool(quinquenio.get("usufruida"))
         quinquenios.append(quinquenio)
 
-    total_usufruidos = sum(1 for q in quinquenios if q.get("usufruida"))
-    total_nao_usufruidos = len(quinquenios) - total_usufruidos
+    # Interrompido não conta em nenhum dos totais. Status como
+    # "SUSPENSO - ADQUIRIDO" continua contando.
+    validos = [
+        q for q in quinquenios
+        if "INTERROMPIDO" not in str(q.get("status") or "").upper()
+    ]
+    total_usufruidos = sum(1 for q in validos if q.get("usufruida"))
+    total_nao_usufruidos = len(validos) - total_usufruidos
 
     dados: Dict[str, Any] = {
         "data_referencia": datetime.now().strftime("%d/%m/%Y"),
@@ -1607,6 +1613,10 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         dados["cargo_ficha"] = dados_ficha.get("cargo_atual") or ""
         # ProcessoLP.data_inicio (SGDP_SISTEMA_LP_PROCESSOS), em YYYY-MM-DD.
         dados["data_inicio"] = dados_ficha.get("data_inicio") or ""
+        # Mesmos campos do card Servidor da página da ficha.
+        dados["data_prevista_aposentadoria"] = dados_ficha.get("data_prevista_aposentadoria") or ""
+        lap = dados_ficha.get("informacoes_lap")
+        dados["informacoes_lap"] = lap if isinstance(lap, dict) else {}
 
     dados["averbacao"] = calcular_averbacao_formatada(averbacoes)
     dados["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
