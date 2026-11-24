@@ -311,28 +311,26 @@
         <div class="pp-filtro">
             <form method="GET" action="{{ url_for('sistema_de_atestados.solicitacoes_unidade_page') }}" id="formUnidade" class="pp-filtro-group">
                 <label><i class="bi bi-geo-alt"></i> Unidade</label>
-                {% if nivel_acesso < 4 %}
-                    <input type="text" class="form-control form-control-sm" value="{{ unidade_atual }}" disabled>
-                {% else %}
-                    <div class="dropdown-box unidade-filtro">
-                        <div class="selected-item">
-                            <input type="text" value="{% for u in unidades %}{% if u.unidade_mdl|string == unidade_atual|string %}{{ u.unidade_mdl }} - {{ u.unidade_nome }}{% endif %}{% endfor %}" placeholder="Selecione a Unidade" readonly required>
-                        </div>
-                        <div class="dropdown-content">
-                            <div class="search-input">
-                                <input class="pesquisa-dropdown-box" type="text" placeholder="Pesquisar Unidade...">
-                            </div>
-                            <ul>
-                                {% for unidade in unidades %}
-                                <li class="dropdown-item {% if unidade.unidade_mdl|string == unidade_atual|string %}active{% endif %}" data-id="{{ unidade.unidade_mdl }}">
-                                {{ unidade.unidade_nome }}
-                                </li>
-                                {% endfor %}
-                            </ul>
-                            <input type="hidden" name="mdl" value="{{ unidade_atual }}" required>
-                        </div>
+                
+                <div class="dropdown-box unidade-filtro">
+                    <div class="selected-item">
+                        <input type="text" value="{% for u in unidades %}{% if u.unidade_mdl|string == unidade_atual|string %}{{ u.unidade_mdl }} - {{ u.unidade_nome }}{% endif %}{% endfor %}" placeholder="Selecione a Unidade" readonly required>
                     </div>
-                {% endif %}
+                    <div class="dropdown-content">
+                        <div class="search-input">
+                            <input class="pesquisa-dropdown-box" type="text" placeholder="Pesquisar Unidade...">
+                        </div>
+                        <ul>
+                            {% for unidade in unidades %}
+                            <li class="dropdown-item {% if unidade.unidade_mdl|string == unidade_atual|string %}active{% endif %}" data-id="{{ unidade.unidade_mdl }}">
+                            {{ unidade.unidade_nome }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        <input type="hidden" name="mdl" value="{{ unidade_atual }}" required>
+                    </div>
+                </div>
+                
             </form>
         </div>
     </div>
@@ -342,7 +340,7 @@
             <div class="row g-3 align-items-end">
 
                 <div class="col-6 col-lg-2">
-                    <a class="btn btn-primary w-100 px-3" href="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}">
+                    <a class="btn btn-primary w-100 px-3" href="{{ url_for('sistema_de_atestados.criar_solicitacao_terceirizado_page', mdl=unidade_atual) }}">
                         <i class="bi bi-plus-lg me-1"></i> Nova Solicitação
                     </a>
                 </div>
@@ -394,7 +392,7 @@
             <div class="row g-3 align-items-start mt-1">
                 <div class="col-6 col-lg-2">
                     <a class="btn btn-success w-100 px-3 text-white" href="{{ url_for('sistema_de_atestados.solicitacoes_unidade_export', mdl=unidade_atual) }}">
-                        <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Exportar Excel
                     </a>
                 </div>
             </div>
@@ -491,27 +489,28 @@
                                     type="button"
                                     class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center"
                                     title="Visualizar solicitação"
-                                    solicitacao_id="{{ linha.id }}"
-                                    status="{{ linha.status }}"
-                                    categoria="{{ linha.categoria }}"
-                                    parentesco="{{ linha.parentesco }}"
-                                    data_inicio="{{ linha.data_inicio }}"
-                                    data_cadastro="{{ linha.data_cadastro }}"
-                                    criado_em="{{ linha.criado_em }}"
-                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
-                                    minutos="{{ linha.minutos }}"
-                                    tipo_periodo="{{ linha.tipo_periodo }}"
-                                    nome_profissional="{{ linha.nome_profissional }}"
-                                    registro_profissional="{{ linha.registro_profissional }}"
-                                    especialidade="{{ linha.especialidade }}"
-                                    data_consulta="{{ linha.data_consulta }}"
-                                    unidade_analise="{{ linha.unidade_analise }}"
-                                    vinculos_num="{{ linha.vinculos_num }}"
-                                    vinculos="{{ linha.vinculos }}"
-                                    situacao_vinculos="{{ linha.situacao_vinculos }}"
-                                    cpf="{{ linha.cpf }}"
+                                    data-solicitacao_id="{{ linha.id }}"
+                                    data-status="{{ linha.status }}"
+                                    data-categoria="{{ linha.categoria }}"
+                                    data-parentesco="{{ linha.parentesco }}"
+                                    data-data_inicio="{{ linha.data_inicio }}"
+                                    data-data_cadastro="{{ linha.data_cadastro }}"
+                                    data-criado_em="{{ linha.criado_em }}"
+                                    data-tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                    data-minutos="{{ linha.minutos }}"
+                                    data-tipo_periodo="{{ linha.tipo_periodo }}"
+                                    data-nome_profissional="{{ linha.nome_profissional }}"
+                                    data-registro_profissional="{{ linha.registro_profissional }}"
+                                    data-especialidade="{{ linha.especialidade }}"
+                                    data-data_consulta="{{ linha.data_consulta }}"
+                                    data-unidade_analise="{{ linha.unidade_analise }}"
+                                    data-vinculos_num="{{ linha.vinculos_num }}"
+                                    data-vinculos="{{ linha.vinculos }}"
+                                    data-situacao_vinculos="{{ linha.situacao_vinculos }}"
+                                    data-cpf="{{ linha.cpf }}"
+                                    data-justificativas='{{ linha.justificativas | tojson }}'
                                     style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                                 </button>
                             {% endif %}
                             {% if linha.cadastro_terceirizado %}
@@ -522,6 +521,7 @@
                                     href="{{
                                         url_for('sistema_de_atestados.editar_solicitacao_page',
                                         solicitacao_id=linha.id,
+                                        servidor_id=linha.servidor_id,
                                         status=linha.status,
                                         categoria=linha.categoria,
                                         parentesco=linha.parentesco,
@@ -536,16 +536,17 @@
                                         registro_profissional=linha.registro_profissional,
                                         especialidade=linha.especialidade,
                                         data_consulta=linha.data_consulta,
-                                        vinculos_id=linha.vinculos_id
+                                        vinculos_id=linha.vinculos_id,
+                                        cadastro_terceirizado=linha.cadastro_terceirizado
                                         )
                                     }}">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                                 </a>
                                 {% endif %}
 
                                 {% if linha.status == "Solicitado" %}
                                 <button type="button" class="btn btn-sm btn-danger me-1 d-inline-flex align-items-center justify-content-center" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}" style="width: 34px; height: 31px;">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                 </button>
                                 {% endif %}
                             {% endif %}
@@ -631,39 +632,40 @@
                                     type="button"
                                     class="btn-visualizar btn btn-sm btn-success d-inline-flex align-items-center justify-content-center"
                                     title="Visualizar solicitação"
-                                    solicitacao_id="{{ linha.id }}"
-                                    status="{{ linha.status }}"
-                                    categoria="{{ linha.categoria }}"
-                                    parentesco="{{ linha.parentesco }}"
-                                    data_inicio="{{ linha.data_inicio }}"
-                                    data_cadastro="{{ linha.data_cadastro }}"
-                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
-                                    minutos="{{ linha.minutos }}"
-                                    tipo_periodo="{{ linha.tipo_periodo }}"
-                                    criado_em="{{ linha.criado_em }}"
-                                    nome_profissional="{{ linha.nome_profissional }}"
-                                    registro_profissional="{{ linha.registro_profissional }}"
-                                    especialidade="{{ linha.especialidade }}"
-                                    data_consulta="{{ linha.data_consulta }}"
-                                    unidade_analise="{{ linha.unidade_analise }}"
-                                    vinculos_num="{{ linha.vinculos_num }}"
-                                    vinculos="{{ linha.vinculos }}"
-                                    situacao_vinculos="{{ linha.situacao_vinculos }}"
-                                    cpf="{{ linha.cpf }}"
+                                    data-solicitacao_id="{{ linha.id }}"
+                                    data-status="{{ linha.status }}"
+                                    data-categoria="{{ linha.categoria }}"
+                                    data-parentesco="{{ linha.parentesco }}"
+                                    data-data_inicio="{{ linha.data_inicio }}"
+                                    data-data_cadastro="{{ linha.data_cadastro }}"
+                                    data-tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                    data-minutos="{{ linha.minutos }}"
+                                    data-tipo_periodo="{{ linha.tipo_periodo }}"
+                                    data-criado_em="{{ linha.criado_em }}"
+                                    data-nome_profissional="{{ linha.nome_profissional }}"
+                                    data-registro_profissional="{{ linha.registro_profissional }}"
+                                    data-especialidade="{{ linha.especialidade }}"
+                                    data-data_consulta="{{ linha.data_consulta }}"
+                                    data-unidade_analise="{{ linha.unidade_analise }}"
+                                    data-vinculos_num="{{ linha.vinculos_num }}"
+                                    data-vinculos="{{ linha.vinculos }}"
+                                    data-situacao_vinculos="{{ linha.situacao_vinculos }}"
+                                    data-cpf="{{ linha.cpf }}"
+                                    data-justificativas='{{ linha.justificativas | tojson }}'
                                     style="background-color: #3b9c20; border-color: #3b9c20;">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                                 </button>
                             {% endif %}
 
                             {% if linha.status in ["Solicitado", "Devolvido"] %}
                             <a class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, minutos=linha.minutos, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especialidade=linha.especialidade, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" style="width: 14px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/pencil.svg') }}" style="width: 14px;">
                             </a>
                             {% endif %}
                         
                             {% if linha.status == "Solicitado" %}
                             <button type="button" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" style="width: 14px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/Lixo.svg') }}" style="width: 14px;">
                             </button>
                             {% endif %}
                         </div>
@@ -723,6 +725,7 @@
                     <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
                     <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
                         <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
+                        <input type="hidden" name="cadastro_terceirizado" value="True">
                         <button type="submit" class="btn btn-danger">Deletar</button>
                     </form>
                 </div>
@@ -733,6 +736,7 @@
 {% endfor %}
 
 {% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_montar_modal_visualizacao.html' %}
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_consulta_solicitacoes_unidade.html' %}
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_consulta_solicitacao.html' %}
 

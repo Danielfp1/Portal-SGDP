@@ -1,0 +1,191 @@
+{% extends 'base/template/template.html' %}
+
+{% block head %}
+<style>
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    main.container-fluid {
+        overflow-x: hidden;
+    }
+
+    .lp-auto-outer {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        box-sizing: border-box;
+        font-size: 0.875rem;
+    }
+
+    .lp-auto-outer h2 {
+        font-size: 1.35em;
+        font-weight: 600;
+    }
+
+    .lp-auto-layout {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 7.5rem);
+        max-height: calc(100vh - 4.5rem);
+        width: min(2000px, 100%);
+        margin-left: auto;
+        margin-right: auto;
+        margin-bottom: 100px;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .lp-auto-inner {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    @media (min-width: 992px) {
+        .lp-auto-inner {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-auto-table-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .lp-auto-table-card {
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+
+    #lp-auto-tabela {
+        table-layout: fixed;
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    #lp-auto-tabela th,
+    #lp-auto-tabela td {
+        vertical-align: middle;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    #lp-auto-tabela tbody tr {
+        height: 58px;
+    }
+
+    .painel-inferior-fixo {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        background-color: transparent !important;
+        z-index: 9999 !important;
+        padding: 0.5rem 0 1.5rem 0 !important;
+    }
+
+    #btn-voltar {
+        margin-bottom: 90px !important;
+        position: relative;
+        z-index: 10;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="lp-auto-outer">
+    <div class="lp-auto-layout">
+        <div class="lp-auto-inner">
+
+            <h2 class="text-center my-3">Automações SGDP</h2>
+
+            <div class="lp-auto-table-scroll mb-4">
+                <div class="table-responsive lp-auto-table-card">
+                    <table class="table table-striped align-middle lh-base" id="lp-auto-tabela">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center py-3" style="width: 4%;">
+                                    <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
+                                </th>
+                                <th class="text-center" scope="col">ID</th>
+                                <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Servidor</th>
+                                <th class="text-center" scope="col">Cargo</th>
+                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col">Início Gozo</th>
+                                <th class="text-center" scope="col">Qtd Concedido</th>
+                                <th class="text-center" scope="col">Resposta RhNet</th>
+                                <th class="text-center" scope="col">Resposta SEI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lp-auto-tbody">
+                            {% for processo in processos %}
+                            <tr>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input check-solicitacao" value="{{ processo.id }}" data-status="{{ processo.status_id }}" data-processo='{{ processo | tojson | safe }}'>
+                                </td>
+                                <td class="text-center">{{ processo.id }}</td>
+                                <td class="text-center">{{ processo.processo }}</td>
+                                <td class="text-center">{{ processo.cpf }} - {{ processo.nome }}</td>
+                                <td class="text-center">{{ processo.vinculo }} - {{ processo.cargo }}</td>
+                                <td class="text-center">{{ processo.status or processo.status_id }}</td>
+                                <td class="text-center">{{ processo.data_inicio_gozo }}</td>
+                                <td class="text-center">{{ processo.qtd_meses_concedidos }}</td>
+                                {% for resposta in [processo.respostas_automacoes.rhnet.resposta_lancamento, processo.respostas_automacoes.conclusivo.resposta_lancamento] %}
+                                    {# Verde quando a resposta contém "sucesso", vermelho caso contrário #}
+                                    {% if resposta %}
+                                <td class="text-center fw-semibold {{ 'text-success' if 'sucesso' in resposta | string | lower else 'text-danger' }}">{{ resposta }}</td>
+                                    {% else %}
+                                <td class="text-center">—</td>
+                                    {% endif %}
+                                {% endfor %}
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td class="text-center text-muted" colspan="10">Nenhum processo encontrado.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PAINEL INFERIOR FIXO COM BARRA DE AÇÕES -->
+            <div class="painel-inferior-fixo">
+                <div class="container">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm bg-white" style="background-color: #f8f9fa !important;">
+                        
+                        <!-- Espaço reservado na esquerda (Pode adicionar paginação aqui futuramente) -->
+                        <div class="d-flex flex-wrap align-items-center gap-2 text-muted small"></div>
+
+                        <!-- Direita: Contador de Selecionados e Botões -->
+                        <div class="d-flex align-items-center gap-3 ms-auto">
+                            <span class="text-muted fw-bold me-2 fs-6">
+                                Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
+                            </span>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-auto-btn-1" disabled>LANÇAR NO RHNET</button>
+                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2" onclick="gerarDespachos()" disabled>DESPACHO</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_licenca_premio/automacoes_sgdp/scripts/_script_automacoes_sgdp.html' %}
+
+{% endblock %}

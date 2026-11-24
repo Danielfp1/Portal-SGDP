@@ -6,12 +6,19 @@
 from datetime import datetime, timedelta
 import logging
 import os
+import shutil
+import json
 import time
+import traceback
+import re
 from typing import Any, Dict, List, Optional
 from urllib import response
+from pathlib import Path
+from dateutil.relativedelta import relativedelta
 
 # Imports de tercejsonify, iros
 from flask import jsonify, session
+from requests import RequestException
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -21,8 +28,13 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco, requisicao_consultar_processo
+from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
-from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_relatorio_de_modulacao import mock as mock_relatorio_de_modulacao
+from app.services.sistema_de_licenca_premio.cargo_ficha import (
+    formatar_cargo_ficha,
+    remover_paragrafo_funcao,
+)
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
     selecionar_averbacoes,
@@ -30,9 +42,17 @@ from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
 from app.services.sistema_de_licenca_premio.pdf_builder import (
     build_ficha_de_analise_pdf,
     build_relatorio_de_modulacao_pdf,
+    calcular_afastamento_soma_formatada,
+    calcular_averbacao_formatada,
+    calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco
 
+################################################################################################################################################################################################
+# Globais
+################################################################################################################################################################################################
+UNIDADE_SUPLIC = 12479
 
 ################################################################################################################################################################################################
 # Serviços
@@ -44,11 +64,6 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     tamanho = (tamanho or "m").strip().lower()
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
-
-
-def gerar_preview_pdf_relatorio_de_modulacao_bytes() -> bytes:
-    """Gera bytes do PDF de teste do relatório de modulação (mock da servidora de referência)."""
-    return build_relatorio_de_modulacao_pdf(mock_relatorio_de_modulacao)
 
 
 def _texto_filtro_listagem_lp(valor: Any) -> str:
@@ -71,8 +86,8 @@ def listar_processos_atribuicao_service(
 
     Args:
         filtro_atribuicao: "todos", "atribuidos" ou "sem_atribuicao".
-        numero_processo: quando informado, repassa à API; filtro por
-            igualdade exata com o número do processo (sem LIKE).
+        numero_processo: quando informado, repassa à API; um trecho
+            dos dígitos basta, sem exigir o número inteiro.
         filtro_status: "todos", "sem_status" ou id de ProcessoLpStatus.
         filtro_cre: "todos" ou id de coordenação regional.
         filtro_unidade: "todos" ou id de unidade.
@@ -125,6 +140,30 @@ def atribuir_processo_lp_portal_service(processo: str, analista_id: int | str) -
     return dados or {"status": "success"}
 
 
+def marcar_nao_lp_portal_service(processo: str) -> Dict[str, Any]:
+    """Encaminha a marca de processo que não é LP (status 0) para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/marcar_nao_lp",
+        json={"processo": (processo or "").strip()},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao marcar processo como não é LP (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def consulta_processo_lp_service(
     filtro_atribuicao: Optional[str] = None,
     numero_processo: Optional[str] = None,
@@ -133,7 +172,7 @@ def consulta_processo_lp_service(
     filtro_unidade: Any = None,
 ) -> Dict[str, Any]:
     """
-    Encaminha a listagem da Consulta de Processo (snapshot SEI inclusive concluídos).
+    Encaminha a listagem da Consulta de Processo (linha vigente de ProcessoLP).
     """
     payload: Dict[str, Any] = {
         "filtro_atribuicao": _texto_filtro_listagem_lp(filtro_atribuicao),
@@ -162,13 +201,188 @@ def consulta_processo_lp_service(
     return dados or {"status": "success"}
 
 
-def historico_processo_lp_service(processo: Optional[str] = None) -> Dict[str, Any]:
+def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha o preenchimento de meses e data de gozo da Consulta de Processo."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/preencher_vazios",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao gravar os dados do processo (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def _post_api_lp(
+    caminho: str,
+    payload: Dict[str, Any],
+    mensagem_falha: str,
+    timeout: int = 60,
+) -> Dict[str, Any]:
+    """POST no BFF da API de Licença Prêmio. Devolve o JSON e, em falha, http_status."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/{caminho}",
+        json=payload or {},
+        timeout=timeout,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", f"{mensagem_falha} (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def listar_despachos_concessorios_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a listagem da fila de despachos concessórios."""
+    return _post_api_lp(
+        "despachos_concessorios/listar",
+        payload,
+        "Falha ao listar despachos concessórios",
+    )
+
+
+def preparar_despacho_concessorio_lp_bff_service(
+    processo: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
+    """Encaminha o estado do modal. Não grava."""
+    corpo: Dict[str, Any] = {"processo": (processo or "").strip()}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
+    return _post_api_lp(
+        "despachos_concessorios/preparar",
+        corpo,
+        "Falha ao preparar o despacho concessório",
+    )
+
+
+def gravar_numeros_despacho_concessorio_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a gravação dos números do passo 1. Não inclui no SEI."""
+    return _post_api_lp(
+        "despachos_concessorios/visualizar",
+        payload,
+        "Falha ao gravar os números do despacho",
+    )
+
+
+def conferir_despacho_concessorio_lp_bff_service(
+    processo: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
+    """Encaminha o visto Certo."""
+    corpo: Dict[str, Any] = {"processo": (processo or "").strip()}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
+    return _post_api_lp(
+        "despachos_concessorios/conferir",
+        corpo,
+        "Falha ao marcar o despacho como certo",
+    )
+
+
+def listar_blocos_assinatura_despacho_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a consulta dos blocos do cargo. Não chama sei_api."""
+    return _post_api_lp(
+        "blocos_assinatura_despacho",
+        payload,
+        "Falha ao consultar os blocos",
+        timeout=90,
+    )
+
+
+def incluir_despacho_concessorio_bloco_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a inclusão do despacho já gravado no bloco. Não chama sei_api."""
+    return _post_api_lp(
+        "incluir_despacho_concessorio_bloco",
+        payload,
+        "Falha ao incluir o despacho no bloco",
+        timeout=130,
+    )
+
+
+def enviar_despacho_concessorio_sei_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Inclui o despacho concessório no SEI. O timeout cobre a chamada ao SEI."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/despachos_concessorios/enviar_sei",
+        json=payload or {},
+        timeout=130,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao enviar o despacho ao SEI.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def marcar_nao_lp_consulta_lp_bff_service(
+    processo: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
+    """Encaminha a marca Não é LP da Consulta para a linha clicada."""
+    corpo: Dict[str, Any] = {"processo": (processo or "").strip()}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/marcar_nao_lp",
+        json=corpo,
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao marcar processo como não é LP (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def historico_processo_lp_service(
+    processo: Optional[str] = None,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
     """
-    Encaminha a leitura do histórico do ProcessoLP vigente.
+    Encaminha a leitura do histórico da linha ativa escolhida.
     """
+    corpo: Dict[str, Any] = {"processo": (processo or "").strip()}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/historico_processo_lp",
-        json={"processo": (processo or "").strip()},
+        json=corpo,
         timeout=60,
     )
     try:
@@ -215,25 +429,51 @@ def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     return dados or {"status": "success", "total": 0, "rows": []}
 
 
-def listar_analise_superintendente_service() -> Dict[str, Any]:
-    """Fila do status 6 (Análise Secretária), sem filtro de analista."""
+def listar_analise_final_service(
+    filtro_atribuicao: Any = None,
+    numero_processo: Any = None,
+    filtro_cre: Any = None,
+    filtro_unidade: Any = None,
+) -> Dict[str, Any]:
+    """Fila do status 6 (Análise Final), sem filtro de analista."""
     response = requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_superintendente/listar",
-        json={},
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_final/listar",
+        json={
+            "filtro_atribuicao": filtro_atribuicao,
+            "numero_processo": numero_processo,
+            "filtro_cre": filtro_cre,
+            "filtro_unidade": filtro_unidade,
+        },
         timeout=60,
     )
     dados = _corpo_api_lp(response)
     if dados.get("status") == "success":
         dados.setdefault("total", 0)
         dados.setdefault("rows", [])
+        dados.setdefault("cre_opcoes", [])
+        dados.setdefault("unidade_opcoes", [])
+        dados.setdefault("atribuicao_opcoes", [
+            {"id": "todos", "total": 0},
+            {"id": "atribuidos", "total": 0},
+            {"id": "sem_atribuicao", "total": 0},
+        ])
+        dados.setdefault("total_cre", 0)
+        dados.setdefault("total_unidade", 0)
     return dados
 
 
-def decidir_analise_superintendente_service(processo: str, decisao: str) -> Dict[str, Any]:
+def decidir_analise_final_service(
+    processo: str,
+    decisao: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
     """Registra parecer favorável ou desfavorável. Não chama o SEI."""
+    corpo: Dict[str, Any] = {"processo": processo, "decisao": decisao}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
     response = requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_superintendente/decidir",
-        json={"processo": processo, "decisao": decisao},
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_final/decidir",
+        json=corpo,
         timeout=60,
     )
     return _corpo_api_lp(response)
@@ -301,13 +541,19 @@ def get_link_processo_lp_service(processo: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def get_link_documento_lp_service(protocolo_documento: str) -> Dict[str, Any]:
+def get_link_documento_lp_service(
+    protocolo_documento: str,
+    processo: Optional[str] = None,
+) -> Dict[str, Any]:
     """
     Encaminha a consulta do LinkAcesso de um documento SEI para a API SGDP (BFF LP).
     """
+    payload: Dict[str, Any] = {"protocolo_documento": protocolo_documento}
+    if processo:
+        payload["processo"] = processo
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_link_documento",
-        json={"protocolo_documento": protocolo_documento},
+        json=payload,
         timeout=30,
     )
     try:
@@ -389,13 +635,17 @@ def listar_documentos_processo_lp_service(processo: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def detalhar_documentos_processo_lp_service(processo: str, documentos: list) -> Dict[str, Any]:
+def detalhar_documentos_processo_lp_service(
+    processo: str,
+    documentos: list,
+) -> Dict[str, Any]:
     """
     Encaminha o detalhamento de um lote de documentos do processo no SEI para a API SGDP (BFF LP).
     """
+    payload: Dict[str, Any] = {"processo": processo, "documentos": documentos}
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/detalhar_documentos_processo",
-        json={"processo": processo, "documentos": documentos},
+        json=payload,
         timeout=45,
     )
     try:
@@ -415,13 +665,77 @@ def detalhar_documentos_processo_lp_service(processo: str, documentos: list) -> 
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def verificar_encaminhar_processo_lp_service(processo: str) -> Dict[str, Any]:
+def limpar_evento_despacho_etapa_lp_service(processo: str) -> Dict[str, Any]:
+    """
+    Encaminha limpeza da chave de despacho da etapa (documento órfão) para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/limpar_evento_despacho_etapa",
+        json={"processo": processo},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao limpar registro do documento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def substituir_evento_despacho_etapa_lp_service(
+    processo: str,
+    protocolo_documento: str,
+) -> Dict[str, Any]:
+    """
+    Encaminha religação da chave de despacho a um documento existente para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/substituir_evento_despacho_etapa",
+        json={
+            "processo": processo,
+            "protocolo_documento": protocolo_documento,
+        },
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao vincular o documento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def verificar_encaminhar_processo_lp_service(
+    processo: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
     """
     Encaminha verificação de assinatura do despacho SUPLIC para a API SGDP (BFF LP).
     """
+    corpo: Dict[str, Any] = {"processo": processo}
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/verificar_encaminhar_processo",
-        json={"processo": processo},
+        json=corpo,
         timeout=30,
     )
     try:
@@ -543,15 +857,21 @@ def enviar_ficha_de_analise_lp_bff_service(
     processo: str,
     vinculo_id: int,
     conteudo_pdf: str,
+    processo_lp_id: Any = None,
+    substituir: bool = False,
 ) -> Dict[str, Any]:
     """Encaminha o PDF da ficha de análise para inclusão no SEI via API SGDP."""
+    corpo: Dict[str, Any] = {
+        "processo": processo,
+        "vinculo_id": vinculo_id,
+        "conteudo_pdf": conteudo_pdf,
+        "processo_lp_id": processo_lp_id,
+    }
+    if substituir:
+        corpo["substituir"] = True
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_ficha_de_analise",
-        json={
-            "processo": processo,
-            "vinculo_id": vinculo_id,
-            "conteudo_pdf": conteudo_pdf,
-        },
+        json=corpo,
         timeout=120,
     )
     try:
@@ -566,6 +886,30 @@ def enviar_ficha_de_analise_lp_bff_service(
             "message",
             f"Falha ao enviar a ficha de análise (HTTP {response.status_code}).",
         )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def estado_relatorio_de_modulacao_bff_service(
+    processo: str,
+    vinculo_id: int,
+) -> Dict[str, Any]:
+    """Pergunta à API se o anexo e o despacho GEMOS já foram gravados."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/estado_relatorio_de_modulacao",
+        json={"processo": processo, "vinculo_id": vinculo_id},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao consultar o relatório de modulação.")
         dados["http_status"] = response.status_code
         return dados
     return dados or {"status": "error", "message": "Resposta vazia da API."}
@@ -597,6 +941,72 @@ def enviar_relatorio_de_modulacao_lp_bff_service(
         dados.setdefault(
             "message",
             f"Falha ao enviar o relatório de modulação (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def enviar_despacho_gemos_bff_service(
+    processo: str,
+    vinculo_id: int,
+    modelo: str,
+    conteudo_secoes: list,
+) -> Dict[str, Any]:
+    """Encaminha o id do modelo e as seções editadas. A API inclui o despacho no SEI."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_despacho_gemos",
+        json={
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+            "modelo": modelo,
+            "conteudo_secoes": conteudo_secoes,
+        },
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao enviar o despacho (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def link_documento_despacho_gemos_bff_service(
+    processo: str,
+    vinculo_id: int,
+    protocolo_documento: str,
+) -> Dict[str, Any]:
+    """Pede o LinkAcesso de um evento já gravado, para citar no despacho GEMOS."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/link_documento_despacho_gemos",
+        json={
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+            "protocolo_documento": protocolo_documento,
+        },
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao obter o link do documento (HTTP {response.status_code}).",
         )
         dados["http_status"] = response.status_code
         return dados
@@ -637,6 +1047,56 @@ def buscar_dados_relatorio_de_modulacao_bff_service(
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def _inteiro_total_aulas(valor: Any) -> int | None:
+    if isinstance(valor, bool) or valor is None or valor == "":
+        return None
+    try:
+        numero = float(valor)
+        inteiro = int(numero)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if numero != inteiro:
+        return None
+    return inteiro
+
+
+def _nomes_lotacoes(lotacoes: Any) -> list[str]:
+    if not isinstance(lotacoes, list):
+        return []
+    nomes: list[str] = []
+    for item in lotacoes:
+        if not isinstance(item, dict):
+            continue
+        nome = str(item.get("LOTACAO") or "").strip()
+        if nome and nome not in nomes:
+            nomes.append(nome)
+    return nomes
+
+
+def consultar_modulacao_despacho_gemos(vinculo_id: int, processo: str) -> dict[str, Any] | None:
+    """
+    Dados da view de modulação usados no despacho GEMOS de professor:
+    total_aulas inteiro (inclusive 0) e os nomes das lotações do vínculo.
+    None quando a consulta falha ou o total não é inteiro.
+    """
+    try:
+        resposta = buscar_dados_relatorio_de_modulacao_bff_service(vinculo_id, processo)
+    except (OSError, RequestException, RuntimeError, ValueError):
+        return None
+    if not isinstance(resposta, dict) or resposta.get("status") != "success":
+        return None
+    dados = resposta.get("data")
+    if not isinstance(dados, dict):
+        return None
+    total_aulas = _inteiro_total_aulas(dados.get("total_aulas"))
+    if total_aulas is None:
+        return None
+    return {
+        "total_aulas": total_aulas,
+        "lotacoes": _nomes_lotacoes(dados.get("lotacoes")),
+    }
+
+
 def gerar_relatorio_de_modulacao_pdf_bytes(
     vinculo_id: int | str,
     processo: str,
@@ -659,6 +1119,35 @@ def sync_processos_sei_lp_service(payload: Dict[str, Any] | None = None) -> Dict
     """
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/sync_processos_sei",
+        json=payload or {},
+        timeout=40,
+    )
+    try:
+        corpo = response.json()
+    except ValueError:
+        corpo = {}
+
+    if response.ok:
+        return corpo or {}
+
+    mensagem = ""
+    if isinstance(corpo, dict):
+        mensagem = corpo.get("message") or ""
+    if not mensagem:
+        mensagem = (
+            f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+        )
+    return {
+        "status": "error",
+        "message": mensagem,
+        "http_status": response.status_code,
+    }
+
+
+def popular_processos_sei_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha uma etapa do popular da SUPLIC para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/popular_processos_sei",
         json=payload or {},
         timeout=40,
     )
@@ -712,7 +1201,29 @@ def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
     return resposta
 
 
-def buscar_dados_ficha_bff_service(vinculo_id: int | str, processo: str) -> Dict[str, Any]:
+def buscar_servidor_por_termo_lp_api(termo: str):
+    """
+    Proxy BFF: busca servidor por CPF ou nome na API LP.
+
+    Request para SGDP:
+        POST /api/sistema_de_licenca_premio/buscar_servidor_por_termo
+        {"termo": "<termo>"}
+
+    Returns:
+        requests.Response: resposta HTTP bruta da API SGDP.
+    """
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_servidor_por_termo",
+        json={"termo": termo},
+        timeout=60,
+    )
+
+
+def buscar_dados_ficha_bff_service(
+    vinculo_id: int | str,
+    processo: str,
+    processo_lp_id: Any = None,
+) -> Dict[str, Any]:
     """
     Proxy BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
 
@@ -727,13 +1238,29 @@ def buscar_dados_ficha_bff_service(vinculo_id: int | str, processo: str) -> Dict
     except (TypeError, ValueError) as error:
         raise ValueError("vinculo_id deve ser numérico") from error
 
+    corpo: Dict[str, Any] = {
+        "vinculo_id": vinculo_id_int,
+        "processo": str(processo or "").strip(),
+    }
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_ficha",
-        json={"vinculo_id": vinculo_id_int, "processo": str(processo or "").strip()},
+        json=corpo,
         timeout=60,
     )
-    response.raise_for_status()
-    return response.json() or {}
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao buscar os dados da ficha.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {}
 
 
 def _corpo_api_lp(response) -> Dict[str, Any]:
@@ -754,25 +1281,28 @@ def _corpo_api_lp(response) -> Dict[str, Any]:
 def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Encaminha os campos da ficha para a API, sem incluir documento no SEI."""
     corpo = payload or {}
+    enviado: Dict[str, Any] = {
+        "processo": str(corpo.get("processo") or corpo.get("numero_processo") or "").strip(),
+        "vinculo_id": corpo.get("vinculo_id"),
+        "tipo": corpo.get("tipo") or "",
+        "gera_contrato": bool(corpo.get("gera_contrato")),
+        "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
+        "habilitacao": corpo.get("habilitacao") or "",
+        "motivacao": corpo.get("motivacao") or "",
+        "qtd_licencas": corpo.get("qtd_licencas"),
+        "contrata": corpo.get("contrata") or "",
+        "mov_nomeia": corpo.get("mov_nomeia") or "",
+        "exonera": corpo.get("exonera") or "",
+        "rescinde": corpo.get("rescinde") or "",
+        "enquadra": corpo.get("enquadra") or "",
+        "opcao": corpo.get("opcao") or "",
+        "cancela_opcao": corpo.get("cancela_opcao") or "",
+    }
+    if corpo.get("processo_lp_id") not in (None, ""):
+        enviado["processo_lp_id"] = corpo.get("processo_lp_id")
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/salvar_dados_ficha",
-        json={
-            "processo": str(corpo.get("processo") or corpo.get("numero_processo") or "").strip(),
-            "vinculo_id": corpo.get("vinculo_id"),
-            "tipo": corpo.get("tipo") or "",
-            "gera_contrato": bool(corpo.get("gera_contrato")),
-            "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
-            "habilitacao": corpo.get("habilitacao") or "",
-            "motivacao": corpo.get("motivacao") or "",
-            "qtd_licencas": corpo.get("qtd_licencas"),
-            "contrata": corpo.get("contrata") or "",
-            "mov_nomeia": corpo.get("mov_nomeia") or "",
-            "exonera": corpo.get("exonera") or "",
-            "rescinde": corpo.get("rescinde") or "",
-            "enquadra": corpo.get("enquadra") or "",
-            "opcao": corpo.get("opcao") or "",
-            "cancela_opcao": corpo.get("cancela_opcao") or "",
-        },
+        json=enviado,
         timeout=60,
     )
     return _corpo_api_lp(response)
@@ -782,7 +1312,11 @@ def _ids_averbacoes_do_pdf(form_data: Dict[str, Any], vinculo_id: int) -> list |
     """Ids das averbações do PDF. None = ainda não houve escolha."""
     processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
     if processo:
-        resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+        resposta = buscar_dados_ficha_bff_service(
+            vinculo_id,
+            processo,
+            form_data.get("processo_lp_id"),
+        )
         if resposta.get("status") != "success":
             mensagem = resposta.get("message") or "Falha ao buscar as averbações confirmadas."
             raise RuntimeError(mensagem)
@@ -802,9 +1336,10 @@ def _filtrar_afastamentos_do_processo(
     afastamentos: list,
     vinculo_id: int | str,
     processo: str,
+    processo_lp_id: Any = None,
 ) -> list:
     """Com processo, a tabela do PDF usa só o que entra no cálculo com os ids gravados."""
-    resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+    resposta = buscar_dados_ficha_bff_service(vinculo_id, processo, processo_lp_id)
     if resposta.get("status") != "success":
         mensagem = resposta.get("message") or "Falha ao buscar as ocorrências confirmadas."
         raise RuntimeError(mensagem)
@@ -923,8 +1458,13 @@ def incluir_afastamento_lp_manual_calculo_service(
     return dados or {"status": "success"}
 
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
+    """Gera os bytes do PDF da ficha de análise."""
+    return build_ficha_de_analise_pdf(montar_dados_ficha_de_analise(form_data, vinculo_id))
+
+
+def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | str) -> Dict[str, Any]:
     """
-    Gera os bytes do PDF da ficha de análise.
+    Monta os dados da ficha de análise, usados no PDF e na página da Análise Final.
 
     Busca dados do servidor, afastamentos, averbações e quinquênios via API.
     Campos como idade, nomeia, tipo, qtd_licencas, data_inicial_licenca,
@@ -966,7 +1506,12 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
     afastamentos = resposta.get("data") or []
     processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
     if processo:
-        afastamentos = _filtrar_afastamentos_do_processo(afastamentos, vinculo_id_int, processo)
+        afastamentos = _filtrar_afastamentos_do_processo(
+            afastamentos,
+            vinculo_id_int,
+            processo,
+            form_data.get("processo_lp_id"),
+        )
 
     response_averb = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
@@ -1051,5 +1596,678 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "quinquenios_nao_usufruidos": str(total_nao_usufruidos),
     }
 
-    return build_ficha_de_analise_pdf(dados)
+    # Cargo já formatado pela API em /api/sistema_de_licenca_premio/buscar_dados_ficha.
+    resposta_ficha = buscar_dados_ficha_bff_service(
+        vinculo_id_int,
+        processo,
+        form_data.get("processo_lp_id"),
+    )
+    if resposta_ficha.get("status") == "success":
+        dados_ficha = resposta_ficha.get("data") or {}
+        dados["cargo_ficha"] = dados_ficha.get("cargo_atual") or ""
+        # ProcessoLP.data_inicio (SGDP_SISTEMA_LP_PROCESSOS), em YYYY-MM-DD.
+        dados["data_inicio"] = dados_ficha.get("data_inicio") or ""
 
+    dados["averbacao"] = calcular_averbacao_formatada(averbacoes)
+    dados["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
+    dados["tempo_total"] = calcular_tempo_total_formatado(
+        dados["data_inicio_vinculo"],
+        dados["data_referencia"],
+        averbacoes,
+    )
+    return dados
+
+def buscar_registros_automaçoes():
+    """
+    Busca os registros que aguardam a automação 
+    """
+    try:
+        
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/processos_automacao', headers={"Content-Type": "application/json"})
+        return response.json()
+
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possível buscar os registros da página de automações. - Erro no portal: {str(e)}"}
+
+
+def inlcuir_despachos_e_prints(ids: list):
+    """
+    Função responsável por incluir os prints, despachos e encaminhar os processos selecionados
+    """
+    # Busca os dados dos processos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/dados_processos_automacao', headers={"Content-Type": "application/json"}, json={"ids": ids})
+    data = response.json()
+
+    if data["status"] == "error":
+        return data
+
+    caminho_base = Path(r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints")
+    idUnidade = 12479
+
+    for processo in data["dados_processos"]:
+        try:
+            if not processo["eventos_json"]["rhnet"]["resultado"] == "sucesso" or processo["eventos_json"]["conclusivo"]["resultado"] == "sucesso":
+                continue
+
+            numero_processo = processo["processo"]
+            prints = processo["eventos_json"]["rhnet"]["prints"]
+
+            # ------------------ Inserir os prints ------------------
+
+            for index, p in enumerate(prints):
+                
+                # Verifica se o print já foi inserido no SEI
+                evento = p.get("evento")
+                if evento:
+                    continue
+
+                # Separa os valores mais importantes
+                caminho = p["caminho"]
+                nome_arvore = f"Anexo Inclusão RH {index + 1}"
+                nome_arquivo = pegar_nome_arquivo(caminho)
+
+                # Inclui o print
+                resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", numero_processo, '14184', nome_arquivo, nome_arvore, caminho)
+
+                resposta_anexo_data = resposta_anexo.json()
+                status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
+                
+                # Verifica se deu certo
+                if status_incluir_anexo not in ["success", "sucesso"]:
+                    mensagem_erro = resposta_anexo_data.get("message")
+                    processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Erro ao incluir print no processo - {mensagem_erro}"
+                    raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
+
+                processo["eventos_json"]["rhnet"]["prints"][index]["evento"] = resposta_anexo_data["data"]["DocumentoFormatado"]
+                processo["eventos_json"]["rhnet"]["prints"][index]["link"] = resposta_anexo_data["data"]['LinkAcesso']
+                atualizar_registro(processo["id"], processo["eventos_json"])
+
+            # Exclui a pasta dos prints após todos terem sido inseridos no SEI
+            pasta = caminho_base / numero_processo
+            if pasta.exists():
+                shutil.rmtree(pasta)
+
+            #------------------ Inserir o documento ------------------
+
+            # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html", "r", encoding="utf-8") as f:
+                corpoTexto = f.read()
+
+            funcao_despacho = str(processo.get("funcao") or "").strip()
+            if not funcao_despacho:
+                corpoTexto = remover_paragrafo_funcao(corpoTexto)
+
+            # Tira as quebras de linha (\n) da string
+            corpoTextoProcessado = corpoTexto.replace("\n", "")
+            
+            # Busca o link do evento do despacho concessório
+            response_concessorio = requisicao_consultar_documento(idUnidade, processo['eventos_json']['evento_despacho_concessorio'])
+            response_concessorio_data = response_concessorio.json()
+            if not response_concessorio_data['data']:
+                raise Exception("Erro: Não foi possível obter o link do documento de concessao no SEI.")
+            link_concessorio = response_concessorio_data['data']['LinkAcesso']
+            tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo['eventos_json']['evento_despacho_concessorio']}</a>'
+
+            # Substitui os placeholders
+            corpoTextoProcessado = corpoTexto.replace("@nome_servidor@", processo['nome'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
+            corpoTextoProcessado = corpoTextoProcessado.replace(
+                "@cargo@",
+                formatar_cargo_ficha(processo.get("cargo"), processo.get("nivel_salarial")),
+            )
+            if funcao_despacho:
+                corpoTextoProcessado = corpoTextoProcessado.replace("@funcao@", funcao_despacho)
+            corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", str(processo['vinculo']))
+            corpoTextoProcessado = corpoTextoProcessado.replace("@lotacao@", processo['lotacao'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@qtd_meses@", str(processo['qtd_meses_concedido']))
+            corpoTextoProcessado = corpoTextoProcessado.replace("@evento_concessorio@", tag_concessorio)
+
+            # Gera a string de datas de gozo
+            datas_gozo = gerar_datas_de_gozo(processo["qtd_meses_concedido"], processo["data_inicial_gozo"])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@periodos_gozo@", datas_gozo)
+
+            # Inclui os eventos dos prints
+            tags_prints = gerar_tag_prints(prints)
+            corpoTextoProcessado = corpoTextoProcessado.replace("@prints@", tags_prints)
+
+            # Inlcui o documento no processo
+            response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], "", corpoTextoProcessado, "")
+            response_incluir_data = response_incluir.json()
+            status_incluir = response_incluir_data.get("status", "").lower()
+
+            if not status_incluir in ["success", "sucesso"]:
+                mensagem_erro = response_incluir_data.get("message", "Erro ao incluir print no processo.")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível gerar o despacho conclusivo - {mensagem_erro}"
+                raise Exception(f"Não foi possível gerar o despacho conclusivo - {mensagem_erro}")    
+
+            # Define os valores no JSON
+            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = "O despacho foi criado com êxito!"
+            processo["eventos_json"]["conclusivo"]["resultado"] = "sucesso"
+            processo["eventos_json"]["conclusivo"]["usuario"] = session["usuario"]["id"]
+            processo["eventos_json"]["conclusivo"]["lancado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            processo["eventos_json"]["conclusivo"]["link"] = response_incluir_data['data']['LinkAcesso']
+                
+            atualizar_registro(processo['id'], processo["eventos_json"])
+
+            # ------------------ Encaminhar o processo ------------------
+            unidades = ['06627'] # SUCA
+
+            # Se a unidade superior for o gabinete, encaminha para a regional:
+            if processo["mdl_superior"] == '405' or processo["cre"] == "CENTRALIZADA":
+                unidades.append(f'{processo['mdl']:05}')
+            else:
+                unidades.append(f'{processo["mdl_superior"]:05}')
+            
+            # Faz o encaminhamento do processo para as unidades respectivas
+            response_enviar = requisicao_enviar_processo(idUnidade, processo["processo"], unidades, SinManterAbertoUnidade="N")
+            response_enviar_data = response_enviar.json()
+            status_enviar = response_enviar_data.get("status", "").lower()
+
+            if not status_enviar in ["success", "sucesso"]:
+                mensagem_erro = response_enviar_data.get("message", "Erro ao encaminhar o processo.")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível encaminhar o processo - {mensagem_erro}"
+                raise Exception(f"Não foi possível encaminhar o processo - {mensagem_erro}")
+
+            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = "O despacho foi criado e encaminhado com sucesso!"
+            atualizar_registro(processo['id'], processo["eventos_json"])
+            
+        except Exception as e:
+            logging.error(f"{str(e)} \n {traceback.format_exc()}")
+            atualizar_registro(processo['id'], processo["eventos_json"])
+            continue
+
+    return {"status": "success", "message": "Automação do despacho conclusivo finalizada com sucesso!"}
+
+def atualizar_registro(id: str, evento_json: str):
+    try:
+        # Faz a requisição para a API informando a resposta da automação
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/resposta_automacao', headers={"Content-Type": "application/json"}, json={
+            "id": id,
+            "eventos_json": evento_json
+        })
+
+        # Pega a resposta da requisição
+        data = response.json()
+        
+        # Verifica se deu certo
+        if(data['status'] == "error"):
+            logging.error(f'{data["message"]} - {data["traceback"]}')
+            raise Exception(f"Não foi possível atualizar o registro no banco de dados - {data["message"]}")
+        
+        return True
+            
+    except Exception as e:
+        raise Exception(f"Não foi possível atualizar o registro no banco de dados - {str(e)}")
+
+
+def pegar_nome_arquivo(caminho: str):
+    """
+    Função que devolve somente o nome do arquivo com base em um caminho informado.
+    """
+
+    arquivo = Path(caminho)
+
+    if not arquivo.exists():
+        raise Exception("Não foi possível encontrar o arquivo do print.")
+
+    return arquivo.name
+
+
+def gerar_datas_de_gozo(qtd_meses: int, data_inicio):
+    """
+    De acordo com a qtd de meses informado é devolvido uma string com intervalos de 3 em 3 meses apartir da data inicial
+    """
+    try:
+        data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+
+        # Monta a lista com a duração (em meses) de cada período: blocos de 3 e, se houver, o restante
+        duracoes = [3] * (qtd_meses // 3)
+        if qtd_meses % 3:
+            duracoes.append(qtd_meses % 3)
+
+        # Gera cada período no formato "dd/mm/aaaa a dd/mm/aaaa"
+        periodos = []
+        for meses in duracoes:
+            data_fim = data_inicio + relativedelta(months=meses)
+            periodos.append(f"{data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}")
+            data_inicio = data_fim + relativedelta(days=1)
+
+        if not periodos:
+            return ""
+
+        # Junta os períodos: "de X a Y, de Z a W e de K a L"
+        if len(periodos) == 1:
+            return f"de {periodos[0]}"
+
+        return "de " + ", de ".join(periodos[:-1]) + f" e de {periodos[-1]}"
+    
+    except Exception as e:
+        raise Exception(f"Não foi possível gerar os períodos de gozo para o despacho conclusivo. - {str(e)}")
+
+
+def gerar_tag_prints(prints: list):
+    """
+    Função responsável por gerar a tag html dos prints que foram anexados no processo.
+    """
+    tags = [
+        f'<a target="_blank" rel="noopener noreferrer" href="{p["link"]}">{p["evento"]}</a>'
+        for p in prints
+    ]
+
+    if len(tags) == 1:
+        return tags[0]
+
+    return ", ".join(tags[:-1]) + f" e {tags[-1]}"
+
+def inserir_sei_documento_indeferido_service(id_requerimento: int | str, nro_processo: int | str, modelo: str, interessado: str, interessado_corpo: str):
+    try:
+        nro_processo = int(nro_processo)
+        id_requerimento = int(id_requerimento)
+        
+        response = requisicao_incluir_despacho(idUnidade=UNIDADE_SUPLIC, processo=nro_processo, nome=interessado, assunto=interessado_corpo, corpoTexto=modelo, assinatura="")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
+        data = response.get("data")
+        evento_despacho_indeferido = int(data.get("DocumentoFormatado"))
+
+        # Atualiza os eventos com o evento do despacho de indeferimento
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, evento_despacho_indeferido=evento_despacho_indeferido)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar os dados dos eventos do JSON do requerimento.")
+
+        # Encaminha o processo de volta para a regional, mantendo o processo aberto na SUPLIC
+        # response = read_id_unidade_retornar_processo_service(nro_processo=nro_processo)
+        # if response.get("status") != "success":
+        #    raise ConnectionError("Não foi possível ler o vínculo de qual servidor o requerimento encontra-se atrelado.")
+        #id_unidade = response.get("data").get("mdl")
+
+        # response = requisicao_enviar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo, unidadesDestino=[str(id_unidade)], SinManterAbertoUnidade="S")
+        # response = response.json()
+        # if response.get("status") != "success":
+        #    raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
+
+        # Atualiza o status do requerimento como concluído
+        response = update_status_requerimento_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=12)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o status do requerimento como concluído (indeferido).")
+
+    except Exception as e:
+        logging.error("Service error: inserir_sei_documento_indeferido_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": evento_despacho_indeferido}
+
+
+def update_eventos_json_processos_service(id_requerimento: int, nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
+    try:
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_eventos_json_processos",
+                                        json={
+                                            "id_requerimento": id_requerimento,
+                                            "nro_processo": nro_processo,
+                                            "evento_requerimento": evento_requerimento,
+                                            "evento_despacho_suplic": evento_despacho_suplic,
+                                            "evento_certidao_corset": evento_certidao_corset,
+                                            "evento_despacho_gemos": evento_despacho_gemos,
+                                            "evento_anexo_gemos": evento_anexo_gemos,
+                                            "evento_ficha_analise": evento_ficha_analise,
+                                            "evento_despacho_concessorio": evento_despacho_concessorio,
+                                            "evento_despacho_indeferido": evento_despacho_indeferido,
+                                            "evento_prints": evento_prints
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def update_status_requerimento_service(id_requerimento: int, nro_processo: int, status_requerimento: int) -> dict:
+    try:
+        id_requerimento = int(id_requerimento)
+        nro_processo = int(nro_processo)
+        status_requerimento = int(status_requerimento)
+
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_status_requerimento",
+                                        json={
+                                            "id_requerimento": id_requerimento,
+                                            "nro_processo": nro_processo,
+                                            "status_requerimento": status_requerimento
+                                        },
+                                        timeout=300)
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return response
+
+
+def read_id_unidade_retornar_processo_service(nro_processo: int) -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_id_unidade_retornar_processo",
+                                        params={
+                                            "nro_processo": nro_processo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_eventos_json_processos. Erro: %s", e)
+        raise
+    else:
+        return response
+
+
+def read_detalhes_requerimento_indefericao_doc_service(id_requerimento: int, nro_processo: int) -> dict:
+    try:
+        nro_processo = int(nro_processo)
+        id_requerimento = int(id_requerimento)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_detalhes_requerimento_indefericao_doc",
+                                        params={
+                                            "nro_processo": nro_processo,
+                                            "id_requerimento": id_requerimento
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do processo de requerimento em questão.")
+        dados_requerimento = response.get("data")
+        dados_requerimento["eventos_json"] = json.loads(dados_requerimento["eventos_json"])
+
+        response = requisicao_consultar_documento(idUnidade=15916, protocoloDocumento=dados_requerimento["eventos_json"]["evento_certidao_corset"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os dados da certidão realizada pela CORSET.")
+        data = response.get("data")
+        dados_requerimento["certidao_corset"] = {
+            "numero_certidao": data.get("Numero"),
+            "data_certidao": data.get("Data")
+        }
+
+        response = requisicao_consultar_documento(idUnidade=15916, protocoloDocumento=dados_requerimento["eventos_json"]["evento_despacho_suplic"], sinRetornarPublicacao="S", sinRetornarCampos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os dados do despacho da SUPLIC.")
+        data = response.get("data")
+        dados_requerimento["despacho_suplic"] = {
+            "numero_despacho": data.get("Numero"),
+            "evento_sei": dados_requerimento.get("eventos_json").get("evento_despacho_suplic")
+        }
+
+        periodos_quinquenios_usufruidos = [quinquenio for quinquenio in dados_requerimento["quinquenios_periodos"] if quinquenio["usufruida"] == True]
+        _periodo = ""
+        for ui, quinquenio in enumerate(periodos_quinquenios_usufruidos):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_usufruidos"] = _periodo
+
+
+        periodos_quinquenios_nao_usufruidos = [quinquenio for quinquenio in dados_requerimento["quinquenios_periodos"] if quinquenio["usufruida"] == False]
+        _periodo = ""
+        for ui, quinquenio in enumerate(periodos_quinquenios_nao_usufruidos):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_nao_usufruidos"] = _periodo
+
+        _periodo = ""
+        for ui, quinquenio in enumerate(dados_requerimento["quinquenios_periodos"]):
+            fim = quinquenio["fim"]
+            inicio = quinquenio["inicio"]
+            if ui == 0:
+                _periodo = _periodo + f"de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+            else:
+                _periodo = _periodo + f"; de ínicio na data {inicio[8:]}/{inicio[5:7]}/{inicio[:4]} até a data {fim[8:]}/{fim[5:7]}/{fim[:4]}"
+        dados_requerimento["periodos_quinquenios_totais"] = _periodo
+
+        dt_inicio_vinculo = datetime.strptime(dados_requerimento["dt_inicio_vinculo"], "%a, %d %b %Y %H:%M:%S %Z").date()
+        dados_requerimento["dt_inicio_vinculo"] = dt_inicio_vinculo.strftime("%d/%m/%Y")
+
+    except Exception as e:
+        logging.error("Service error: read_detalhes_requerimento_indefericao_doc_servic. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": dados_requerimento}
+
+
+def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_query: list = [], nro_processo: int = None, tamanho_per_page: int = 8) -> dict:
+    try:
+        pagina_requerimentos = int(pagina_requerimentos)
+        tamanho_per_page = int(tamanho_per_page)
+        if nro_processo:
+            nro_processo = int(nro_processo)
+            pagina_requerimentos = 1
+
+        filtros_atribuidos = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("atribuidos")] if filtros_query else []
+        filtros_cre = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("coordenacao")] if filtros_query else []
+        filtros_status = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("status")] if filtros_query else []
+        filtros_cargos = [re.sub(r"^.*?-", "", item) for item in filtros_query if item.startswith("cargos")] if filtros_query else []
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/lista_requerimentos_analise_sgdp",
+                                        params={
+                                            "pagina_requerimentos": pagina_requerimentos,
+                                            "tamanho_per_page": tamanho_per_page,
+                                            "nro_processo": nro_processo,
+                                            "filtros_atribuidos": json.dumps(filtros_atribuidos),
+                                            "filtros_cre": json.dumps(filtros_cre),
+                                            "filtros_status": json.dumps(filtros_status),
+                                            "filtros_cargos": json.dumps(filtros_cargos)
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do processo de requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: lista_requerimentos_analise_sgdp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Lista de requerimentos aguardando análise da SGDP buscada com sucesso!", "data": data}
+
+
+def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo_servidor: int | str) -> dict:
+    try:
+        nro_processo_servidor = int(nro_processo_servidor)
+        vinculo_servidor = int(vinculo_servidor)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
+                                        params={
+                                            "nro_processo_servidor": nro_processo_servidor,
+                                            "vinculo_servidor": vinculo_servidor
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 01.")
+        data = response.get("data")
+
+        response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
+        request_data = response.get("data")
+
+        data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
+        data["nro_processo"] = nro_processo_servidor
+        data["dt_inicio_gozo"] = datetime.strptime(data["dt_inicio_gozo"], "%a, %d %b %Y %H:%M:%S %Z")
+        data["dt_inicio_gozo"] = data["dt_inicio_gozo"].strftime("%Y-%m-%d")
+
+    except Exception as e:
+        logging.error("Service error: read_analise_sgdp_detalhes_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Detalhes do requerimento em questão buscados com sucesso!", "data": data}
+
+
+def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
+    try:
+        detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
+        detalhes_requerimento_data["blocos_assinaturas"] = int(detalhes_requerimento_data["blocos_assinaturas"])
+        for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
+            detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
+            detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
+            detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
+
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
+                                        json={
+                                            "request_data": detalhes_requerimento_data
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível editar os detalhes do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        try:
+            if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
+
+                response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
+                response = response.json()
+                if response.get("status") != "success":
+                    raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
+                blocos_assinaturas = response.get("data").get("Blocos")
+
+                # Retira dos blocos de assinaturas que estão incluídos
+                for bloco in blocos_assinaturas:
+                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                        raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
+                else:
+                    # Incluí no bloco de assinatura selecionado
+                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
+
+        except Exception as e:
+            logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
+            return {"status": "error", "message": f"{str(e)}", "data": ""}
+        else:
+            return {"status": "success", "message": "Detalhes do requerimento em questão editados e Despacho concessório incluído ao bloco de assinaturas com sucesso!", "data": data}
+
+
+def lista_filtros_requerimentos_lp_service() -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/lista_filtros_requerimentos_lp",
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca dos filtros de requerimentos da página.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Lista de filtros buscada com sucesso!", "data": data}
+
+
+def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
+    try:
+        unidade_suplic = UNIDADE_SUPLIC
+        bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
+        bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
+        anotacao = encaminhar_docs_bloco_data.get("anotacao")
+
+        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=unidade_suplic, unidade_destino=unidade_suplic, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
+        if response[0]:
+            raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
+
+        data = ""
+        if response[1]:
+            data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
+        if response[2]:
+            data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
+        if data:
+            raise ConnectionError(data)
+
+    except Exception as e:
+        logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
+
+
+def retornar_ficha_analise_service(id_requerimento: int, nro_processo: int, status_requerimento: int = 5) -> dict:
+    try:
+        id_requerimento = int(id_requerimento)
+        nro_processo = int(nro_processo)
+        status_requerimento = int(status_requerimento)
+
+        # Limpa o evento do Despacho concessório
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, evento_despacho_concessorio="")
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível limpar o JSON do Despacho concessório.")
+
+    except Exception as e:
+        logging.error("Service error: retornar_ficha_analise_service-01. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        try:
+            response = update_status_requerimento_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
+            if response.get("status") != "success":
+                return {"status": "success", "message": "Não foi possível retornar o requerimento para análise da ficha."}
+
+        except Exception as e:
+            logging.error("Service error: retornar_ficha_analise_service-02. Erro: %s", e)
+            return {"status": "error", "message": f"{str(e)}", "data": ""}
+        else:
+            return {"status": "success", "message": "Ação completada com sucesso!", "data": ""}
+
+
+def listar_blocos_assinaturas_service():
+    try: 
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/blocos_assinatura_despacho",
+                                        json={
+                                            "todos_blocos": True
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca dos filtros de requerimentos da página.")
+        lista_blocos_assinaturas = response.get("opcoes")
+
+        blocos_origem = [item[0] for item in BLOCOS_ORIGEM]
+        blocos_destino = [item[0] for item in BLOCOS_ASSINATURAS]
+        lista_blocos_assinaturas = {
+            "blocos_origem": [item for item in lista_blocos_assinaturas if int(item.get("id")) in blocos_origem],
+            "blocos_destino": [item for item in lista_blocos_assinaturas if int(item.get("id")) in blocos_destino]
+        }
+        for ui, _ in enumerate(lista_blocos_assinaturas["blocos_origem"]):
+            lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"].replace("Bloco Licença-Prêmio ", "").replace(" assinar p/ SUPLIC", "")
+        for ui, _ in enumerate(lista_blocos_assinaturas["blocos_destino"]):
+            lista_blocos_assinaturas["blocos_destino"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_destino"][ui]["rotulo_opcao"].replace("Bloco Licença-Prêmio ", "").replace(" assinar p/ SUPLIC", "")
+
+    except Exception as e:
+        logging.error("Service error: listar_blocos_assinaturas_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": lista_blocos_assinaturas}

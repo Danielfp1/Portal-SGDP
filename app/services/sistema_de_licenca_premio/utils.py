@@ -8,11 +8,19 @@ SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
 USUARIO_LP_ANALISTA_SUPLIC = 2
 USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
+USUARIO_LP_CORSET = 5
+USUARIO_LP_GEVAN = 6
 USUARIO_LP_GEMOS = 8
-USUARIO_LP_SECRETARIA = 9
-LP_LIBERADO_PARA_UNIDADES = False
+USUARIO_LP_ANALISTA_FINAL = 9
+USUARIO_LP_SGDP = 10
+LP_LIBERADO_PARA_UNIDADES = True
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
 PROCESSO_DEBUG_LP = "202500006057372"
+PROCESSOS_DEBUG_LP = (
+    "202500006057372",
+    "202400006072677",
+    "202600006083562",
+)
 
 
 def formatar_data_br(valor: object) -> str:
@@ -65,11 +73,29 @@ def possui_acesso_desenvolvedor_lp() -> bool:
 
 
 def e_usuario_debug_lp() -> bool:
-    """True se o usuario logado pode ver o atalho de debug LP."""
+    """True se o usuario logado esta na allowlist fixa do sandbox LP."""
     try:
         return int(session.get("usuario", {}).get("id")) in USUARIOS_DEBUG_LP_IDS
     except (TypeError, ValueError):
         return False
+
+
+def pode_usar_debug_sandbox_lp() -> bool:
+    """
+    True se o usuario pode ver/usar o sandbox LP.
+
+    Allowlist fixa, Desenvolvedor (11), ou sticky de sessao apos ter sido
+    liberado (trocar o perfil no sandbox nao remove o acesso na mesma sessao).
+    """
+    if e_usuario_debug_lp():
+        session["lp_sandbox_liberado"] = True
+        return True
+    if session.get("lp_sandbox_liberado"):
+        return True
+    if possui_acesso_desenvolvedor_lp():
+        session["lp_sandbox_liberado"] = True
+        return True
+    return False
 
 
 def acesso_exclusivo_lp(*niveis_alvo: int) -> bool:
@@ -98,9 +124,36 @@ def acesso_acoes_despacho_suplic_lp() -> bool:
     )
 
 
+def acesso_consulta_processo_lp() -> bool:
+    """Consulta de Processo: 11, ou qualquer papel LP exceto GEFOP (7)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+        USUARIO_LP_CORSET,
+        USUARIO_LP_GEVAN,
+        USUARIO_LP_GEMOS,
+        USUARIO_LP_ANALISTA_FINAL,
+        USUARIO_LP_SGDP,
+    )
+
+
+def acesso_processos_atribuidos_a_mim_lp() -> bool:
+    """Processos Atribuídos a Mim: 11, ou SUPLIC (2/3), GEVAN (6) e GEMOS (8)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+        USUARIO_LP_GEVAN,
+        USUARIO_LP_GEMOS,
+    )
+
+
 def acesso_acoes_gemos_lp() -> bool:
-    """Relatório de modulação: 11; no lançamento também GEMOS (8)."""
-    return acesso_exclusivo_lp(USUARIO_LP_GEMOS)
+    """Página, emitir e enviar do relatório: Desenvolvedor (11) ou GEMOS (8), sem a flag."""
+    try:
+        nivel = int(session.get("nivel_acesso_atual", {}).get("id"))
+    except (TypeError, ValueError):
+        return False
+    return nivel in (NIVEL_DESENVOLVEDOR_LP, USUARIO_LP_GEMOS)
 
 
 def _nivel_lp_sessao() -> int | None:
@@ -110,28 +163,30 @@ def _nivel_lp_sessao() -> int | None:
         return None
 
 
-def acesso_analise_superintendente_lp() -> bool:
-    """Visualizar fila/PDF: Desenvolvedor (11), debug ou Superintendente (9)."""
-    if possui_acesso_desenvolvedor_lp() or e_usuario_debug_lp():
-        return True
-    return _nivel_lp_sessao() == USUARIO_LP_SECRETARIA
-
-
-def pode_registrar_parecer_analise_superintendente_lp() -> bool:
-    """Favorável / Desfavorável: perfil Superintendente (9)."""
-    return _nivel_lp_sessao() == USUARIO_LP_SECRETARIA
-
-
-def mensagem_somente_leitura_analise_superintendente_lp() -> str:
-    """Texto do aviso quando Favorável e Desfavorável ficam desabilitados."""
-    return (
-        "Você pode apenas visualizar esta análise. "
-        "O parecer é registrado pelo superintendente."
+def acesso_analise_final_lp() -> bool:
+    """Visualizar fila/PDF: Desenvolvedor (11), Analista Final (9) ou SGDP (10)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_FINAL,
+        USUARIO_LP_SGDP,
     )
 
 
-def mensagem_negacao_analise_superintendente_lp() -> str:
-    return "O usuário não possui permissão para a análise do superintendente."
+def acesso_despachos_concessorios_lp() -> bool:
+    """Despachos Concessórios: Analista Final (9) e Desenvolvedor (11). SGDP (10) não entra."""
+    return acesso_exclusivo_lp(USUARIO_LP_ANALISTA_FINAL)
+
+
+def mensagem_negacao_despachos_concessorios_lp() -> str:
+    return "O usuário não possui permissão para os despachos concessórios."
+
+
+def pode_registrar_parecer_analise_final_lp() -> bool:
+    """Favorável / Desfavorável: perfil Analista Final (9)."""
+    return _nivel_lp_sessao() == USUARIO_LP_ANALISTA_FINAL
+
+
+def mensagem_negacao_analise_final_lp() -> str:
+    return "O usuário não possui permissão para a Análise Final."
 
 
 def resposta_acesso_negado_pdf():

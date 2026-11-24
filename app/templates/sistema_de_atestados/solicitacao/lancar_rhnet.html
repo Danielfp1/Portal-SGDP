@@ -222,8 +222,9 @@
                                 data-servidor_nome="{{ linha.servidor_nome }}"
                                 data-vinculos='{{ linha.vinculos }}'
                                 data-cpf="{{ linha.cpf }}"
+                                data-justificativas='{{ linha.justificativas | tojson }}'
                                 style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
                         </td>
                         <td class="text-center">
@@ -285,7 +286,7 @@
 </div>
 
 {% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
-
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_montar_modal_visualizacao.html' %}
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_lancar_rhnet.html' %}
 
 {% endblock %}

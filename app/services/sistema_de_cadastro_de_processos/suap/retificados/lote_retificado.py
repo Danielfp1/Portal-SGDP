@@ -18,7 +18,7 @@ def executar_lote_retificados(processos, assinaturas):
     driver = None
 
     try:
-        # Iniciamos o driver UMA VEZ para o lote todo
+        # Iniciamos 1 único driver para o lote todo (usando 2 abas: Aba 1 = SEI, Aba 2 = RHNet)
         driver = start_new_driver_session()
         
         for proc in processos:
@@ -43,11 +43,17 @@ def executar_lote_retificados(processos, assinaturas):
             match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
             cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
             
-            # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
-            # Se a janela do Chrome for fechada no meio do processo, abre outra e refaz o processo uma vez.
-            # Os documentos que já foram gerados não são gerados de novo (o gerar_docs_retificados confere no verificar_documentos_suap)
+            # Passamos o driver ativo (com 2 abas internas).
             for tentativa in range(2):
-                result = gerar_docs_retificados(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+                result = gerar_docs_retificados(
+                    processo,
+                    cpf,
+                    vinculo,
+                    assinaturas,
+                    driver=driver,
+                    ano_vinculo=ano_vinculo,
+                    cargo_vinculo=cargo_vinculo,
+                )
                 try:
                     driver.current_url
                     break
@@ -62,7 +68,7 @@ def executar_lote_retificados(processos, assinaturas):
                         break
 
             if result.get('login_failed'):
-                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI expirada.")
+                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI/RHNet expirada.")
             
             results.append({
                 'processo': processo,

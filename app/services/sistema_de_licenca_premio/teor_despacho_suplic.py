@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from typing import Any, Optional
@@ -55,11 +56,25 @@ def _sufixo_lista(indice: int, total: int) -> str:
     return ";"
 
 
-def _paragrafo_item(texto: str, sufixo: str) -> str:
-    return f"{CLASSE_PARAGRAFO_LISTA}- {texto}{sufixo}</p>"
+def _paragrafo_item(texto: str, sufixo: str, *, revisao_concessorio: bool) -> str:
+    """
+    Item da lista. Sem `revisao_concessorio`, a saída é a de sempre (Times 12 pt).
+    No concessório, Inter 11 pt e a classe azul só no intervalo de datas.
+    """
+    if not revisao_concessorio:
+        return f"{CLASSE_PARAGRAFO_LISTA}- {texto}{sufixo}</p>"
+    corpo = (
+        f'<span class="lp-revisao-sistema">{html.escape(texto, quote=True)}</span>'
+    )
+    return (
+        '<p class="Texto_Justificado_Recuo_Primeira_Linha" '
+        "style=\"font-family:'Inter',sans-serif;font-weight:300;font-size:11pt;"
+        'line-height:1.5;">'
+        f"- {corpo}{sufixo}</p>"
+    )
 
 
-def html_lista_quinquenios(quinquenios: Any) -> str:
+def html_lista_quinquenios(quinquenios: Any, *, revisao_concessorio: bool = False) -> str:
     """Lista de períodos aquisitivos (`inicio`/`fim`). Sem itens → string vazia."""
     if not isinstance(quinquenios, list):
         return ""
@@ -77,13 +92,25 @@ def html_lista_quinquenios(quinquenios: Any) -> str:
         return ""
     partes: list[str] = []
     for indice, (inicio, fim) in enumerate(linhas):
-        partes.append(_paragrafo_item(f"{inicio} a {fim}", _sufixo_lista(indice, total)))
+        partes.append(
+            _paragrafo_item(
+                f"{inicio} a {fim}",
+                _sufixo_lista(indice, total),
+                revisao_concessorio=revisao_concessorio,
+            )
+        )
     return "".join(partes)
 
 
-def html_lista_periodos(inicio_gozo: Any, qtd_meses: Any) -> str:
+def html_lista_periodos(
+    inicio_gozo: Any,
+    qtd_meses: Any,
+    *,
+    revisao_concessorio: bool = False,
+) -> str:
     """
-    Lista de gozo em frações de até 3 meses a partir de `inicio_gozo`.
+    Lista de gozo em fatias de até 3 meses a partir de `inicio_gozo`.
+    O fim da fatia é o mesmo dia, somando os meses. A seguinte começa no dia seguinte.
     Sem data ou sem meses → string vazia. Não usa datas aquisitivas.
     """
     inicio = _parse_data(inicio_gozo)
@@ -99,7 +126,7 @@ def html_lista_periodos(inicio_gozo: Any, qtd_meses: Any) -> str:
     restante = meses
     while restante > 0:
         chunk = 3 if restante >= 3 else restante
-        fim = _somar_meses(cursor, chunk) - timedelta(days=1)
+        fim = _somar_meses(cursor, chunk)
         periodos.append((cursor, fim))
         cursor = fim + timedelta(days=1)
         restante -= chunk
@@ -108,7 +135,256 @@ def html_lista_periodos(inicio_gozo: Any, qtd_meses: Any) -> str:
     partes: list[str] = []
     for indice, (ini, fim) in enumerate(periodos):
         texto = f"{ini.strftime('%d/%m/%Y')} a {fim.strftime('%d/%m/%Y')}"
-        partes.append(_paragrafo_item(texto, _sufixo_lista(indice, total)))
+        partes.append(
+            _paragrafo_item(
+                texto,
+                _sufixo_lista(indice, total),
+                revisao_concessorio=revisao_concessorio,
+            )
+        )
+    return "".join(partes)
+
+
+_EXTENSO_UNIDADES = (
+    "zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove",
+)
+_EXTENSO_DEZ = (
+    "dez", "onze", "doze", "treze", "quatorze", "quinze",
+    "dezesseis", "dezessete", "dezoito", "dezenove",
+)
+_EXTENSO_DEZENAS = (
+    "", "", "vinte", "trinta", "quarenta", "cinquenta",
+    "sessenta", "setenta", "oitenta", "noventa",
+)
+_ORDINAL = {
+    1: "1º", 2: "2º", 3: "3º", 4: "4º", 5: "5º",
+    6: "6º", 7: "7º", 8: "8º", 9: "9º", 10: "10º",
+}
+
+
+def numero_extenso(valor: int) -> str:
+    """Número por extenso até 99. Acima disso devolve o algarismo."""
+    if valor < 0:
+        return str(valor)
+    if valor < 10:
+        return _EXTENSO_UNIDADES[valor]
+    if valor < 20:
+        return _EXTENSO_DEZ[valor - 10]
+    if valor < 100:
+        dezena, unidade = divmod(valor, 10)
+        if unidade == 0:
+            return _EXTENSO_DEZENAS[dezena]
+        return f"{_EXTENSO_DEZENAS[dezena]} e {_EXTENSO_UNIDADES[unidade]}"
+    return str(valor)
+
+
+def meses_concessao_extenso(meses: int) -> str:
+    """`9 (nove) meses`. Um mês no singular, sem zero à esquerda."""
+    if meses == 1:
+        return "1 (um) mês"
+    return f"{meses} ({numero_extenso(meses)}) meses"
+
+
+def _ordinal(ordem: int) -> str:
+    return _ORDINAL.get(ordem, f"{ordem}º")
+
+
+def _juntar_pt(partes: list[str]) -> str:
+    if not partes:
+        return ""
+    if len(partes) == 1:
+        return partes[0]
+    if len(partes) == 2:
+        return f"{partes[0]} e {partes[1]}"
+    return f"{', '.join(partes[:-1])} e {partes[-1]}"
+
+
+def texto_ordinais_o(ordens: list[int]) -> str:
+    """`o 3º, o 4º e o 5º`. Um só: `o 3º`."""
+    return _juntar_pt([f"o {_ordinal(ordem)}" for ordem in ordens])
+
+
+def trecho_periodos_aquisitivos(quantidade: int) -> str:
+    """`desse período aquisitivo` ou `desses três períodos aquisitivos`."""
+    if quantidade == 1:
+        return "desse período aquisitivo"
+    return f"desses {numero_extenso(quantidade)} períodos aquisitivos"
+
+
+def palavra_quinquenio(quantidade: int) -> str:
+    if quantidade == 1:
+        return "quinquênio"
+    return "quinquênios"
+
+
+def trecho_restaram_quinquenios(quantidade: int) -> str:
+    """Frase que introduz a lista. Um quinquênio fica no singular."""
+    if quantidade == 1:
+        return (
+            "Restou, assim, regularmente implementado o seguinte quinquênio "
+            "de efetivo exercício, pendente de fruição"
+        )
+    return (
+        "Restaram, assim, regularmente implementados os seguintes quinquênios "
+        "de efetivo exercício, todos pendentes de fruição"
+    )
+
+
+_TRECHO_SO_SUSPENSAO = (
+    "verifica-se que os afastamentos registrados no curso dos períodos "
+    "aquisitivos ora examinados mantiveram-se dentro dos limites legais, "
+    "operando, quando existentes, mera suspensão da contagem, com o "
+    "consequente deslocamento do termo final, sem que se configurasse "
+    "qualquer hipótese de interrupção."
+)
+_TRECHO_SO_INTERRUPCAO = (
+    "verifica-se que os afastamentos registrados no curso dos períodos "
+    "aquisitivos ora examinados não mantiveram-se dentro dos limites legais, "
+    "operando interrupção da contagem, com o consequente deslocamento do "
+    "termo final."
+)
+_TRECHO_SUSPENSAO_E_INTERRUPCAO = (
+    "verifica-se que os afastamentos registrados no curso dos períodos "
+    "aquisitivos ora examinados não mantiveram-se dentro dos limites legais, "
+    "operando suspensão e interrupção da contagem, com o consequente "
+    "deslocamento do termo final."
+)
+_TRECHO_SEM_AFASTAMENTO = (
+    "verifica-se que não houve afastamentos registrados no curso dos "
+    "períodos aquisitivos ora examinados."
+)
+
+
+def _status_contem(status_q: Any, trecho: str) -> bool:
+    return trecho in str(status_q or "").casefold()
+
+
+def trecho_afastamentos_quinquenios(quinquenios: Any) -> str:
+    """
+    Miolo do parágrafo de premissas do concessório.
+    Olha só quinquênio ainda não usufruído.
+    """
+    tem_suspensao = False
+    tem_interrupcao = False
+    if isinstance(quinquenios, list):
+        for item in quinquenios:
+            if not isinstance(item, dict) or item.get("usufruida"):
+                continue
+            if _status_contem(item.get("status_q"), "interrompido"):
+                tem_interrupcao = True
+            if _status_contem(item.get("status_q"), "suspenso"):
+                tem_suspensao = True
+    if tem_suspensao and tem_interrupcao:
+        return _TRECHO_SUSPENSAO_E_INTERRUPCAO
+    if tem_interrupcao:
+        return _TRECHO_SO_INTERRUPCAO
+    if tem_suspensao:
+        return _TRECHO_SO_SUSPENSAO
+    return _TRECHO_SEM_AFASTAMENTO
+
+
+def trecho_referencia_quinquenios(ordens: list[int]) -> str:
+    """`referente ao 3º quinquênio` ou `referentes ao 3º, ao 4º e ao 5º quinquênios`."""
+    aos = _juntar_pt([f"ao {_ordinal(ordem)}" for ordem in ordens])
+    if len(ordens) == 1:
+        return f"referente {aos} quinquênio"
+    return f"referentes {aos} quinquênios"
+
+
+def _quinquenio_interrompido(status_q: Any) -> bool:
+    return "interrompido" in str(status_q or "").casefold()
+
+
+def listar_quinquenios_pendentes(quinquenios: Any) -> list[dict[str, Any]]:
+    """
+    Quinquênios ainda não usufruídos e não interrompidos, com as duas datas.
+    A lista do concessório novo cita só esses.
+    """
+    if not isinstance(quinquenios, list):
+        return []
+    pendentes: list[dict[str, Any]] = []
+    for item in quinquenios:
+        if not isinstance(item, dict):
+            continue
+        if item.get("usufruida"):
+            continue
+        if _quinquenio_interrompido(item.get("status_q")):
+            continue
+        inicio = formatar_data_br(item.get("inicio"))
+        fim = formatar_data_br(item.get("fim"))
+        if not inicio or not fim:
+            continue
+        try:
+            ordem = int(item.get("ordem"))
+        except (TypeError, ValueError):
+            continue
+        pendentes.append({"ordem": ordem, "inicio": inicio, "fim": fim})
+    pendentes.sort(key=lambda item: item["ordem"])
+    return pendentes
+
+
+def _paragrafo_sei(miolo: str) -> str:
+    return f'<p class="Texto_Justificado_Recuo_Primeira_Linha">{miolo}</p>'
+
+
+def _sufixo_ponto(indice: int, total: int) -> str:
+    if indice == total - 1:
+        return "."
+    return ";"
+
+
+def html_lista_quinquenios_pendentes(pendentes: list[dict[str, Any]]) -> str:
+    """`- 3º quinquênio: 20/05/2003 a 19/05/2008;` O último fecha com ponto."""
+    total = len(pendentes)
+    if total == 0:
+        return ""
+    partes: list[str] = []
+    for indice, item in enumerate(pendentes):
+        texto = (
+            f"{_ordinal(item['ordem'])} quinquênio: {item['inicio']} a {item['fim']}"
+        )
+        miolo = (
+            '- <span class="lp-revisao-sistema">'
+            f"{html.escape(texto, quote=True)}</span>"
+            f"{_sufixo_ponto(indice, total)}"
+        )
+        partes.append(_paragrafo_sei(miolo))
+    return "".join(partes)
+
+
+def html_lista_periodos_fruicao(inicio_gozo: Any, qtd_meses: Any) -> str:
+    """
+    `de 04/01/2027 a 04/04/2027;` em fatias de até 3 meses.
+    Mesma conta de `html_lista_periodos`. Sem data ou sem meses → string vazia.
+    """
+    inicio = _parse_data(inicio_gozo)
+    try:
+        meses = int(qtd_meses or 0)
+    except (TypeError, ValueError):
+        meses = 0
+    if inicio is None or meses <= 0:
+        return ""
+
+    periodos: list[tuple[date, date]] = []
+    cursor = inicio
+    restante = meses
+    while restante > 0:
+        chunk = 3 if restante >= 3 else restante
+        fim = _somar_meses(cursor, chunk)
+        periodos.append((cursor, fim))
+        cursor = fim + timedelta(days=1)
+        restante -= chunk
+
+    total = len(periodos)
+    partes: list[str] = []
+    for indice, (ini, fim) in enumerate(periodos):
+        texto = f"de {ini.strftime('%d/%m/%Y')} a {fim.strftime('%d/%m/%Y')}"
+        miolo = (
+            '<span class="lp-revisao-sistema">'
+            f"{html.escape(texto, quote=True)}</span>"
+            f"{_sufixo_ponto(indice, total)}"
+        )
+        partes.append(_paragrafo_sei(miolo))
     return "".join(partes)
 
 

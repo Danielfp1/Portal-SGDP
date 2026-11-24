@@ -87,6 +87,7 @@
 
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
+{% set url_busca_servidor = url_for("sistema_de_licenca_premio.buscar_servidor_por_termo") %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 {% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
 

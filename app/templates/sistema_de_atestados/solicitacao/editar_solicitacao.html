@@ -312,7 +312,7 @@
                 </div>
 
                 <div class="col-12 col-md-6">
-                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
+                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Número do Registro no Conselho (CRM, CRO...)</label>
                     <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}" required>
                 
                     <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
@@ -447,7 +447,7 @@
                 <div class="mt-3">
                     <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
                     <div class="list-group">
-                        {% for j in justificativas %}
+                        {% for j in dados_editar.justificativas %}
                             {% if j['entidade'] == "Sistema" %}
                                 <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
                                     <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>
@@ -471,8 +471,10 @@
         <!-- Botões de Ação Adaptativos para Mobile -->
         <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-2 mt-4">
             <input type="hidden" name="solicitacao_id" id="solicitacao_id" value="{{ dados_editar.solicitacao_id }}" required>
-            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}"
-                class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
+            {% if dados_editar.cadastro_terceirizado %}
+                <input type="hidden" name="cadastro_terceirizado" id="cadastro_terceirizado" value="True">
+            {% endif %}
+            <a href="{% if dados_editar.cadastro_terceirizado %}{{ url_for('sistema_de_atestados.solicitacoes_unidade_page') }}{% else %}{{ url_for('sistema_de_atestados.solicitacao_page') }}{% endif %}" class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
             <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Editar Solicitação</button>
         </div>
     </form>

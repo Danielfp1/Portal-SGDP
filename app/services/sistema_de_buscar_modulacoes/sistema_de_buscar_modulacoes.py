@@ -21,10 +21,10 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
 from app.utils.expresso_utils import realizar_login as realizar_login_expresso
+from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
-from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
 
 ################################################################################################################################################################################################
 # Serviços
@@ -47,10 +47,13 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
 
     # Inicia o driver
     driver = iniciar_chrome()
-    realizar_login_expresso(driver)
-    # realizar_login_portal_antigo(driver)
+    driver.maximize_window()
+    # realizar_login_expresso(driver)
+    realizar_login_portal_antigo(driver)
 
-    WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
+    # Clica no RHNet via JavaScript, sem depender da posição do elemento na tela
+    WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]')))
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
 
     # Consulta de vínculos
     switch_to_frame(driver, (By.NAME, 'principal'))

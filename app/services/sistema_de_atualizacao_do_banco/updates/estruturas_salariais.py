@@ -64,9 +64,13 @@ def _obter_estruturas_salariais_rhnet():
     # Tratamento da letra (ex: "Nível:A" -> "A", "Ref:G ; Ref:I" -> "G-I")
     def limpar_letra(valor):
         if pd.isna(valor):
-            return valor
+            return None
         
         valor = str(valor).strip()
+
+        # Se não houver ":" (ex: cargos temporários como "C.Temporário - Professor Nível Superior - SEDUC"), define como None
+        if ':' not in valor:
+            return None
         
         # Se tiver ponto e vírgula, é um caso composto (ex: "Ref:A ; Ref:I" ou "Ref.:A ; Ref.:I")
         if ';' in valor:
@@ -76,11 +80,7 @@ def _obter_estruturas_salariais_rhnet():
             return '-'.join(partes_limpas)
         
         # Caso simples (ex: "Nível:A", "Ref:A", "Ref.:A")
-        elif ':' in valor:
-            return valor.split(':')[-1].strip()
-        
-        # Se já vier limpo ou em outro formato
-        return valor
+        return valor.split(':')[-1].strip()
 
     # Aplica a função de limpeza na coluna 'letra'
     df['letra'] = df['letra'].apply(limpar_letra)
@@ -189,6 +189,10 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     """
     Calcula as diferenças entre os DataFrames.
     """
+
+    # Normaliza valores nulos/vazios na coluna 'letra' antes do merge para que registros sem letra casem corretamente
+    for df in (df_banco, df_rhnet):
+        df['letra'] = df['letra'].replace({pd.NA: None, '': None, '-': None, 'None': None, 'nan': None})
 
     # CORREÇÃO: Adicionado "referencia_id" como chave de comparação.
     # Assim, o sistema entende que meses/anos diferentes são registros novos, e não atualizações.

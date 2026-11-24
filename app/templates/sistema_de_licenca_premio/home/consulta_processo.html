@@ -90,10 +90,6 @@
         width: 6.75rem;
     }
 
-    #lp-processo-tabela col.lp-col-assunto {
-        width: 23%;
-    }
-
     #lp-processo-tabela col.lp-col-marcadores {
         width: 11%;
     }
@@ -183,7 +179,6 @@
         word-break: break-all;
     }
 
-    #lp-processo-tabela .lp-cell-assunto,
     #lp-processo-tabela .lp-cell-interessados,
     #lp-processo-tabela .lp-cell-marcadores,
     #lp-processo-tabela .lp-cell-observacao {
@@ -281,6 +276,10 @@
         min-width: 12rem;
     }
 
+    #lp-processo-filtro-atribuicao {
+        max-width: 22rem;
+    }
+
     .lp-filtro-lotacao .form-select {
         max-width: 18rem;
     }
@@ -364,6 +363,11 @@
     .lp-processo-abrir-sei:disabled {
         opacity: 0.65;
         cursor: wait;
+    }
+
+    #lp-editar-abrir-sei {
+        margin: 0;
+        font-weight: 600;
     }
 
     .lp-processo-abrir-sei-ico {
@@ -486,6 +490,9 @@
      data-url-listar="{{ url_listar }}"
      data-url-link-processo="{{ url_link_processo }}"
      data-url-historico="{{ url_historico }}"
+     data-url-associar="{{ url_associar }}"
+     data-url-preencher="{{ url_preencher_vazios }}"
+     data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
      hidden></div>
 
 <div class="lp-processo-outer">
@@ -509,31 +516,35 @@
                     <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
                     <select class="form-select form-select-sm" id="lp-processo-filtro-status" aria-label="Filtrar por status">
                         <option value="todos" selected>Todos</option>
-                        <option value="sem_status">Sem status LP</option>
                     </select>
                 </div>
                 <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
-                    <label for="lp-processo-filtro-cre" class="form-label small mb-1 text-muted">CRE</label>
-                    <select class="form-select form-select-sm" id="lp-processo-filtro-cre" aria-label="Filtrar por CRE">
+                    <label for="lp-processo-filtro-cre" class="form-label small mb-1 text-muted">Coordenação</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-cre" aria-label="Filtrar por coordenação">
                         <option value="todos" selected>Todos</option>
                     </select>
                 </div>
                 <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
-                    <label for="lp-processo-filtro-unidade" class="form-label small mb-1 text-muted">Unidade escolar</label>
-                    <select class="form-select form-select-sm" id="lp-processo-filtro-unidade" aria-label="Filtrar por unidade escolar">
+                    <label for="lp-processo-filtro-unidade" class="form-label small mb-1 text-muted">Unidade</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-unidade" aria-label="Filtrar por unidade">
                         <option value="todos" selected>Todos</option>
                     </select>
                 </div>
                 <div class="lp-filtro-busca">
                     <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
                     <div class="lp-busca-processo-wrap justify-content-center">
-                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="000000000000000" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
+                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="Parte do número" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
                         <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-processo-btn-buscar" title="Buscar" aria-label="Buscar processo">
                             <i class="bi bi-search" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
-                {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="lp-processo-btn-limpar" title="Limpar filtros" aria-label="Limpar filtros">
+                        Limpar
+                    </button>
+                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
+                </div>
             </div>
 
             <div class="lp-processo-table-scroll">
@@ -542,7 +553,6 @@
                         <colgroup>
                             <col class="lp-col-data" />
                             <col class="lp-col-data-envio" />
-                            <col class="lp-col-assunto" />
                             <col class="lp-col-processo" />
                             <col class="lp-col-status" />
                             <col class="lp-col-posicao" />
@@ -557,7 +567,6 @@
                             <tr>
                                 <th class="text-center" scope="col">Data Autuação</th>
                                 <th class="text-center" scope="col">Data Envio</th>
-                                <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th class="text-center" scope="col">Status</th>
                                 <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
@@ -565,7 +574,7 @@
                                 </th>
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Atribuição</th>
                             </tr>
@@ -574,7 +583,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(11) %}
+                                {% for j in range(10) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -622,7 +631,6 @@
     <tr>
         <td class="text-center lp-cell-data"></td>
         <td class="text-center lp-cell-data"></td>
-        <td class="lp-cell-assunto"></td>
         <td class="text-center lp-cell-processo"></td>
         <td class="text-center lp-cell-status"></td>
         <td class="text-center lp-cell-posicao"></td>
@@ -646,6 +654,118 @@
     </div>
 </div>
 
+<div class="modal fade" id="lp-editar-vazios-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-editar-vazios-titulo">Editar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">
+                    <button type="button" class="lp-processo-abrir-sei" id="lp-editar-abrir-sei" title="Abrir processo no SEI" aria-label="Abrir processo no SEI">
+                        <span id="lp-editar-processo"></span>
+                        <i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i>
+                    </button>
+                </p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="lp-editar-status" class="form-label">Status</label>
+                        <select class="form-select form-select-sm" id="lp-editar-status"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="lp-editar-atribuicao" class="form-label">Atribuição</label>
+                        <select class="form-select form-select-sm" id="lp-editar-atribuicao"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="lp-editar-meses-input" class="form-label">Meses concedidos</label>
+                        <input type="number" class="form-control form-control-sm" id="lp-editar-meses-input" min="1" step="1" inputmode="numeric">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="lp-editar-data-input" class="form-label">Data de início do gozo</label>
+                        <input type="date" class="form-control form-control-sm" id="lp-editar-data-input">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Vínculo</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <span class="small text-truncate" id="lp-editar-vinculo-atual"></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" id="lp-editar-buscar">
+                                Buscar servidor
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3" id="lp-editar-eventos"></div>
+                <p id="lp-editar-aviso" class="text-danger small mb-0 mt-3 d-none" role="alert"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-danger me-auto" id="lp-editar-nao-lp">Não é LP</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-editar-confirmar">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-busca-vinculo" tabindex="-1" aria-labelledby="modal-busca-vinculo-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-busca-vinculo-titulo">Buscar servidor</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-analise-busca">
+                    <form id="form-busca-cpf" class="input-group mb-2">
+                        <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
+                        <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
+                            Procurar
+                        </button>
+                    </form>
+                    <h6 id="nome-servidor" class="my-2 text-center"></h6>
+                    <div id="bloco-vinculo" class="mb-0" style="display: none;">
+                        <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+                        <select id="select-vinculo" class="form-select form-select-sm">
+                            <option value="">Digite o CPF ou nome e clique em Procurar</option>
+                        </select>
+                        <div id="bloco-detalhes-servidor" class="d-none" hidden>
+                            <span id="detalhe-servidor-cpf"></span>
+                            <span id="detalhe-servidor-idade"></span>
+                            <span id="detalhe-servidor-sexo"></span>
+                            <span id="detalhe-vinculo-cargo"></span>
+                            <span id="detalhe-funcao"></span>
+                            <span id="detalhe-vinculo-lotacao"></span>
+                            <span id="detalhe-vinculo-cre"></span>
+                            <span id="detalhe-vinculo-data-inicio"></span>
+                            <span id="detalhe-vinculo-tempo-servico"></span>
+                            <span id="detalhe-funcao-data-inicio"></span>
+                            <span id="detalhe-funcao-tempo"></span>
+                        </div>
+                    </div>
+                    <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
+                    <input id="data_inicio" type="hidden" aria-hidden="true">
+                    <input id="data_fim" type="hidden" aria-hidden="true">
+                    <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
+                    <button id="btn-relatorio" type="button" class="d-none" aria-hidden="true"></button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-consulta-associar-vinculo">
+                    Usar este vínculo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
+{% include 'utils/_scripts_datas.html' %}
+{% set url_busca_servidor = url_for('sistema_de_licenca_premio.buscar_servidor_por_termo') %}
+{% include 'utils/_scripts_busca_vinculos.html' %}
+
 <script>
     (function() {
 
@@ -659,6 +779,15 @@
             '';
         var urlHistorico = boot ?
             (boot.getAttribute('data-url-historico') || '') :
+            '';
+        var urlAssociar = boot ?
+            (boot.getAttribute('data-url-associar') || '') :
+            '';
+        var urlPreencher = boot ?
+            (boot.getAttribute('data-url-preencher') || '') :
+            '';
+        var urlMarcarNaoLp = boot ?
+            (boot.getAttribute('data-url-marcar-nao-lp') || '') :
             '';
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
@@ -678,11 +807,18 @@
         var selFiltroCre = document.getElementById('lp-processo-filtro-cre');
         var selFiltroUnidade = document.getElementById('lp-processo-filtro-unidade');
         var unidadeOpcoesLotacao = [];
+        var totalUnidadeLotacao = 0;
         var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
+        var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 11;
+        var NUM_COLS_TABELA = 10;
+        var listaSeq = 0;
+        var processoEmEdicao = '';
+        var processoLpEmEdicao = '';
+        var edicaoOriginal = null;
+        var vinculoEscolhido = '';
         var DEBOUNCE_BUSCA_MS = 400;
         var debounceBuscaTimer = null;
         var MAX_BUSCA_DIGITOS = 15;
@@ -796,7 +932,151 @@
             }
         }
 
+        function normalizarAtribuicaoUrl(valor) {
+
+            var fa = String(valor != null ? valor : '').trim();
+
+            if (['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) >= 0) {
+                return fa;
+            }
+
+            if (fa.indexOf('pessoa:') === 0 && fa.length > 'pessoa:'.length) {
+                return fa;
+            }
+
+            return 'todos';
+        }
+
+        function normalizarStatusUrl(valor) {
+
+            var fs = String(valor != null ? valor : '').trim();
+
+            if (!fs || fs === 'todos') {
+                return 'todos';
+            }
+
+            if (/^\d+$/.test(fs)) {
+                return fs;
+            }
+
+            return 'todos';
+        }
+
+        function normalizarLotacaoUrl(valor) {
+
+            var texto = String(valor != null ? valor : '').trim();
+
+            if (!texto || texto === 'todos') {
+                return 'todos';
+            }
+
+            if (!/^\d+$/.test(texto)) {
+                return 'todos';
+            }
+
+            return texto;
+        }
+
+        function lerFiltrosDaUrl() {
+
+            var params = new URLSearchParams(window.location.search);
+
+            return {
+                filtro_atribuicao: normalizarAtribuicaoUrl(params.get('atribuicao')),
+                filtro_status: normalizarStatusUrl(params.get('status')),
+                filtro_cre: normalizarLotacaoUrl(params.get('cre')),
+                filtro_unidade: normalizarLotacaoUrl(params.get('unidade')),
+                numero_processo: soDigitosBusca(params.get('processo') || '')
+            };
+        }
+
+        function filtrosIguais(a, b) {
+
+            return a.filtro_atribuicao === b.filtro_atribuicao
+                && a.filtro_status === b.filtro_status
+                && a.filtro_cre === b.filtro_cre
+                && a.filtro_unidade === b.filtro_unidade
+                && a.numero_processo === b.numero_processo;
+        }
+
+        function temFiltroAtivo(filtros) {
+
+            return filtros.filtro_atribuicao !== 'todos'
+                || filtros.filtro_status !== 'todos'
+                || filtros.filtro_cre !== 'todos'
+                || filtros.filtro_unidade !== 'todos'
+                || !!filtros.numero_processo;
+        }
+
+        function gravarFiltrosNaUrl(filtros) {
+
+            var params = new URLSearchParams();
+
+            if (filtros.filtro_atribuicao && filtros.filtro_atribuicao !== 'todos') {
+                params.set('atribuicao', filtros.filtro_atribuicao);
+            }
+
+            if (filtros.filtro_status && filtros.filtro_status !== 'todos') {
+                params.set('status', filtros.filtro_status);
+            }
+
+            if (filtros.filtro_cre && filtros.filtro_cre !== 'todos') {
+                params.set('cre', filtros.filtro_cre);
+            }
+
+            if (filtros.filtro_unidade && filtros.filtro_unidade !== 'todos') {
+                params.set('unidade', filtros.filtro_unidade);
+            }
+
+            if (filtros.numero_processo) {
+                params.set('processo', filtros.numero_processo);
+            }
+
+            var query = params.toString();
+            var destino = window.location.pathname + (query ? '?' + query : '');
+            var atual = window.location.pathname + window.location.search;
+
+            if (destino !== atual) {
+                history.replaceState(null, '', destino);
+            }
+        }
+
+        var filtroRestaurado = lerFiltrosDaUrl();
+
+        if (!temFiltroAtivo(filtroRestaurado)) {
+            filtroRestaurado = null;
+        }
+
+        if (filtroRestaurado && inputBuscaProcesso) {
+            inputBuscaProcesso.value = filtroRestaurado.numero_processo;
+        }
+
+        if (
+            filtroRestaurado
+            && selFiltroAtribuicao
+            && selectTemValor(selFiltroAtribuicao, filtroRestaurado.filtro_atribuicao)
+        ) {
+            selFiltroAtribuicao.value = filtroRestaurado.filtro_atribuicao;
+        }
+
+        function valorFiltroParaSelect(select, campo, padrao) {
+
+            if (filtroRestaurado && filtroRestaurado[campo]) {
+                return String(filtroRestaurado[campo]);
+            }
+
+            if (select && select.value) {
+                return String(select.value);
+            }
+
+            return padrao;
+        }
+
         function filtrosListagem() {
+
+            if (filtroRestaurado) {
+                return filtroRestaurado;
+            }
 
             var fa = 'todos';
 
@@ -804,7 +1084,10 @@
                 fa = String(selFiltroAtribuicao.value).trim();
             }
 
-            if (['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) < 0) {
+            if (
+                ['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) < 0
+                && fa.indexOf('pessoa:') !== 0
+            ) {
                 fa = 'todos';
             }
 
@@ -861,19 +1144,72 @@
             return false;
         }
 
-        function preencherSelectLotacao(select, opcoes) {
+        function totalOpcao(valor) {
+            var n = Number(valor);
+            if (!isFinite(n) || n < 0) return 0;
+            return Math.floor(n);
+        }
+
+        function rotuloComTotal(nome, total) {
+            return String(nome) + ' (' + totalOpcao(total) + ')';
+        }
+
+        function preencherSelectFiltroAtribuicao(opcoes) {
+            if (!selFiltroAtribuicao) return;
+            var atual = valorFiltroParaSelect(selFiltroAtribuicao, 'filtro_atribuicao', 'todos');
+            var porId = {};
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) return;
+                porId[String(item.id)] = item;
+            });
+            var ordem = ['todos', 'atribuidos', 'sem_atribuicao'];
+            var rotulos = {
+                todos: 'Todos',
+                atribuidos: 'Atribuídos',
+                sem_atribuicao: 'Sem atribuição'
+            };
+            selFiltroAtribuicao.innerHTML = '';
+            ordem.forEach(function(id) {
+                var item = porId[id] || { total: 0 };
+                var opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = rotuloComTotal(rotulos[id], item.total);
+                selFiltroAtribuicao.appendChild(opt);
+            });
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) {
+                    return;
+                }
+                var id = String(item.id);
+                if (id.indexOf('pessoa:') !== 0) {
+                    return;
+                }
+                var opt = document.createElement('option');
+                opt.value = id;
+                var nome = item.nome != null ? String(item.nome) : id;
+                opt.textContent = rotuloComTotal(nome, item.total);
+                selFiltroAtribuicao.appendChild(opt);
+            });
+            selFiltroAtribuicao.value = selectTemValor(selFiltroAtribuicao, atual)
+                ? atual
+                : 'todos';
+        }
+
+        function preencherSelectLotacao(select, opcoes, totalTodos, valorForcado) {
 
             if (!select) {
                 return;
             }
 
-            var atual = select.value || 'todos';
+            var atual = valorForcado != null && valorForcado !== ''
+                ? String(valorForcado)
+                : (select.value || 'todos');
 
             select.innerHTML = '';
 
             var optTodos = document.createElement('option');
             optTodos.value = 'todos';
-            optTodos.textContent = 'Todos';
+            optTodos.textContent = rotuloComTotal('Todos', totalTodos);
             select.appendChild(optTodos);
 
             (opcoes || []).forEach(function(item) {
@@ -883,7 +1219,7 @@
                 var opt = document.createElement('option');
                 opt.value = String(item.id);
                 var nome = item.nome != null ? String(item.nome) : '';
-                opt.textContent = nome || String(item.id);
+                opt.textContent = rotuloComTotal(nome || String(item.id), item.total);
                 select.appendChild(opt);
             });
 
@@ -901,12 +1237,23 @@
             });
         }
 
-        function preencherSelectsLotacao(creOpcoes, unidades) {
+        function preencherSelectsLotacao(creOpcoes, unidades, totalCre, totalUnidade) {
 
             unidadeOpcoesLotacao = unidades || [];
-            preencherSelectLotacao(selFiltroCre, creOpcoes);
+            totalUnidadeLotacao = totalOpcao(totalUnidade);
+            var creForcado = filtroRestaurado ? filtroRestaurado.filtro_cre : null;
+            var unidadeForcada = filtroRestaurado ? filtroRestaurado.filtro_unidade : null;
+            preencherSelectLotacao(selFiltroCre, creOpcoes, totalCre, creForcado);
             var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
-            preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+            if (unidadeForcada && !unidadePertenceACre(unidadeForcada, creAtual)) {
+                unidadeForcada = 'todos';
+            }
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadesDaCre(creAtual),
+                totalUnidadeLotacao,
+                unidadeForcada
+            );
         }
 
         function unidadePertenceACre(unidadeId, creId) {
@@ -922,6 +1269,7 @@
 
         function aoMudarCre() {
 
+            filtroRestaurado = null;
             var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
             var unidadeAtual = valorFiltroLotacao(selFiltroUnidade);
 
@@ -929,7 +1277,11 @@
                 selFiltroUnidade.value = 'todos';
             }
 
-            preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadesDaCre(creAtual),
+                totalUnidadeLotacao
+            );
             recarregarDoServidor();
         }
 
@@ -939,7 +1291,7 @@
                 return;
             }
 
-            var atual = selFiltroStatus.value || 'todos';
+            var atual = valorFiltroParaSelect(selFiltroStatus, 'filtro_status', 'todos');
 
             selFiltroStatus.innerHTML = '';
 
@@ -958,8 +1310,6 @@
                 }
                 addOpt(String(item.id), item.status != null ? String(item.status) : String(item.id));
             });
-
-            addOpt('sem_status', 'Sem status LP');
 
             var existe = false;
             for (var i = 0; i < selFiltroStatus.options.length; i++) {
@@ -981,7 +1331,7 @@
             debounceBuscaTimer = setTimeout(function() {
 
                 debounceBuscaTimer = null;
-                recarregarDoServidor();
+                recarregarPeloUsuario();
             }, DEBOUNCE_BUSCA_MS);
         }
 
@@ -1143,6 +1493,340 @@
         var modalHistorico = (modalHistoricoEl && window.bootstrap) ?
             new bootstrap.Modal(modalHistoricoEl) :
             null;
+        var modalEditarEl = document.getElementById('lp-editar-vazios-modal');
+        var modalEditar = (modalEditarEl && window.bootstrap) ?
+            new bootstrap.Modal(modalEditarEl) :
+            null;
+        var modalBuscaEl = document.getElementById('modal-busca-vinculo');
+        var modalBusca = (modalBuscaEl && window.bootstrap) ?
+            new bootstrap.Modal(modalBuscaEl) :
+            null;
+
+        function mostrarAvisoEditar(texto) {
+            var aviso = document.getElementById('lp-editar-aviso');
+            if (!aviso) return;
+            if (!texto) {
+                aviso.textContent = '';
+                aviso.classList.add('d-none');
+                return;
+            }
+            aviso.textContent = texto;
+            aviso.classList.remove('d-none');
+        }
+
+        function mostrarErroEditar(texto) {
+            mostrarAvisoEditar('');
+            if (window.lpAviso && texto) window.lpAviso.erro(texto);
+        }
+
+        function mostrarAvisoBusca(texto) {
+            var aviso = document.getElementById('lp-analise-vinculo-alerta');
+            if (!aviso) return;
+            if (!texto) {
+                aviso.textContent = '';
+                aviso.classList.add('d-none');
+                return;
+            }
+            aviso.textContent = texto;
+            aviso.classList.remove('d-none');
+        }
+
+        function recarregarSePedido(data) {
+            if (data && data.reload) {
+                window.location.reload();
+                return true;
+            }
+            return false;
+        }
+
+        function abrirBuscaServidor() {
+            mostrarAvisoBusca('');
+            if (!modalBusca) return;
+            modalBusca.show();
+        }
+
+        function preencherSelectEdicao(select, opcoes, valorAtual, textoVazio) {
+            if (!select) return;
+            select.replaceChildren();
+            if (textoVazio != null) {
+                var vazio = document.createElement('option');
+                vazio.value = '';
+                vazio.textContent = textoVazio;
+                select.appendChild(vazio);
+            }
+            opcoes.forEach(function(opcao) {
+                var item = document.createElement('option');
+                item.value = String(opcao.valor);
+                item.textContent = opcao.texto;
+                select.appendChild(item);
+            });
+            select.value = valorAtual == null || valorAtual === '' ? '' : String(valorAtual);
+            if (valorAtual != null && valorAtual !== '' && select.value !== String(valorAtual)) {
+                var extra = document.createElement('option');
+                extra.value = String(valorAtual);
+                extra.textContent = String(valorAtual);
+                select.appendChild(extra);
+                select.value = String(valorAtual);
+            }
+        }
+
+        function montarEventosEdicao(eventos) {
+            var caixa = document.getElementById('lp-editar-eventos');
+            if (!caixa) return;
+            caixa.replaceChildren();
+            var titulo = document.createElement('p');
+            titulo.className = 'form-label mb-2';
+            titulo.textContent = 'Eventos';
+            caixa.appendChild(titulo);
+            (eventos || []).forEach(function(evento) {
+                var grupo = document.createElement('div');
+                grupo.className = 'mb-2';
+                var label = document.createElement('label');
+                label.className = 'form-label small mb-1';
+                label.textContent = evento.rotulo || evento.chave;
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'form-control form-control-sm lp-editar-evento';
+                input.dataset.chave = evento.chave || '';
+                input.value = evento.numero || '';
+                label.appendChild(input);
+                grupo.appendChild(label);
+                caixa.appendChild(grupo);
+            });
+        }
+
+        function rotuloVinculo(numero, temVinculo) {
+            var texto = numero == null ? '' : String(numero).trim();
+            if (texto) return texto;
+            if (temVinculo) return '';
+            return 'Sem vínculo';
+        }
+
+        function prepararModalEditar(edicao, numeroVinculo) {
+            edicaoOriginal = edicao || {};
+            vinculoEscolhido = edicaoOriginal.vinculo_id == null ? '' : String(edicaoOriginal.vinculo_id);
+            var tituloProcesso = document.getElementById('lp-editar-processo');
+            var inputMeses = document.getElementById('lp-editar-meses-input');
+            var inputData = document.getElementById('lp-editar-data-input');
+            var rotulo = document.getElementById('lp-editar-vinculo-atual');
+            if (tituloProcesso) tituloProcesso.textContent = processoEmEdicao;
+            if (inputMeses) {
+                inputMeses.value = edicaoOriginal.qtd_meses_concedido == null
+                    ? ''
+                    : String(edicaoOriginal.qtd_meses_concedido);
+            }
+            if (inputData) inputData.value = edicaoOriginal.data_inicial_gozo || '';
+            if (rotulo) rotulo.textContent = rotuloVinculo(numeroVinculo, vinculoEscolhido !== '');
+            preencherSelectEdicao(
+                document.getElementById('lp-editar-status'),
+                (state.statusOpcoes || []).map(function(opcao) {
+                    return { valor: opcao.id, texto: opcao.status };
+                }),
+                edicaoOriginal.status_id,
+                null
+            );
+            preencherSelectEdicao(
+                document.getElementById('lp-editar-atribuicao'),
+                (state.usuariosAtribuicao || []).filter(function(usuario) {
+                    return usuario && usuario.usuario_id != null;
+                }).map(function(usuario) {
+                    return { valor: usuario.usuario_id, texto: usuario.nome || String(usuario.usuario_id) };
+                }),
+                edicaoOriginal.analista_id,
+                'Sem atribuição'
+            );
+            montarEventosEdicao(edicaoOriginal.eventos || []);
+            mostrarAvisoEditar('');
+        }
+
+        function marcarNaoLp() {
+            var btn = document.getElementById('lp-editar-nao-lp');
+            if (!processoEmEdicao || !urlMarcarNaoLp) {
+                mostrarErroEditar('Não foi possível marcar.');
+                return;
+            }
+            if (btn) btn.disabled = true;
+            var recarregou = false;
+            postJson(urlMarcarNaoLp, { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao })
+                .then(function(result) {
+                    if (recarregarSePedido(result.data)) {
+                        recarregou = true;
+                        return;
+                    }
+                    mostrarErroEditar(
+                        (result.data && result.data.message) || 'Não foi possível marcar.'
+                    );
+                })
+                .catch(function() {
+                    mostrarErroEditar('Não foi possível marcar.');
+                })
+                .finally(function() {
+                    if (!recarregou && btn) btn.disabled = false;
+                });
+        }
+
+        function abrirEdicaoLinha(row) {
+            processoEmEdicao = row && row.processo != null ? String(row.processo) : '';
+            processoLpEmEdicao = row && row.processo_lp_id != null ? row.processo_lp_id : '';
+            if (!processoEmEdicao) return;
+            prepararModalEditar((row && row.edicao) || {}, row && row.numero_vinculo);
+            if (modalEditar) modalEditar.show();
+        }
+
+        function postJson(url, corpo) {
+            return fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(corpo)
+            }).then(function(res) {
+                return res.json().catch(function() { return {}; }).then(function(data) {
+                    return { ok: res.ok, data: data || {} };
+                });
+            });
+        }
+
+        function valorOriginal(campo) {
+            if (!edicaoOriginal || edicaoOriginal[campo] == null) return '';
+            return String(edicaoOriginal[campo]);
+        }
+
+        function confirmarEdicao() {
+            var inputMeses = document.getElementById('lp-editar-meses-input');
+            var inputData = document.getElementById('lp-editar-data-input');
+            var selectStatus = document.getElementById('lp-editar-status');
+            var selectAtribuicao = document.getElementById('lp-editar-atribuicao');
+            var btn = document.getElementById('lp-editar-confirmar');
+            var corpo = { processo: processoEmEdicao, processo_lp_id: processoLpEmEdicao };
+            var meses = inputMeses ? String(inputMeses.value || '').trim() : '';
+            var mesesOriginal = valorOriginal('qtd_meses_concedido');
+            if (meses !== mesesOriginal) corpo.qtd_meses_concedido = meses;
+            var dataGozo = inputData ? String(inputData.value || '').trim() : '';
+            if (dataGozo !== (edicaoOriginal && edicaoOriginal.data_inicial_gozo ? edicaoOriginal.data_inicial_gozo : '')) {
+                corpo.data_inicial_gozo = dataGozo;
+            }
+            var statusId = selectStatus ? selectStatus.value : '';
+            if (statusId && statusId !== valorOriginal('status_id')) corpo.status_id = Number(statusId);
+            var analistaId = selectAtribuicao ? selectAtribuicao.value : '';
+            if (analistaId !== valorOriginal('analista_id')) {
+                corpo.analista_id = analistaId === '' ? null : Number(analistaId);
+            }
+            if (vinculoEscolhido !== valorOriginal('vinculo_id')) {
+                corpo.vinculo_id = vinculoEscolhido === '' ? null : Number(vinculoEscolhido);
+            }
+            var eventos = {};
+            var mudouEvento = false;
+            document.querySelectorAll('.lp-editar-evento').forEach(function(input) {
+                var chave = input.dataset.chave;
+                if (!chave) return;
+                var atual = String(input.value || '').trim();
+                var original = '';
+                ((edicaoOriginal && edicaoOriginal.eventos) || []).forEach(function(evento) {
+                    if (evento.chave === chave) original = evento.numero || '';
+                });
+                if (atual !== original) {
+                    eventos[chave] = atual;
+                    mudouEvento = true;
+                }
+            });
+            if (mudouEvento) corpo.eventos = eventos;
+            var temAlteracao = Object.keys(corpo).length > 2;
+            if (!temAlteracao) {
+                mostrarAvisoEditar('Nenhuma alteração.');
+                return;
+            }
+            if (!urlPreencher) {
+                mostrarErroEditar('Não foi possível gravar.');
+                return;
+            }
+            if (btn) btn.disabled = true;
+            var recarregou = false;
+            postJson(urlPreencher, corpo)
+                .then(function(result) {
+                    if (result.data && result.data.alterou === false) {
+                        mostrarAvisoEditar(result.data.message || 'Nenhuma alteração.');
+                        return;
+                    }
+                    if (recarregarSePedido(result.data)) {
+                        recarregou = true;
+                        return;
+                    }
+                    mostrarErroEditar(
+                        (result.data && result.data.message) || 'Não foi possível gravar.'
+                    );
+                })
+                .catch(function() {
+                    mostrarErroEditar('Não foi possível gravar.');
+                })
+                .finally(function() {
+                    if (!recarregou && btn) btn.disabled = false;
+                });
+        }
+
+        function usarVinculoEscolhido() {
+            var select = document.getElementById('select-vinculo');
+            var opt = select ? select.options[select.selectedIndex] : null;
+            var vinculoId = opt ? String(opt.getAttribute('data-vinculo-id') || '').trim() : '';
+            if (!vinculoId) {
+                mostrarAvisoBusca('Selecione um vínculo.');
+                return;
+            }
+            vinculoEscolhido = vinculoId;
+            var rotulo = document.getElementById('lp-editar-vinculo-atual');
+            if (rotulo) rotulo.textContent = rotuloVinculo(opt ? opt.value : '', true);
+            mostrarAvisoBusca('');
+            if (modalBusca) modalBusca.hide();
+            if (modalEditar) modalEditar.show();
+        }
+
+        var btnConfirmarEdicao = document.getElementById('lp-editar-confirmar');
+        if (btnConfirmarEdicao) {
+            btnConfirmarEdicao.addEventListener('click', confirmarEdicao);
+        }
+        var btnAbrirSeiEditar = document.getElementById('lp-editar-abrir-sei');
+        if (btnAbrirSeiEditar) {
+            btnAbrirSeiEditar.addEventListener('click', function() {
+                abrirProcessoNoSEI(processoEmEdicao, btnAbrirSeiEditar);
+            });
+        }
+        var btnNaoLp = document.getElementById('lp-editar-nao-lp');
+        if (btnNaoLp) {
+            btnNaoLp.addEventListener('click', function() {
+                mostrarAvisoEditar('');
+                if (!window.lpAviso) return;
+                window.lpAviso.alerta({
+                    mensagem: 'Marcar este processo como não sendo de Licença Prêmio? Ele sai da Consulta e de Atribuir Processo. O Atualizar do SEI deixa de consultar esse número.',
+                    rotulo: 'Confirmar',
+                    classeBotao: 'btn-danger',
+                    aoConfirmar: marcarNaoLp
+                });
+            });
+        }
+        var btnBuscarNoEditar = document.getElementById('lp-editar-buscar');
+        if (btnBuscarNoEditar) {
+            btnBuscarNoEditar.addEventListener('click', function() {
+                if (!modalEditar || !modalEditarEl) {
+                    abrirBuscaServidor();
+                    return;
+                }
+                function abrirDepois() {
+                    modalEditarEl.removeEventListener('hidden.bs.modal', abrirDepois);
+                    abrirBuscaServidor();
+                }
+                modalEditarEl.addEventListener('hidden.bs.modal', abrirDepois);
+                modalEditar.hide();
+            });
+        }
+        var btnAssociarConsulta = document.getElementById('lp-consulta-associar-vinculo');
+        if (btnAssociarConsulta) {
+            btnAssociarConsulta.addEventListener('click', usarVinculoEscolhido);
+        }
+        if (modalBuscaEl) {
+            modalBuscaEl.addEventListener('shown.bs.modal', function() {
+                var inputTermo = document.getElementById('input-termo');
+                if (inputTermo) inputTermo.focus();
+            });
+        }
 
         function textoOuTraco(valor) {
             if (valor == null) {
@@ -1217,7 +1901,7 @@
             montarTabelaHistorico(linhas);
         }
 
-        function abrirHistorico(numero) {
+        function abrirHistorico(numero, processoLpId) {
             if (!numero || !modalHistorico) {
                 return;
             }
@@ -1236,7 +1920,7 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ processo: numero })
+                body: JSON.stringify({ processo: numero, processo_lp_id: processoLpId || '' })
             })
             .then(function(res) {
                 return res.json().catch(function() { return {}; }).then(function(data) {
@@ -1248,7 +1932,12 @@
                     return;
                 }
                 var data = result.data || {};
+                if (data.reload) {
+                    window.location.reload();
+                    return;
+                }
                 if (!result.ok && data.status !== 'success') {
+                    if (modalHistorico) modalHistorico.hide();
                     escreverMensagemHistorico(
                         data.message || 'Não foi possível carregar o histórico.',
                         true
@@ -1265,6 +1954,7 @@
             });
         }
 
+        {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
         {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
         function preencherLinhas(rows) {
@@ -1299,9 +1989,6 @@
                 // Data Envio
                 tds[1].textContent = formatarDataIsoParaBr(r.data_envio != null ? String(r.data_envio) : '');
 
-                // Assunto
-                tds[2].textContent = r.assunto != null ? String(r.assunto) : '';
-
                 // Processo (abre no SEI ou traço)
                 var procRaw = r.processo != null ? String(r.processo) : '';
                 if (procRaw) {
@@ -1316,27 +2003,28 @@
                     ico.className = 'bi bi-box-arrow-up-right lp-processo-abrir-sei-ico';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[3].appendChild(btnProc);
+                    tds[2].appendChild(btnProc);
+                    anexarMarcasNumeroProcesso(tds[2], r);
                 } else {
                     var dash = document.createElement('span');
                     dash.className = 'text-muted';
                     dash.textContent = '—';
-                    tds[3].appendChild(dash);
+                    tds[2].appendChild(dash);
                 }
 
                 // Status (ProcessoLP vigente; sem linha → traço)
                 var textoStatus = r.status != null ? String(r.status).trim() : '';
                 if (textoStatus) {
-                    tds[4].textContent = textoStatus;
+                    tds[3].textContent = textoStatus;
                 } else {
                     var dashStatus = document.createElement('span');
                     dashStatus.className = 'text-muted';
                     dashStatus.textContent = '—';
-                    tds[4].appendChild(dashStatus);
+                    tds[3].appendChild(dashStatus);
                 }
 
                 // Posição no ranking do painel (sem filtro de tela)
-                var tdPosicao = tds[5];
+                var tdPosicao = tds[4];
                 pintarNumeroPosicao(tdPosicao, r.posicao_rank, r.criterios_posicao);
                 if (procRaw) {
                     var btnHist = document.createElement('button');
@@ -1345,12 +2033,13 @@
                     btnHist.title = 'Ver histórico do processo';
                     btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
                     btnHist.dataset.processo = procRaw;
+                    if (r.processo_lp_id != null) btnHist.dataset.processoLpId = String(r.processo_lp_id);
                     var icoHist = document.createElement('i');
                     icoHist.className = 'bi bi-clock-history';
                     icoHist.setAttribute('aria-hidden', 'true');
                     btnHist.appendChild(icoHist);
                     btnHist.addEventListener('click', function() {
-                        abrirHistorico(btnHist.dataset.processo);
+                        abrirHistorico(btnHist.dataset.processo, btnHist.dataset.processoLpId);
                     });
                     tdPosicao.appendChild(btnHist);
                 }
@@ -1387,19 +2076,19 @@
                     containerInt.textContent = textoInt;
                 }
 
-                tds[6].appendChild(containerInt);
+                tds[5].appendChild(containerInt);
 
                 // CPF
-                tds[7].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
 
-                // Marcadores
-                tds[8].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                // Vínculo da linha (Vinculo.vinculo). Sem vinculo_id, fica vazio.
+                tds[7].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
                 // Observação
-                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 // Atribuição
-                var tdAtrib = tds[10];
+                var tdAtrib = tds[9];
                 var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
                     ? String(r.atribuicao_nome).trim()
                     : '';
@@ -1412,7 +2101,6 @@
                     spanAtrib.textContent = nomeAtrib;
                     tdAtrib.appendChild(spanAtrib);
                 }
-
                 tbody.appendChild(tr);
             });
             iniciarDicasPosicao();
@@ -1526,9 +2214,27 @@
             limparErro();
 
             preencherSelectStatus(data.status_opcoes);
-            preencherSelectsLotacao(data.cre_opcoes, data.unidade_opcoes);
+            preencherSelectFiltroAtribuicao(data.atribuicao_opcoes);
+            preencherSelectsLotacao(
+                data.cre_opcoes,
+                data.unidade_opcoes,
+                data.total_cre,
+                data.total_unidade
+            );
+
+            if (filtroRestaurado) {
+                var pedido = filtroRestaurado;
+                filtroRestaurado = null;
+                var agora = filtrosListagem();
+                gravarFiltrosNaUrl(agora);
+                if (!filtrosIguais(pedido, agora)) {
+                    recarregarDoServidor();
+                    return;
+                }
+            }
 
             state.rowsBase = data.rows || [];
+            state.statusOpcoes = data.status_opcoes || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];
             state.niveisElegiveisAtribuicao = data.niveis_elegiveis_atribuicao || [];
             state.carregouAlgumaVez = true;
@@ -1544,6 +2250,12 @@
             renderSkeleton();
 
             var filtros = filtrosListagem();
+
+            if (!filtroRestaurado) {
+                gravarFiltrosNaUrl(filtros);
+            }
+
+            var seq = ++listaSeq;
 
             return fetch(urlListar, {
                     method: 'POST',
@@ -1583,10 +2295,12 @@
                 })
 
                 .then(function(data) {
+                    if (seq !== listaSeq) return;
                     aplicarRespostaLista(data);
                 })
 
                 .catch(function(err) {
+                    if (seq !== listaSeq) return;
 
                     setErro(
                         err && err.message ?
@@ -1607,6 +2321,34 @@
                 .finally(function() {
                     atualizarBotoesNavegacao();
                 });
+        }
+
+        function recarregarPeloUsuario() {
+
+            filtroRestaurado = null;
+            recarregarDoServidor();
+        }
+
+        function limparFiltros() {
+
+            filtroRestaurado = null;
+
+            if (debounceBuscaTimer) {
+                clearTimeout(debounceBuscaTimer);
+                debounceBuscaTimer = null;
+            }
+
+            if (selFiltroAtribuicao) selFiltroAtribuicao.value = 'todos';
+            if (selFiltroStatus) selFiltroStatus.value = 'todos';
+            if (selFiltroCre) selFiltroCre.value = 'todos';
+            if (inputBuscaProcesso) inputBuscaProcesso.value = '';
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadeOpcoesLotacao,
+                totalUnidadeLotacao,
+                'todos'
+            );
+            recarregarDoServidor();
         }
 
         if (btnOrdenarPosicao) {
@@ -1641,7 +2383,7 @@
 
             selFiltroAtribuicao.addEventListener('change', function() {
 
-                recarregarDoServidor();
+                recarregarPeloUsuario();
             });
         }
 
@@ -1649,7 +2391,7 @@
 
             selFiltroStatus.addEventListener('change', function() {
 
-                recarregarDoServidor();
+                recarregarPeloUsuario();
             });
         }
 
@@ -1665,7 +2407,7 @@
 
             selFiltroUnidade.addEventListener('change', function() {
 
-                recarregarDoServidor();
+                recarregarPeloUsuario();
             });
         }
 
@@ -1711,7 +2453,7 @@
                         debounceBuscaTimer = null;
                     }
 
-                    recarregarDoServidor();
+                    recarregarPeloUsuario();
                 }
             });
         }
@@ -1726,8 +2468,13 @@
                 }
 
                 aplicarSoDigitosNoCampoBusca();
-                recarregarDoServidor();
+                recarregarPeloUsuario();
             });
+        }
+
+        if (btnLimparFiltros) {
+
+            btnLimparFiltros.addEventListener('click', limparFiltros);
         }
 
         recarregarDoServidor();

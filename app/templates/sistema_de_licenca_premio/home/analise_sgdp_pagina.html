@@ -1,0 +1,1151 @@
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
+
+{% block head %}
+<style>
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    main.container-fluid {
+        overflow-x: hidden;
+    }
+
+    .lp-processo-outer {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        box-sizing: border-box;
+        font-size: 0.875rem;
+    }
+
+    .lp-processo-outer h2 {
+        font-size: 1.35em;
+        font-weight: 600;
+    }
+
+    .lp-processo-layout {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 7.5rem);
+        max-height: calc(100vh - 4.5rem);
+        width: min(2000px, 100%);
+        margin-left: auto;
+        margin-right: auto;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .lp-processo-inner {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    @media (min-width: 992px) {
+        .lp-processo-inner {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-processo-table-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .lp-processo-footer-bar {
+        flex: 0 0 auto;
+        background: var(--bs-body-bg, #fff);
+        border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        padding: 0.6rem 1rem 0.75rem;
+        margin-top: 0;
+    }
+
+    @media (min-width: 992px) {
+        .lp-processo-footer-bar {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-processo-table-card {
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+
+    #lp-processo-tabela {
+        table-layout: fixed;
+        width: 100%;
+        margin-bottom: 0;
+        font-size: 1em;
+    }
+
+    #lp-processo-tabela col.lp-col-marcadores {
+        width: 11%;
+    }
+
+    #lp-processo-tabela col.lp-col-atribuir {
+        width: 18rem;
+    }
+
+    #lp-processo-tabela col.lp-col-processo {
+        width: 12%;
+    }
+
+    #lp-processo-tabela col.lp-col-status {
+        width: 8rem;
+    }
+
+    #lp-processo-tabela col.lp-col-posicao {
+        width: 6.5rem;
+    }
+
+    #lp-processo-tabela col.lp-col-interessados {
+        width: 18%;
+    }
+
+    #lp-processo-tabela col.lp-col-cpf {
+        width: 8.75rem;
+    }
+
+    #lp-processo-tabela th,
+    #lp-processo-tabela td {
+        vertical-align: middle;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    #lp-processo-tabela th {
+        white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-weight: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao:hover {
+        text-decoration: underline;
+    }
+
+    #lp-processo-tabela .lp-cell-data,
+    #lp-processo-tabela .lp-cell-cpf,
+    #lp-processo-tabela .lp-cell-posicao {
+        white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-cell-posicao {
+        font-variant-numeric: tabular-nums;
+    }
+
+    #lp-processo-tabela .lp-posicao-dica {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+    }
+
+    #lp-processo-tabela .lp-abrir-historico {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0 0 0 0.35rem;
+        color: inherit;
+        line-height: 1;
+        vertical-align: middle;
+    }
+
+    #lp-processo-tabela .lp-cell-processo {
+        font-variant-numeric: tabular-nums;
+        word-break: break-all;
+    }
+
+    #lp-processo-tabela .lp-cell-interessados,
+    #lp-processo-tabela .lp-cell-marcadores {
+        word-break: break-word;
+        hyphens: auto;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir .form-select {
+        min-width: 6.5rem;
+        max-width: 8rem;
+    }
+
+    #lp-processo-tabela tbody tr {
+        height: 58px;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir {
+        vertical-align: middle;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir .lp-atribuir-wrap {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.25rem;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    /* Nome atribuído: trunca com reticências, nunca quebra linha */
+    #lp-processo-tabela .lp-atribuicao-lida {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #lp-processo-tabela col.lp-col-certo {
+        width: 4.5rem;
+    }
+
+    #lp-processo-tabela col.lp-col-despacho {
+        width: 7.25rem;
+    }
+
+    .lp-cell-interessados {
+        max-width: 0;
+    }
+
+    /* Container que limita o conteúdo de "Interessados" à altura da linha */
+    .lp-interessados-container {
+        max-height: calc(58px - 1rem);
+        overflow: hidden;
+    }
+
+    .lp-interessados-container.expandido {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .lp-interessados-texto {
+        display: -webkit-box;
+        line-clamp: 2;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+        hyphens: auto;
+    }
+
+    .lp-interessados-expandir {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        color: var(--bs-primary);
+        cursor: pointer;
+        font-size: 0.8em;
+        text-decoration: underline;
+    }
+
+    /* Skeleton */
+
+    .lp-skeleton-row td {
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+    }
+
+    .lp-skeleton {
+        display: inline-block;
+        width: 100%;
+        height: 1rem;
+        border-radius: 0.375rem;
+    }
+
+    .lp-filtro-atribuicao-wrap label {
+        display: block;
+        text-align: center;
+    }
+
+    .lp-filtro-atribuicao-wrap .form-select {
+        min-width: 12rem;
+    }
+
+    #lp-processo-filtro-atribuicao {
+        max-width: 22rem;
+    }
+
+    .lp-filtro-lotacao .form-select {
+        max-width: 18rem;
+    }
+
+    .lp-busca-processo-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .lp-btn-busca-processo {
+        width: 2.35rem;
+        height: 2.35rem;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .lp-btn-busca-processo .bi {
+        font-size: 1.1rem;
+    }
+
+    .lp-input-busca-processo {
+        width: 15ch;
+        max-width: 9rem;
+        min-width: 9rem;
+        flex: 0 0 auto;
+    }
+
+    .lp-filtros-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 1rem 1.75rem;
+    }
+
+    .lp-filtros-toolbar .lp-filtro-busca label {
+        display: block;
+        text-align: center;
+    }
+
+    /* Botão abrir processo no SEI */
+
+    .lp-processo-abrir-sei {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        margin: 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-abrir-sei:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+
+    #lp-editar-abrir-sei {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    .lp-processo-abrir-sei-ico {
+        flex-shrink: 0;
+        font-size: 0.95em;
+    }
+
+    /* Toast de copiado
+    .lp-processo-copiar {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        margin: 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-copiar:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-copiar:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-copiar-ico {
+        flex-shrink: 0;
+        font-size: 0.95em;
+    }
+
+    .lp-toast-copiado-wrap {
+        position: fixed;
+        z-index: 1090;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+    }
+
+    .lp-toast-copiado-wrap .toast {
+        pointer-events: auto;
+        font-size: 0.8rem;
+        width: auto;
+        min-width: 5rem;
+        max-width: 12rem;
+        overflow: hidden;
+    }
+
+    .lp-toast-copiado-progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.55);
+        transform-origin: left center;
+        transform: scaleX(1);
+    }
+
+    .lp-toast-copiado-progress.is-animating {
+        animation: lp-toast-countdown var(--lp-toast-delay, 1200ms) linear forwards;
+    }
+
+    @keyframes lp-toast-countdown {
+        from {
+            transform: scaleX(1);
+        }
+
+        to {
+            transform: scaleX(0);
+        }
+    }
+    */
+
+    .lp-processo-sync-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.35);
+        pointer-events: auto;
+    }
+
+    .lp-processo-sync-overlay-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.5rem;
+        padding: 1.5rem 2rem;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        max-width: min(90vw, 22rem);
+    }
+
+    .lp-despacho-editor {
+        font-family: "Inter", sans-serif;
+        font-weight: 300;
+        font-size: 11pt;
+        line-height: 1.5;
+        min-height: 6rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        padding: 0.75rem 1rem;
+        background: #fff;
+    }
+
+    #lp-fila-corpo.lp-despacho-editor {
+        counter-reset: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri, sans-serif;
+        text-align: justify;
+        word-wrap: normal;
+        text-indent: 0;
+        margin: 6pt;
+        counter-increment: item-n1;
+        counter-reset: item-n2 item-n3 item-n4;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1::before {
+        content: counter(item-n1) ".";
+        display: inline-block;
+        width: 25mm;
+        font-weight: normal;
+    }
+
+    .lp-despacho-editor.lp-revisao-cores-ligadas .lp-revisao-sistema,
+    .lp-despacho-editor.lp-revisao-cores-ligadas a.lp-revisao-sistema {
+        color: #1e3a5f;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor .lp-revisao-pendente {
+        color: #e53935;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor .Texto_Justificado_Recuo_Primeira_Linha {
+        text-align: justify;
+        text-indent: 2cm;
+        margin: 0 0 0.35em 0;
+    }
+
+    .lp-despacho-editor .Texto_Alinhado_Esquerda {
+        text-align: left;
+        margin: 0;
+    }
+
+    .lp-despacho-editor .Tabela_Texto_Centralizado {
+        text-align: center;
+        margin: 0;
+    }
+
+    #lp-fila-confirma-sei .modal-content.warning {
+        border-left: 5px solid #ffc107;
+    }
+
+    /* Chrome, Safari, Edge, Opera */
+    input[type="number"].form-control::-webkit-outer-spin-button,
+    input[type="number"].form-control::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    /* Firefox and modern standard-compliant browsers */
+    input[type="number"].form-control {
+        appearance: textfield;
+    }
+
+</style>
+{% endblock %}
+
+{% block lp_content %}
+
+
+    <div class="w-100">
+        <h2 class="text-center my-3">ANÁLISE - SGDP</h2>
+        {# Formulário de filtros #}
+        <form id="form-filtros-requerimentos" method="GET" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}"></form>
+
+        <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 67vh; max-height: 67vh; max-width: 100%;">
+            <div class="lp-filtros-toolbar mb-3 d-flex align-items-end" style="min-height: 6vh; max-height: 6vh;">
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
+                    <button id="btn-filtro-status" {% if status_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Status</button>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
+                    <button id="btn-filtro-atribuidos" {% if atribuicao_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Atribuição</button>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
+                    <button id="btn-filtro-coordenacoes" {% if coord_reg_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Coordenação Reg.</button>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
+                    <button id="btn-filtro-cargos" {% if cargo_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Cargo</button>
+                </div>
+                <div class="lp-filtro-busca d-flex flex-column">
+                    <div class="w-75">
+                        <label for="lp-meus-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
+                    </div>
+                    <div class="w-25"></div>
+                    <div class="lp-busca-processo-wrap justify-content-center w-100">
+                        <div class="w-75">
+                            <input type="text" class="form-control form-control-sm lp-input-busca-processo lp-filtros-processos" id="input-nro_processo-filtro" name="input-nro_processo-filtro" placeholder="Parte do número" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" form="form-filtros-requerimentos" value="{{ nro_processo }}">
+                        </div>
+                        <div class="w-25">
+                            <button type="submit" class="btn btn-outline-success lp-btn-busca-processo" id="lp-meus-btn-buscar" title="Buscar" aria-label="Buscar processo" form="form-filtros-requerimentos"><i class="bi bi-search" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2" style="margin-bottom: 4px;">
+                    <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" id="lp-processo-btn-limpar" title="Limpar filtros" aria-label="Limpar filtros">Limpar</button>
+                    <button type="button" class="btn btn-sm btn-outline-success text-nowrap" title="Atualizar a página" aria-label="Atualizar a página" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+                </div>
+                <div class="d-flex align-items-center gap-2" style="margin-bottom: 4px;">
+                    <button type="button" class="btn btn-sm bg-custom-green-1 text-white text-nowrap" id="lp-blocos-assinaturas" title="Controlar blocos de assinaturas" aria-label="Controlar blocos de assinaturas">Blocos de assinaturas</button>
+                </div>
+            </div>
+            <div class="table-responsive lp-processo-table-card">
+                <table class="table table-striped align-middle lh-base" id="lp-processo-tabela">
+                    <colgroup>
+                        <col class="lp-col-processo">
+                        <col class="lp-col-status">
+                        <col class="lp-col-interessados">
+                        <col class="lp-col-cpf">
+                        <col class="lp-col-marcadores">
+                        <col class="lp-col-despacho">
+                    </colgroup>
+
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" scope="col">Processo</th>
+                            <th class="text-center" scope="col">Status</th>
+                            <th class="text-center" scope="col">Servidor</th>
+                            <th class="text-center" scope="col">CPF</th>
+                            <th class="text-center" scope="col">Vínculo</th>
+                            <th class="text-center" scope="col">Analisar</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for requerimento in lista_requerimentos %}
+                            <tr>
+                                <td hidden>{{ requerimento["id"] }}</td>
+                                <td class="text-center lp-cell-processo">{{ requerimento["nro_processo"] }}</td>
+                                <td class="text-center lp-cell-status">{{ requerimento["status_requerimento"] }}</td>
+                                <td class="lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
+                                <td class="text-center lp-cell-cpf">{{ requerimento["cpf_servidor"] }}</td>
+                                <td class="lp-cell-marcadores text-center">{{ requerimento["vinculo_servidor"] }}</td>
+                                <td class="text-center lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div id="lp-processo-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-auto">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-anterior" form="form-filtros-requerimentos" {% if pagina_atual == 1 %}disabled{% endif %}>Anterior</button><span class="small text-muted" id="lp-processo-paginas">Página&nbsp;{{ pagina_atual }}&nbsp;de&nbsp;{{ paginas_totais }}</span><button type="submit" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-proximo" form="form-filtros-requerimentos" {% if pagina_atual == paginas_totais %}disabled{% endif %}>Próximo</button>
+                <input id="pagina_requerimentos" name="pagina_requerimentos" form="form-filtros-requerimentos" value="{{ pagina_atual }}" type="hidden">
+            </div>
+        </div>
+    </div>
+        <a href="{{ url_for('sistema_de_licenca_premio.home_page') }}" class="text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2 " style="max-width: 100px;" id="btn-voltar"><img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar" height="20" class="mt-1"><span>Voltar</span></a>
+
+    {# Modal de Análise #}
+    <div class="modal fade" id="lp-editar-vazios-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-titulo" aria-hidden="true">
+        <form method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}">
+            {{ detalhes_requerimento.hidden_tag() }}
+            {{ detalhes_requerimento.id_requerimento }}
+            <div class="modal-dialog modal-dialog-scrollable" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content" style="height: 90vh;">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="lp-editar-vazios-titulo">Detalhes</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex flex-row">
+                            <div class="d-flex align-items-center w-50 ms-2">
+                                <a type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" href="" target="_blank"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></a>
+                            </div>
+                            <div class="w-50 ms-3 me-3">
+                                {{ detalhes_requerimento.blocos_assinaturas.label(class="ms-1") }}
+                                {{ detalhes_requerimento.blocos_assinaturas(class="form-select") }}
+                            </div>
+                        </div>
+                        <div class="ms-2 me-3 d-flex flex-row">
+                            <div class="w-100">
+                                <div class="ms-1">{{ detalhes_requerimento.nome_servidor.label }}</div>
+                                {{ detalhes_requerimento.nome_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                        </div>
+                        <div class="ms-2 me-3 d-flex flex-row">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.cpf_servidor.label }}</div>
+                                {{ detalhes_requerimento.cpf_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                            <div class="ms-3 w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.vinculo_servidor.label }}</div>
+                                {{ detalhes_requerimento.vinculo_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row ms-2 me-3">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.cargo_servidor.label }}</div>
+                                {{ detalhes_requerimento.cargo_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                            <div class="w-50 ms-3">
+                                <div class="ms-1">{{ detalhes_requerimento.funcao_servidor.label }}</div>
+                                {{ detalhes_requerimento.funcao_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row ms-2 me-3">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.dt_inicio_gozo.label }}</div>
+                                {{ detalhes_requerimento.dt_inicio_gozo(class="form-control") }}
+                            </div>
+                            <div class="w-50 ms-3">
+                                <div class="ms-1">{{ detalhes_requerimento.qt_meses_gozo.label }}</div>
+                                {{ detalhes_requerimento.qt_meses_gozo(class="form-control") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row ms-2 me-3">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.status_requerimento.label }}</div>
+                                <div class="d-flex flex-row">
+                                    {{ detalhes_requerimento.status_requerimento(class="form-control pe-none bg-light flex-grow-1 me-1") }}
+                                    <button type="button" id="btn-retornar-ficha-analise" class="btn btn-danger">Retornar&nbsp;p/&nbsp;Análise</button>
+                                </div>
+                            </div>
+                            <div class="w-50 ms-3"><div class="ms-1"></div></div>
+                        </div>
+                        <div class="d-flex flex-column ms-2 me-3">
+                            <div class="mb-1">
+                                <p class="mt-3 mb-0 ms-1" style="font-size: large;"><b>Eventos</b></p>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_requerimento_lp.label }}</div>
+                                    {{ detalhes_requerimento.evento_requerimento_lp(class="form-control") }}
+                                </div>
+                                <div class="ms-3 w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_ficha_analise.label }}</div>
+                                    {{ detalhes_requerimento.evento_ficha_analise(class="form-control") }}
+                                </div>
+                                {{ detalhes_requerimento.evento_despacho_concessorio() }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column ms-2 me-3" style="height: 250px; max-height: 250px;">
+                            <div class="mb-1"><p class="ms-1 mt-3 mb-0" style="font-size: large;"><b>Períodos Aquisitivos (<span id="qtd-quinquenios"></span>)</b></p></div>
+                            <div class="d-flex flex-row overflow-y-auto">
+                                <table>
+                                    <colgroup>
+                                        <col style="width: 7%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 28%;">
+                                        <col style="width: 15%;">
+                                        <col style="width: 10;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <td class="text-center">Ordem</td>
+                                            <td class="text-center">Data de ínicio</td>
+                                            <td class="text-center">Data de fim</td>
+                                            <td class="text-center">Status</td>
+                                            <td class="text-center">Observação</td>
+                                            <td class="text-center">Usufruída?</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabela_quinquenios">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                        <button type="submit" class="btn btn-primary bg-custom-green-1 border-0">Confirmar</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {# Modal de filtros #}
+    <div class="modal fade" id="lp-filtros-modal" tabindex="-1" aria-labelledby="lp-filtros-modal" aria-hidden="true">
+            <div class="modal-dialog" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="lp-titulo-tipo-filtro"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex flex-column flex-wrap justify-content-center">
+                            <div id="lp-filtros-coordenacoes" style="column-count: 3; column-gap: 1.5rem;" hidden>
+                                {% for item in lista_filtros["filtros_coordenacoes"] %}
+                                    <div class="mb-2 ms-2 d-flex align-items-start" style="break-inside: avoid;">
+                                        <input id="coordenacao-{{ item }}" name="coordenacao-{{ item }}" type="checkbox" class="mt-1 flex-shrink-0 lp-filtros-processos" form="form-filtros-requerimentos" {% if item in filtros_ativos %}checked{% endif %}>
+                                        <label for="coordenacao-{{ item }}" class="ms-2" style="word-break: break-word; overflow-wrap: break-word;">{{ item }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column flex-wrap justify-content-center">
+                            <div id="lp-filtros-atribuidos" style="column-count: 3; column-gap: 1.5rem;" hidden>
+                                {% for item in lista_filtros["filtros_atribuidos"] %}
+                                    <div class="mb-2 ms-2 d-flex align-items-start" style="break-inside: avoid;">
+                                        <input id="atribuidos-{{ item }}" name="atribuidos-{{ item }}" type="checkbox" class="mt-1 flex-shrink-0 lp-filtros-processos" form="form-filtros-requerimentos" {% if item in filtros_ativos %}checked{% endif %}>
+                                        <label for="atribuidos-{{ item }}" class="ms-2" style="word-break: break-word; overflow-wrap: break-word;">{{ item }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column flex-wrap justify-content-center">
+                            <div id="lp-filtros-status" style="column-count: 3; column-gap: 1.5rem;" hidden>
+                                {% for item in lista_filtros["filtros_status"] %}
+                                    <div class="mb-2 ms-2 d-flex align-items-start" style="break-inside: avoid;">
+                                        <input id="status-{{ item }}" name="status-{{ item }}" type="checkbox" class="mt-1 flex-shrink-0 lp-filtros-processos" form="form-filtros-requerimentos" {% if item in filtros_ativos %}checked{% endif %}>
+                                        <label for="status-{{ item }}" class="ms-2" style="word-break: break-word; overflow-wrap: break-word;">{{ item }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column flex-wrap justify-content-center">
+                            <div class="m-2 mb-3">
+                                <button id="btn-filtrar-professores" class="btn btn-sm btn-outline-secondary" type="button">Professores</button>
+                                <button id="btn-filtrar-administrativos" class="btn btn-sm btn-outline-secondary" type="button">Administrativos</button>
+                            </div>
+                            <div id="lp-filtros-cargos" style="column-count: 3; column-gap: 1.5rem;" hidden>
+
+                                {% for item in lista_filtros["filtros_cargos"] %}
+                                    <div class="mb-2 ms-2 d-flex align-items-start" style="break-inside: avoid;">
+                                        <input id="cargos-{{ item }}" name="cargos-{{ item }}" type="checkbox" class="mt-1 flex-shrink-0 lp-filtros-processos {% if 'professor' in item | lower %}filtro-professores{% else %}filtro-administrativos{% endif %}" form="form-filtros-requerimentos" {% if item in filtros_ativos %}checked{% endif %}>
+                                        <label for="cargos-{{ item }}" class="ms-2" style="word-break: break-word; overflow-wrap: break-word;">{{ item }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                        <button type="submit" class="btn btn-primary bg-custom-green-1 border-0" form="form-filtros-requerimentos">Confirmar</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {# Modal de controle de blocos de assinaturas #}
+    <div class="modal fade" id="lp-blocos-assinaturas-modal" tabindex="-1" aria-labelledby="lp-blocos-assinaturas-modal" aria-hidden="true">
+            <div class="modal-dialog" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="lp-titulo-tipo-filtro">Controle de blocos de assinaturas</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="form-incluir-docs-bloco" method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}" hidden>{{ encaminhar_docs_bloco.hidden_tag() }}</form>
+                        <div class="d-flex flex-row w-100 justify-content-center mb-3">
+                            <div class="d-flex flex-column w-50">
+                                {{ encaminhar_docs_bloco.bloco_origem.label(class="ms-1") }}
+                                {{ encaminhar_docs_bloco.bloco_origem(class="form-select w-75", form="form-incluir-docs-bloco") }}
+                            </div>
+                            <div class="d-flex flex-column w-50">
+                                {{ encaminhar_docs_bloco.bloco_destino.label(class="ms-1") }}
+                                {{ encaminhar_docs_bloco.bloco_destino(class="form-select w-75", form="form-incluir-docs-bloco") }}
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <h5 class="modal-title mb-2">Lista de blocos:</h5>
+                            <div class="d-flex flex-row w-100">
+                                <div class="w-50">
+                                    {% for bloco in lista_blocos_assinaturas["blocos_origem"] %}
+                                        <p class="mb-0 ms-3" {% if bloco["estado"] | lower == "a" %}style="color: green;"{% elif bloco["estado"] | lower == "r" %}style="color: lightseagreen;"{% elif bloco["estado"] | lower == "d" %}style="color: red;"{% endif %}>{{ bloco["rotulo_opcao"] }}</p>
+                                    {% endfor %}
+                                </div>
+                                <div class="w-50">
+                                    {% for bloco in lista_blocos_assinaturas["blocos_destino"] %}
+                                        <p class="mb-0 ms-3" {% if bloco["estado"] | lower == "a" %}style="color: green;"{% elif bloco["estado"] | lower == "r" %}style="color: lightseagreen;"{% elif bloco["estado"] | lower == "d" %}style="color: red;"{% endif %}>{{ bloco["rotulo_opcao"] }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="m-0 mt-3" style="color: green; font-size: small;">Blocos em aberto</p>
+                            <p class="m-0" style="color: lightseagreen; font-size: small;">Blocos retornados</p>
+                            <p class="m-0" style="color: red; font-size: small;">Blocos disponibilizados</p>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                        <button type="submit" class="btn btn-primary bg-custom-green-1 border-0" form="form-incluir-docs-bloco">Confirmar</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {# Modal de confirmação #}
+    <div class="modal fade" id="modal-confirmar-acao" tabindex="-2" aria-modal="true" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 1100;">
+        <form id="form-retornar-ficha-analise" method="POST" action="{{ url_for('sistema_de_licenca_premio.retornar_ficha_analise') }}" hidden>
+            <input id="status_requerimento_p_analise" name="status_requerimento" value="5">
+            <input id="nro_processo_p_analise" name="nro_processo" value="">
+            <input id="id_requerimento_p_analise" name="id_requerimento" value="">
+        </form>
+        <div class="modal-dialog">
+            <div class="modal-content warning">
+                <div class="modal-header">
+                    <h1 id="modal-confirmar-acao-title" class="modal-title fs-5">DESEJA CONTINUAR?</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="modal-confirmar-acao-tipo" hidden></p>
+                    <p id="modal-confirmar-acao-text"></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="btn-modal-confirmar-acao-retornar-ficha-analise" type="submit" class="btn bg-custom-green-1 text-white" form="form-retornar-ficha-analise" hidden>CONFIRMAR</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const btns_abrir_analise = document.querySelectorAll(".btn-mostrar-detalhes");
+    btns_abrir_analise.forEach((btn) => {
+        btn.addEventListener("click", async (event) => {
+            try {
+                travarPagina();
+                const tabela_quinquenios = document.getElementById("tabela_quinquenios");
+                tabela_quinquenios.innerHTML = "";
+
+                const btn_event_target = event.currentTarget;
+                const event_target_tr = btn_event_target.parentElement.parentElement;
+                const vinculo_servidor = event_target_tr.cells[5].textContent;
+                const nro_processo_servidor = event_target_tr.cells[1].textContent;
+                const id_requerimento_processo = event_target_tr.cells[0].textContent;
+
+                const params = new URLSearchParams({vinculo_servidor: vinculo_servidor, nro_processo_servidor: nro_processo_servidor})
+                const response = await fetch(`/sistema_de_licenca_premio/read_analise_sgdp_detalhes?${params}`, {
+                    method: 'GET',
+                    headers: {'Accept': 'application/json'}
+                });
+                const data = await response.json();
+
+                if (!response.ok || data["status"] !== "success") {
+                    modalAviso("error", "Erro", data["message"] || `Não foi possível buscar os detalhes do requerimento de licença-prêmio, tente novamente.`);
+                    return;
+                }
+                else {
+                    const requerimento_data = data.data
+
+                    document.getElementById("id_requerimento").value = parseInt(id_requerimento_processo);
+                    document.getElementById("cpf_servidor").value = requerimento_data.cpf_servidor;
+                    document.getElementById("nome_servidor").value = requerimento_data.nome_servidor;
+                    document.getElementById("cargo_servidor").value = requerimento_data.cargo_servidor;
+                    document.getElementById("dt_inicio_gozo").value = requerimento_data.dt_inicio_gozo;
+                    document.getElementById("qt_meses_gozo").value = requerimento_data.meses_concedidos;
+                    document.getElementById("funcao_servidor").value = requerimento_data.funcao_servidor;
+                    document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
+                    document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
+                    document.getElementById("vinculo_servidor").value = requerimento_data.vinculo_servidor;
+                    document.getElementById("status_requerimento").value = requerimento_data.status_requerimento;
+                    document.getElementById("evento_ficha_analise").value = requerimento_data.eventos_json.evento_ficha_analise;
+                    document.getElementById("evento_requerimento_lp").value = requerimento_data.eventos_json.evento_requerimento;
+                    document.getElementById("evento_despacho_concessorio").value = requerimento_data.eventos_json.evento_despacho_concessorio;
+
+                    // ==============================================================================================
+                    // Retornar para análise da ficha
+                    document.getElementById("nro_processo_p_analise").value = parseInt(nro_processo_servidor);
+                    document.getElementById("id_requerimento_p_analise").value = parseInt(id_requerimento_processo);
+                    // ==============================================================================================
+
+                    requerimento_data.quinquenios.forEach((quinquenio, index) => {
+                        if (quinquenio.ordem_quinquenio === 0) {quinquenio.ordem_quinquenio = "-"}
+                        var span_qtd_quinquenios = document.getElementById("qtd-quinquenios");
+                        var html_linha_quinquenio = `<td><input id='quinquenios-${index}-id_quinquenio' name='quinquenios-${index}-id_quinquenio' type='hidden' value='${quinquenio.id}'><input class="form-control text-center" id="quinquenios-${index}-ordem_quinquenio" name="quinquenios-${index}-ordem_quinquenio" required="" type="text" value="${quinquenio.ordem_quinquenio}"></td><td><input class="form-control text-center pe-none bg-light" id="quinquenios-${index}-inicio" name="quinquenios-${index}-inicio" readonly="" required="" type="date" value="${quinquenio.inicio}" readonly></td><td><input class="form-control text-center pe-none bg-light" id="quinquenios-${index}-fim" name="quinquenios-${index}-fim" readonly="" required="" type="date" value="${quinquenio.fim}" readonly></td><td>`
+                            
+                        if (quinquenio.status_q === "ADQUIRIDO") {
+                            html_linha_quinquenio += `<select class="form-select pe-none bg-light" id="quinquenios-${index}-status_q" name="quinquenios-${index}-status_q" readonly required=""><option value="ADQUIRIDO" selected>ADQUIRIDO</option><option value="SUSPENSO - ADQUIRIDO">SUSPENSO - ADQUIRIDO</option><option value="INTERROMPIDO">INTERROMPIDO</option><option value="ADQUIRIDO - DOBRO">ADQUIRIDO - DOBRO</option></select>`;
+                        }
+                        else if (quinquenio.status_q === "SUSPENSO - ADQUIRIDO") {
+                            html_linha_quinquenio += `<select class="form-select pe-none bg-light" id="quinquenios-${index}-status_q" name="quinquenios-${index}-status_q" readonly required=""><option value="ADQUIRIDO">ADQUIRIDO</option><option value="SUSPENSO - ADQUIRIDO" selected>SUSPENSO - ADQUIRIDO</option><option value="INTERROMPIDO">INTERROMPIDO</option><option value="ADQUIRIDO - DOBRO">ADQUIRIDO - DOBRO</option></select>`;
+                        }
+                        else if (quinquenio.status_q === "INTERROMPIDO") {
+                            html_linha_quinquenio += `<select class="form-select pe-none bg-light" id="quinquenios-${index}-status_q" name="quinquenios-${index}-status_q" readonly required=""><option value="ADQUIRIDO">ADQUIRIDO</option><option value="SUSPENSO - ADQUIRIDO">SUSPENSO - ADQUIRIDO</option><option value="INTERROMPIDO" selected>INTERROMPIDO</option><option value="ADQUIRIDO - DOBRO">ADQUIRIDO - DOBRO</option></select>`;
+                        }
+                        else if (quinquenio.status_q === "ADQUIRIDO - DOBRO") {
+                            html_linha_quinquenio += `<select class="form-select pe-none bg-light" id="quinquenios-${index}-status_q" name="quinquenios-${index}-status_q" readonly required=""><option value="ADQUIRIDO">ADQUIRIDO</option><option value="SUSPENSO - ADQUIRIDO">SUSPENSO - ADQUIRIDO</option><option value="INTERROMPIDO">INTERROMPIDO</option><option value="ADQUIRIDO - DOBRO" selected>ADQUIRIDO - DOBRO</option></select>`;
+                        }
+                        else {}
+                            
+                        html_linha_quinquenio += `</td><td><input class="form-control pe-none bg-light" id="quinquenios-${index}-justificativa" name="quinquenios-${index}-justificativa" readonly required="" type="text" value="${quinquenio.justificativa}"></td>`;
+
+                        if (quinquenio.usufruida === true) {
+                            html_linha_quinquenio += `<td class="text-center"><i class="bi bi-check-lg" style="color: green;"></i></td><input id="quinquenios-${index}-usufruido" name="quinquenios-${index}-usufruido" readonly="" required="" type="checkbox" checked hidden>`;
+                        }
+                        else {
+                            html_linha_quinquenio += `<td class="text-center"><i class="bi bi-x" style="color: red;"></i></td><input id="quinquenios-${index}-usufruido" name="quinquenios-${index}-usufruido" readonly="" required="" type="checkbox" value="" hidden>`;
+                        }
+
+                        span_qtd_quinquenios.textContent = requerimento_data.quinquenios.length;
+                        tabela_quinquenios.innerHTML += html_linha_quinquenio;
+                    })
+
+                    const element_modal_detalhes = document.getElementById("lp-editar-vazios-modal");
+                    const modal_detalhes = bootstrap.Modal.getOrCreateInstance(element_modal_detalhes);
+                    modal_detalhes.show();
+                }
+            }
+            catch (err) {
+                modalAviso("error", "Erro", data["message"] || `Erro na tentativa de buscar os detalhes do requerimento de licença-prêmio, tente novamente.`);
+                console.error(err);
+                return;
+            }
+            finally {
+                destravarPagina();
+            }
+        })
+    })
+
+    const btn_abrir_filtros = document.querySelectorAll(".btn-lp-filtros-modal");
+    btn_abrir_filtros.forEach((btn) => {
+        btn.addEventListener("click", (event) => {
+            const btn_event_target = event.currentTarget;
+            const titulo_modal_filtros = document.getElementById("lp-titulo-tipo-filtro");
+
+            if (btn_event_target.id == "btn-filtro-atribuidos") {
+                titulo_modal_filtros.textContent = "Atribuído a:";
+                document.getElementById("lp-filtros-status").hidden = true;
+                document.getElementById("lp-filtros-coordenacoes").hidden = true;
+                document.getElementById("lp-filtros-atribuidos").hidden = false;
+                document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
+            }
+            else if (btn_event_target.id == "btn-filtro-coordenacoes") {
+                titulo_modal_filtros.textContent = "Originário da unidade superior:";
+                document.getElementById("lp-filtros-status").hidden = true;
+                document.getElementById("lp-filtros-coordenacoes").hidden = false;
+                document.getElementById("lp-filtros-atribuidos").hidden = true;
+                document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
+            }
+            else if (btn_event_target.id == "btn-filtro-status") {
+                titulo_modal_filtros.textContent = "Status:";
+                document.getElementById("lp-filtros-status").hidden = false;
+                document.getElementById("lp-filtros-coordenacoes").hidden = true;
+                document.getElementById("lp-filtros-atribuidos").hidden = true;
+                document.getElementById("lp-filtros-cargos").hidden = true;
+                document.getElementById("btn-filtrar-professores").hidden = true;
+                document.getElementById("btn-filtrar-administrativos").hidden = true;
+            }
+            else if (btn_event_target.id == "btn-filtro-cargos") {
+                titulo_modal_filtros.textContent = "Servidores do cargo:";
+                document.getElementById("lp-filtros-status").hidden = true;
+                document.getElementById("lp-filtros-coordenacoes").hidden = true;
+                document.getElementById("lp-filtros-atribuidos").hidden = true;
+                document.getElementById("lp-filtros-cargos").hidden = false;
+                document.getElementById("btn-filtrar-professores").hidden = false;
+                document.getElementById("btn-filtrar-administrativos").hidden = false;
+            }
+
+            const element_modal_filtros = document.getElementById("lp-filtros-modal");
+            const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
+            modal_filtros.show();
+        })
+    })
+
+    const btn_pagina_proximo = document.getElementById("lp-processo-btn-proximo");
+    btn_pagina_proximo.addEventListener("click", (event) => {
+        const input_pagina_atual = document.getElementById("pagina_requerimentos");
+        input_pagina_atual.value = parseInt(input_pagina_atual.value) + 1;
+    })
+
+    const btn_pagina_anterior = document.getElementById("lp-processo-btn-anterior");
+    btn_pagina_anterior.addEventListener("click", (event) => {
+        const input_pagina_atual = document.getElementById("pagina_requerimentos");
+        input_pagina_atual.value = parseInt(input_pagina_atual.value) - 1;
+    })
+
+    const btn_limpar_filtros = document.getElementById("lp-processo-btn-limpar");
+    btn_limpar_filtros.addEventListener("click", (event) => {
+        event.preventDefault();
+        window.location.href = window.location.pathname;
+    })
+
+    const btn_filtrar_professores = document.getElementById("btn-filtrar-professores");
+    btn_filtrar_professores.addEventListener("click", () => {
+        const inputs_professores = document.querySelectorAll(".filtro-professores");
+        const inputs_administrativos = document.querySelectorAll(".filtro-administrativos");
+        inputs_professores.forEach((input) => {
+            input.checked = true;
+        })
+        inputs_administrativos.forEach((input) => {
+            input.checked = false;
+        })
+    })
+
+    const btn_filtrar_administrativos = document.getElementById("btn-filtrar-administrativos");
+    btn_filtrar_administrativos.addEventListener("click", () => {
+        const inputs_professores = document.querySelectorAll(".filtro-professores");
+        const inputs_administrativos = document.querySelectorAll(".filtro-administrativos");
+        inputs_professores.forEach((input) => {
+            input.checked = false;
+        })
+        inputs_administrativos.forEach((input) => {
+            input.checked = true;
+        })
+    })
+
+    const btn_controle_blocos_assinaturas = document.getElementById("lp-blocos-assinaturas");
+    btn_controle_blocos_assinaturas.addEventListener("click", () => {
+        const element_modal_filtros = document.getElementById("lp-blocos-assinaturas-modal");
+        const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
+        modal_filtros.show();
+    })
+
+    const select_bloco_origem = document.getElementById("bloco_origem");
+    select_bloco_origem.addEventListener("change", () => {
+        const select_bloco_encaminhar = document.getElementById("bloco_destino");
+        const bloco_origem = parseInt(select_bloco_origem.value);
+
+        if (bloco_origem === 1954782) {
+            select_bloco_encaminhar.value = 1954785;
+            return;
+        }
+        else if (bloco_origem === 1954775) {
+            select_bloco_encaminhar.value = 1954786;
+            return;
+        }
+        else if (bloco_origem === 1954778) {
+            select_bloco_encaminhar.value = 1954806;
+            return;
+        }
+        else if (bloco_origem === 1954780) {
+            select_bloco_encaminhar.value = 1954788;
+            return;
+        }
+    })
+
+    const btn_retornar_ficha_analise = document.getElementById("btn-retornar-ficha-analise");
+    btn_retornar_ficha_analise.addEventListener("click", () => {
+        const element_modal_texto = document.getElementById("modal-confirmar-acao-text");
+        const nro_processo = parseInt(document.getElementById("nro_processo_link_sei").textContent);
+        const id_requerimento = parseInt(document.getElementById("id_requerimento").value);
+
+
+        document.getElementById("btn-modal-confirmar-acao-retornar-ficha-analise").hidden = false;
+
+        element_modal_texto.textContent = `Tem certeza que deseja retornar o processo "${nro_processo}" para a a análise da ficha?`
+        const element_modal_filtros = document.getElementById("modal-confirmar-acao");
+        const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
+        modal_filtros.show();
+    })
+
+    // const btn_modal_confirmacao_confirmar = document.getElementById("btn-modal-confirmar-acao");
+    // btn_modal_confirmacao_confirmar.addEventListener("click", (event) => {
+        // event.preventDefault();
+    // })
+
+</script>
+
+{% endblock %}

@@ -1,12 +1,17 @@
 {% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
 {% from 'base/home/_card/_card.html' import option %}
-{% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
 
 {% set pode_desenvolvedor = nivel_acesso_id == 11 %}
+{% set pode_atribuir = pode_atribuir|default(false) %}
 {% set pode_consulta_processo = pode_consulta_processo|default(false) %}
+{% set pode_ficha_analise = pode_ficha_analise|default(false) %}
+{% set pode_atribuidos_a_mim = pode_atribuidos_a_mim|default(false) %}
+{% set pode_analise_final = pode_analise_final|default(false) %}
+{% set pode_despachos_concessorios = pode_despachos_concessorios|default(false) %}
 {% set pode_gevan = nivel_acesso_id == 6 %}
 {% set pode_gefop = nivel_acesso_id == 7 %}
+{% set pode_sgdp = nivel_acesso_id == 10 %}
 
 {% block lp_content %}
 
@@ -15,60 +20,39 @@
 <h2 class="text-center my-3 fs-4">Sistema de Licença-Prêmio</h2>
 
 <div class="p-5 d-flex flex-wrap gap-5">
-    {# Opções exclusivas de Desenvolvedor no preview #}
-    {% if pode_desenvolvedor %}
+    {% if pode_atribuir %}
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
-    {% else %}
-        {{ option_inativo('Atribuir Processo') }}
     {% endif %}
 
     {% if pode_consulta_processo %}
         {{ option('Consulta de Processo', url_for('sistema_de_licenca_premio.consulta_processo')) }}
-    {% else %}
-        {{ option_inativo('Consulta de Processo') }}
     {% endif %}
 
-    {% if pode_desenvolvedor %}
+    {% if pode_ficha_analise %}
         {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
-        {{ option('Relatório de modulação', url_for('sistema_de_licenca_premio.relatorio_de_modulacao_page')) }}
-        {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
-        {{ option('Análise do Superintendente', url_for('sistema_de_licenca_premio.analise_superintendente')) }}
-        {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
-    {% else %}
-        {{ option_inativo('Ficha de análise') }}
-        {{ option_inativo('Relatório de modulação') }}
-        {{ option_inativo('Cálculo') }}
-        {% if pode_analise_superintendente %}
-            {{ option('Análise do Superintendente', url_for('sistema_de_licenca_premio.analise_superintendente')) }}
-        {% else %}
-            {{ option_inativo('Análise do Superintendente') }}
-        {% endif %}
     {% endif %}
 
-    {# Opção comum a todos #}
+    {% if pode_atribuidos_a_mim %}
+        {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+    {% endif %}
 
-    {# Lógica corrigida: Desenvolvedor OU Analista #}
+    {% if pode_analise_final %}
+        {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
+    {% endif %}
+
+    {% if pode_despachos_concessorios %}
+        {{ option('Despachos Concessórios', url_for('sistema_de_licenca_premio.despachos_concessorios')) }}
+    {% endif %}
+
     {% if pode_gevan or pode_desenvolvedor %}
         {{ option('Cadastrar Ocorrência GEVAN', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gevan')) }}
-    {% else %}
     {% endif %}
 
-    {# Lógica corrigida: Desenvolvedor OU Analista 2 #}
-    {% if pode_gefop or pode_desenvolvedor %}
-        {{ option('Cadastrar Ocorrência GEFOP', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop')) }}
-    {% else %}
+    {% if pode_sgdp or pode_desenvolvedor %}
+        {{ option('Lançar e Comunicar', url_for('sistema_de_licenca_premio.automacoes_page')) }}
     {% endif %}
+
+    {{ option('Análise SGDP', url_for('sistema_de_licenca_premio.analise_sgdp_page')) }}
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) {
-            return;
-        }
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
-            bootstrap.Tooltip.getOrCreateInstance(el);
-        });
-    });
-</script>
 
 {% endblock %}

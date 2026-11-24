@@ -3,9 +3,13 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
 <style>
     .lp-debug-sandbox {
+        display: flex;
         background: #1e1e1e;
         color: #e6e6e6;
         font-size: 0.85rem;
+    }
+    #lp-debug-processo {
+        min-width: 13rem;
     }
     .lp-debug-sandbox .form-select {
         width: auto;
@@ -36,7 +40,7 @@
     }
 </style>
 
-<div class="lp-debug-sandbox d-flex flex-wrap align-items-center gap-2 px-3 py-2">
+<div class="lp-debug-sandbox d-none flex-wrap align-items-center gap-2 px-3 py-2" id="lp-debug-sandbox-barra" hidden>
     <span class="fw-semibold text-nowrap">Sandbox LP</span>
     <label class="mb-0 text-nowrap" for="lp-debug-perfil">Perfil</label>
     <select id="lp-debug-perfil" class="form-select form-select-sm" aria-label="Perfil LP"></select>
@@ -45,7 +49,12 @@
     <button type="button" class="btn btn-sm btn-outline-light" id="lp-debug-btn-json" data-bs-toggle="modal" data-bs-target="#modalDebugSandboxLp">
         JSON
     </button>
-    <span class="small opacity-75 text-nowrap" id="lp-debug-processo-numero">{{ processo_debug_lp }}</span>
+    <label class="mb-0 text-nowrap" for="lp-debug-processo">Processo</label>
+    <select id="lp-debug-processo" class="form-select form-select-sm" aria-label="Processo teste">
+        {% for numero in processos_debug_lp %}
+        <option value="{{ numero }}">{{ numero }}</option>
+        {% endfor %}
+    </select>
     <button type="button" class="btn btn-sm btn-outline-light" id="lp-debug-btn-copiar-processo" data-processo="{{ processo_debug_lp }}">
         Copiar
     </button>
@@ -78,13 +87,131 @@
     var urlPerfil = {{ url_for('sistema_de_licenca_premio.debug_sandbox_perfil') | tojson }};
     var urlProcesso = {{ url_for('sistema_de_licenca_premio.debug_sandbox_processo') | tojson }};
     var urlErroJson = {{ url_for('sistema_de_licenca_premio.debug_sandbox_erro_json') | tojson }};
+    var PROCESSOS_DEBUG = {{ processos_debug_lp | tojson }};
+    var PROCESSO_PADRAO = {{ processo_debug_lp | tojson }};
+    var STORAGE_KEY = 'lp-debug-sandbox-visivel';
+    var STORAGE_PROCESSO = 'lp-debug-sandbox-processo';
 
+    var barra = document.getElementById('lp-debug-sandbox-barra');
     var selectPerfil = document.getElementById('lp-debug-perfil');
     var selectStatus = document.getElementById('lp-debug-status');
+    var selectProcesso = document.getElementById('lp-debug-processo');
     var textareaJson = document.getElementById('lp-debug-json-editor');
     var editor = null;
     var ignorarChange = true;
     var eventosAtuais = {};
+    var estadoCarregado = false;
+    var cargaSeq = 0;
+
+    function barraDeveEstarVisivel() {
+        try {
+            return sessionStorage.getItem(STORAGE_KEY) === '1';
+        } catch (erro) {
+            return false;
+        }
+    }
+
+    function gravarVisibilidade(visivel) {
+        try {
+            if (visivel) {
+                sessionStorage.setItem(STORAGE_KEY, '1');
+            } else {
+                sessionStorage.removeItem(STORAGE_KEY);
+            }
+        } catch (erro) {
+            /* sessionStorage indisponivel — so a sessao em memoria desta pagina */
+        }
+    }
+
+    function aplicarVisibilidade(visivel) {
+        if (!barra) {
+            return;
+        }
+        barra.classList.toggle('d-none', !visivel);
+        if (visivel) {
+            barra.removeAttribute('hidden');
+        } else {
+            barra.setAttribute('hidden', '');
+        }
+        gravarVisibilidade(visivel);
+        if (visivel) {
+            carregarEstadoSePreciso();
+        }
+    }
+
+    function processoPermitido(numero) {
+        return PROCESSOS_DEBUG.indexOf(String(numero || '')) !== -1;
+    }
+
+    function lerProcessoGuardado() {
+        try {
+            var valor = sessionStorage.getItem(STORAGE_PROCESSO) || '';
+            if (processoPermitido(valor)) return valor;
+        } catch (erro) {
+            /* sessionStorage indisponivel */
+        }
+        return PROCESSO_PADRAO;
+    }
+
+    function gravarProcesso(numero) {
+        try {
+            sessionStorage.setItem(STORAGE_PROCESSO, numero);
+        } catch (erro) {
+            /* sessionStorage indisponivel */
+        }
+    }
+
+    function processoSelecionado() {
+        var valor = selectProcesso ? String(selectProcesso.value || '').trim() : '';
+        if (processoPermitido(valor)) return valor;
+        return PROCESSO_PADRAO;
+    }
+
+    function aplicarEstado(data) {
+        ignorarChange = true;
+        if (selectProcesso && processoPermitido(data.processo)) {
+            selectProcesso.value = String(data.processo);
+        }
+        var btnCopiar = document.getElementById('lp-debug-btn-copiar-processo');
+        if (btnCopiar) btnCopiar.setAttribute('data-processo', processoSelecionado());
+        preencherSelect(selectPerfil, data.niveis, data.nivel_acesso_id, 'id', 'label');
+        preencherSelect(selectStatus, data.status_opcoes, data.status_id, 'id', 'status');
+        eventosAtuais = data.eventos_json || {};
+        if (textareaJson) {
+            textareaJson.value = jsonIndentado(eventosAtuais);
+        }
+        ignorarChange = false;
+    }
+
+    function carregarEstado(processo) {
+        var numero = processo || processoSelecionado();
+        var atual = ++cargaSeq;
+        fetch(urlEstado + '?processo=' + encodeURIComponent(numero), {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' }
+        })
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                if (atual !== cargaSeq) return;
+                if (!data || data.status !== 'success') {
+                    ignorarChange = false;
+                    return;
+                }
+                aplicarEstado(data);
+            })
+            .catch(function() {
+                if (atual !== cargaSeq) return;
+                ignorarChange = false;
+            });
+    }
+
+    function carregarEstadoSePreciso() {
+        if (estadoCarregado) {
+            return;
+        }
+        estadoCarregado = true;
+        carregarEstado(processoSelecionado());
+    }
 
     function postJson(url, body) {
         return fetch(url, {
@@ -140,24 +267,31 @@
         return editor;
     }
 
-    fetch(urlEstado, { method: 'GET', headers: { 'Accept': 'application/json' } })
-        .then(function(resp) { return resp.json(); })
-        .then(function(data) {
-            if (!data || data.status !== 'success') {
+    if (selectProcesso) {
+        selectProcesso.value = lerProcessoGuardado();
+        selectProcesso.addEventListener('change', function() {
+            if (ignorarChange) {
                 return;
             }
-            ignorarChange = true;
-            preencherSelect(selectPerfil, data.niveis, data.nivel_acesso_id, 'id', 'label');
-            preencherSelect(selectStatus, data.status_opcoes, data.status_id, 'id', 'status');
-            eventosAtuais = data.eventos_json || {};
-            if (textareaJson) {
-                textareaJson.value = jsonIndentado(eventosAtuais);
-            }
-            ignorarChange = false;
-        })
-        .catch(function() {
-            ignorarChange = false;
+            var numero = processoSelecionado();
+            gravarProcesso(numero);
+            carregarEstado(numero);
         });
+    }
+
+    aplicarVisibilidade(barraDeveEstarVisivel());
+
+    document.addEventListener('keydown', function(evento) {
+        if (!evento.ctrlKey || !evento.altKey) {
+            return;
+        }
+        if (evento.key !== 'd' && evento.key !== 'D') {
+            return;
+        }
+        evento.preventDefault();
+        var estaVisivel = barra && !barra.classList.contains('d-none');
+        aplicarVisibilidade(!estaVisivel);
+    });
 
     if (selectPerfil) {
         selectPerfil.addEventListener('change', function() {
@@ -173,7 +307,10 @@
             if (ignorarChange) {
                 return;
             }
-            postJson(urlProcesso, { status_id: Number(selectStatus.value) });
+            postJson(urlProcesso, {
+                status_id: Number(selectStatus.value),
+                processo: processoSelecionado()
+            });
         });
     }
 
@@ -192,7 +329,7 @@
     var btnCopiarProcesso = document.getElementById('lp-debug-btn-copiar-processo');
     if (btnCopiarProcesso) {
         btnCopiarProcesso.addEventListener('click', function() {
-            var numero = (btnCopiarProcesso.getAttribute('data-processo') || '').trim();
+            var numero = processoSelecionado();
             if (!numero) {
                 return;
             }
@@ -241,7 +378,10 @@
                 postJson(urlErroJson, {});
                 return;
             }
-            postJson(urlProcesso, { eventos_json: parsed });
+            postJson(urlProcesso, {
+                eventos_json: parsed,
+                processo: processoSelecionado()
+            });
         });
     }
 }());

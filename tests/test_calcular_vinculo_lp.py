@@ -1,21 +1,28 @@
 """Regressão: Recalcular na ficha não pode quebrar ao usar o número do processo."""
 
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import MagicMock, patch
 
 from app.services.sistema_de_licenca_premio import calculo_vinculo_lp as mod
 
 _URL_CONFIRMACAO = "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas"
+_ALVO_DADOS_SERVIDOR = (
+    "app.services.sistema_de_licenca_premio.sistema_de_licenca_premio"
+    ".buscar_dados_do_servidor_service"
+)
 
 
-def _vinculo() -> MagicMock:
-    vinculo = MagicMock()
-    vinculo.data_inicio = date(2000, 1, 1)
-    vinculo.servidor.cpf = "000.000.000-00"
-    vinculo.servidor.data_nascimento = date(1980, 1, 1)
-    vinculo.cargo.descricao = "Admin"
-    return vinculo
+def _dados_servidor() -> dict:
+    return {
+        "status": "success",
+        "data": {
+            "cpf": "000.000.000-00",
+            "data_nascimento": "1980-01-01",
+            "cargo_atual": "Admin",
+            "data_inicio_vinculo": "2000-01-01",
+        },
+    }
 
 
 class CalcularVinculoProcessoTest(unittest.TestCase):
@@ -28,7 +35,7 @@ class CalcularVinculoProcessoTest(unittest.TestCase):
         }
         if processo is not None:
             kwargs["processo"] = processo
-        with patch.object(mod, "_carregar_vinculo", return_value=_vinculo()), \
+        with patch(_ALVO_DADOS_SERVIDOR, return_value=_dados_servidor()), \
              patch.object(mod, "montar_payload_calculo_vinculo", return_value={"quinquenios": [{}]}), \
              patch.object(mod, "_post_json", post):
             resultado = mod.calcular_vinculo_lp_service(24999, 1, **kwargs)
@@ -84,6 +91,68 @@ class SelecionarAverbacoesTest(unittest.TestCase):
     def test_intersecao_vazia_volta_a_mais_antiga(self):
         escolhidas = mod.selecionar_averbacoes(self.lista, [99])
         self.assertEqual([item["id"] for item in escolhidas], [1])
+
+
+def _periodo_lp(dias: int, inicio: date | None = None) -> dict:
+    comeco = inicio or date(2020, 1, 1)
+    return {
+        "data_de_inicio": comeco.isoformat(),
+        "data_de_termino": (comeco + timedelta(days=dias - 1)).isoformat(),
+    }
+
+
+class ContarLpUsufruidas90DiasTest(unittest.TestCase):
+    def test_sem_ocorrencia_fica_zerado(self):
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([]),
+            {"quantidade": 0, "meses_parciais": 0},
+        )
+
+    def test_abaixo_de_30_dias_nao_vira_mes(self):
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(29)]),
+            {"quantidade": 0, "meses_parciais": 0},
+        )
+
+    def test_meses_sem_fechar_quinquenio(self):
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(30)]),
+            {"quantidade": 0, "meses_parciais": 1},
+        )
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(89)]),
+            {"quantidade": 0, "meses_parciais": 2},
+        )
+
+    def test_bloco_de_90_nao_deixa_resto(self):
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(90)]),
+            {"quantidade": 1, "meses_parciais": 0},
+        )
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(180)]),
+            {"quantidade": 2, "meses_parciais": 0},
+        )
+
+    def test_resto_abaixo_de_30_depois_do_bloco_some(self):
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(100)]),
+            {"quantidade": 1, "meses_parciais": 0},
+        )
+
+    def test_170_dias_deixa_dois_meses(self):
+        self.assertEqual(
+            mod.contar_lp_usufruidas_90_dias([_periodo_lp(170)]),
+            {"quantidade": 1, "meses_parciais": 2},
+        )
+
+    def test_periodos_somam_antes_de_fechar_o_bloco(self):
+        segundo = date(2020, 1, 1) + timedelta(days=50)
+        contagem = mod.contar_lp_usufruidas_90_dias([
+            _periodo_lp(50),
+            _periodo_lp(40, segundo),
+        ])
+        self.assertEqual(contagem, {"quantidade": 1, "meses_parciais": 0})
 
 
 if __name__ == "__main__":

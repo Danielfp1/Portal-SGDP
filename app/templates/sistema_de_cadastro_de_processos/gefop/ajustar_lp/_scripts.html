@@ -1,0 +1,666 @@
+﻿<script>
+    let dados = [];
+    let buscaAplicada = '';
+    let paginaAtual = 1;
+    const itensPorPagina = 15;
+    let colunaAtualOrdenacao = 'data_publicacao';
+    let ordemAscendente = false;
+
+    const filtroConfigs = {
+        filtroReferencia: {
+            vazio: 'Todas as Referências',
+            valor: item => String(item.referencia_id ?? ''),
+            label: item => String(item.referencia_texto || item.referencia || '')
+        },
+        filtroCre: {
+            vazio: 'Todas as CREs',
+            valor: item => String(item.cre === '-' ? '' : item.cre ?? ''),
+            label: item => String(item.cre === '-' ? '' : item.cre ?? '')
+        },
+        filtroMunicipio: {
+            vazio: 'Todos os Municípios',
+            valor: item => String(item.municipio === '-' ? '' : item.municipio ?? ''),
+            label: item => String(item.municipio === '-' ? '' : item.municipio ?? '')
+        },
+        filtroLotacao: {
+            vazio: 'Todas as Lotações',
+            valor: item => String(item.lotacao === '-' ? '' : item.lotacao ?? ''),
+            label: item => String(item.lotacao === '-' ? '' : item.lotacao ?? '')
+        },
+        filtroStatus: {
+            vazio: 'Todos os Status',
+            valor: item => item.status_lp === 'lp_ajustada' ? 'concluido' : 'pendente',
+            label: item => item.status_lp === 'lp_ajustada' ? 'Concluído' : 'Pendente'
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const buscaInput = document.getElementById('buscaTabela');
+        if (buscaInput) {
+            buscaInput.addEventListener('keydown', event => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    executarBusca();
+                }
+            });
+        }
+
+        Object.keys(filtroConfigs).forEach(id => {
+            const select = document.getElementById(id);
+            if (select) {
+                select.addEventListener('change', () => {
+                    atualizarOpcoesFiltros(id);
+                    paginaAtual = 1;
+                    aplicarFiltros();
+                });
+            }
+        });
+
+        const btnBuscar = document.getElementById('btnBuscarTabela');
+        if (btnBuscar) {
+            btnBuscar.addEventListener('click', executarBusca);
+        }
+
+        const btnLimpar = document.getElementById('btnLimparFiltros');
+        if (btnLimpar) {
+            btnLimpar.addEventListener('click', limparTodosFiltros);
+        }
+
+        const checkAll = document.getElementById('checkAllProcessos');
+        if (checkAll) {
+            checkAll.addEventListener('change', function() {
+                document.querySelectorAll('.proc-checkbox:not(:disabled)').forEach(cb => {
+                    cb.checked = this.checked;
+                });
+            });
+        }
+
+        const btnLote = document.getElementById('btnExecutarLoteRhnet');
+        if (btnLote) {
+            btnLote.addEventListener('click', event =>
+                executarLoteRhnet(event.currentTarget)
+            );
+        }
+
+        atualizarIconesOrdenacao();
+        carregarRegistros();
+    });
+
+    function normalizarTexto(valor) {
+        return String(valor || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase('pt-BR')
+            .trim();
+    }
+
+    function limparTodosFiltros() {
+        const busca = document.getElementById('buscaTabela');
+        if (busca) busca.value = '';
+        buscaAplicada = '';
+
+        Object.keys(filtroConfigs).forEach(id => {
+            const select = document.getElementById(id);
+            if (select) select.value = '';
+        });
+
+        atualizarOpcoesFiltros();
+        paginaAtual = 1;
+        aplicarFiltros();
+    }
+
+    function executarBusca() {
+        buscaAplicada = document.getElementById('buscaTabela')?.value || '';
+        paginaAtual = 1;
+        aplicarFiltros();
+    }
+
+    async function carregarRegistros() {
+        const tabela = document.getElementById('tabelaAposentados');
+        if (!tabela) return;
+
+        const corpo = tabela.querySelector('tbody');
+        const url = new URL(tabela.dataset.url, window.location.href);
+
+        try {
+            const resposta = await fetch(url, {
+                headers: { Accept: 'application/json' }
+            });
+
+            if (!resposta.ok) {
+                throw new Error(`Falha ao carregar registros (HTTP ${resposta.status}).`);
+            }
+
+            const registros = await resposta.json();
+            dados = Array.isArray(registros) ? registros : [];
+            atualizarOpcoesFiltros();
+            selecionarReferenciaPadrao();
+            aplicarFiltros();
+        } catch (erro) {
+            console.error('Erro ao carregar os registros de licença-prêmio:', erro);
+            if (corpo) {
+                corpo.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Não foi possível carregar os registros.</td></tr>';
+            }
+            const info = document.getElementById('infoPaginacao');
+            if (info) info.textContent = 'Não foi possível carregar os registros.';
+        } finally {
+            const spinner = document.getElementById('loading_spinner');
+            if (spinner) spinner.classList.add('d-none');
+        }
+    }
+
+    function obterValoresFiltros() {
+        return Object.fromEntries(Object.keys(filtroConfigs).map(id => [
+            id,
+            document.getElementById(id)?.value || ''
+        ]));
+    }
+
+    function registroAtendeFiltros(registro, filtros, ignorarId = '') {
+        return Object.entries(filtroConfigs).every(([id, config]) => {
+            if (id === ignorarId || !filtros[id]) return true;
+            return config.valor(registro) === String(filtros[id]);
+        });
+    }
+
+    function ordenarOpcoes(id, opcoes) {
+        return opcoes.sort(([valorA, labelA], [valorB, labelB]) => {
+            if (id === 'filtroReferencia') {
+                const dataA = String(labelA).includes('/')
+                    ? String(labelA).split('/').reverse().join('')
+                    : labelA;
+                const dataB = String(labelB).includes('/')
+                    ? String(labelB).split('/').reverse().join('')
+                    : labelB;
+                return dataB.localeCompare(dataA, 'pt-BR', { numeric: true });
+            }
+            return String(labelA).localeCompare(String(labelB), 'pt-BR', {
+                numeric: true,
+                sensitivity: 'base'
+            });
+        });
+    }
+
+    function atualizarOpcoesFiltros(filtroPrioritario = '') {
+        const ids = Object.keys(filtroConfigs);
+        const filtros = obterValoresFiltros();
+        const idsOrdenados = ids.filter(id => id !== filtroPrioritario);
+        if (filtroPrioritario) idsOrdenados.push(filtroPrioritario);
+
+        idsOrdenados.forEach(id => {
+            const select = document.getElementById(id);
+            const config = filtroConfigs[id];
+            if (!select) return;
+
+            const opcoes = new Map();
+            dados
+                .filter(registro => registroAtendeFiltros(registro, filtros, id))
+                .forEach(registro => {
+                    const valor = config.valor(registro);
+                    if (valor) opcoes.set(String(valor), config.label(registro) || valor);
+                });
+
+            const valoresOrdenados = ordenarOpcoes(id, [...opcoes.entries()]);
+            const valorSelecionado = filtros[id];
+            select.innerHTML = '<option value="">' + config.vazio + '</option>' +
+                valoresOrdenados.map(([valor, label]) =>
+                    '<option value="' + escapeHtml(valor) + '">' + escapeHtml(label) + '</option>'
+                ).join('');
+
+            if (valorSelecionado && opcoes.has(valorSelecionado)) {
+                select.value = valorSelecionado;
+            } else {
+                select.value = '';
+                filtros[id] = '';
+            }
+        });
+    }
+
+    function selecionarReferenciaPadrao() {
+        const select = document.getElementById('filtroReferencia');
+        if (!select || select.value) return;
+
+        const opcao = Array.from(select.options)
+            .filter(option => option.value)
+            .sort((opcaoA, opcaoB) => {
+                const referenciaA = String(opcaoA.textContent).match(/\b(\d{1,2})\/(\d{4})\b/);
+                const referenciaB = String(opcaoB.textContent).match(/\b(\d{1,2})\/(\d{4})\b/);
+                if (!referenciaA || !referenciaB) return 0;
+
+                const valorA = Number(referenciaA[2]) * 100 + Number(referenciaA[1]);
+                const valorB = Number(referenciaB[2]) * 100 + Number(referenciaB[1]);
+                return valorB - valorA;
+            })[0];
+
+        if (opcao) {
+            select.value = opcao.value;
+            atualizarOpcoesFiltros('filtroReferencia');
+        }
+    }
+
+    function getDadosFiltrados() {
+        const busca = normalizarTexto(buscaAplicada);
+        const filtroAtual = {
+            referencia: document.getElementById('filtroReferencia')?.value || '',
+            cre: document.getElementById('filtroCre')?.value || '',
+            municipio: document.getElementById('filtroMunicipio')?.value || '',
+            lotacao: document.getElementById('filtroLotacao')?.value || '',
+            status: document.getElementById('filtroStatus')?.value || ''
+        };
+
+        return dados.filter(registro => {
+            const valoresBusca = [
+                registro.processo,
+                registro.cpf,
+                registro.matricula,
+                registro.nome,
+                registro.cre,
+                registro.municipio,
+                registro.lotacao,
+                registro.referencia_texto
+            ].map(valor => normalizarTexto(valor));
+
+            if (busca && !valoresBusca.some(valor => valor.includes(busca))) {
+                return false;
+            }
+
+            const filtrosParaComparar = {
+                filtroReferencia: filtroAtual.referencia,
+                filtroCre: filtroAtual.cre,
+                filtroMunicipio: filtroAtual.municipio,
+                filtroLotacao: filtroAtual.lotacao,
+                filtroStatus: filtroAtual.status
+            };
+            return registroAtendeFiltros(registro, filtrosParaComparar);
+        });
+    }
+
+    function obterMesAnoReferencia(registros) {
+        const select = document.getElementById('filtroReferencia');
+        const textoReferencia = select?.selectedOptions?.[0]?.textContent || '';
+        const referencia = textoReferencia.match(/\b(\d{1,2})\/(\d{4})\b/)
+            || String(registros[0]?.referencia_texto || registros[0]?.referencia || '')
+                .match(/\b(\d{1,2})\/(\d{4})\b/);
+
+        return referencia
+            ? { mes: referencia[1].padStart(2, '0'), ano: referencia[2] }
+            : { mes: null, ano: null };
+    }
+
+    function aplicarFiltros() {
+        const tabela = document.getElementById('tabelaAposentados');
+        if (!tabela) return;
+
+        const corpo = tabela.querySelector('tbody');
+        const dadosFiltrados = getDadosFiltrados();
+        const totalRegistros = dadosFiltrados.length;
+
+        document.getElementById('badgeTotalRegistros').textContent = `Total: ${totalRegistros}`;
+
+        const linhasOrdenadas = [...dadosFiltrados].sort((linhaA, linhaB) => {
+            const valorA = String(linhaA[colunaAtualOrdenacao] ?? '').trim();
+            const valorB = String(linhaB[colunaAtualOrdenacao] ?? '').trim();
+
+            let comparacao = 0;
+            if (colunaAtualOrdenacao === 'data_publicacao') {
+                const dataA = valorA.includes('/') ? valorA.split('/').reverse().join('') : valorA;
+                const dataB = valorB.includes('/') ? valorB.split('/').reverse().join('') : valorB;
+                comparacao = dataA.localeCompare(dataB, 'pt-BR', { numeric: true });
+            } else if (colunaAtualOrdenacao === 'processo') {
+                comparacao = Number(valorA || 0) - Number(valorB || 0);
+            } else {
+                comparacao = valorA.localeCompare(valorB, 'pt-BR', { numeric: true, sensitivity: 'base' });
+            }
+
+            return ordemAscendente ? comparacao : -comparacao;
+        });
+
+        const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itensPorPagina));
+        if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+
+        const inicio = (paginaAtual - 1) * itensPorPagina;
+        const fim = inicio + itensPorPagina;
+        const pagina = linhasOrdenadas.slice(inicio, fim);
+
+        corpo.innerHTML = '';
+        pagina.forEach(registro => corpo.appendChild(criarLinha(registro)));
+
+        const info = document.getElementById('infoPaginacao');
+        if (totalRegistros === 0) {
+            info.innerHTML = 'Nenhum registro encontrado para este filtro.';
+        } else {
+            info.innerHTML = `Mostrando de <strong>${inicio + 1}</strong> até <strong>${Math.min(fim, totalRegistros)}</strong> de <strong>${totalRegistros}</strong> registros filtrados.`;
+        }
+
+        renderizarBotoesPaginacao(totalPaginas);
+        atualizarIconesOrdenacao();
+    }
+
+    function criarLinha(registro) {
+        const linha = document.createElement('tr');
+        linha.className = 'linha-registro border-bottom';
+
+        const statusLp = registro.status_lp;
+        const ehConcluido = statusLp === 'lp_ajustada';
+
+        if (ehConcluido) {
+            linha.classList.add('linha-concluida');
+        }
+
+        // Checkbox para seleção em lote (desabilitado se já estiver concluído)
+        const tdCheck = document.createElement('td');
+        tdCheck.className = 'text-center';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'form-check-input proc-checkbox';
+        checkbox.value = registro.superintendente_id || registro.processo || '';
+        checkbox.dataset.processo = registro.processo || '';
+        checkbox.dataset.cpf = registro.cpf || '';
+        checkbox.dataset.vinculo = registro.matricula || '';
+        if (ehConcluido) {
+            checkbox.disabled = true; // Impede seleção no lote
+        }
+        tdCheck.appendChild(checkbox);
+        linha.appendChild(tdCheck);
+
+        // Processo
+        const processo = document.createElement('td');
+        processo.className = 'text-center fw-bold text-dark';
+        processo.textContent = String(registro.processo) === '202500006057372' ? '' : registro.processo || '';
+        linha.appendChild(processo);
+
+        // Servidor / Vínculo
+        const servidor = document.createElement('td');
+        const nome = document.createElement('div');
+        nome.className = 'fw-bold text-primary';
+        nome.textContent = registro.nome || '';
+        const identificacao = document.createElement('div');
+        identificacao.className = 'text-muted mt-1';
+        identificacao.style.fontSize = '0.78rem';
+        identificacao.innerHTML = `CPF: ${escapeHtml(registro.cpf || '')}<br>Vínculo: ${escapeHtml(registro.matricula || '')}`;
+        servidor.append(nome, identificacao);
+        linha.appendChild(servidor);
+
+        // CRE / Município
+        const localizacao = document.createElement('td');
+        localizacao.style.fontSize = '0.78rem';
+        const badgeCre = document.createElement('span');
+        badgeCre.className = 'badge bg-secondary text-white px-2 py-1';
+        badgeCre.textContent = registro.cre || '-';
+        const cidade = document.createElement('div');
+        cidade.className = 'mt-1 text-dark';
+        cidade.textContent = `Município: ${registro.municipio || '-'}`;
+        localizacao.append(badgeCre, cidade);
+        linha.appendChild(localizacao);
+
+        // Lotação
+        const lotacao = document.createElement('td');
+        const nomeLotacao = document.createElement('div');
+        nomeLotacao.className = 'text-muted text-break px-1';
+        nomeLotacao.style.fontSize = '0.78rem';
+        nomeLotacao.textContent = registro.lotacao || '-';
+        nomeLotacao.title = registro.lotacao || '';
+        lotacao.appendChild(nomeLotacao);
+        linha.appendChild(lotacao);
+
+        // Data Publicação
+        const dataPublicacao = document.createElement('td');
+        dataPublicacao.className = 'text-center fw-semibold';
+        dataPublicacao.textContent = registro.data_publicacao || '';
+        linha.appendChild(dataPublicacao);
+
+        // Classificação
+        const classificacao = document.createElement('td');
+        classificacao.className = 'text-center';
+        const badgeClassificacao = document.createElement('span');
+        badgeClassificacao.className = 'badge bg-light text-dark border px-2 py-1';
+        badgeClassificacao.textContent = registro.classificacao || '';
+        classificacao.appendChild(badgeClassificacao);
+        linha.appendChild(classificacao);
+
+        // Status (Exibe Concluído se lp_ajustada, ou Pendente se null/vazio)
+        const status = document.createElement('td');
+        status.className = 'text-center';
+        const badgeStatus = document.createElement('span');
+        if (ehConcluido) {
+            badgeStatus.className = 'badge bg-success text-white px-2 py-1 fw-bold shadow-sm';
+            badgeStatus.textContent = 'CONCLUÍDO';
+        } else {
+            badgeStatus.className = 'badge bg-warning text-dark px-2 py-1 fw-bold shadow-sm';
+            badgeStatus.textContent = 'PENDENTE';
+        }
+        status.appendChild(badgeStatus);
+        linha.appendChild(status);
+
+        // Detalhes & Botão Ação Individual
+        const detalhes = document.createElement('td');
+        detalhes.className = 'text-center';
+        const containerAcoes = document.createElement('div');
+        containerAcoes.className = 'd-flex flex-column gap-1 align-items-center';
+
+        const periodo = document.createElement('div');
+        periodo.className = 'p-1 bg-light rounded border border-warning text-dark shadow-sm w-100 text-start';
+        periodo.style.fontSize = '0.7rem';
+        periodo.innerHTML = `Início: ${escapeHtml(registro.inicio_licenca || '')}<br>Término: ${escapeHtml(registro.termino_licenca || '')}<br><span class="fw-bold text-muted" style="font-size: 0.65rem;">Fonte: ${escapeHtml(registro.origem_ocorrencia || '')}</span>`;
+        containerAcoes.appendChild(periodo);
+
+        // Se NÃO estiver concluído, exibe o botão de ajuste. Se estiver concluído, oculta o botão e exibe texto informativo.
+        if (!ehConcluido) {
+            const btnAjustar = document.createElement('button');
+            btnAjustar.type = 'button';
+            btnAjustar.className = 'btn btn-sm btn-outline-primary py-0 px-2 fw-bold shadow-sm mt-1';
+            btnAjustar.style.fontSize = '0.72rem';
+            btnAjustar.innerHTML = '<i class="bi bi-gear-fill me-1"></i> Ajustar Ocorrência';
+            btnAjustar.title = 'Ajustar Ocorrência RHnet';
+            btnAjustar.onclick = event =>
+                ajustarOcorrênciaIndividual(registro, event.currentTarget);
+            containerAcoes.appendChild(btnAjustar);
+        } else {
+            const lblFinalizado = document.createElement('span');
+            lblFinalizado.className = 'text-success fw-bold mt-1';
+            lblFinalizado.style.fontSize = '0.72rem';
+            lblFinalizado.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Finalizado';
+            containerAcoes.appendChild(lblFinalizado);
+        }
+
+        detalhes.appendChild(containerAcoes);
+        linha.appendChild(detalhes);
+
+        return linha;
+    }
+
+    async function ajustarOcorrênciaIndividual(registro, botao) {
+        if (!confirm(`Deseja ajustar a ocorrência RHnet para o processo ${registro.processo}?`)) return;
+
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            botao.disabled = true;
+
+            // Solicita credenciais do Expresso antes de chamar o robô
+            if (typeof getCredentials === 'function' && !await getCredentials('Expresso')) {
+                if (typeof destravarPagina === 'function') destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const resposta = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.ajustar_lp_rhnet') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: registro.processo,
+                    cpf: registro.cpf,
+                    vinculo: registro.matricula,
+                    tipo_aposentadoria: registro.classificacao,
+                    data_publicacao: registro.data_publicacao,
+                    tipo_status: 'enviado_goiasprev'
+                })
+            });
+
+            const resultado = await resposta.json();
+            if (resposta.ok && resultado.status !== 'error') {
+                alert(resultado.message || 'Ocorrência ajustada com sucesso!');
+                carregarRegistros();
+            } else {
+                alert('Erro: ' + (resultado.message || 'Falha ao ajustar ocorrência.'));
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (erro) {
+            console.error('Erro:', erro);
+            alert('Erro de comunicação com o servidor.');
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        }
+    }
+
+    async function executarLoteRhnet(botao) {
+        const selecionados = Array.from(document.querySelectorAll('.proc-checkbox:checked'));
+        const filtroReferencia = document.getElementById('filtroReferencia')?.value || '';
+        const registrosFiltrados = getDadosFiltrados();
+        const { mes, ano } = obterMesAnoReferencia(registrosFiltrados);
+        const idsParaLote = selecionados.length
+            ? selecionados.map(cb => cb.value).filter(Boolean)
+            : registrosFiltrados
+                .map(registro => String(registro.superintendente_id || registro.processo || ''))
+                .filter(Boolean);
+        const quantidade = idsParaLote.length;
+        const escopo = selecionados.length
+            ? `${selecionados.length} processos selecionados`
+            : `todos os ${quantidade} processos do filtro atual`;
+
+        if (quantidade === 0) {
+            alert('Nenhum processo encontrado para executar o lote.');
+            return;
+        }
+
+        if (!confirm(`Deseja executar o ajuste em lote para ${escopo}?`)) return;
+
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Executando...';
+            botao.disabled = true;
+
+            // Solicita credenciais do Expresso para o lote
+            if (typeof getCredentials === 'function' && !await getCredentials('Expresso')) {
+                if (typeof destravarPagina === 'function') destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const resposta = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.ajustar_lp_rhnet_lote') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    selected_ids: idsParaLote,
+                    referencia_id: filtroReferencia || null,
+                    mes,
+                    ano
+                })
+            });
+
+            const resultado = await resposta.json();
+            if (resposta.ok) {
+                alert(resultado.message || 'Lote executado com sucesso!');
+                carregarRegistros();
+            } else {
+                alert('Erro no lote: ' + (resultado.message || 'Falha ao executar.'));
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (erro) {
+            console.error('Erro:', erro);
+            alert('Erro de comunicação com o servidor.');
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        }
+    }
+
+    function renderizarBotoesPaginacao(totalPaginas) {
+        const nav = document.getElementById('paginacaoTabela');
+        if (!nav) return;
+
+        let html = '';
+        html += `<li class="page-item ${paginaAtual === 1 ? 'disabled' : ''}">
+                     <a class="page-link" href="javascript:void(0)" onclick="mudarPagina(${paginaAtual - 1})">Anterior</a>
+                 </li>`;
+
+        const inicioP = Math.max(1, paginaAtual - 2);
+        const fimP = Math.min(totalPaginas, paginaAtual + 2);
+
+        for (let i = inicioP; i <= fimP; i++) {
+            html += `<li class="page-item ${i === paginaAtual ? 'active' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="mudarPagina(${i})">${i}</a>
+                   </li>`;
+        }
+
+        html += `<li class="page-item ${paginaAtual === totalPaginas || totalPaginas === 0 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="mudarPagina(${paginaAtual + 1})">Próximo</a>
+                 </li>`;
+
+        nav.innerHTML = html;
+    }
+
+    function mudarPagina(pagina) {
+        const totalRegistros = getDadosFiltrados().length;
+        const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itensPorPagina));
+
+        if (pagina >= 1 && pagina <= totalPaginas) {
+            paginaAtual = pagina;
+            aplicarFiltros();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function ordenarTabela(coluna) {
+        if (colunaAtualOrdenacao === coluna) {
+            ordemAscendente = !ordemAscendente;
+        } else {
+            colunaAtualOrdenacao = coluna;
+            ordemAscendente = true;
+        }
+
+        paginaAtual = 1;
+        aplicarFiltros();
+    }
+
+    function atualizarIconesOrdenacao() {
+        document.querySelectorAll('#tabelaAposentados thead th').forEach(th => {
+            const icone = th.querySelector('i.bi');
+            if (!icone) return;
+
+            const ehColunaAtual = th.getAttribute('onclick')?.includes(`'${colunaAtualOrdenacao}'`);
+
+            if (ehColunaAtual) {
+                icone.className = `bi bi-arrow-${ordemAscendente ? 'up' : 'down'} ms-1 text-primary`;
+                th.setAttribute('aria-sort', ordemAscendente ? 'ascending' : 'descending');
+            } else {
+                icone.className = 'bi bi-arrow-down-up ms-1 text-muted';
+                th.setAttribute('aria-sort', 'none');
+            }
+        });
+    }
+
+    function escapeHtml(valor) {
+        return String(valor || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+</script>

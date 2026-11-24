@@ -1,234 +1,145 @@
 """
-Popula a tabela SGDP_USUARIOS_SEI com o vínculo servidor ↔ usuário SEI.
+Popula SGDP_USUARIOS_SEI a partir de listar_usuarios em uma unidade SEI.
 
-Lista quem tem acesso a uma unidade via API listar_usuarios, tenta identificar
-cada pessoa pelo nome no cadastro de Servidor e grava (ou atualiza) o registro
-em UsuarioSei (servidor_id, usuario_sei_id, sigla).
+Mesma regra de popular_usuarios_sei_por_unidade.py, para um IdUnidade:
 
-Fluxo:
-  1. Chama listar_usuarios com IdUnidade.
-  2. Cruza Nome da API com Servidor (nome normalizado).
-  3. Insere ou atualiza UsuarioSei quando há exatamente um servidor correspondente.
+  1. IdUsuario já gravado: atualiza a sigla e não troca o servidor.
+  2. Sigla única já gravada: atualiza o IdUsuario.
+  3. Nome único em Servidor: insere ou atualiza o vínculo.
+  4. Sem match único, ou sigla de outra pessoa: não grava.
 
-Ignora IdUsuario inválido, nome não encontrado e homônimos (mais de um servidor
-com o mesmo nome). Autenticação: JWT Bearer via requests_session
-(app.config.requests).
+A SUPLIC é 12479. O padrão 15916 é a SGDP. Autenticação: JWT via requests_session.
 
 Uso:
-  python app/scripts/licença_premio/popular_usuarios_sei.py [--id-unidade ID]
+  python app/scripts/licença_premio/popular_usuarios_sei.py
+    [--id-unidade 12479]
+    [--dry-run]
 """
 
 import argparse
+import importlib.util
 import os
-import re
 import sys
-
-from requests.exceptions import RequestException, Timeout
-from sqlalchemy import select
+from pathlib import Path
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../.."))
 
 from app.config.config import create_context
 from app.config.db import db
-from app.config.requests import requests_session
-from app.models.base.Servidor import Servidor
-from app.models.base.UsuarioSei import UsuarioSei
 
-URL_LISTAR_USUARIOS = "https://sgdp.educacao.go.gov.br/api/sei_api/listar_usuarios"
-ID_UNIDADE = "15916" # 12479, 11158
-REQUEST_TIMEOUT = 120
+ID_UNIDADE = "15916"
+URL_MODULO = Path(__file__).with_name("popular_usuarios_sei_por_unidade.py")
+
+
+def carregar_modulo():
+    """Carrega o script de várias unidades sem executá-lo."""
+    spec = importlib.util.spec_from_file_location(
+        "popular_usuarios_sei_por_unidade",
+        URL_MODULO,
+    )
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"Não foi possível carregar {URL_MODULO}")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
 
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Popula UsuarioSei a partir da API listar_usuarios do SGDP.",
+        description="Popula UsuarioSei a partir de listar_usuarios de uma unidade.",
     )
     parser.add_argument(
         "--id-unidade",
         default=ID_UNIDADE,
-        help=f"IdUnidade enviado na API (padrão: {ID_UNIDADE})",
+        help=f"IdUnidade enviado na API (padrão: {ID_UNIDADE}; SUPLIC: 12479)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Só simula; não grava no banco.",
     )
     return parser.parse_args()
 
 
-def normalizar_nome(s: str | None) -> str:
-    if not s:
-        return ""
-    texto = " ".join(str(s).strip().split())
-    return texto.casefold()
-
-
-def buscar_usuarios_sei(id_unidade: str) -> list:
-    """
-    Consulta a API listar_usuarios e devolve a lista de usuários da unidade.
-    """
-    payload = {"IdUnidade": id_unidade, "IdUsuario": ""}
-    try:
-        resp = requests_session.post(
-            URL_LISTAR_USUARIOS, json=payload, timeout=REQUEST_TIMEOUT
-        )
-        resp.raise_for_status()
-        data = resp.json()
-    except (RequestException, Timeout) as exc:
-        raise SystemExit(f"Erro HTTP ao chamar listar_usuarios: {exc}") from exc
-    except ValueError as exc:
-        raise SystemExit(f"Resposta não é JSON válido: {exc}") from exc
-
-    if data.get("status") != "success":
-        raise SystemExit(
-            f"API retornou status diferente de success: {data!r}"
-        )
-    lista = data.get("data")
-    if lista is None:
-        raise SystemExit(f"Resposta sem campo 'data': {data!r}")
-    if not isinstance(lista, list):
-        raise SystemExit(f"Campo 'data' não é lista: {data!r}")
-    return lista
-
-
-def indice_servidores_por_nome():
-    """
-    Monta um índice nome normalizado → lista de candidatos em Servidor.
-    """
-    stmt = select(Servidor.id, Servidor.nome, Servidor.cpf)
-    rows = db.session.execute(stmt).all()
-    por_nome: dict[str, list[dict]] = {}
-    for row in rows:
-        chave = normalizar_nome(row.nome)
-        if not chave:
+def imprimir_excecoes(excecoes: list[dict]) -> None:
+    por_motivo = {
+        "nome_nao_encontrado": "Nome da API sem servidor único no SGDP",
+        "homonimo": "Homônimos (não gravados)",
+        "ambiguo_sigla": "Sigla repetida em mais de uma pessoa",
+        "conflito_sigla": "Sigla já usada por outra pessoa",
+        "conflito_sigla_nome": "Sigla e nome apontam servidores diferentes",
+        "conflito_servidor": "Servidor já ligado a outro IdUsuario",
+        "nome_diverge_do_vinculo": "Nome do SEI não é o do servidor já ligado ao id",
+        "sigla_atualizada_nome_diverge": "Sigla atualizada; o nome do SEI aponta outro servidor",
+    }
+    for motivo, titulo in por_motivo.items():
+        linhas = [row for row in excecoes if row.get("motivo") == motivo]
+        if not linhas:
             continue
-        por_nome.setdefault(chave, []).append(
-            {"id": row.id, "nome": row.nome or "", "cpf": row.cpf or ""}
-        )
-    return por_nome
-
-
-def parse_id_usuario(val) -> int | None:
-    """
-    Valida e converte IdUsuario da API para inteiro; retorna None se inválido.
-    """
-    if val is None:
-        return None
-    s = str(val).strip()
-    if not s:
-        return None
-    if not re.fullmatch(r"\d+", s):
-        return None
-    return int(s)
+        print(f"\n--- {titulo} ---")
+        for row in linhas:
+            extra = row.get("candidatos_cpf") or ""
+            print(
+                f"  Nome={row.get('nome_api')!r} | IdUsuario={row.get('id_usuario_sei')} "
+                f"| Sigla={row.get('sigla')!r}"
+                + (f" | {extra}" if extra else "")
+            )
 
 
 def main():
-    """
-    Orquestra listagem da unidade, match com Servidor e gravação em UsuarioSei.
-    """
+    """Lista uma unidade e grava UsuarioSei com a mesma ordem do script multi-unidade."""
     args = parse_args()
+    modulo = carregar_modulo()
 
     app = create_context()
     with app.app_context():
         print(f"IdUnidade: {args.id_unidade}")
-        print(f"Endpoint: {URL_LISTAR_USUARIOS}")
+        print(f"Endpoint: {modulo.URL_LISTAR_USUARIOS}")
         print("Autenticação: requests_session (app.config.requests)")
+        if args.dry_run:
+            print("Modo: dry-run (não grava no banco)")
 
-        por_nome = indice_servidores_por_nome()
-        usuarios_api = buscar_usuarios_sei(args.id_unidade)
+        por_nome = modulo.indice_servidores_por_nome()
+        por_servidor, por_id_sei, por_sigla = modulo.indice_usuario_sei_existente()
+        print(f"Consultando unidade {args.id_unidade}...", flush=True)
+        lista = modulo.buscar_usuarios_sei(args.id_unidade)
+        print(f"  Retornados: {len(lista)}", flush=True)
 
-        total_api = len(usuarios_api)
-        inseridos = 0
-        atualizados = 0
-        ignorados_id = 0
-        homonimos: list[dict] = []
-        nao_encontrados: list[dict] = []
+        usuarios, _totais, ignorados_id = modulo.deduplicar_por_id_usuario(
+            {args.id_unidade: lista}
+        )
+        contagem = modulo.processar_usuarios(
+            usuarios,
+            por_nome,
+            por_servidor,
+            por_id_sei,
+            por_sigla,
+            dry_run=args.dry_run,
+        )
 
-        for item in usuarios_api:
-            nome_api = (item or {}).get("Nome") or ""
-            chave = normalizar_nome(nome_api)
-            id_usuario = parse_id_usuario((item or {}).get("IdUsuario"))
-            sigla = str((item or {}).get("Sigla") or "").strip()
-
-            if id_usuario is None:
-                ignorados_id += 1
-                print(
-                    f"  Ignorado (IdUsuario inválido ou vazio): "
-                    f"Nome={nome_api!r} Sigla={sigla!r}",
-                    flush=True,
-                )
-                continue
-
-            candidatos = por_nome.get(chave, [])
-            if len(candidatos) == 0:
-                nao_encontrados.append(
-                    {
-                        "nome_api": nome_api,
-                        "id_usuario_sei": id_usuario,
-                        "sigla": sigla,
-                    }
-                )
-                continue
-            if len(candidatos) > 1:
-                homonimos.append(
-                    {
-                        "nome_api": nome_api,
-                        "nome_normalizado": chave,
-                        "id_usuario_sei": id_usuario,
-                        "sigla": sigla,
-                        "servidores": list(candidatos),
-                    }
-                )
-                continue
-
-            servidor_id = candidatos[0]["id"]
-            existente = (
-                db.session.query(UsuarioSei)
-                .filter_by(servidor_id=servidor_id)
-                .first()
-            )
-            if existente:
-                existente.usuario_sei_id = id_usuario
-                existente.sigla = sigla
-                atualizados += 1
-            else:
-                db.session.add(
-                    UsuarioSei(
-                        servidor_id=servidor_id,
-                        usuario_sei_id=id_usuario,
-                        sigla=sigla,
-                    )
-                )
-                inseridos += 1
-
-        try:
-            db.session.commit()
-        except Exception as exc:
+        if args.dry_run:
             db.session.rollback()
-            raise SystemExit(f"Falha ao gravar no banco: {exc}") from exc
+        elif contagem.inseridos > 0 or contagem.atualizados > 0:
+            try:
+                db.session.commit()
+            except Exception as exc:
+                db.session.rollback()
+                raise SystemExit(f"Falha ao gravar no banco: {exc}") from exc
 
         print("\n--- Resumo ---")
-        print(f"Total retornado pela API: {total_api}")
-        print(f"Registros inseridos: {inseridos}")
-        print(f"Registros atualizados: {atualizados}")
+        print(f"Total retornado pela API: {len(lista)}")
+        print(f"Únicos após dedupe por IdUsuario: {len(usuarios)}")
+        print(f"Registros inseridos: {contagem.inseridos}")
+        print(f"Registros atualizados: {contagem.atualizados}")
+        print(f"Já estavam iguais: {contagem.inalterados}")
         print(f"Ignorados (IdUsuario inválido/vazio): {ignorados_id}")
-        print(f"Ignorados (nome não encontrado no SGDP): {len(nao_encontrados)}")
-        print(f"Ignorados (homônimos no cadastro): {len(homonimos)}")
+        print(f"Exceções: {len(contagem.excecoes)}")
+        for linha in contagem.logs:
+            print(linha)
+        if args.dry_run:
+            print("(dry-run: nenhuma alteração persistida)")
 
-        if nao_encontrados:
-            print("\n--- Nome da API sem servidor único no SGDP ---")
-            for row in nao_encontrados:
-                print(
-                    f"  Nome={row['nome_api']!r} | IdUsuario SEI={row['id_usuario_sei']} "
-                    f"| Sigla={row['sigla']!r}"
-                )
-
-        if homonimos:
-            print("\n--- Homônimos (não gravados; há mais de um servidor com o mesmo nome) ---")
-            for row in homonimos:
-                print(
-                    f"  API: Nome={row['nome_api']!r} | IdUsuario={row['id_usuario_sei']} "
-                    f"| Sigla={row['sigla']!r}"
-                )
-                for s in row["servidores"]:
-                    print(
-                        f"    - servidor id={s['id']} cpf={s['cpf']!r} nome={s['nome']!r}"
-                    )
+        imprimir_excecoes(contagem.excecoes)
 
 
 if __name__ == "__main__":

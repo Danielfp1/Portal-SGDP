@@ -8,7 +8,7 @@ from typing import Any, Optional
 from flask import session
 
 from app.config.requests import requests_session
-from app.services.sistema_de_licenca_premio.utils import SISTEMA_LP, e_usuario_debug_lp
+from app.services.sistema_de_licenca_premio.utils import SISTEMA_LP, pode_usar_debug_sandbox_lp
 
 
 def _resposta_negada():
@@ -22,11 +22,18 @@ def _url_debug_sandbox(path: str = "") -> str:
     return f"{base}/{path}"
 
 
-def _chamar_api(method: str, path: str = "", json_body: Optional[dict] = None) -> tuple[dict[str, Any], int]:
+def _chamar_api(
+    method: str,
+    path: str = "",
+    json_body: Optional[dict] = None,
+    params: Optional[dict] = None,
+) -> tuple[dict[str, Any], int]:
     url = _url_debug_sandbox(path)
     kwargs = {"timeout": 30}
     if json_body is not None:
         kwargs["json"] = json_body
+    if params:
+        kwargs["params"] = params
     response = requests_session.request(method, url, **kwargs)
     try:
         body = response.json() or {}
@@ -52,14 +59,16 @@ def _atualizar_sessao_perfil_lp(nivel_acesso: dict[str, Any] | None) -> None:
     session["acessos"] = acessos
 
 
-def buscar_debug_sandbox_lp_bff():
-    if not e_usuario_debug_lp():
+def buscar_debug_sandbox_lp_bff(processo=None):
+    if not pode_usar_debug_sandbox_lp():
         return _resposta_negada()
-    return _chamar_api("GET")
+    texto = str(processo or "").strip()
+    params = {"processo": texto} if texto else None
+    return _chamar_api("GET", params=params)
 
 
 def atualizar_perfil_debug_sandbox_lp_bff(nivel_acesso_id):
-    if not e_usuario_debug_lp():
+    if not pode_usar_debug_sandbox_lp():
         return _resposta_negada()
     body, status_code = _chamar_api("POST", "perfil", {"nivel_acesso_id": nivel_acesso_id})
     if body.get("status") == "success":
@@ -67,12 +76,15 @@ def atualizar_perfil_debug_sandbox_lp_bff(nivel_acesso_id):
     return body, status_code
 
 
-def atualizar_processo_debug_sandbox_lp_bff(status_id=None, eventos_json=None):
-    if not e_usuario_debug_lp():
+def atualizar_processo_debug_sandbox_lp_bff(status_id=None, eventos_json=None, processo=None):
+    if not pode_usar_debug_sandbox_lp():
         return _resposta_negada()
     payload: dict[str, Any] = {}
     if status_id is not None:
         payload["status_id"] = status_id
     if eventos_json is not None:
         payload["eventos_json"] = eventos_json
+    texto = str(processo or "").strip()
+    if texto:
+        payload["processo"] = texto
     return _chamar_api("POST", "processo", payload)

@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Encaminhar processo SUPLIC
 
-**Status:** fase 2 implementada — status 1 (teste SGDP; produção CORSET+GEMOS); status 8 → SGDP / `status_id` 9; status 7 → SUCA / `status_id` 11.  
+**Status:** fase 2 implementada — status 1 com `LP_SEI_AMBIENTE = "producao"` (CORSET+GEMOS); status 8 → SGDP / `status_id` 9; status 7 → SUCA / `status_id` 11.  
 **Data:** 21/09/2026
 
 ## Objetivo
@@ -13,9 +13,9 @@ Completar a UX do fluxo **SUPLIC** após a geração do despacho da etapa:
 
 Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
 
-As ações da listagem (**Analisar**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` (um botão por vez). **Elaborar despacho** fica na página Análise. A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Preview das ações: só o 11. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
+As ações da listagem (**Analisar**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` (um botão por vez). **Elaborar despacho** fica na página Análise. A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 também executam as ações. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
 
-**Fora de escopo nesta entrega:** `concluir_processo`, `evento_certidao_corset`. O texto do despacho SUPLIC cita GEMOS e CORSET por extenso; o **envio automático em teste** vai só para SGDP. Em produção o interruptor `LP_SEI_AMBIENTE = "producao"` manda para CORSET e GEMOS (lista `UnidadesDestino`).
+**Fora de escopo nesta entrega:** `concluir_processo`, `evento_certidao_corset`. O texto do despacho SUPLIC cita GEMOS e CORSET por extenso; com `LP_SEI_AMBIENTE = "producao"` o envio automático manda para CORSET e GEMOS (lista `UnidadesDestino`). Rollback `"teste"` manda só para SGDP.
 
 ## Parâmetros SEI
 
@@ -29,7 +29,7 @@ Constantes em `sgdp/app/services/api/sistema_de_licenca_premio/constantes_lp.py`
 | Consulta assinatura | `consultar_documento` com `IdUnidade` **12479** | idem | idem | idem |
 | Pós-sucesso banco | `status_id` → **2** (*Análise CORSET*) — **provisório** | idem | `status_id` → **9** (RH NET) | `status_id` → **11** (Finalizado) |
 
-No lançamento, trocar só `LP_SEI_AMBIENTE` para `"producao"`. Não espalhar IDs de unidade no restante do código.
+Ambiente ativo: `LP_SEI_AMBIENTE = "producao"`. Para voltar ao destino de teste, trocar só essa constante. Não espalhar IDs de unidade no restante do código.
 
 ## Coluna Ação (`status_id` 1, 7 e 8)
 
@@ -79,9 +79,14 @@ sequenceDiagram
     alt nao assinado
         Portal-->>Lista: flash warning com link + reload
     else assinado
-        API->>SEI: enviar_processo 12479 -> destinos do status
-        API->>API: status_id=2, commit
-        Portal-->>Lista: flash success + reload
+        API->>SEI: consultar despacho das linhas irmãs em 1, 4, 7 e 8
+        alt falta despacho, assinatura ou destinos diferentes
+            Portal-->>Lista: flash warning + reload, sem envio
+        else destino igual
+            API->>SEI: um enviar_processo
+            API->>API: cada linha 1, 7 ou 8 avança; GEMOS fica no 4
+            Portal-->>Lista: flash success + reload
+        end
     end
 ```
 
@@ -89,10 +94,14 @@ sequenceDiagram
 
 | Camada | Rota | Body |
 |--------|------|------|
-| Portal BFF | `POST /sistema_de_licenca_premio/verificar_encaminhar_processo` | `{ "processo": "..." }` |
+| Portal BFF | `POST /sistema_de_licenca_premio/verificar_encaminhar_processo` | `{ "processo": "...", "processo_lp_id": 1 }` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` | idem |
-| Portal BFF | `POST /sistema_de_licenca_premio/get_link_documento` | `{ "protocolo_documento": "..." }` |
+| Portal BFF | `POST /sistema_de_licenca_premio/get_link_documento` | `{ "protocolo_documento": "...", "processo": "..." }` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/get_link_documento` | idem |
+| Portal BFF | `POST /sistema_de_licenca_premio/limpar_evento_despacho_etapa` | `{ "processo": "..." }` |
+| API SGDP | `POST /api/sistema_de_licenca_premio/limpar_evento_despacho_etapa` | idem |
+| Portal BFF | `POST /sistema_de_licenca_premio/substituir_evento_despacho_etapa` | `{ "processo": "...", "protocolo_documento": "..." }` |
+| API SGDP | `POST /api/sistema_de_licenca_premio/substituir_evento_despacho_etapa` | idem |
 
 Resposta de sucesso ao **Incluir no SEI** (API e BFF):
 
@@ -130,6 +139,34 @@ Resposta — despacho assinado e processo encaminhado:
 }
 ```
 
+Resposta — documento do `eventos_json` inexistente no SEI (órfão), em **verificar_encaminhar** ou **get_link_documento** (HTTP 404, sem flash/reload no BFF):
+
+```json
+{
+  "status": "error",
+  "code": "DOCUMENTO_ORFAO",
+  "documento_nao_encontrado": true,
+  "message": "Documento não encontrado no SEI. Inclua outro ou escolha um documento já existente no processo.",
+  "reload": false
+}
+```
+
+O front abre o modal em dois passos. **Cancelar** → fecha sem alterar o banco. **Incluir outro** → `limpar_evento_despacho_etapa` (chave da etapa pelo `status_id`) → flash + reload. **Escolher existente** → select com docs do processo (`listar`/`detalhar`, opção **Informar número…**) → ao escolher na lista ou no blur do número digitado, `validar_evento_documento` exibe série + número + link **Abrir no SEI** (igual ao modal de despacho) → `substituir_evento_despacho_etapa` `{ processo, protocolo_documento }` (existência + pertencimento no SEI) → grava a chave → flash + reload (sem auto-abrir SEI). Número inválido bloqueia **Confirmar**. Lista vazia ou falha ao listar → mensagem e ainda permite **Informar número…**; também cancelar, voltar ou incluir outro. O mesmo modal vale para **Assinar** e **Encaminhar**. Falha ambígua do SEI (timeout etc.) não devolve a flag de órfão.
+
+## Linhas irmãs
+
+A linha clicada continua na regra acima: status 1, 7 ou 8, despacho da etapa gerado e assinado. A trava das outras linhas só corre depois disso.
+
+Linha ativa é `invalidado` falso. A trava olha as outras linhas ativas do mesmo número nos status 1 (Análise SUPLIC), 4 (Análise GEMOS), 7 (Indeferido) e 8 (Despacho Concessório). Cálculo (5), Análise final (6), RH NET (9), Finalizado (11), Finalizado Indeferido (12) e Não é LP (0) não travam.
+
+Cada uma precisa do despacho da etapa (`evento_despacho_suplic`, `evento_despacho_gemos`, `evento_despacho_indeferido` ou `evento_despacho_concessorio`). Assinado é a lista `Assinaturas` com pelo menos uma. GEMOS consulta na unidade GEMOS; os outros, na SUPLIC. Falha ao consultar o SEI não encaminha.
+
+Uma irmã sem despacho: `Há outro vínculo neste processo cujo despacho ainda não foi gerado.` Uma irmã com despacho sem assinatura: `Há outro vínculo neste processo cujo despacho ainda não está assinado.` e o link no mesmo formato do flash de hoje. Várias irmãs: o texto lista os números de `Vinculo.vinculo`; linha sem vínculo entra como `linha sem vínculo`. Com vários despachos gerados e sem assinatura, entra o link de cada um.
+
+O destino comparado é o conjunto de unidades que o encaminhamento daquela linha já usaria, não o id do status. Conjuntos diferentes: `As linhas ativas deste processo pedem destinos diferentes no SEI.` Sem envio. Conjunto igual: um envio. Cada linha em 1, 7 ou 8 avança pela regra dela (1 → 2, 7 → 11, 8 → 9). A linha em GEMOS (4) só precisa do despacho assinado; o status dela não muda.
+
+A consulta ao SEI e o envio ficam fora da transação. A gravação dos status é uma unidade, depois que o SEI responder. O aviso de trava é flash `warning` e a tela recarrega.
+
 ## Critério de assinatura
 
 - `consultar_documento` via `sei_api`, unidade **12479** (SUPLIC), `SinRetornarAssinaturas: "S"`.
@@ -141,11 +178,14 @@ Resposta — despacho assinado e processo encaminhado:
 |----------|-----------|----------|
 | Despacho criado | `success` | Texto de sucesso + link clicável para o documento |
 | Encaminhar — não assinado | `warning` | Aviso + link para assinar no SEI |
+| Encaminhar — irmã sem despacho ou sem assinatura, ou destinos diferentes | `warning` | Textos da seção Linhas irmãs; com despacho sem assinatura, o link do documento |
 | Assinar despacho — erro ao obter link | `error` | Mensagem amigável |
+| Documento órfão — após **Incluir outro** | `success` | Registro removido; incluir novamente |
+| Documento órfão — após **Escolher existente** | `success` | Documento vinculado à etapa |
 | Encaminhar — assinado e enviado | `success` | Processo encaminhado para {siglas do ambiente} com sucesso |
 | Erro SEI ou validação | `error` | Mensagem amigável |
 
-Todas usam `reload: true` no JSON para o front recarregar e exibir `_modal_flash`.
+Respostas com `reload: true` disparam o flash no próximo GET. A resposta de órfão (`DOCUMENTO_ORFAO`) usa `reload: false` até o operador confirmar a limpeza.
 
 ## Arquivos no código
 

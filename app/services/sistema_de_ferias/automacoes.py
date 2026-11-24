@@ -435,6 +435,13 @@ def _executar_concessao(solicitacao, automacoes):
     """
 
     def incluir():
+        # Vínculo encerrado ou sem lotação, como a API diz: nenhuma concessão entra no SEI, e a parcela, sem documento, sai
+        # da esteira pela lixeira.
+        if solicitacao.get("erro_vinculo"):
+            raise RuntimeError(
+                f"{solicitacao['erro_vinculo']}: a concessão não foi gerada. Exclua a parcela pela lixeira da barra de botões."
+            )
+
         # Campos que o documento exige, com o nome usado na mensagem de erro.
         _exigir_dados(solicitacao, (
             ("nome", "nome do servidor"),
@@ -454,7 +461,8 @@ def _executar_concessao(solicitacao, automacoes):
         if solicitacao.get("tipo_servidor") == "temporario":
             lei = 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'
 
-        elif solicitacao.get("tipo_servidor") == "comissionado":
+        # O celetista (Emprego Público) cita a mesma lei do comissionado.
+        elif solicitacao.get("tipo_servidor") in ("comissionado", "celetista"):
             lei = "art. 128, da Lei n.º 20.756, de 28 de janeiro de 2020"
 
         elif solicitacao.get("tipo_servidor") == "efetivo":
@@ -536,9 +544,22 @@ def _executar_despacho(solicitacao, automacoes):
             ("nome", "nome do servidor"),
             ("cpf", "CPF"),
             ("cargo", "cargo"),
+            ("vinculo", "vínculo"),
             ("lotacao", "unidade do servidor"),
             ("referencia", "referência da folha"),
         ), "o despacho")
+
+        # O cargo sai com a classe, o nível e o vínculo: "Professor - Classe IV, Nível: G, Vínculo: 221669". Só o professor
+        # tem classe, gravada "Professor - IV" no banco, e só quem tem nível (o efetivo) o mostra.
+        cargo = solicitacao.get("cargo")
+
+        if cargo in ("Professor - I", "Professor - II", "Professor - III", "Professor - IV"):
+            cargo = cargo.replace("Professor - ", "Professor - Classe ")
+
+        if str(solicitacao.get("nivel_salarial") or "").strip():
+            cargo = f"{cargo}, Nível: {solicitacao['nivel_salarial'].strip()}"
+
+        cargo = f"{cargo}, Vínculo: {solicitacao.get('vinculo')}"
 
         # O link da concessão foi gravado quando ela foi gerada. A concessão de antes disso o busca no SEI, já com o
         # processo aberto na SUFOP; nos demais casos o processo só é reaberto com o documento montado, logo abaixo.
@@ -564,7 +585,7 @@ def _executar_despacho(solicitacao, automacoes):
         corpo = preencher_modelo(modelo, "do despacho", {
             "nome_completo": solicitacao.get("nome"),
             "cpf": solicitacao.get("cpf"),
-            "cargo": solicitacao.get("cargo"),
+            "cargo": cargo,
             "lotacao": unidade.get("nome"),
             "referencia": solicitacao.get("referencia"),
             "documento_concessao": Markup('<a target="_blank" rel="noopener noreferrer" href="{}">{}</a>').format(
@@ -807,6 +828,8 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
             etapa = "assinatura_concessao" if status == "aguardando_assinatura_concessao" else "assinatura_despacho"
         elif acao == "encaminhar":
             etapa = "encaminhamento"
+        elif acao == "excluir":
+            etapa = "exclusao"
         else:
             etapa = acao
 
@@ -827,6 +850,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
                     resultado, mensagem, extras = _executar_atribuicao(solicitacao)
                 elif etapa == "encaminhamento":
                     resultado, mensagem, extras = _executar_encaminhamento(solicitacao, automacoes)
+                elif etapa == "exclusao":
+                    # Sem documento no SEI, não há o que apagar: a API grava a parcela como "Excluído".
+                    resultado, mensagem, extras = "sucesso", f"Excluída: {solicitacao.get('erro_vinculo')}", None
                 else:
                     resultado, mensagem, extras = _executar_rhnet(solicitacao, driver)
 

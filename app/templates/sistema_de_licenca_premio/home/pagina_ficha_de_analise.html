@@ -153,6 +153,73 @@
         cursor: pointer;
     }
 
+    .lp-despacho-editor.lp-despacho-concessorio {
+        font-family: "Inter", sans-serif;
+        font-weight: 300;
+        font-size: 11pt;
+        line-height: 1.5;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio b {
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio a[href]:not([href=""]) {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio.lp-revisao-cores-ligadas .lp-revisao-sistema,
+    .lp-despacho-editor.lp-despacho-concessorio.lp-revisao-cores-ligadas a.lp-revisao-sistema {
+        color: #1e3a5f;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio.lp-revisao-cores-ligadas .lp-revisao-pendente {
+        color: #e53935;
+        font-weight: 700;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio .Texto_Justificado_Recuo_Primeira_Linha {
+        text-align: justify;
+        text-indent: 2cm;
+        margin: 0 0 0.35em 0;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio .Texto_Alinhado_Esquerda {
+        text-align: left;
+        margin: 0;
+    }
+
+    .lp-despacho-editor.lp-despacho-concessorio .Tabela_Texto_Centralizado {
+        text-align: center;
+        margin: 0;
+    }
+
+    #lp-analise-despacho-editor-corpo.lp-despacho-editor {
+        counter-reset: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1 {
+        text-transform: uppercase;
+        font-weight: bold;
+        background-color: #e6e6e6;
+        font-size: 12pt;
+        font-family: Calibri, sans-serif;
+        text-align: justify;
+        word-wrap: normal;
+        text-indent: 0;
+        margin: 6pt;
+        counter-increment: item-n1;
+    }
+
+    .lp-despacho-editor p.Item_Nivel1::before {
+        content: counter(item-n1) ".";
+        display: inline-block;
+        width: 25mm;
+        font-weight: normal;
+    }
+
     .lp-processo-abrir-sei {
         appearance: none;
         -webkit-appearance: none;
@@ -407,6 +474,7 @@
                 class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0 d-none">
             Elaborar despacho
         </button>
+        <span id="lp-analise-aguardando-assinatura" class="small text-muted d-none">Aguardando assinatura</span>
         <button id="btn-emitir-ficha-de-analise" type="button"
                 class="btn btn-sm btn-success px-4 border-0 d-none">
             Emitir PDF
@@ -438,14 +506,21 @@
             </div>
             <div class="modal-body">
                 <div id="lp-analise-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
-                <div id="lp-analise-despacho-motivo" class="alert alert-info py-2 px-3 small d-none mb-3" role="status"></div>
                 <div id="lp-analise-despacho-passo-campos">
                     <div id="lp-analise-despacho-aviso-eventos" class="alert alert-warning py-2 px-3 small d-none mb-3" role="alert"></div>
-                    <div class="mb-3">
+                    <div class="mb-3" id="lp-analise-despacho-modelo-escolha">
                         <label for="lp-analise-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
                         <select id="lp-analise-despacho-select-modelo" class="form-select form-select-sm" aria-label="Modelo do despacho">
                             <option value="">Carregando modelos…</option>
                         </select>
+                    </div>
+                    <div class="mb-3 d-none" id="lp-analise-despacho-modelo-fixo">
+                        <p class="form-label mb-1">Modelo do despacho</p>
+                        <p id="lp-analise-despacho-modelo-fixo-nome" class="mb-2 small">Carregando…</p>
+                        <p class="form-label mb-1">Início do gozo</p>
+                        <p id="lp-analise-despacho-gozo-data" class="mb-2 small">não informado</p>
+                        <p class="form-label mb-1">Meses concedidos</p>
+                        <p id="lp-analise-despacho-gozo-meses" class="mb-0 small">não informado</p>
                     </div>
                     <div class="mb-3 d-none" id="lp-analise-despacho-inicio-gozo-wrap">
                         <label for="lp-analise-despacho-inicio-gozo" class="form-label mb-1">Início do gozo</label>
@@ -504,6 +579,12 @@
                 </div>
                 <div id="lp-analise-despacho-passo-preview" class="d-none">
                     <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <div id="lp-analise-despacho-bloco-wrap" class="mb-3 d-none">
+                        <p id="lp-analise-despacho-bloco-erro" class="alert alert-danger py-2 px-3 small d-none mb-2" role="alert"></p>
+                        <p id="lp-analise-despacho-bloco-aviso" class="alert alert-warning py-2 px-3 small d-none mb-2" role="alert"></p>
+                        <label for="lp-analise-despacho-bloco" class="form-label mb-1 small fw-semibold">Bloco de assinatura</label>
+                        <select id="lp-analise-despacho-bloco" class="form-select form-select-sm" aria-label="Bloco de assinatura"></select>
+                    </div>
                     <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
                     <div id="lp-analise-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
                     <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
@@ -524,7 +605,21 @@
                     <div id="lp-analise-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer flex-wrap gap-2">
+                <div id="lp-analise-despacho-rodape-cores" class="d-none me-auto">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="lp-analise-despacho-cores-revisao" checked>
+                            <label class="form-check-label small" for="lp-analise-despacho-cores-revisao">Cores da revisão</label>
+                        </div>
+                        <p id="lp-analise-despacho-legenda-revisao" class="form-text small mb-0">
+                            Azul-escuro: o sistema preencheu. As cores somem ao incluir no SEI.
+                        </p>
+                        <p id="lp-analise-despacho-aviso-pendente" class="form-text small text-danger mb-0 d-none">
+                            Substitua os trechos em vermelho antes de incluir no SEI.
+                        </p>
+                    </div>
+                </div>
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button id="lp-analise-despacho-voltar" type="button" class="btn btn-sm btn-outline-secondary d-none">
                     Voltar
@@ -575,7 +670,6 @@
                             <span id="detalhe-funcao-tempo"></span>
                         </div>
                     </div>
-                    <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
                     <input id="data_inicio" type="hidden" aria-hidden="true">
                     <input id="data_fim" type="hidden" aria-hidden="true">
                     <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
@@ -590,15 +684,32 @@
 </div>
 
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
+<div class="modal fade" id="modal-confirmar-substituir-ficha" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-confirmar-substituir-ficha-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-left: 5px solid #ffc107;">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-confirmar-substituir-ficha-titulo">Alerta</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="modal-confirmar-substituir-ficha-texto"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-confirmar-substituir-ficha">Excluir e enviar</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
+{% set url_busca_servidor = url_for("sistema_de_licenca_premio.buscar_servidor_por_termo") %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
 <div
     id="lp-ficha-boot"
     data-vinculo-id="{{ vinculo_id or '' | e }}"
     data-processo="{{ processo or '' | e }}"
+    data-processo-lp-id="{{ processo_lp_id or '' | e }}"
     data-cpf="{{ cpf or '' | e }}"
     data-url-dados-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
     data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
@@ -623,10 +734,10 @@
     data-url-lp-usufruidas="{{ url_for('sistema_de_licenca_premio.buscar_lp_usufruidas') | e }}"
     data-url-afastamentos="{{ url_for('sistema_de_licenca_premio.buscar_afastamentos_lp_novo') | e }}"
     data-url-averbacoes="{{ url_for('sistema_de_licenca_premio.buscar_lp_averbacoes') | e }}"
-    data-ocultar-ordem-interrompido="1"
     hidden
 ></div>
 {% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
+{% include 'sistema_de_licenca_premio/home/_modal_incluir_bloco.html' %}
 
 <script>
 (function () {
@@ -646,13 +757,13 @@
     var subtituloAnalise = document.getElementById('lp-analise-subtitulo');
     var cardProcesso  = document.getElementById('lp-ficha-card-processo');
     var cardMovimentacoes = document.getElementById('lp-ficha-card-movimentacoes');
-    var alertaVinculo = document.getElementById('lp-analise-vinculo-alerta');
     var selectVinculo = document.getElementById('select-vinculo');
     var inputVinculo  = document.getElementById('vinculo_id');
     var bootCalculo   = document.getElementById('lp-calculo-boot');
 
     var vinculoId   = boot ? boot.getAttribute('data-vinculo-id') : '';
     var processo    = boot ? boot.getAttribute('data-processo')   : '';
+    var processoLpId = boot ? boot.getAttribute('data-processo-lp-id') : '';
     var cpfInicial  = boot ? boot.getAttribute('data-cpf')        : '';
     var urlDados    = boot ? boot.getAttribute('data-url-dados-ficha') : '';
     var urlEmitir   = boot ? boot.getAttribute('data-emitir-url')      : '';
@@ -684,6 +795,7 @@
     var estadoValidacaoConcessorio = { valor: '', valido: null };
     var eventosFicha = [];
     var editorDespachoFocado = null;
+    var previewEhConcessorio = false;
     var idModeloRecomendado = '';
     var motivoModeloRecomendado = '';
     var OPCOES_MODELO_DESPACHO_FALLBACK = [
@@ -704,8 +816,17 @@
 
     var modalDespacho = document.getElementById('lp-analise-modal-despacho');
     var alertaModalDespacho = document.getElementById('lp-analise-despacho-alerta');
-    var alertaMotivoDespacho = document.getElementById('lp-analise-despacho-motivo');
     var selectModeloDespacho = document.getElementById('lp-analise-despacho-select-modelo');
+    var wrapEscolhaModeloDespacho = document.getElementById('lp-analise-despacho-modelo-escolha');
+    var wrapModeloFixoDespacho = document.getElementById('lp-analise-despacho-modelo-fixo');
+    var nomeModeloFixoDespacho = document.getElementById('lp-analise-despacho-modelo-fixo-nome');
+    var dataGozoFixaDespacho = document.getElementById('lp-analise-despacho-gozo-data');
+    var mesesGozoFixosDespacho = document.getElementById('lp-analise-despacho-gozo-meses');
+    var avisoPendenteDespacho = document.getElementById('lp-analise-despacho-aviso-pendente');
+    var opcoesModeloDespacho = [];
+    var dataInicialGozoProcesso = '';
+    var qtdMesesConcedidoProcesso = null;
+    var recomendacaoDespachoOk = false;
     var wrapInicioGozoDespacho = document.getElementById('lp-analise-despacho-inicio-gozo-wrap');
     var inputInicioGozoDespacho = document.getElementById('lp-analise-despacho-inicio-gozo');
     var selectEventoReq = document.getElementById('lp-analise-despacho-select-requerimento');
@@ -734,7 +855,18 @@
     var passoCamposDespacho = document.getElementById('lp-analise-despacho-passo-campos');
     var passoPreviewDespacho = document.getElementById('lp-analise-despacho-passo-preview');
     var editorEnderecamento = document.getElementById('lp-analise-despacho-editor-enderecamento');
+    var wrapBlocoDespacho = document.getElementById('lp-analise-despacho-bloco-wrap');
+    var selectBlocoDespacho = document.getElementById('lp-analise-despacho-bloco');
+    var avisoBlocoDespacho = document.getElementById('lp-analise-despacho-bloco-aviso');
+    var erroBlocoDespacho = document.getElementById('lp-analise-despacho-bloco-erro');
+    var textoAguardandoAssinatura = document.getElementById('lp-analise-aguardando-assinatura');
+    var acaoDespachoFicha = null;
+    var blocosProntosDespacho = true;
+    var controleBlocosDespacho = null;
     var editorCorpo = document.getElementById('lp-analise-despacho-editor-corpo');
+    var rodapeCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-rodape-cores');
+    var toggleCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-cores-revisao');
+    var legendaCoresRevisaoDespacho = document.getElementById('lp-analise-despacho-legenda-revisao');
     var selectCitarDespacho = document.getElementById('lp-analise-despacho-citar-select');
     var btnCitarDespacho = document.getElementById('lp-analise-despacho-citar-inserir');
 
@@ -916,7 +1048,7 @@
         }
         if (status === STATUS_CALCULO) {
             subtituloAnalise.innerHTML =
-                'Confira o cálculo e preencha a ficha. <strong>Emitir PDF</strong> abre o preview. <strong>Enviar ao SEI</strong> no modal inclui o PDF no processo.';
+                'Confira o cálculo e preencha a ficha. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. <strong>Emitir PDF</strong> abre o preview. <strong>Enviar ao SEI</strong> inclui o PDF no processo.';
             return;
         }
         if (status === STATUS_INDEFERIDO) {
@@ -925,8 +1057,8 @@
             return;
         }
         if (status === STATUS_DESPACHO_CONCESSORIO) {
-            subtituloAnalise.innerHTML =
-                'Gere o despacho concessório. Confira os números dos documentos. Depois assine no SEI e encaminhe à SGDP.';
+            subtituloAnalise.textContent =
+                'Gere o despacho concessório e escolha o bloco de assinatura.';
             return;
         }
         subtituloAnalise.textContent = 'Confira o cálculo do servidor após selecionar o vínculo.';
@@ -966,7 +1098,7 @@
         var ehFichaAnalise = status === STATUS_CALCULO;
         var ehDespachoEtapa = status === STATUS_INDEFERIDO || status === STATUS_DESPACHO_CONCESSORIO;
         var mostrarFicha = (ehFichaAnalise && temContexto) || semProcessoComVinculo;
-        var mostrarAnalise = (ehAnaliseSuplic && temContexto) || semProcessoComVinculo;
+        var mostrarRecalcular = ((ehAnaliseSuplic || ehFichaAnalise) && temContexto) || semProcessoComVinculo;
         var mostrarElaborar = (ehAnaliseSuplic || ehDespachoEtapa) && temContexto;
         var mostrarEnviarSei = ehFichaAnalise && temContexto;
 
@@ -978,14 +1110,25 @@
         }
         if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarEnviarSei);
         atualizarCardBusca();
-        if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
-        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
+        if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarRecalcular);
+        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarRecalcular);
         if (typeof window.licencaPremioRedesenharAverbacoes === 'function') {
             window.licencaPremioRedesenharAverbacoes();
         }
+        var aguardandoAssinatura = status === STATUS_DESPACHO_CONCESSORIO
+            && acaoDespachoFicha
+            && acaoDespachoFicha.id === 'aguardando_assinatura';
+        if (textoAguardandoAssinatura) {
+            textoAguardandoAssinatura.classList.toggle('d-none', !aguardandoAssinatura);
+            if (aguardandoAssinatura && acaoDespachoFicha.rotulo) {
+                textoAguardandoAssinatura.textContent = acaoDespachoFicha.rotulo;
+            }
+        }
         if (btnElaborarDespacho) {
-            btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar);
-            if (status === STATUS_DESPACHO_CONCESSORIO) {
+            btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar || aguardandoAssinatura);
+            if (acaoDespachoFicha && acaoDespachoFicha.id === 'incluir_no_bloco') {
+                btnElaborarDespacho.textContent = 'Incluir no bloco';
+            } else if (status === STATUS_DESPACHO_CONCESSORIO) {
                 btnElaborarDespacho.textContent = 'Gerar despacho concessório';
             } else {
                 btnElaborarDespacho.textContent = 'Elaborar despacho';
@@ -995,17 +1138,6 @@
             ehAnaliseSuplic || ehFichaAnalise || ehDespachoEtapa ? status : null
         );
         atualizarCamposEventosFaltantes();
-    }
-
-    function mostrarAlertaVinculo(msg) {
-        if (!alertaVinculo) return;
-        if (!msg) {
-            alertaVinculo.textContent = '';
-            alertaVinculo.classList.add('d-none');
-            return;
-        }
-        alertaVinculo.textContent = msg;
-        alertaVinculo.classList.remove('d-none');
     }
 
     function formatarCpfMascara(valor) {
@@ -1029,11 +1161,10 @@
 
     function associarVinculo(id) {
         if (!processo || !urlAssociar || !id) return Promise.resolve(true);
-        mostrarAlertaVinculo('');
         return fetch(urlAssociar, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo, vinculo_id: Number(id) }),
+            body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId, vinculo_id: Number(id) }),
         })
         .then(function (r) {
             return r.json().then(function (data) {
@@ -1041,14 +1172,15 @@
             });
         })
         .then(function (result) {
+            if (result.data && result.data.reload && result.data.status !== 'success') {
+                return 'reload';
+            }
             if (!result.ok || result.data.status !== 'success') {
-                mostrarAlertaVinculo(result.data.message || 'Não foi possível associar o vínculo.');
                 return false;
             }
             return true;
         })
         .catch(function () {
-            mostrarAlertaVinculo('Erro ao associar o vínculo.');
             return false;
         });
     }
@@ -1082,6 +1214,12 @@
         trocaVinculoPendente = promessa;
         promessa.then(function (ok) {
             if (trocaVinculoPendente !== promessa) return;
+            if (ok === 'reload') {
+                definirVinculoAtual(anterior);
+                atualizarVinculoNaUrl(anterior);
+                window.location.reload();
+                return;
+            }
             if (!ok) {
                 definirVinculoAtual(anterior);
                 atualizarVinculoNaUrl(anterior);
@@ -1104,7 +1242,7 @@
 
     function aposTrocaVinculo(continuar) {
         trocaVinculoPendente.then(function (ok) {
-            if (ok === false) return;
+            if (ok !== true) return;
             continuar();
         });
     }
@@ -1125,10 +1263,14 @@
         fetch(urlDados, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ vinculo_id: vinculoId, processo: processo }),
+            body: JSON.stringify({ vinculo_id: vinculoId, processo: processo, processo_lp_id: processoLpId }),
         })
         .then(function (r) { return r.json(); })
         .then(function (resp) {
+            if (resp && resp.reload) {
+                window.location.reload();
+                return;
+            }
             if (resp.status !== 'success') {
                 if (gridServidor) {
                     gridServidor.innerHTML =
@@ -1141,6 +1283,7 @@
             renderServidor(resp.data);
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
+            acaoDespachoFicha = resp.data && resp.data.acao_despacho ? resp.data.acao_despacho : null;
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
             if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
                 window.licencaPremioDefinirConfirmadosDoProcesso(
@@ -1156,7 +1299,7 @@
         });
     }
 
-    // ── Calcular vínculo (status 1) ───────────────────────────────────────
+    // ── Calcular vínculo (status 1, status 5 e ficha sem processo) ─────────
 
     if (btnCalcular) {
         btnCalcular.addEventListener('click', function () {
@@ -1179,7 +1322,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     vinculo_id: Number(vinculoId),
-                    processo: processo || '',
+                    processo: processo, processo_lp_id: processoLpId || '',
                     afastamentos_confirmados: confirmados.afastamentos || [],
                     lp_confirmadas: confirmados.lp || [],
                     averbacoes_ids: confirmados.averbacoes || [],
@@ -1220,6 +1363,7 @@
         payload.vinculo_id    = vinculoId;
         payload.processo      = processo;
         payload.numero_processo = processo;
+        if (processoLpId) payload.processo_lp_id = processoLpId;
         payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
         // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
         var movNomeia = document.getElementById('mov_nomeia');
@@ -1231,13 +1375,38 @@
         return payload;
     }
 
+    var opcoesEnvioFichaPendente = null;
+
+    function abrirConfirmacaoSubstituirFicha(opcoes) {
+        var numero = numeroEventoFichaAnalise();
+        var modalEl = document.getElementById('modal-confirmar-substituir-ficha');
+        var texto = document.getElementById('modal-confirmar-substituir-ficha-texto');
+        if (!numero || !modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+            mostrarErroFicha('Não foi possível confirmar a exclusão da ficha anterior.');
+            return;
+        }
+        opcoesEnvioFichaPendente = opcoes;
+        if (texto) {
+            texto.textContent =
+                'A ficha ' + numero + ' já está no processo. Ela será excluída do SEI e a nova ficha entra no lugar. Se o SEI aceitar, o processo vai para a Análise Final.';
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
     function enviarFichaAoSei(opcoes) {
         opcoes = opcoes || {};
+        if (!opcoes.substituir && numeroEventoFichaAnalise()) {
+            abrirConfirmacaoSubstituirFicha(opcoes);
+            return;
+        }
         var payload = coletarPayload();
+        if (opcoes.substituir) payload.substituir = true;
         var mostrarErro = typeof opcoes.mostrarErro === 'function' ? opcoes.mostrarErro : mostrarErroFicha;
         var botaoModal = opcoes.botao;
 
         if (!payload.vinculo_id || !payload.processo || !urlEnviar) {
+            substituicaoFichaEmAndamento = false;
+            if (btnConfirmarSubstituirFicha) btnConfirmarSubstituirFicha.disabled = false;
             mostrarErro('Processo ou vínculo não informado.');
             return;
         }
@@ -1273,6 +1442,8 @@
             mostrarErro('Erro ao enviar a ficha ao SEI. Tente novamente.');
         })
         .finally(function () {
+            substituicaoFichaEmAndamento = false;
+            if (btnConfirmarSubstituirFicha) btnConfirmarSubstituirFicha.disabled = false;
             if (botaoModal) botaoModal.disabled = false;
             if (btnEnviarSei) btnEnviarSei.disabled = false;
             if (btnEmitir) btnEmitir.disabled = false;
@@ -1307,10 +1478,10 @@
             .catch(function (err) {
                 var msg = (err && err.message) ? err.message : 'Erro ao emitir a ficha. Tente novamente.';
                 if (emitirErro) {
-                    emitirErro.textContent = msg;
-                    emitirErro.classList.remove('d-none');
-                    emitirErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    emitirErro.textContent = '';
+                    emitirErro.classList.add('d-none');
                 }
+                if (window.lpAviso) window.lpAviso.erro(msg);
             })
             .finally(function () {
                 btnEmitir.disabled = false;
@@ -1331,6 +1502,23 @@
         });
     }
 
+    var substituicaoFichaEmAndamento = false;
+    var btnConfirmarSubstituirFicha = document.getElementById('btn-confirmar-substituir-ficha');
+    if (btnConfirmarSubstituirFicha) {
+        btnConfirmarSubstituirFicha.addEventListener('click', function () {
+            if (substituicaoFichaEmAndamento) return;
+            var opcoes = opcoesEnvioFichaPendente || {};
+            opcoes.substituir = true;
+            opcoesEnvioFichaPendente = null;
+            substituicaoFichaEmAndamento = true;
+            btnConfirmarSubstituirFicha.disabled = true;
+            var modalEl = document.getElementById('modal-confirmar-substituir-ficha');
+            var instancia = modalEl && bootstrap.Modal.getInstance(modalEl);
+            if (instancia) instancia.hide();
+            enviarFichaAoSei(opcoes);
+        });
+    }
+
     // ── Modal Elaborar despacho (status 1) ────────────────────────────────
 
     function setAlertaModalDespacho(msg) {
@@ -1344,25 +1532,75 @@
         alertaModalDespacho.classList.remove('d-none');
     }
 
+    function erroSemCampo(msg) {
+        setAlertaModalDespacho('');
+        if (window.lpAviso && msg) window.lpAviso.erro(msg);
+    }
+
+    function ehDespachoConcessorioAutomatico() {
+        return Number(fichaStatusId) === STATUS_DESPACHO_CONCESSORIO;
+    }
+
+    function formatarDataGozoDespacho(iso) {
+        var texto = String(iso || '').trim();
+        var partes = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!partes) return '';
+        return partes[3] + '/' + partes[2] + '/' + partes[1];
+    }
+
+    function textoMesesConcedidosDespacho(valor) {
+        var meses = Number(valor);
+        if (!Number.isFinite(meses) || meses <= 0) return 'não informado';
+        return String(meses);
+    }
+
+    function rotuloModeloDespacho(id) {
+        var lista = opcoesModeloDespacho.length ? opcoesModeloDespacho : OPCOES_MODELO_DESPACHO_FALLBACK;
+        for (var i = 0; i < lista.length; i++) {
+            if (lista[i] && String(lista[i].id) === id) {
+                return String(lista[i].rotulo || id);
+            }
+        }
+        return id || 'não informado';
+    }
+
+    function atualizarPainelModeloDespacho() {
+        var automatico = ehDespachoConcessorioAutomatico();
+        if (wrapEscolhaModeloDespacho) {
+            wrapEscolhaModeloDespacho.classList.toggle('d-none', automatico);
+        }
+        if (wrapModeloFixoDespacho) {
+            wrapModeloFixoDespacho.classList.toggle('d-none', !automatico);
+        }
+        if (!automatico) return;
+        if (nomeModeloFixoDespacho) {
+            if (IDS_CONCESSORIO_DESPACHO[idModeloRecomendado]) {
+                nomeModeloFixoDespacho.textContent = rotuloModeloDespacho(idModeloRecomendado);
+            } else if (!idModeloRecomendado && !recomendacaoDespachoOk) {
+                nomeModeloFixoDespacho.textContent = 'Carregando…';
+            } else {
+                nomeModeloFixoDespacho.textContent = 'não informado';
+            }
+        }
+        if (dataGozoFixaDespacho) {
+            dataGozoFixaDespacho.textContent = formatarDataGozoDespacho(dataInicialGozoProcesso) || 'não informado';
+        }
+        if (mesesGozoFixosDespacho) {
+            mesesGozoFixosDespacho.textContent = textoMesesConcedidosDespacho(qtdMesesConcedidoProcesso);
+        }
+    }
+
     function atualizarAlertaMotivoDespacho() {
         atualizarCampoInicioGozoDespacho();
-        if (!alertaMotivoDespacho) return;
-        if (!motivoModeloRecomendado) {
-            alertaMotivoDespacho.textContent = '';
-            alertaMotivoDespacho.classList.add('d-none');
-            return;
-        }
-        var texto = motivoModeloRecomendado;
-        var atual = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
-        if (idModeloRecomendado && atual && atual !== idModeloRecomendado) {
-            texto += ' Você escolheu outro modelo.';
-        }
-        alertaMotivoDespacho.textContent = texto;
-        alertaMotivoDespacho.classList.remove('d-none');
+        atualizarPainelModeloDespacho();
     }
 
     function atualizarCampoInicioGozoDespacho() {
         if (!wrapInicioGozoDespacho) return;
+        if (ehDespachoConcessorioAutomatico()) {
+            wrapInicioGozoDespacho.classList.add('d-none');
+            return;
+        }
         var atual = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
         wrapInicioGozoDespacho.classList.toggle('d-none', !IDS_CONCESSORIO_DESPACHO[atual]);
     }
@@ -1393,11 +1631,12 @@
     }
 
     function aplicarFallbackModelosDespacho(msgErro) {
+        recomendacaoDespachoOk = false;
         idModeloRecomendado = 'encaminhamento_gemos_corset';
         motivoModeloRecomendado = 'Não foi possível obter a recomendação; modelo padrão de encaminhamento GEMOS e CORSET.';
         preencherSelectModelosDespacho(OPCOES_MODELO_DESPACHO_FALLBACK, idModeloRecomendado);
         atualizarAlertaMotivoDespacho();
-        if (msgErro) setAlertaModalDespacho(msgErro);
+        if (msgErro) erroSemCampo(msgErro);
     }
 
     function numeroEventoFichaAnalise() {
@@ -1542,8 +1781,11 @@
     function carregarRecomendacaoDespacho() {
         if (!selectModeloDespacho) return;
         selectModeloDespacho.disabled = true;
+        recomendacaoDespachoOk = false;
         idModeloRecomendado = '';
         motivoModeloRecomendado = '';
+        dataInicialGozoProcesso = '';
+        qtdMesesConcedidoProcesso = null;
         atualizarAlertaMotivoDespacho();
         if (!urlRecomendarDespacho) {
             aplicarFallbackModelosDespacho('URL de recomendação não configurada.');
@@ -1557,7 +1799,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                processo: processo,
+                processo: processo, processo_lp_id: processoLpId,
                 vinculo_id: Number(vinculoId),
             }),
         })
@@ -1572,8 +1814,12 @@
                 aplicarFallbackModelosDespacho(data.message || 'Não foi possível recomendar o modelo do despacho.');
                 return;
             }
+            recomendacaoDespachoOk = true;
             idModeloRecomendado = String(data.recomendado || '').trim();
             motivoModeloRecomendado = String(data.motivo || '').trim();
+            opcoesModeloDespacho = Array.isArray(data.opcoes) ? data.opcoes : [];
+            dataInicialGozoProcesso = data.data_inicial_gozo || '';
+            qtdMesesConcedidoProcesso = data.qtd_meses_concedido;
             preencherSelectModelosDespacho(data.opcoes, idModeloRecomendado);
             atualizarAlertaMotivoDespacho();
         })
@@ -1598,15 +1844,16 @@
 
     function mostrarErroLinkProcesso(msg) {
         var despachoAberto = modalDespacho && modalDespacho.classList.contains('show');
-        if (despachoAberto) {
-            setAlertaModalDespacho(msg);
-            return;
-        }
         var modalPdf = document.getElementById('modal-pdf-preview-licenca-premio');
-        var alertaPdf = document.getElementById('lp-pdf-modal-processo-alerta');
-        if (modalPdf && modalPdf.classList.contains('show') && alertaPdf) {
-            alertaPdf.textContent = msg;
-            alertaPdf.classList.remove('d-none');
+        var pdfAberto = modalPdf && modalPdf.classList.contains('show');
+        if (despachoAberto || pdfAberto) {
+            setAlertaModalDespacho('');
+            var alertaPdf = document.getElementById('lp-pdf-modal-processo-alerta');
+            if (alertaPdf) {
+                alertaPdf.textContent = '';
+                alertaPdf.classList.add('d-none');
+            }
+            if (window.lpAviso && msg) window.lpAviso.erro(msg);
             return;
         }
         var alertaPagina = document.getElementById('lp-analise-processo-alerta');
@@ -1955,7 +2202,7 @@
             return fetch(urlDetalharDocumentos, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ processo: processo, documentos: lote }),
+                body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId, documentos: lote }),
                 signal: signal,
             })
             .then(function (resp) {
@@ -2015,7 +2262,7 @@
         fetch(urlListarDocumentos, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo }),
+            body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId }),
             signal: signal,
         })
         .then(function (resp) {
@@ -2114,7 +2361,7 @@
         fetch(urlValidarEvento, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo, evento: evento }),
+            body: JSON.stringify({ processo: processo, processo_lp_id: processoLpId, evento: evento }),
         })
         .then(function (resp) {
             return resp.json().then(function (data) {
@@ -2212,7 +2459,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    processo: processo,
+                    processo: processo, processo_lp_id: processoLpId,
                     evento: evento,
                     exigir_mesmo_processo: checarProcesso,
                 }),
@@ -2293,6 +2540,123 @@
         if (btnVisualizarDespacho) btnVisualizarDespacho.classList.toggle('d-none', ehPreview);
         if (btnVoltarDespacho) btnVoltarDespacho.classList.toggle('d-none', !ehPreview);
         if (btnIncluirDespacho) btnIncluirDespacho.classList.toggle('d-none', !ehPreview);
+        if (rodapeCoresRevisaoDespacho) {
+            rodapeCoresRevisaoDespacho.classList.toggle(
+                'd-none',
+                !(ehPreview && previewEhConcessorio)
+            );
+        }
+    }
+
+    function aplicarEstadoCoresRevisaoDespacho() {
+        var ligadas = previewEhConcessorio && toggleCoresRevisaoDespacho && toggleCoresRevisaoDespacho.checked;
+        if (editorEnderecamento) {
+            editorEnderecamento.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorEnderecamento.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+        }
+        if (editorCorpo) {
+            editorCorpo.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorCorpo.classList.toggle('lp-revisao-cores-ligadas', ligadas);
+        }
+        if (legendaCoresRevisaoDespacho) {
+            legendaCoresRevisaoDespacho.classList.toggle('d-none', !ligadas);
+        }
+    }
+
+    function desembrulharNoRevisaoDespacho(marcado) {
+        if (!marcado || !marcado.parentNode) return;
+        if (marcado.tagName === 'A') {
+            marcado.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+            return;
+        }
+        while (marcado.firstChild) {
+            marcado.parentNode.insertBefore(marcado.firstChild, marcado);
+        }
+        marcado.parentNode.removeChild(marcado);
+    }
+
+    function aoEditarTrechoRevisaoDespacho(evento) {
+        if (previewEhConcessorio && evento.currentTarget) {
+            var editor = evento.currentTarget;
+            var sel = window.getSelection();
+            if (sel && sel.anchorNode) {
+                var no = sel.anchorNode;
+                if (no.nodeType === 3) no = no.parentElement;
+                if (no && no.closest) {
+                    var marcado = no.closest('.lp-revisao-sistema, .lp-revisao-pendente');
+                    if (marcado && editor.contains(marcado)) {
+                        desembrulharNoRevisaoDespacho(marcado);
+                    }
+                }
+            }
+        }
+        atualizarBotaoIncluirDespacho();
+    }
+
+    function haColcheteVermelhoDespacho() {
+        var editores = [editorEnderecamento, editorCorpo];
+        for (var i = 0; i < editores.length; i++) {
+            if (editores[i] && editores[i].querySelector('.lp-revisao-pendente')) return true;
+        }
+        return false;
+    }
+
+    function sincronizarBlocoNoPreview() {
+        if (!previewEhConcessorio) {
+            if (wrapBlocoDespacho) wrapBlocoDespacho.classList.add('d-none');
+            blocosProntosDespacho = true;
+            controleBlocosDespacho = null;
+            atualizarBotaoIncluirDespacho();
+            return;
+        }
+        blocosProntosDespacho = false;
+        atualizarBotaoIncluirDespacho();
+        if (!window.lpBlocoAssinatura) return;
+        controleBlocosDespacho = window.lpBlocoAssinatura.ligarPreview({
+            vinculoId: vinculoId,
+            wrap: wrapBlocoDespacho,
+            select: selectBlocoDespacho,
+            aviso: avisoBlocoDespacho,
+            erro: erroBlocoDespacho,
+            aoEstado: function (pronto) {
+                blocosProntosDespacho = !!pronto;
+                atualizarBotaoIncluirDespacho();
+            }
+        });
+    }
+
+    function atualizarBotaoIncluirDespacho() {
+        if (!btnIncluirDespacho) return;
+        var pendente = previewEhConcessorio && haColcheteVermelhoDespacho();
+        var semBloco = previewEhConcessorio && !blocosProntosDespacho;
+        btnIncluirDespacho.disabled = pendente || semBloco;
+        if (avisoPendenteDespacho) {
+            avisoPendenteDespacho.classList.toggle('d-none', !pendente);
+        }
+    }
+
+    function htmlSemClassesRevisaoDespacho(htmlFonte) {
+        var temp = document.createElement('div');
+        temp.innerHTML = htmlFonte || '';
+        var marcados = temp.querySelectorAll('.lp-revisao-sistema, .lp-revisao-pendente');
+        for (var i = marcados.length - 1; i >= 0; i--) {
+            var el = marcados[i];
+            if (el.tagName === 'A') {
+                el.classList.remove('lp-revisao-sistema', 'lp-revisao-pendente');
+                continue;
+            }
+            while (el.firstChild) {
+                el.parentNode.insertBefore(el.firstChild, el);
+            }
+            el.parentNode.removeChild(el);
+        }
+        return temp.innerHTML;
+    }
+
+    function htmlEditorParaIncluirDespacho(editor) {
+        var html = editor ? String(editor.innerHTML || '') : '';
+        if (!previewEhConcessorio) return html;
+        return htmlSemClassesRevisaoDespacho(html);
     }
 
     function htmlDaSecaoDespacho(secoes, nome) {
@@ -2424,12 +2788,12 @@
             return;
         }
         if (!urlLinkDocumento) {
-            setAlertaModalDespacho('URL do link do documento não configurada.');
+            erroSemCampo('URL do link do documento não configurada.');
             return;
         }
         var editor = editorDespachoAlvo();
         if (!editor) {
-            setAlertaModalDespacho('Não foi possível inserir a citação.');
+            erroSemCampo('Não foi possível inserir a citação.');
             return;
         }
         setAlertaModalDespacho('');
@@ -2448,11 +2812,11 @@
         .then(function (result) {
             var data = result.data || {};
             if (data.reload) {
-                setAlertaModalDespacho(data.message || 'Não foi possível obter o link do documento.');
+                window.location.reload();
                 return;
             }
             if (!result.ok || data.status !== 'success' || !data.link) {
-                setAlertaModalDespacho(data.message || 'Não foi possível obter o link do documento.');
+                erroSemCampo(data.message || 'Não foi possível obter o link do documento.');
                 return;
             }
             var html = (
@@ -2464,7 +2828,7 @@
             inserirHtmlNoEditorDespacho(editor, html);
         })
         .catch(function () {
-            setAlertaModalDespacho('Falha ao obter o link do documento.');
+            erroSemCampo('Falha ao obter o link do documento.');
         })
         .finally(function () {
             if (btnCitarDespacho && selectCitarDespacho && !selectCitarDespacho.disabled) {
@@ -2485,7 +2849,21 @@
             return { ok: false, mensagem: 'Selecione ou informe o documento de requerimento.' };
         }
         var templateId = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
-        if (!templateId) {
+        if (ehDespachoConcessorioAutomatico()) {
+            if (!recomendacaoDespachoOk) {
+                return {
+                    ok: false,
+                    mensagem: motivoModeloRecomendado || 'Não foi possível obter o modelo do despacho.',
+                };
+            }
+            if (!IDS_CONCESSORIO_DESPACHO[idModeloRecomendado]) {
+                return {
+                    ok: false,
+                    mensagem: 'Ranking LP não encontrado para o vínculo. Corrija o vínculo antes de gerar o despacho concessório.',
+                };
+            }
+            templateId = idModeloRecomendado;
+        } else if (!templateId) {
             return { ok: false, mensagem: 'Selecione o modelo do despacho.' };
         }
         if (
@@ -2497,9 +2875,14 @@
             return { ok: false, mensagem: 'Corrija o documento de requerimento antes de continuar.' };
         }
         var inicioGozo = inputInicioGozoDespacho ? String(inputInicioGozoDespacho.value || '').trim() : '';
-        if (IDS_CONCESSORIO_DESPACHO[templateId] && !inicioGozo) {
+        if (
+            !ehDespachoConcessorioAutomatico()
+            && IDS_CONCESSORIO_DESPACHO[templateId]
+            && !inicioGozo
+        ) {
             return { ok: false, mensagem: 'Informe a data de início do gozo.' };
         }
+        if (ehDespachoConcessorioAutomatico()) inicioGozo = '';
         var eventoFicha = numeroFichaAtual();
         var eventoConcessorio = numeroConcessorioAtual();
         if (Number(fichaStatusId) === STATUS_DESPACHO_CONCESSORIO && !eventoFicha) {
@@ -2559,7 +2942,7 @@
 
     function visualizarDespacho() {
         if (!urlPreviewDespacho) {
-            setAlertaModalDespacho('URL de preview não configurada.');
+            erroSemCampo('URL de preview não configurada.');
             return;
         }
         var campos = validarCamposDespacho();
@@ -2575,7 +2958,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                processo: processo,
+                processo: processo, processo_lp_id: processoLpId,
                 vinculo_id: Number(vinculoId),
                 template_id: campos.template_id,
                 evento_requerimento: campos.evento,
@@ -2591,22 +2974,31 @@
         })
         .then(function (result) {
             var data = result.data || {};
+            if (data.reload) {
+                window.location.href = urlVoltar || window.location.href;
+                return;
+            }
             if (!result.ok || data.status !== 'success') {
-                setAlertaModalDespacho(data.message || 'Não foi possível montar o preview do despacho.');
+                erroSemCampo(data.message || 'Não foi possível montar o preview do despacho.');
                 return;
             }
             var secoes = data.conteudo_secoes || [];
+            var templatePreview = String(data.template_id || campos.template_id || '').trim();
+            previewEhConcessorio = !!IDS_CONCESSORIO_DESPACHO[templatePreview];
+            if (toggleCoresRevisaoDespacho) toggleCoresRevisaoDespacho.checked = true;
             if (editorEnderecamento) {
                 editorEnderecamento.innerHTML = htmlDaSecaoDespacho(secoes, 'Endereçamento-assunto');
             }
             if (editorCorpo) {
                 editorCorpo.innerHTML = htmlDaSecaoDespacho(secoes, 'Corpo do Texto');
             }
+            aplicarEstadoCoresRevisaoDespacho();
             atualizarSelectCitarDespacho();
             mostrarPassoDespacho('preview');
+            sincronizarBlocoNoPreview();
         })
         .catch(function () {
-            setAlertaModalDespacho('Falha ao montar o preview do despacho.');
+            erroSemCampo('Falha ao montar o preview do despacho.');
         })
         .finally(function () {
             if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = false;
@@ -2615,7 +3007,7 @@
 
     function salvarDadosDespacho() {
         if (!urlSalvarDespacho) {
-            setAlertaModalDespacho('URL de salvamento não configurada.');
+            erroSemCampo('URL de salvamento não configurada.');
             return;
         }
         abortarDetalharDocumentos();
@@ -2624,11 +3016,24 @@
             setAlertaModalDespacho(campos.mensagem);
             return;
         }
+        if (previewEhConcessorio && haColcheteVermelhoDespacho()) {
+            setAlertaModalDespacho('Substitua os trechos em vermelho antes de incluir no SEI.');
+            atualizarBotaoIncluirDespacho();
+            return;
+        }
         var enderecamento = editorEnderecamento ? String(editorEnderecamento.innerHTML || '').trim() : '';
         var corpo = editorCorpo ? String(editorCorpo.innerHTML || '').trim() : '';
         if (!enderecamento || !corpo) {
             setAlertaModalDespacho('Revise o endereçamento e o corpo do despacho antes de incluir no SEI.');
             return;
+        }
+        var idBloco = '';
+        if (previewEhConcessorio) {
+            idBloco = controleBlocosDespacho ? controleBlocosDespacho.idAtual() : '';
+            if (!idBloco) {
+                setAlertaModalDespacho('Escolha o bloco de assinatura.');
+                return;
+            }
         }
 
         setAlertaModalDespacho('');
@@ -2639,7 +3044,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                processo: processo,
+                processo: processo, processo_lp_id: processoLpId,
                 vinculo_id: Number(vinculoId),
                 evento_requerimento: campos.evento,
                 template_id: campos.template_id,
@@ -2647,9 +3052,10 @@
                 evento_concessorio: campos.evento_concessorio || '',
                 evento_despacho_concessorio: campos.evento_concessorio || '',
                 inicio_gozo: campos.inicio_gozo || '',
+                id_bloco: idBloco,
                 conteudo_secoes: [
-                    { Nome: 'Endereçamento-assunto', Conteudo: editorEnderecamento.innerHTML },
-                    { Nome: 'Corpo do Texto', Conteudo: editorCorpo.innerHTML },
+                    { Nome: 'Endereçamento-assunto', Conteudo: htmlEditorParaIncluirDespacho(editorEnderecamento) },
+                    { Nome: 'Corpo do Texto', Conteudo: htmlEditorParaIncluirDespacho(editorCorpo) },
                 ],
             }),
         })
@@ -2664,19 +3070,36 @@
                 window.location.href = urlVoltar || window.location.href;
                 return;
             }
-            setAlertaModalDespacho(data.message || 'Não foi possível salvar os dados do despacho.');
+            if (data.code === 'bloco_indisponivel') {
+                setAlertaModalDespacho(data.message || 'Não foi possível salvar os dados do despacho.');
+                if (controleBlocosDespacho) controleBlocosDespacho.recarregar();
+                return;
+            }
+            erroSemCampo(data.message || 'Não foi possível salvar os dados do despacho.');
         })
         .catch(function () {
-            setAlertaModalDespacho('Falha ao salvar dados do despacho.');
+            erroSemCampo('Falha ao salvar dados do despacho.');
         })
         .finally(function () {
-            if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+            atualizarBotaoIncluirDespacho();
             if (btnVoltarDespacho) btnVoltarDespacho.disabled = false;
         });
     }
 
     if (btnElaborarDespacho) {
-        btnElaborarDespacho.addEventListener('click', abrirModalElaborarDespacho);
+        btnElaborarDespacho.addEventListener('click', function () {
+            if (acaoDespachoFicha && acaoDespachoFicha.id === 'incluir_no_bloco') {
+                if (window.lpBlocoAssinatura) {
+                    window.lpBlocoAssinatura.abrir({
+                        processo: processo,
+                        processo_lp_id: processoLpId,
+                        vinculo_id: vinculoId
+                    });
+                }
+                return;
+            }
+            abrirModalElaborarDespacho();
+        });
     }
     if (btnVisualizarDespacho) {
         btnVisualizarDespacho.addEventListener('click', visualizarDespacho);
@@ -2707,22 +3130,34 @@
             editorDespachoFocado = editorEnderecamento;
         });
         editorEnderecamento.addEventListener('click', abrirLinkEditorDespacho);
+        editorEnderecamento.addEventListener('input', aoEditarTrechoRevisaoDespacho);
     }
     if (editorCorpo) {
         editorCorpo.addEventListener('focusin', function () {
             editorDespachoFocado = editorCorpo;
         });
         editorCorpo.addEventListener('click', abrirLinkEditorDespacho);
+        editorCorpo.addEventListener('input', aoEditarTrechoRevisaoDespacho);
+    }
+    if (toggleCoresRevisaoDespacho) {
+        toggleCoresRevisaoDespacho.addEventListener('change', aplicarEstadoCoresRevisaoDespacho);
     }
     if (modalDespacho) {
         modalDespacho.addEventListener('hidden.bs.modal', function () {
             abortarDetalharDocumentos();
             mostrarPassoDespacho('campos');
             setAlertaModalDespacho('');
+            recomendacaoDespachoOk = false;
             idModeloRecomendado = '';
             motivoModeloRecomendado = '';
+            dataInicialGozoProcesso = '';
+            qtdMesesConcedidoProcesso = null;
+            opcoesModeloDespacho = [];
             atualizarAlertaMotivoDespacho();
+            atualizarBotaoIncluirDespacho();
             editorDespachoFocado = null;
+            previewEhConcessorio = false;
+            aplicarEstadoCoresRevisaoDespacho();
         });
     }
     if (selectEventoReq) {

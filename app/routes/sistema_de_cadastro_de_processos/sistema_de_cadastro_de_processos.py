@@ -28,6 +28,8 @@ from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import fina
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
+from app.config.db import db
+from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
 from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
@@ -1848,21 +1850,33 @@ def set_data_termino_lote_suspe():
 # ======================================================================
 # Página GEFOP
 # ======================================================================
+# ======================================================================
+# Menu Principal GEFOP (Página Intermediária)
+# ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/gefop_page", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def gefop_page():
-    
-    api_base_url = os.getenv('API_BASE_URL')
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/menu_gefop/menu_gefop.html",
+        title="Menu GEFOP",
+        hide_btn_voltar=True
+    )
 
+# ======================================================================
+# Página GEFOP (Lista de Processos - Movida para cá)
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/gefop_processos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_processos():
+    api_base_url = os.getenv('API_BASE_URL')
     usuario_logado = session["servidor"]["id"]
     
-    # 1. LÓGICA DE REFERÊNCIA PADRÃO
     hoje = datetime.now()
     mes_padrao = hoje.month
     ano_padrao = hoje.year
 
-    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
     if hoje.day > 10:
         if mes_padrao == 12:
             mes_padrao = 1
@@ -1870,7 +1884,6 @@ def gefop_page():
         else:
             mes_padrao += 1
     
-    # Busca os valores da página (filtros da URL)
     mes = request.args.get("mes", default=mes_padrao, type=int)
     ano = request.args.get("ano", default=ano_padrao, type=int)
     query = request.args.get("query", default=None, type=str)
@@ -1880,7 +1893,6 @@ def gefop_page():
     if not status:
         status = ["todos"]
 
-    # Monta o payload para enviar para a API
     payload = {
         "mes": mes,
         "ano": ano,
@@ -1892,7 +1904,6 @@ def gefop_page():
         "usuario_logado": usuario_logado
     }
 
-    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
     lista_processos = []
     templates_dict = {}
     paginas_total = 1
@@ -1900,7 +1911,6 @@ def gefop_page():
     usuarios_lista = []
 
     try:
-        # Chama a API usando requests_session
         response = requests_session.post(
             f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
             json=payload
@@ -1914,10 +1924,8 @@ def gefop_page():
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
-
                 processos_novos = response_data.get('processos_novos_alert', [])
                 tem_processo_novo = len(processos_novos) > 0
-
             else:
                 flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
                 processos_novos = []
@@ -1928,15 +1936,14 @@ def gefop_page():
             tem_processo_novo = False
             
     except Exception as e:
-        logging.error(f"Erro em gefop_page: {e}\n{traceback.format_exc()}")
+        logging.error(f"Erro em gefop_processos: {e}\n{traceback.format_exc()}")
         flash(f"Erro de conexão com a API: {str(e)}", "error")
         processos_novos = []
         tem_processo_novo = False
 
-    # Retornamos todos os dados para a página HTML
     return render_template(
         "sistema_de_cadastro_de_processos/gefop/gefop.html",
-        title="Módulo GEFOP",
+        title="Módulo GEFOP - Processos",
         processos=lista_processos,
         mes_padrao=mes_padrao,
         mes=mes,
@@ -1951,10 +1958,9 @@ def gefop_page():
         status=status,
         query=query,
         templates=templates_dict,
-
         processos_novos=processos_novos, 
         tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True
+        hide_btn_voltar=True
     )
 
 # ==============================================================================
@@ -2274,6 +2280,118 @@ def marcar_ciencia_todos_novos_gefop():
         return jsonify({"status": "error", "message": str(e)}), 500
     
 # ======================================================================
+# Parâmetros SUAP (ParametroSistema)
+# ======================================================================
+ELEMENTOS_PARAMETROS_SUAP = (
+    "nomeSGDP",
+    "cargoSGDP",
+    "nomeGEVAN",
+    "cargoGEVAN",
+    "blocoInterno",
+    "blocoApostila",
+)
+
+
+def _carregar_parametros_suap() -> dict:
+    """
+    Lê os parâmetros do modal SUAP diretamente na tabela SGDP_PARAMETRO_SISTEMA (ParametroSistema).
+    """
+    valores = {chave: "" for chave in ELEMENTOS_PARAMETROS_SUAP}
+    try:
+        registros = (
+            db.session.query(ParametroSistema)
+            .filter(
+                ParametroSistema.elemento.in_(
+                    list(ELEMENTOS_PARAMETROS_SUAP) + ["blocoApostila"]
+                )
+            )
+            .order_by(ParametroSistema.id.asc())
+            .all()
+        )
+        for reg in registros:
+            chave = str(reg.elemento or "").strip()
+            val = str(reg.valor).strip() if reg.valor is not None else ""
+            if chave in valores:
+                valores[chave] = val
+            elif chave == "blocoDespacho" and not valores.get("blocoApostila"):
+                valores["blocoApostila"] = val
+    except Exception as e:
+        logging.error(f"Erro ao carregar parâmetros SUAP de ParametroSistema: {e}")
+    return valores
+
+
+def _salvar_parametros_suap(dados: dict, usuario_id: int | None = None) -> dict:
+    """
+    Salva ou atualiza os parâmetros do modal SUAP na tabela SGDP_PARAMETRO_SISTEMA.
+    """
+    sgdp = dados.get("sgdp") or {}
+    gevan = dados.get("gevan") or {}
+    blocos = dados.get("blocos") or {}
+
+    mapa_novos = {
+        "nomeSGDP": dados.get("nomeSGDP") if "nomeSGDP" in dados else sgdp.get("nome"),
+        "cargoSGDP": dados.get("cargoSGDP") if "cargoSGDP" in dados else sgdp.get("cargo"),
+        "nomeGEVAN": dados.get("nomeGEVAN") if "nomeGEVAN" in dados else gevan.get("nome"),
+        "cargoGEVAN": dados.get("cargoGEVAN") if "cargoGEVAN" in dados else gevan.get("cargo"),
+        "blocoInterno": dados.get("blocoInterno") if "blocoInterno" in dados else blocos.get("interno"),
+        "blocoApostila": (
+            dados.get("blocoApostila")
+            if "blocoApostila" in dados
+            else (blocos.get("apostila") or blocos.get("assinatura"))
+        ),
+    }
+
+    try:
+        for elemento, valor in mapa_novos.items():
+            if valor is None:
+                continue
+            valor_str = str(valor).strip()
+            registro = (
+                db.session.query(ParametroSistema)
+                .filter(ParametroSistema.elemento == elemento)
+                .order_by(ParametroSistema.id.desc())
+                .first()
+            )
+            if registro:
+                registro.valor = valor_str
+                if usuario_id:
+                    registro.usuario_id = usuario_id
+                registro.atualizado_em = datetime.now()
+            else:
+                novo_reg = ParametroSistema(
+                    elemento=elemento,
+                    valor=valor_str,
+                    usuario_id=usuario_id,
+                )
+                db.session.add(novo_reg)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Erro ao salvar parâmetros SUAP em ParametroSistema: {e}")
+        raise
+
+    return _carregar_parametros_suap()
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/suap/parametros_assinatura", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def parametros_assinatura_suap():
+    try:
+        if request.method == "POST":
+            dados = request.get_json(silent=True) or {}
+            usuario_id = (session.get("usuario") or {}).get("id")
+            parametros = _salvar_parametros_suap(dados, usuario_id=usuario_id)
+            return jsonify({"status": "success", "parametros": parametros}), 200
+
+        parametros = _carregar_parametros_suap()
+        return jsonify({"status": "success", "parametros": parametros}), 200
+    except Exception as e:
+        logging.error(f"Erro em parametros_assinatura_suap: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# ======================================================================
 # Página SUAP
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/suap_page", methods=["GET"])
@@ -2357,6 +2475,8 @@ def suap_page():
         processos_novos = []
         tem_processo_novo = False
 
+    parametros_suap = _carregar_parametros_suap()
+
     # Retornamos todos os dados para a página HTML
     return render_template(
         "sistema_de_cadastro_de_processos/suap/suap.html",
@@ -2376,6 +2496,7 @@ def suap_page():
         status=status,
         query=query,
         templates=templates_dict,
+        parametros_suap=parametros_suap,
 
         processos_novos=processos_novos, 
         tem_processo_novo=tem_processo_novo,

@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Despacho SUPLIC
 
-**Status:** implementado (preview editável e inclusão no SEI via **Elaborar despacho** → **Visualizar** → **Incluir no SEI**). O modal recomenda o modelo a partir do processo e deixa o analista trocar no select. **Visualizar** preenche os `@placeholders@` com dados do vínculo, do ranking e do modal.  
+**Status:** implementado (preview editável e inclusão no SEI via **Elaborar despacho** → **Visualizar** → **Incluir no SEI**). Nos status 1 e 7 o modal recomenda o modelo e deixa o analista trocar no select. No status 8 o servidor escolhe o concessório e o analista não troca. **Visualizar** preenche os `@placeholders@` com dados do vínculo, do ranking e, no concessório do status 8, das colunas do processo.  
 **Data:** 21/09/2026
 
 Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Análise SUPLIC). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
@@ -9,10 +9,10 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 
 Na página **Análise** (status `1` / Análise SUPLIC, `7` / Indeferido e `8` / Despacho Concessório), depois do vínculo:
 
-1. O botão **Elaborar despacho** abre o modal **Despacho**. O primeiro campo é **Modelo do despacho** (todas as opções SUPLIC). Ao abrir, o Portal chama `POST /sistema_de_licenca_premio/recomendar_template_despacho` (BFF da API); a opção recomendada já vem selecionada e um alerta `info` explica o motivo em **quinquênios** (1 quinquênio = 3 meses = 1 licença-prêmio de 3 meses; o ranking grava meses e o motivo divide por 3). Trocar o select **não** apaga o motivo; acrescenta *Você escolheu outro modelo.* Abaixo: **Início do gozo** (obrigatório nos concessórios). Requerimento e ficha já gravados no JSON aparecem só com link **Abrir no SEI** (sem select). Se faltar algum, o select lista documentos deste processo — ou **Informar número…**. Na prorrogação, o concessório anterior é número digitado (outro processo). O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). Não há campo de quantidade de meses nem de documento da CRE nem segunda busca de CPF/vínculo.
-2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC) com o `template_id` **atual** do select (não o recomendado), o processo, o requerimento, os meses e o início do gozo. O Portal busca os tokens de prosa na API (`POST /api/sistema_de_licenca_premio/tokens_teor_despacho`), monta o HTML a partir do mapa `id` → arquivo em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. `id` inválido → HTTP 400. O preview **não** inclui documento no SEI; só consulta `LinkAcesso` dos eventos citados. Fechar ou **Voltar** também não inclui documento.
-3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. Clique no número do evento abre o `LinkAcesso` em nova aba (o `contenteditable` sozinho não segue `<a>`). **Citar documento** (ícone SEI ao lado do select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
-4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava a chave da etapa (`evento_despacho_suplic` no status 1, `evento_despacho_indeferido` no 7, `evento_despacho_concessorio` no 8) — **transação** com os eventos mínimos gravados antes da inclusão. Status 8 recusa sem `evento_requerimento` e `evento_ficha_analise`; prorrogação também sem o concessório anterior. 409 se a chave da etapa já existir (não bloqueia por `evento_despacho_suplic` nos status 7 e 8).
+1. O botão **Elaborar despacho** abre o modal **Despacho**. Nos status 1 e 7 o primeiro campo é **Modelo do despacho** (todas as opções SUPLIC). Ao abrir, o Portal chama `POST /sistema_de_licenca_premio/recomendar_template_despacho` (BFF da API) e a opção recomendada já vem selecionada. O modal não mostra o motivo da recomendação. Abaixo: **Início do gozo** (obrigatório se o modelo escolhido for concessório). No status 8 o select e o campo de data somem. O passo 1 mostra em texto o modelo recomendado, a data de `ProcessoLP.data_inicial_gozo` e a quantidade de `ProcessoLP.qtd_meses_concedido`. O que não estiver no banco aparece como “não informado”. Sem ranking a recomendação não é um concessório: **Visualizar** para e pede para corrigir o vínculo. Requerimento e ficha já gravados no JSON aparecem só com link **Abrir no SEI** (sem select). Se faltar algum, o select lista documentos deste processo — ou **Informar número…**. Na prorrogação, o concessório anterior é número digitado (outro processo). O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). Não há campo editável de quantidade de meses nem de documento da CRE nem segunda busca de CPF/vínculo.
+2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC). Nos status 1 e 7 o `template_id` é o **atual** do select e o início do gozo é o do modal. No status 8 o Portal ignora o `template_id` enviado e usa o recomendado pela API; data e meses saem de `data_inicial_gozo` e `qtd_meses_concedido` em `tokens_teor_despacho`. O Portal monta o HTML a partir do mapa `id` → arquivo em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. `id` inválido → HTTP 400. O preview **não** inclui documento no SEI; só consulta `LinkAcesso` dos eventos citados. Fechar ou **Voltar** também não inclui documento.
+3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo). Fora dos três concessórios, Times 12 pt e o link `#0563c1`. Nos concessórios, Inter 11 pt e a casca de revisão (abaixo). O analista pode editar o HTML. Clique no número do evento abre o `LinkAcesso` em nova aba (o `contenteditable` sozinho não segue `<a>`). **Citar documento** (ícone SEI ao lado do select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo), sem classe de revisão. No concessório essa âncora fica só sublinhada, sem `#0563c1`. O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
+4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. No concessório o botão fica desabilitado enquanto existir `lp-revisao-pendente` no editor. Desligar **Cores da revisão** não libera o botão. Editar o trecho tira a classe e libera. O browser manda uma cópia sem `lp-revisao-sistema` e sem `lp-revisao-pendente`; se o envio falhar, o editor aberto fica como está. No status 8 o BFF grava no payload o `template_id` recomendado antes de chamar a API. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava a chave da etapa (`evento_despacho_suplic` no status 1, `evento_despacho_indeferido` no 7, `evento_despacho_concessorio` no 8) — **transação** com os eventos mínimos gravados antes da inclusão. Status 8 recusa sem `evento_requerimento` e `evento_ficha_analise`; prorrogação também sem o concessório anterior. 409 se a chave da etapa já existir (não bloqueia por `evento_despacho_suplic` nos status 7 e 8).
 5. **Não** altera `status_id`.
 6. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
 
@@ -54,14 +54,15 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Placeholder | Origem |
 |-------------|--------|
 | `@cpf@` | CPF formatado (`buscar_dados_do_servidor`) |
-| `@cargo@` | `cargo_atual`: se contém `Professor -`, troca ` - ` por `, Classe ` (`Professor - IV` → `Professor, Classe IV`); senão a primeira parte (antes de ` - `) |
+| `@cargo@` | Mesmo texto do card da ficha: descrição crua de `cargo_atual` mais a letra de `nivel_salarial`. `H-I`, `I-I` e `J-I` viram `H`, `I` e `J`. O sufixo final ` - ` com só o número da lei sai: `Agente Administrativo Educacional Técnico - 22.493` com `J` → `Agente Administrativo Educacional Técnico, Nível "J"`. `Professor - IV` com letra `G` → `Professor, Classe IV, Nível "G"`. `Professor Assistente A` com `H` → `Professor Assistente, Nível "A", Referência "H"`. Apoio com `H` termina em `Referência "H"`. Sem letra, não entra `Nível` nem `Referência` no fim. A escolha do modelo professor ou administrativo continua na descrição crua |
+| `@funcao@` | `funcao` da modulação vigente, sem código. Linha `Função:` logo abaixo de `Cargo:`, com a mesma marcação daquela linha, inclusive o ponto quando a linha do cargo já tem ponto. Sem função, o parágrafo sai do HTML |
 | `@lotacao@` | `lotacao` dos dados do servidor |
 | `@assunto@` | fixo `Licença-prêmio` |
 | `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), como está no cadastro (em geral CAIXA ALTA) |
 | `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
 | `@evento_requerimento@` | número do passo 1 do modal (vazio se o HTML não usar) |
 | `@evento_ficha@` | `eventos_json.evento_ficha_analise` se preenchido; senão vazio para o analista completar no preview |
-| `@nome_cre@` | CRE dos dados do servidor (curto na ciência à CRE sem saldo e sem licença a usufruir; texto completo no indeferido) |
+| `@nome_cre@` | Destino depois de "à" no indeferido e nas ciências à CRE. CRE de cidade: `Coordenação Regional de Educação de` + nome curto. Centralizada: `unidade de lotação` + nome da lotação; sem nome, só `unidade de lotação` |
 | `@vinculo@` | número RH do vínculo (`Vinculo.vinculo`) |
 
 O Corpo do Texto do modelo **Encaminhamento GEMOS e CORSET** é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Os demais modelos do select usam o HTML correspondente em Z:. Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto). Não incluir `DESPACHO Nº…` nem bloco de assinatura eletrônica no HTML — o SEI gera número e assinatura.
@@ -85,7 +86,9 @@ No HTML **sem licença a usufruir**, o primeiro parágrafo troca “usufruiu tod
 | `@meses_usufruidos_extenso@` | API — `RankingLP.meses_usufruidos` (ex.: `03 (três) meses`). Vazio sem ranking |
 | `@trecho_interrompidos@` | Portal: se a API trouxer ordinais interrompidos, `", sendo que o(s) … quinquênio(s) foram interrompidos … ficha de análise evento {evento_ficha}"`; senão string vazia |
 
-Há três HTML de **despacho concessório**, extraídos das funções Access `CriarDespacho` e `CriarDespachoProrrogacao` (unidade `12479`, `despachoNome` = Concessório). Entram no select; a API recomenda no status 8 (`Despacho Concessório`) conforme **gozo atual** e cargo: vínculo em gozo → `concessorio_prorrogacao`; senão professor ou administrativo. `evento_despacho_concessorio` no JSON **não** escolhe o modelo — só cita o concessório anterior no teor (número de outro processo).
+Há três HTML de **despacho concessório** (unidade `12479`). Nos status 1 e 7 entram no select. No status 8 o select some e o servidor usa a recomendação: vínculo em gozo → `concessorio_prorrogacao`; senão `tipo_cargo` Prof ou cargo com `Professor` → `concessorio_professor`; senão `concessorio_administrativo`. Sem ranking a recomendação não é concessório e o Visualizar não gera HTML. `evento_despacho_concessorio` no JSON **não** escolhe o modelo — só cita o concessório anterior no teor (número de outro processo).
+
+`concessorio_administrativo` e `concessorio_professor` usam o corpo com RELATÓRIO, MANIFESTAÇÃO, CONCLUSÃO, ENCAMINHAMENTO e DECISÃO, nas classes do SEI (`Item_Nivel1`, texto justificado, assinatura centralizada). O administrativo cita a Lei nº 10.460/1988; o professor, a Lei nº 13.909/2001. A secretária no texto é Aparecida de Fátima Gavioli Soares Pereira. O sexo do servidor (`F`/`M` em `buscar_dados_do_servidor`) flexiona servidora/servidor; sem sexo, fica servidor(a). A lista traz só quinquênio não usufruído e não interrompido. `@trecho_afastamentos@` olha os quinquênios ainda não usufruídos: só `SUSPENSO - ADQUIRIDO` fala em suspensão; só `INTERROMPIDO` fala em interrupção; os dois juntos falam em suspensão e interrupção; todos `ADQUIRIDO` dizem que não houve afastamento. Quinquênio já usufruído não muda esse trecho. `@de_interessado@` e `@trecho_restaram@` continuam no mesmo parágrafo. Meses e períodos de fruição seguem o saldo (status 1 e 7) ou `qtd_meses_concedido` e `data_inicial_gozo` (status 8). No administrativo, `gera_contrato` desmarcado escreve “não demanda contratação temporária”; marcado, “demanda”. O professor não leva essa frase. CRE vazia vira “de jurisdição”. CRE Centralizada, no encaminhamento (`@destino_cre@`) e no parágrafo de regularidade formal (`@trecho_intermedio@`), cita a unidade de lotação; sem nome, fica só “unidade de lotação”. CRE de cidade mantém “de jurisdição” nesse parágrafo. Faltando cargo, vínculo, requerimento, quinquênio pendente, meses ou início do gozo, o preview devolve erro e não deixa colchete. A prorrogação continua o HTML anterior.
 
 | Arquivo | Quando (regra do Access) | Teor |
 |---------|--------------------------|------|
@@ -106,7 +109,7 @@ Não confundir o indeferido com o concessório (ACATO/CONCEDO) nem com a prorrog
 
 Não confundir nenhum HTML desta spec com o **despacho conclusivo SGDP** (`despacho_sgdp_conclusivo.html`, Access `CriarDespachoFinal`, unidade `15916`, encaminhamento CRE e SUCA). Detalhe: [despacho-sgdp.md](despacho-sgdp.md).
 
-Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@` (campo obrigatório do modal); `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de frações de 3 meses a partir do início do gozo). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+O `@cargo@` do endereçamento e das frases “cargo efetivo de” usa o mesmo texto do card da ficha. Endereçamento inclui `@vinculo@` e, quando há função na modulação, a linha `Função:` abaixo do cargo. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de fatias de até 3 meses a partir do início do gozo; o fim é o mesmo dia somando os meses da fatia, e a seguinte começa no dia seguinte). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 `@quinquenios@` e `@periodos@` entram como blocos HTML (parágrafos `- …;` / `; e` / `.`), não como texto simples.
 
@@ -115,12 +118,13 @@ Placeholders extras do concessório (além de `@cpf@`, `@cargo@`, `@lotacao@`, `
 | Placeholder | Origem |
 |-------------|------------------|
 | `@vinculo@` | `buscar_dados_do_servidor` (`Vinculo.vinculo`) |
+| `@trecho_afastamentos@` | Portal: quinquênios não usufruídos. Suspensão, interrupção, as duas, ou nenhum afastamento (`ADQUIRIDO`) |
 | `@link_acesso@` | Portal `get_link_documento` / `consultar_documento` no requerimento do modal (`LinkAcesso`), com `&` escapado no `href`. Sem número → `href` vazio. Falha SOAP com número informado → Visualizar devolve erro (não deixa âncora morta). O replace usa o token mais longo primeiro, para não quebrar `@link_acesso_concessorio@` |
 | `@evento_requerimento@` | modal (passo 1); fallback API `eventos_json` |
-| `@inicio_gozo@` | modal, campo obrigatório **Início do gozo** (só visível nos concessórios), em `DD/MM/YYYY` |
+| `@inicio_gozo@` | Status 1 e 7: campo **Início do gozo** do modal, obrigatório no concessório, em `DD/MM/YYYY`. Status 8: `ProcessoLP.data_inicial_gozo`. Sem data no status 8 o token fica no HTML e vira colchete vermelho |
 | `@quinquenios@` | Portal `html_lista_quinquenios` a partir da lista da API (período aquisitivo) |
-| `@qtd_meses@` | API — saldo do ranking (`meses_adquiridos − meses_usufruidos`). Vazio se 0 ou sem ranking |
-| `@periodos@` | Portal `html_lista_periodos` a partir de `inicio_gozo` + saldo do ranking. Sem meses de saldo → vazio. Não usa datas aquisitivas |
+| `@qtd_meses@` | Status 1 e 7: saldo do ranking (`meses_adquiridos − meses_usufruidos`). Vazio se 0 ou sem ranking. Status 8: `ProcessoLP.qtd_meses_concedido`. Vazio ou 0 no status 8 vira colchete vermelho |
+| `@periodos@` | Portal `html_lista_periodos`. Status 1 e 7: início do modal + saldo do ranking; sem meses → vazio. Status 8: `data_inicial_gozo` + `qtd_meses_concedido`, em fatias de até 3 meses. O fim da fatia é o mesmo dia, somando os meses; a seguinte começa no dia seguinte. Ex.: 3 meses desde 01/01/2027 → 01/01/2027 a 01/04/2027; 4 meses → 01/01/2027 a 01/04/2027 e 02/04/2027 a 02/05/2027. Sem data ou sem meses no status 8 o token fica e vira colchete vermelho. Não usa datas aquisitivas |
 
 Placeholders só do concessório de prorrogação:
 
@@ -129,21 +133,33 @@ Placeholders só do concessório de prorrogação:
 | `@link_acesso_concessorio@` | Portal `get_link_documento` no `evento_despacho_concessorio` da API (mesmo escape e erro SOAP do `@link_acesso@`). Sem número → `href` vazio |
 | `@evento_concessorio@` | API `eventos_json.evento_despacho_concessorio` |
 | `@quinquenios_ordinais@` | API — mesmos ordinais dos usufruídos (`textoCompleto`) |
-| `@periodos_usufruidos@` | vazio (não há fonte de gozos anteriores no ProcessoLP/Quinquenios); o analista completa no preview |
+| `@periodos_usufruidos@` | vazio (não há fonte de gozos anteriores no ProcessoLP/Quinquenios); o analista completa no preview. Vazio não vira marcação vermelha |
 
 O assunto vivo da API é o mesmo `@assunto@` dos outros concessórios (`Licença-prêmio`).
 
-Cargo e endereçamento do indeferido seguem a mesma regra do concessório (`Professor -` → `, Classe `; `@vinculo@` no endereçamento). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+### Casca de revisão no concessório
+
+Só `concessorio_professor`, `concessorio_administrativo` e `concessorio_prorrogacao`. Os outros modelos deste modal continuam Times 12 pt, com o link `#0563c1` e sem o interruptor.
+
+Tipografia desses três HTML e das listas `@quinquenios@` / `@periodos@`: Inter, 11 pt, peso 300. O corpo justificado leva recuo de 2 cm no preview. Assinaturas no estilo centralizado (`Tabela_Texto_Centralizado`), sem negrito no nome da autoridade. O negrito que permanece no HTML — e portanto no SEI — é o de **ACATO**, **CONCEDO**, nome do servidor, valor do assunto e, na prorrogação, `@quinquenios_ordinais@` e `@periodos_usufruidos@`.
+
+No preview, o que o sistema preencheu fica azul-escuro (`#1e3a5f`) e em negrito enquanto **Cores da revisão** está ligado: CPF, cargo, função, vínculo, lotação, assunto, início do gozo, quantidade de meses, nome do servidor, cada linha de quinquênio, cada linha de período e `@quinquenios_ordinais@` quando houver texto. A classe `lp-revisao-sistema` vai no `<a>` do evento, não num `<span>` por fora. `@link_acesso@` e `@link_acesso_concessorio@` continuam só o endereço. `@token@` que sobrar vira colchete com `lp-revisao-pendente` (vermelho `#e53935`). No status 8, data ou meses ausentes no processo deixam `@inicio_gozo@`, `@qtd_meses@` e `@periodos@` de propósito para cair nesse colchete. **Incluir no SEI** permanece desabilitado enquanto houver essa classe no editor.
+
+O interruptor fica no rodapé, ligado ao abrir o preview, só nesses três modelos. A legenda é: “Azul-escuro: o sistema preencheu. As cores somem ao incluir no SEI.” Desligado, a letra fica preta e o sublinhado do link permanece; ligar de novo devolve a cor do que não foi editado. Editar um trecho azul ou vermelho tira a classe na hora: o trecho fica preto e não volta.
+
+**Incluir no SEI** envia a cópia sem essas classes. O negrito que vinha só da classe some; o `<b>` do HTML permanece. A limpeza é no JavaScript da ficha. Não há segunda limpeza na API.
+
+Cargo e endereçamento do indeferido seguem a mesma regra do concessório (texto do card da ficha; linha `Função:` abaixo do cargo quando houver função; `@vinculo@` no endereçamento). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 Placeholders extras do indeferido (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@vinculo@`, `@link_acesso@`, `@evento_requerimento@`):
 
 | Placeholder | Origem |
 |-------------|------------------|
-| `@nome_cre@` | CRE dos dados do servidor: `CENTRALIZADA` → `Centralizada`; senão `Coordenação Regional de Educação de ` + nome curto |
+| `@nome_cre@` | Destino depois de "à". CRE de cidade: `Coordenação Regional de Educação de` + nome curto. Centralizada: `unidade de lotação` + nome da lotação; sem nome, só `unidade de lotação` |
 
 No Access, `eventoProrrog` e `insertMeses` entram na assinatura da função e **não** no HTML. O número do documento gravado após a inclusão reusa o campo `eventoDespachoConcessorio`.
 
-`@nome_cre@` no indeferido é o texto **inteiro** (`Centralizada` ou `Coordenação Regional de Educação de …`). Não confundir com a ciência à CRE (`prorrogacao_sem_saldo` e `ciencia_sem_direito`), em que `@nome_cre@` é só o nome da regional.
+`@nome_cre@` no indeferido e nas ciências à CRE (`prorrogacao_sem_saldo` e `ciencia_sem_direito`) é o texto inteiro depois de "à": `Coordenação Regional de Educação de …`, ou `unidade de lotação` quando a regional é Centralizada.
 
 ### Payload (browser → Portal → API)
 
@@ -165,7 +181,7 @@ No passo **Incluir no SEI**, o browser envia os campos do modal **e** `conteudo_
 }
 ```
 
-`inicio_gozo` é obrigatório quando o `template_id` é concessório (`YYYY-MM-DD`). Sem a data, o preview devolve HTTP 400. `template_id` é o valor **atual** do select (preview e remount no save). O payload **não** inclui `qtd_meses_solicitado` nem `evento_cre` — meses do teor vêm do saldo do ranking; essa chave de CRE saiu de `eventos_json`. O browser envia só Endereçamento e Corpo; o BFF completa as duas seções vazias (data e nome/cargo) antes da API. Citações inseridas no preview vão no HTML do Corpo/Endereçamento (`<a href="{LinkAcesso}" target="_blank" rel="noopener noreferrer">{numero}</a>`).
+Nos status 1 e 7, `inicio_gozo` é obrigatório quando o `template_id` é concessório (`YYYY-MM-DD`). Sem a data, o preview devolve HTTP 400. `template_id` é o valor **atual** do select. No status 8 o BFF descarta o `template_id` e o `inicio_gozo` do browser e usa a recomendação mais `data_inicial_gozo` / `qtd_meses_concedido`. O payload **não** inclui `qtd_meses_solicitado` nem `evento_cre`. Essa chave de CRE saiu de `eventos_json`. O browser envia só Endereçamento e Corpo; o BFF completa as duas seções vazias (data e nome/cargo) antes da API. Citações inseridas no preview vão no HTML do Corpo/Endereçamento (`<a href="{LinkAcesso}" target="_blank" rel="noopener noreferrer">{numero}</a>`).
 
 ### Comportamento de erro
 

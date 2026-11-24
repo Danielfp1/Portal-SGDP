@@ -13,10 +13,9 @@ from typing import Any, Callable, Dict, List, Optional, Set
 
 from dateutil.relativedelta import relativedelta
 from flask import session
-from sqlalchemy.orm import joinedload
+from requests.exceptions import HTTPError
 
 from app.config.requests import requests_session
-from app.models.base.Vinculo import Vinculo
 
 API_TIMEOUT = 60
 API_TIMEOUT_GRAVAR = 120
@@ -144,6 +143,37 @@ def calcular_status(licencas: Dict[str, int]) -> str:
         if atual <= limite:
             status = "SUSPENSO - ADQUIRIDO"
     return status
+
+
+def status_interrompido(status) -> bool:
+    """True só para o texto INTERROMPIDO, sem espaços nas pontas."""
+    if not isinstance(status, str):
+        return False
+    return status.strip() == "INTERROMPIDO"
+
+
+def interrompido_conta(inicio, fim) -> bool:
+    """Interrompido conta quando o fim alcança o quinquênio fechado ou passa dele."""
+    inicio_data = _parse_data(inicio)
+    fim_data = _parse_data(fim)
+    if inicio_data is None or fim_data is None:
+        return False
+    fim_fechado = inicio_data + relativedelta(years=5) - relativedelta(days=1)
+    return fim_data >= fim_fechado
+
+
+def proxima_ordem_quinquenio(ordem: int, status, inicio, fim):
+    """
+    Devolve a ordem acumulada e a ordem gravada na linha.
+
+    Interrompido que acaba antes do quinquênio fechado grava 0 e não consome
+    número. Interrompido de 5 anos ou mais, e qualquer outro status, entram
+    na sequência.
+    """
+    if status_interrompido(status) and not interrompido_conta(inicio, fim):
+        return ordem, 0
+    ordem += 1
+    return ordem, ordem
 
 
 def avaliar_periodo_quinquenio(
@@ -313,8 +343,12 @@ def checar_lp_meses(
 def contar_lp_usufruidas_90_dias(
     itens: List[Dict[str, Any]],
     ids_confirmados: Optional[Set[int]] = None,
-) -> int:
-    """Quantidade de LPs de 90 dias, na mesma regra do script marcar_lp_usurfruidos."""
+) -> Dict[str, int]:
+    """Blocos de 90 dias e os meses que sobram (0, 1 ou 2).
+
+    Cada bloco completo é uma LP usufruída. O resto dos dias vira meses
+    pela divisão inteira por 30. Abaixo de 30 dias o mês não fecha.
+    """
     registros = sorted(
         filtrar_ocorrencias_do_calculo(itens, ids_confirmados),
         key=lambda x: x.get("data_de_inicio") or "",
@@ -330,7 +364,10 @@ def contar_lp_usufruidas_90_dias(
         while acumulado_dias >= 90:
             lp_usufruidos += 1
             acumulado_dias -= 90
-    return lp_usufruidos
+    return {
+        "quantidade": lp_usufruidos,
+        "meses_parciais": acumulado_dias // 30,
+    }
 
 
 def montar_payload_calculo_vinculo(
@@ -352,7 +389,8 @@ def montar_payload_calculo_vinculo(
     nomeação. ``averbacoes_ids is None`` fica só com a mais antiga.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
-    if "Professor" in (cargo or ""):
+    cargo = _cargo_para_marco(cargo)
+    if "Professor" in cargo:
         data_marco = date(2020, 4, 28)
         tipo_cargo = "Prof"
     else:
@@ -395,7 +433,6 @@ def montar_payload_calculo_vinculo(
     ordem = 0
     fim = inicio + relativedelta(years=5) - relativedelta(days=1)
     inicio_de_cargo = inicio
-    status_ultimo = None
 
     while fim < data_marco:
         inicio_str = inicio.strftime("%Y-%m-%d")
@@ -425,12 +462,9 @@ def montar_payload_calculo_vinculo(
         fim = avaliacao["fim"]
         justificativa = avaliacao["justificativa"]
 
-        if not status_ultimo or status_ultimo != "INTERROMPIDO":
-            ordem += 1
-
-        status_ultimo = status
+        ordem, ordem_gravada = proxima_ordem_quinquenio(ordem, status, inicio, fim)
         nova_linha = {
-            "ordem_quinquenio": ordem,
+            "ordem_quinquenio": ordem_gravada,
             "inicio": inicio.strftime("%Y-%m-%d"),
             "fim": fim.strftime("%Y-%m-%d"),
             "status_q": status,
@@ -487,15 +521,38 @@ def montar_payload_calculo_vinculo(
     }
 
 
-def _carregar_vinculo(vinculo_id: int) -> Optional[Vinculo]:
-    return (
-        Vinculo.query.options(
-            joinedload(Vinculo.servidor),
-            joinedload(Vinculo.cargo),
-        )
-        .filter(Vinculo.id == vinculo_id)
-        .first()
+def _cargo_para_marco(cargo: Any) -> str:
+    """O traço da API não é cargo. Texto com Professor usa o marco de abril."""
+    if not isinstance(cargo, str):
+        return ""
+    texto = cargo.strip()
+    if texto == "-":
+        return ""
+    return texto
+
+
+def _dados_do_servidor(vinculo_id: int) -> Dict[str, Any]:
+    """CPF, cargo e datas do vínculo. Sem cadastro, o mesmo erro do cálculo."""
+    from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
+        buscar_dados_do_servidor_service,
     )
+
+    try:
+        resposta = buscar_dados_do_servidor_service(vinculo_id)
+    except HTTPError as exc:
+        status_code = exc.response.status_code if exc.response is not None else None
+        if status_code == 404:
+            return {"status": "error", "message": "Vínculo não encontrado."}
+        raise
+    except RuntimeError as exc:
+        if "não encontrado" in str(exc).lower():
+            return {"status": "error", "message": "Vínculo não encontrado."}
+        raise
+
+    dados = resposta.get("data") if isinstance(resposta, dict) else None
+    if not isinstance(dados, dict):
+        return {"status": "error", "message": "Vínculo não encontrado."}
+    return dados
 
 
 def calcular_vinculo_lp_service(
@@ -505,6 +562,7 @@ def calcular_vinculo_lp_service(
     lp_confirmadas: Optional[List[Any]] = None,
     averbacoes_ids: Optional[List[Any]] = None,
     processo: Optional[str] = None,
+    processo_lp_id: Any = None,
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:
@@ -516,21 +574,19 @@ def calcular_vinculo_lp_service(
     except (TypeError, ValueError):
         return {"status": "error", "message": "Usuário não identificado."}
 
-    vinculo = _carregar_vinculo(vinculo_id_int)
-    if not vinculo:
-        return {"status": "error", "message": "Vínculo não encontrado."}
-    data_inicio = _parse_data(vinculo.data_inicio)
+    dados_servidor = _dados_do_servidor(vinculo_id_int)
+    if dados_servidor.get("status") == "error":
+        return dados_servidor
+    data_inicio = _parse_data(dados_servidor.get("data_inicio_vinculo"))
     if not data_inicio:
         return {"status": "error", "message": "Vínculo sem data de início."}
 
-    servidor = vinculo.servidor
-    cargo = vinculo.cargo
     payload = montar_payload_calculo_vinculo(
         vinculo_id=vinculo_id_int,
-        cpf=(servidor.cpf if servidor else "") or "",
-        cargo=(cargo.descricao if cargo else "") or "",
+        cpf=dados_servidor.get("cpf") or "",
+        cargo=dados_servidor.get("cargo_atual"),
         data_inicio=data_inicio,
-        data_nascimento=servidor.data_nascimento if servidor else None,
+        data_nascimento=_parse_data(dados_servidor.get("data_nascimento")),
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,
@@ -570,13 +626,21 @@ def calcular_vinculo_lp_service(
             }
         itens = lp_resp.get("data") or []
 
-    quantidade = contar_lp_usufruidas_90_dias(
+    contagem = contar_lp_usufruidas_90_dias(
         itens if isinstance(itens, list) else [],
         _ids_confirmados_set(lp_confirmadas),
     )
+    quantidade = contagem["quantidade"]
+    meses_parciais = contagem["meses_parciais"]
     marcacao = _post_json(
         "/api/sistema_de_licenca_premio/marcar_lp_usufruidas",
-        {"data": [{"vinculo_id": vinculo_id_int, "quantidade_lp_usufruidas": quantidade}]},
+        {
+            "data": [{
+                "vinculo_id": vinculo_id_int,
+                "quantidade_lp_usufruidas": quantidade,
+                "meses_parciais": meses_parciais,
+            }],
+        },
         timeout=API_TIMEOUT_GRAVAR,
     )
     if isinstance(marcacao, dict) and marcacao.get("status") == "error":
@@ -594,6 +658,8 @@ def calcular_vinculo_lp_service(
             "afastamentos": list(afastamentos_confirmados or []),
             "lp": list(lp_confirmadas or []),
         }
+        if processo_lp_id not in (None, ""):
+            corpo_confirmacao["processo_lp_id"] = processo_lp_id
         if averbacoes_ids is not None:
             corpo_confirmacao["averbacoes"] = list(averbacoes_ids)
         confirmacao = _post_json(
@@ -614,6 +680,7 @@ def calcular_vinculo_lp_service(
         "vinculo_id": vinculo_id_int,
         "quinquenios": len(payload.get("quinquenios") or []),
         "lp_usufruidas": quantidade,
+        "meses_parciais": meses_parciais,
     }
 
 
