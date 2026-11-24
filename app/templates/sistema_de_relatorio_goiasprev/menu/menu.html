@@ -1,33 +1,24 @@
-{% extends "base.html" %}
-{% import 'macros.html' as macros %}
+{% extends 'base/template/template.html' %}
+{% from 'base/home/_card/_card.html' import option %}
 
 {% block content %}
-<div class="container py-5">
-  <h2 class="text-center mb-5 fw-bold text-primary">
-    <i class="bi bi-file-earmark-bar-graph-fill me-2"></i> Sistema de Relatório Goiasprev
-  </h2>
+<style>
+    .container { max-width: 100%; }
+</style>
 
-  <div class="row g-4 justify-content-center">
+<div class="p-5 d-flex flex-wrap gap-5 justify-content-center">
 
-    {{ macros.card(
-      url_for('sistema_de_relatorio_goiasprev.relatorio_goiasprev'),
-      'bi-table',
-      'Relatório Goiasprev',
-      'Consulta de processos enviados à Goiasprev (GEFOP) com vínculo, cargo, CRE, lotação e função.',
-      'primary'
+    {{ option(
+        "Relatório Goiasprev",
+        url_for('sistema_de_relatorio_goiasprev.relatorio_goiasprev')
     ) }}
 
     {% if is_desenvolvedor %}
-      {{ macros.card(
-        url_for('sistema_de_relatorio_goiasprev.superintendente_goiasprev'),
-        'bi-person-badge-fill',
-        'Superintendente',
-        'Painel do Superintendente do Sistema de Relatório Goiasprev.',
-        'primary'
-      ) }}
+        {{ option(
+            "Enviar para CRE",
+            url_for('sistema_de_relatorio_goiasprev.superintendente_goiasprev')
+        ) }}
     {% endif %}
 
-  </div>
 </div>
-
 {% endblock %}
