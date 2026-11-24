@@ -28,6 +28,18 @@ from app.services.sistema_de_licenca_premio.ocorrencias_lp import (
     verificar_servidor_gevan_service,
 )
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.utils.formatacoes_utils import formatar_cpf
+
+
+def _normalizar_termo_busca_cpf(query: str | None) -> str | None:
+    """Se a busca for um CPF (11 dígitos, com ou sem pontuação), formata como 000.000.000-00."""
+    if not query:
+        return query
+    termo_limpo = query.strip()
+    apenas_digitos = "".join(filter(str.isdigit, termo_limpo))
+    if len(apenas_digitos) == 11 and all(c.isdigit() or c in ".- " for c in termo_limpo):
+        return formatar_cpf(apenas_digitos)
+    return termo_limpo
 
 
 # Página GEVAN
@@ -47,7 +59,7 @@ def cadastrar_ocorrencia_gevan():
 
     # CORREÇÃO: A chave foi alterada de "termo_busca" para "termo"
     payload = {
-        "termo": query,
+        "termo": _normalizar_termo_busca_cpf(query),
         "apenas_verificados": False,
         "sort_column": sort,
         "sort_order": order,
@@ -268,7 +280,7 @@ def cadastrar_ocorrencia_gefop():
     usuario_id_logado = session.get("usuario", {}).get("id")
 
     payload = {
-        "termo": query,
+        "termo": _normalizar_termo_busca_cpf(query),
         "apenas_verificados": True,  # Diferencial da página GEFOP
         "sort_column": sort,
         "sort_order": order,
