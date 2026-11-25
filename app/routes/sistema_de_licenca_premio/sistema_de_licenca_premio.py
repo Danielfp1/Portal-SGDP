@@ -503,6 +503,41 @@ def consulta_processo_listar():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+def _responder_preencher_edicao_lp(resultado):
+    """
+    Resposta do Editar.
+
+    Sem gravação e sem reload, a mensagem fica no modal.
+    Com reload, grava o flash e a página recarrega.
+    """
+    if not isinstance(resultado, dict):
+        resultado = {
+            "status": "error",
+            "message": "Resposta inválida da API.",
+        }
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
+    recarregar = bool(resultado.get("reload"))
+    if resultado.get("alterou") is False and not recarregar:
+        return jsonify({
+            "status": "success",
+            "message": mensagem,
+            "alterou": False,
+            "reload": False,
+        }), 200
+    categoria = resultado.get("flash")
+    if categoria not in ("error", "warning", "success", "info"):
+        categoria = "success" if resultado.get("status") == "success" else "error"
+    flash(mensagem, categoria)
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
+
+
 @sistema_de_licenca_premio_blueprint.route(
     "/consulta_processo/preencher_vazios",
     methods=["POST"],
@@ -510,10 +545,12 @@ def consulta_processo_listar():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo_preencher_vazios():
-    """Grava meses concedidos e/ou data de início do gozo na linha vigente."""
+    """Grava a linha da Consulta. Não chama o SEI."""
     if not acesso_acoes_despacho_suplic_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
+    if isinstance(payload, dict):
+        payload.pop("origem", None)
     try:
         resultado = preencher_vazios_consulta_lp_bff_service(payload)
     except Exception:
@@ -523,27 +560,7 @@ def consulta_processo_preencher_vazios():
             "message": "Erro ao gravar os dados do processo.",
             "reload": True,
         }), 500
-
-    http = resultado.pop("http_status", None)
-    if http is None:
-        http = 200 if resultado.get("status") == "success" else 500
-    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
-    if resultado.get("alterou") is False:
-        return jsonify({
-            "status": "success",
-            "message": mensagem,
-            "alterou": False,
-            "reload": False,
-        }), 200
-    if resultado.get("status") == "success":
-        flash(mensagem, "success")
-    else:
-        flash(mensagem, "error")
-    return jsonify({
-        "status": resultado.get("status") or "error",
-        "message": mensagem,
-        "reload": True,
-    }), http
+    return _responder_preencher_edicao_lp(resultado)
 
 
 @sistema_de_licenca_premio_blueprint.route(
@@ -876,10 +893,12 @@ def despachos_concessorios_enviar_sei():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def despachos_concessorios_preencher_vazios():
-    """O mesmo Editar da Consulta, com o gate desta página."""
+    """O Editar desta página. Trocar a pessoa atribui no SEI antes de gravar."""
     if not acesso_despachos_concessorios_lp():
         return _resposta_despachos_concessorios_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
+    if isinstance(payload, dict):
+        payload["origem"] = "despachos"
     try:
         resultado = preencher_vazios_consulta_lp_bff_service(payload)
     except Exception:
@@ -889,26 +908,7 @@ def despachos_concessorios_preencher_vazios():
             "message": "Erro ao gravar os dados do processo.",
             "reload": True,
         }), 500
-    http = resultado.pop("http_status", None)
-    if http is None:
-        http = 200 if resultado.get("status") == "success" else 500
-    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
-    if resultado.get("alterou") is False:
-        return jsonify({
-            "status": "success",
-            "message": mensagem,
-            "alterou": False,
-            "reload": False,
-        }), 200
-    if resultado.get("status") == "success":
-        flash(mensagem, "success")
-    else:
-        flash(mensagem, "error")
-    return jsonify({
-        "status": resultado.get("status") or "error",
-        "message": mensagem,
-        "reload": True,
-    }), http
+    return _responder_preencher_edicao_lp(resultado)
 
 
 @sistema_de_licenca_premio_blueprint.route(
@@ -2671,7 +2671,7 @@ def automacoes_page():
     response = buscar_registros_automaçoes()
 
     if response["status"] != "success":
-        return redirect(url_for('sistema_de_licenca_premio_blueprint.home_page', **request.args))
+        return redirect(url_for('sistema_de_licenca_premio.home_page', **request.args))
 
     processos = response["processos"]
 

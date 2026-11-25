@@ -2104,12 +2104,12 @@
             var recarregou = false;
             postJson(urlPreencher, corpo)
                 .then(function(result) {
-                    if (result.data && result.data.alterou === false) {
-                        mostrarAvisoEditar(result.data.message || 'Nenhuma alteração.');
-                        return;
-                    }
                     if (recarregarSePedido(result.data)) {
                         recarregou = true;
+                        return;
+                    }
+                    if (result.data && result.data.alterou === false) {
+                        mostrarAvisoEditar(result.data.message || 'Nenhuma alteração.');
                         return;
                     }
                     mostrarErroEditar(
