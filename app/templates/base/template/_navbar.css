@@ -41,10 +41,12 @@
   }
 
   /* Conteúdo principal respeita o espaço da barra fixa
-     (só quando a sidebar realmente existe no DOM, controlado por body.has-sidebar) */
-  body.has-sidebar main {
+     (só quando a sidebar realmente existe no DOM, controlado por body.has-sidebar).
+     Só o <main> do layout, filho direto do body: um <main> dentro da página não ganha a margem de novo */
+  body.has-sidebar > main {
     flex-grow: 1;
-    margin-left: 260px !important; 
+    min-width: 0; /* deixa o conteúdo encolher ao lado da barra fixa, em vez de passar da largura da tela */
+    margin-left: 260px !important;
     transition: margin-left 0.3s ease-in-out;
   }
 
@@ -76,7 +78,7 @@
   }
 
   /* Garante que o conteúdo principal ocupe 100% da largura da tela */
-  body.hover-mode main {
+  body.hover-mode > main {
     margin-left: 0 !important;
   }
 

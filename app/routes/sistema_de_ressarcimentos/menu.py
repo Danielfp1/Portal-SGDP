@@ -1,16 +1,17 @@
 ICONE = "bi-arrow-left-right"
 
+# Os níveis seguem o nivel_acesso_requerido de cada rota (o mesmo que o menu próprio do sistema mostrava)
 MENU_PAGINAS = [
     {
         "nome": "Servidores a Disposição",
         "endpoint": 'sistema_de_ressarcimentos.servidores_disposicao_page',
-        "nivel_minimo": 1,
+        "nivel_acesso": [1, 2],
         "manter_query_args": True
     },
     {
         "nome": "Cadastrar Cessão",
         "endpoint": 'sistema_de_ressarcimentos.cadastrar_cessao_page',
-        "nivel_minimo": 1,
+        "nivel_acesso": [2, 3, 4, 5, 6, 7, 8, 9, 10],
         "manter_query_args": True
     },
     {
@@ -22,7 +23,7 @@ MENU_PAGINAS = [
     {
         "nome": "Calcular Ressarcimento",
         "endpoint": 'sistema_de_ressarcimentos.calcular_ressarcimentos_page',
-        "nivel_minimo": 1,
+        "nivel_acesso": [1, 3, 4, 5, 6, 7, 8, 9, 10],
         "manter_query_args": True
     },
     {
