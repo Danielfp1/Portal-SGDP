@@ -674,10 +674,15 @@ function renderizarTabelasOcorrencias(dados) {
                                     ${permitirAcao ? `
                                         <td class="text-center">
                                             ${(!oc.caminho_pdf && !oc.is_invalidado) ? `
-                                                <!-- Botão para registros do Access (Vincular) -->
-                                                <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
-                                                    <i class="bi bi-plus-lg"></i>
-                                                </button>
+                                                <!-- Botões para registros do Access (Vincular e Excluir) -->
+                                                <div class="d-flex justify-content-center gap-1">
+                                                    <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
+                                                        <i class="bi bi-plus-lg"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger py-0" onclick="excluirOcorrenciaGevan('${oc.id}')" title="Excluir Ocorrência">
+                                                        <i class="bi bi-trash-fill text-white"></i>
+                                                    </button>
+                                                </div>
                                             ` : (oc.caminho_pdf && !oc.is_invalidado) ? `
                                                 <!-- Botões para registros do GEVAN (Editar e Excluir) -->
                                                 <div class="d-flex justify-content-center gap-1">
@@ -727,13 +732,17 @@ async function excluirOcorrenciaGevan(id) {
         const res = await response.json();
         
         if (res.status === 'success') {
-            alert("Ocorrência excluída com sucesso!");
+            const vinculoId = document.getElementById('vinculo_interessado').value;
 
-            // A página recarrega com o modal aberto: guarda o que foi digitado, sem a edição da ocorrência excluída
+            // Remove a linha de edição caso a ocorrência excluída estivesse sendo editada abaixo
             document.querySelectorAll(`.ocorrencia-row[data-id-existente="${id}"]`).forEach(row => removeOcorrenciaRow(row.id.replace('row_data_', '')));
-            await salvarRascunhoGevan(document.getElementById('vinculo_interessado').value).catch(console.error);
+            await salvarRascunhoGevan(vinculoId).catch(console.error);
 
-            window.location.reload();
+            // Recarrega apenas as tabelas de ocorrências do modal sem fechar o modal nem recarregar a página
+            await carregarOcorrencias(vinculoId);
+            toggleInvalidadas();
+
+            if (aoAlterarOcorrenciasGevan) aoAlterarOcorrenciasGevan(vinculoId);
         } else {
             throw new Error(res.message);
         }
@@ -828,12 +837,65 @@ async function carregarRascunhoGevan(vinculoId) {
     validarCamposGerarDeferimento();
 }
 
+// Chamada depois de salvar ou excluir, quando o modal é aberto fora da página da GEVAN (Ficha de Análise)
+let aoAlterarOcorrenciasGevan = null;
+
+/**
+ * Preenche e abre o modal de cadastro de ocorrências de um vínculo.
+ * Sem aoAlterar, vale o comportamento da página da GEVAN (recarrega a página depois de salvar).
+ * Com aoAlterar, esconde o que é só da fila da GEVAN e chama a função no lugar do reload.
+ */
+function abrirModalOcorrenciaGevan(d, aoAlterar = null) {
+    const vinculoId = d.vinculoId;
+    aoAlterarOcorrenciasGevan = aoAlterar;
+
+    document.querySelectorAll('.gevan-somente-fila').forEach(el => el.classList.toggle('d-none', !!aoAlterar));
+
+    resetarModalGevan();
+
+    // 1. Nome e vínculo no topo dos dados do servidor
+    document.getElementById('display_nome_interessado').textContent = d.nome || '-';
+    document.getElementById('display_vinculo_interessado').textContent = `Vínculo ${d.vinculo || '-'}`;
+    
+    // 2. Preenchimento dos Detalhes (Grid)
+    document.getElementById('vinculo_interessado').value = vinculoId;
+    document.getElementById('display_cpf_interessado').textContent = d.cpf ? String(d.cpf).replace(/\D/g, '') : '-';
+    document.getElementById('display_sexo_interessado').textContent = d.sexo || '-';
+    
+    // CORREÇÃO: d.data_inicio (conforme data-data_inicio no HTML)
+    document.getElementById('display_posse_interessado').textContent = d.data_inicio || '-'; 
+    
+    // Formatação de Idade (Usa a string pronta da API)
+    document.getElementById('display_idade_interessado').textContent = d.idadeFormatada || '-';
+    
+    // Cargo e Função combinados
+    document.getElementById('display_cargo_funcao_interessado').innerHTML = 
+    `${d.cargo || '-'}<br><small class="text-primary fw-bold">FUNÇÃO: ${d.funcao || 'NÃO CONSTA'}</small>`;
+    
+    // Lotação e CRE combinados
+    document.getElementById('display_lotacao_cre_interessado').innerHTML = 
+    `${d.lotacao || '-'}<br><small class="text-muted">CRE: ${d.cre || '-'}</small>`;
+    
+    // Tempos e Datas de Função
+    // CORREÇÃO: d.tempo (conforme data-tempo no HTML)
+    document.getElementById('display_servico_publico_interessado').textContent = d.tempo || '-'; 
+    
+    document.getElementById('display_inicio_funcao_interessado').textContent = d.inicioFuncao || '-';
+    document.getElementById('display_tempo_funcao_interessado').textContent = d.tempoFuncao || '-';
+    
+    // mostrar modal
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalGerarDeferimento')).show();
+
+    carregarOcorrencias(vinculoId);
+    carregarRascunhoGevan(vinculoId);
+    setTimeout(validarCamposGerarDeferimento, 200);
+}
+
 // 4. INICIALIZAÇÃO
 document.addEventListener('DOMContentLoaded', function() {
     const modalElement = document.getElementById('modalGerarDeferimento');
     if (!modalElement) return;
     
-    const modalBS = new bootstrap.Modal(modalElement);
     const inputProcesso = document.getElementById('lp_num_processo_sei');
 
     if (inputProcesso) {
@@ -885,54 +947,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 throw new Error(lockData.message || "Erro desconhecido ao verificar bloqueio.");
             }
 
-            resetarModalGevan();
-            
-            // 2. Se o bloqueio foi bem-sucedido, segue com a lógica original de preenchimento
-            const parts = [
-                d.nome,
-                d.cpf,
-                d.dataInicio,
-                d.cargo
-            ].filter(p => p && p !== '-' && p !== 'undefined' && p.trim() !== '');
-            
-            
-            const infoTexto = parts.join(' - ');
-            // 1. Nome e vínculo no topo dos dados do servidor
-            document.getElementById('display_nome_interessado').textContent = d.nome || '-';
-            document.getElementById('display_vinculo_interessado').textContent = `Vínculo ${d.vinculo || '-'}`;
-            
-            // 2. Preenchimento dos Detalhes (Grid)
-            document.getElementById('vinculo_interessado').value = vinculoId;
-            document.getElementById('display_cpf_interessado').textContent = d.cpf ? String(d.cpf).replace(/\D/g, '') : '-';
-            document.getElementById('display_sexo_interessado').textContent = d.sexo || '-';
-            
-            // CORREÇÃO: d.data_inicio (conforme data-data_inicio no HTML)
-            document.getElementById('display_posse_interessado').textContent = d.data_inicio || '-'; 
-            
-            // Formatação de Idade (Usa a string pronta da API)
-            document.getElementById('display_idade_interessado').textContent = d.idadeFormatada || '-';
-            
-            // Cargo e Função combinados
-            document.getElementById('display_cargo_funcao_interessado').innerHTML = 
-            `${d.cargo || '-'}<br><small class="text-primary fw-bold">FUNÇÃO: ${d.funcao || 'NÃO CONSTA'}</small>`;
-            
-            // Lotação e CRE combinados
-            document.getElementById('display_lotacao_cre_interessado').innerHTML = 
-            `${d.lotacao || '-'}<br><small class="text-muted">CRE: ${d.cre || '-'}</small>`;
-            
-            // Tempos e Datas de Função
-            // CORREÇÃO: d.tempo (conforme data-tempo no HTML)
-            document.getElementById('display_servico_publico_interessado').textContent = d.tempo || '-'; 
-            
-            document.getElementById('display_inicio_funcao_interessado').textContent = d.inicioFuncao || '-';
-            document.getElementById('display_tempo_funcao_interessado').textContent = d.tempoFuncao || '-';
-            
-            // mostrar modal
-            modalBS.show();
-
-            carregarOcorrencias(vinculoId);
-            carregarRascunhoGevan(vinculoId);
-            setTimeout(validarCamposGerarDeferimento, 200);
+            // 2. Se o bloqueio foi bem-sucedido, abre o modal com os dados da linha
+            abrirModalOcorrenciaGevan(d);
 
         } catch (e) {
             console.error("Erro no Lock:", e);
@@ -1005,6 +1021,15 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
                 
                 alert("Ocorrências salvas com sucesso!");
                 await apagarRascunhoGevan(vinculoId).catch(console.error);
+
+                // Na Ficha de Análise, fecha o modal e atualiza só as listas, para não perder o que foi digitado na página
+                if (aoAlterarOcorrenciasGevan) {
+                    resetarModalGevan();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalGerarDeferimento')).hide();
+                    aoAlterarOcorrenciasGevan(vinculoId);
+                    return;
+                }
+
                 window.location.reload();
                 return; // Finaliza a execução aqui após o reload
             } else {
