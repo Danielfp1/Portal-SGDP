@@ -41,7 +41,7 @@
 
         @page {
             size: A4;
-            margin: 6mm 13mm 18mm 13mm;
+            margin: 4mm 13mm 18mm 13mm;
         }
 
         * {
@@ -93,8 +93,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 14pt;
-            padding: 0 0 4pt;
-            margin-bottom: 10pt;
+            padding: 0 0 2pt;
+            margin-bottom: 7pt;
             border-bottom: 1pt solid var(--borda);
             position: relative;
         }
@@ -137,6 +137,8 @@
 
         .identificacao-orgao {
             min-width: 0;
+            /* Desce um pouco SEDUC e SUPLIC em relação ao centro da logo. */
+            padding-top: 8pt;
         }
 
         .identificacao-orgao .orgao-superior {
@@ -207,8 +209,8 @@
             letter-spacing: -0.15pt;
             line-height: 1.35;
             color: var(--azul);
-            margin: 0 0 17pt;
-            padding: 0 0 10pt 11pt;
+            margin: 0 0 11pt;
+            padding: 0 0 8pt 11pt;
             border-bottom: 1pt solid var(--borda);
             border-left: 3pt solid var(--verde);
         }
@@ -298,6 +300,19 @@
 
         .campo .valor::after {
             content: "\200B";
+        }
+
+        /* Tempo Total de Serviço: mesma caixa dos outros campos, em verde. */
+        .campo .rotulo.rotulo-total {
+            color: var(--verde-escuro);
+        }
+
+        .campo .valor.total {
+            background: var(--verde-suave);
+            border-color: #D4E6DA;
+            border-left: 2.5pt solid var(--verde);
+            color: var(--verde-escuro);
+            font-weight: 600;
         }
 
         .campo .valor.forte {
@@ -768,10 +783,6 @@
                         SUPLIC - Supervisão de Licenças
                     </span>
 
-                    <span class="orgao-setor">
-                        12479-SUPLIC
-                    </span>
-
                 </div>
 
             </div>
@@ -792,6 +803,24 @@
         <!-- IDENTIFICAÇÃO DO SERVIDOR -->
 
         <div class="grupo cinza">
+
+            <!-- NOME DO SERVIDOR -->
+
+            <div class="linha">
+
+                <div class="campo col-100">
+
+                    <span class="rotulo">
+                        Nome do Servidor
+                    </span>
+
+                    <span class="valor forte">
+                        {{ dados.nome | default('', true) }}
+                    </span>
+
+                </div>
+
+            </div>
 
             <div class="linha">
 
@@ -847,24 +876,6 @@
 
                     <span class="valor">
                         {{ dados.vinculo | default('', true) }}
-                    </span>
-
-                </div>
-
-            </div>
-
-            <!-- NOME DO SERVIDOR -->
-
-            <div class="linha">
-
-                <div class="campo col-100">
-
-                    <span class="rotulo">
-                        Nome do Servidor
-                    </span>
-
-                    <span class="valor forte">
-                        {{ dados.nome | default('', true) }}
                     </span>
 
                 </div>
@@ -1051,7 +1062,7 @@
 
         {% endif %}
 
-        <!-- TEMPO DE SERVIÇO -->
+        <!-- TEMPO DE SERVIÇO: Averbação e Tempo Total lado a lado. -->
 
         <div class="grupo borda verde">
 
@@ -1069,6 +1080,9 @@
 
                 </div>
 
+                {#
+                    Afastamento fica fora da ficha por enquanto. Para mostrar, tire o comentário:
+
                 <div class="campo col-50">
 
                     <span class="rotulo">
@@ -1080,18 +1094,15 @@
                     </span>
 
                 </div>
+                #}
 
-            </div>
+                <div class="campo col-50">
 
-            <div class="linha">
-
-                <div class="campo col-100 destaque">
-
-                    <span class="rotulo">
+                    <span class="rotulo rotulo-total">
                         Tempo Total de Serviço
                     </span>
 
-                    <span class="valor">
+                    <span class="valor total">
                         {{ dados.tempo_total | default('', true) }}
                     </span>
 
@@ -1242,10 +1253,6 @@
 
                     <span class="orgao-nome">
                         SUPLIC - Supervisão de Licenças
-                    </span>
-
-                    <span class="orgao-setor">
-                        12479-SUPLIC
                     </span>
 
                 </div>
