@@ -1,9 +1,7 @@
+import os
 from flask import Blueprint, render_template, session, request, jsonify
 
-from app.services.sistema_de_relatorio_goiasprev.sistema_de_relatorio_goiasprev import (
-    buscar_dados_relatorio_goiasprev,
-    obter_cre_usuario_logado,
-)
+from app.config.requests import requests_session
 from app.utils.acessos_utils import (
     acesso_requerido,
     atualizar_sistema,
@@ -55,26 +53,7 @@ def atualizar_sistema_antes_da_requisicao():
     atualizar_sistema()
 
 
-@sistema_de_relatorio_goiasprev_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(
-    sistema=SISTEMA_NOME,
-    descricao_nivel_minimo="Usuário",
-)
-def menu():
-    nivel = get_nivel_acesso_usuario(SISTEMA_NOME)
-    is_desenvolvedor = _usuario_eh_desenvolvedor()
-    registrar_log(
-        session["servidor"]["id"],
-        "Acessou o menu do Sistema de Relatório Goiasprev.",
-    )
-    return render_template(
-        "sistema_de_relatorio_goiasprev/menu/menu.html",
-        nivel=nivel,
-        is_desenvolvedor=is_desenvolvedor,
-    )
-
-
+@sistema_de_relatorio_goiasprev_blueprint.route("/", methods=["GET"])
 @sistema_de_relatorio_goiasprev_blueprint.route("/relatorio_goiasprev", methods=["GET"])
 @login_requerido()
 @acesso_requerido(
@@ -84,18 +63,28 @@ def menu():
 def relatorio_goiasprev():
     servidor_id = (session.get("servidor") or {}).get("id")
     is_desenvolvedor = _usuario_eh_desenvolvedor()
-    cre_usuario = obter_cre_usuario_logado(
-        servidor_id=servidor_id,
-        session_modulacao=session.get("modulacao"),
-    )
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_relatorio_goiasprev_api/api_obter_cre_usuario_logado",
+            json={
+                "servidor_id": servidor_id,
+                "session_modulacao": session.get("modulacao"),
+            },
+        )
+        cre_usuario = response.json() if response.status_code == 200 else {"cre_id": None, "cre_nome": None}
+    except Exception:
+        cre_usuario = {"cre_id": None, "cre_nome": None}
+
     registrar_log(
-        servidor_id,
+        "info",
         "Acessou a página de Relatório Goiasprev.",
     )
     return render_template(
         "sistema_de_relatorio_goiasprev/relatorio_goiasprev/relatorio_goiasprev.html",
         is_desenvolvedor=is_desenvolvedor,
         cre_usuario=cre_usuario,
+        hide_btn_voltar=True,
     )
 
 
@@ -109,40 +98,16 @@ def dados_relatorio_goiasprev():
     try:
         servidor_id = (session.get("servidor") or {}).get("id")
         is_desenvolvedor = _usuario_eh_desenvolvedor()
-        referencia_id = request.args.get("referencia_id")
+        modo = request.args.get("modo", "cre")
 
-        dados = buscar_dados_relatorio_goiasprev(
-            servidor_id=servidor_id,
-            is_desenvolvedor=is_desenvolvedor,
-            referencia_id=referencia_id,
-            session_modulacao=session.get("modulacao"),
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_relatorio_goiasprev_api/api_buscar_dados_relatorio_goiasprev",
+            json={
+                "servidor_id": servidor_id,
+                "is_desenvolvedor": is_desenvolvedor,
+                "modo": modo,
+            },
         )
-        return jsonify(dados)
+        return jsonify(response.json()), response.status_code
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
-
-@sistema_de_relatorio_goiasprev_blueprint.route("/superintendente_goiasprev", methods=["GET"])
-@login_requerido()
-@acesso_requerido(
-    sistema=SISTEMA_NOME,
-    descricao_nivel_minimo="Desenvolvedor",
-)
-def superintendente_goiasprev():
-    servidor_id = (session.get("servidor") or {}).get("id")
-    registrar_log(
-        servidor_id,
-        "Acessou a página de Superintendente Goiasprev.",
-    )
-    return render_template(
-        "sistema_de_relatorio_goiasprev/superintendente_goiasprev/superintendente_goiasprev.html"
-    )
-
-    servidor_id = (session.get("servidor") or {}).get("id")
-    registrar_log(
-        servidor_id,
-        "Acessou a página de Superintendente Goiasprev.",
-    )
-    return render_template(
-        "sistema_de_relatorio_goiasprev/superintendente_goiasprev/superintendente_goiasprev.html"
-    )

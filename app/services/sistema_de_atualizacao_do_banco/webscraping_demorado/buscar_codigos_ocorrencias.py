@@ -37,7 +37,7 @@ def buscar_codigos_ocorrencias() -> dict:
         codigos_banco = {registro.codigo: registro for registro in CodigoOcorrencia.query.all()}
 
         with iniciar_chrome() as driver:
-
+            driver.maximize_window()
             # Entra no RHNet
             # realizar_login(driver)
             realizar_login_portal_antigo(driver)

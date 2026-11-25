@@ -42,7 +42,7 @@ def _extrair_estruturas_salariais() -> list:
 
     # Inicia o driver
     with iniciar_chrome() as driver:
-
+        driver.maximize_window()
         # Realiza o login
         # realizar_login(driver)
         realizar_login_portal_antigo(driver)
@@ -58,7 +58,7 @@ def _extrair_estruturas_salariais() -> list:
             .filter(
                 or_(
                     and_(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo"),
-                    CargoGrupo.id == 19
+                    CargoGrupo.id.in_([6, 12, 19])
                 )
             )\
             .all()

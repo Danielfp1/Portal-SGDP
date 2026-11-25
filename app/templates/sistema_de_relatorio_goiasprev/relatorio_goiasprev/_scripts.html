@@ -33,21 +33,43 @@ document.addEventListener("DOMContentLoaded", function () {
             .replace(/'/g, "&#039;");
     }
 
-    function carregarReferencias() {
-        fetch("/api/referencias")
-            .then(r => r.json())
-            .then(refs => {
-                if (!Array.isArray(refs) || !filtroReferencia) return;
-                refs.sort((a, b) => (b.ano * 100 + b.mes) - (a.ano * 100 + a.mes));
-                refs.forEach(ref => {
-                    const mesFormatado = String(ref.mes).padStart(2, "0");
-                    const opt = document.createElement("option");
-                    opt.value = ref.id;
-                    opt.textContent = `${mesFormatado}/${ref.ano}`;
-                    filtroReferencia.appendChild(opt);
-                });
-            })
-            .catch(err => console.error("Erro ao carregar referências:", err));
+    function parseReferenciaKey(refStr) {
+        if (!refStr || refStr === "-") return 0;
+        const parts = String(refStr).split("/");
+        if (parts.length === 2) {
+            const mes = parseInt(parts[0], 10) || 0;
+            const ano = parseInt(parts[1], 10) || 0;
+            return ano * 100 + mes;
+        }
+        return 0;
+    }
+
+    function popularSelectReferencias(selectEl, valores) {
+        if (!selectEl) return;
+        const valorAtual = selectEl.value;
+        const refsOrdenadas = valores
+            .filter(v => v && v !== "-")
+            .sort((a, b) => parseReferenciaKey(b) - parseReferenciaKey(a));
+
+        selectEl.innerHTML = "";
+        if (refsOrdenadas.length === 0) {
+            selectEl.innerHTML = `<option value="">Sem referências</option>`;
+            return;
+        }
+
+        refsOrdenadas.forEach((val, idx) => {
+            const opt = document.createElement("option");
+            opt.value = val;
+            opt.textContent = `Referência: ${val}`;
+            if (idx === 0) opt.selected = true;
+            selectEl.appendChild(opt);
+        });
+
+        if (valorAtual && [...selectEl.options].some(o => o.value === valorAtual)) {
+            selectEl.value = valorAtual;
+        } else {
+            selectEl.value = refsOrdenadas[0];
+        }
     }
 
     function popularSelectUnico(selectEl, valores, labelPadrao) {
@@ -69,10 +91,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function atualizarOpcoesFiltros(dados) {
-        const cres = [...new Set(dados.map(d => d.cre))];
-        const lotacoes = [...new Set(dados.map(d => d.lotacao))];
-        const cargos = [...new Set(dados.map(d => d.cargo))];
-        const funcoes = [...new Set(dados.map(d => d.funcao))];
+        const referencias = [...new Set(dados.map(d => d.referencia))];
+        popularSelectReferencias(filtroReferencia, referencias);
+
+        const refSel = filtroReferencia ? filtroReferencia.value : "";
+        const dadosDaRef = refSel ? dados.filter(d => d.referencia === refSel) : dados;
+
+        const cres = [...new Set(dadosDaRef.map(d => d.cre))];
+        const lotacoes = [...new Set(dadosDaRef.map(d => d.lotacao))];
+        const cargos = [...new Set(dadosDaRef.map(d => d.cargo))];
+        const funcoes = [...new Set(dadosDaRef.map(d => d.funcao))];
 
         popularSelectUnico(filtroCRE, cres, "CRE (Todas)");
         popularSelectUnico(filtroLotacao, lotacoes, "Lotação (Todas)");
@@ -80,15 +108,12 @@ document.addEventListener("DOMContentLoaded", function () {
         popularSelectUnico(filtroFuncao, funcoes, "Função (Todas)");
     }
 
-    function fetchData(referenciaId = "todas") {
+    function fetchData() {
         loadingSpinner.classList.remove("d-none");
         tbody.innerHTML = "";
         noResultsMessage.classList.add("d-none");
 
-        let url = "{{ url_for('sistema_de_relatorio_goiasprev.dados_relatorio_goiasprev') }}";
-        if (referenciaId !== "todas") {
-            url += `?referencia_id=${encodeURIComponent(referenciaId)}`;
-        }
+        const url = "{{ url_for('sistema_de_relatorio_goiasprev.dados_relatorio_goiasprev') }}?modo=cre";
 
         fetch(url)
             .then(response => {
@@ -96,14 +121,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 return response.json();
             })
             .then(data => {
-                rawData = Array.isArray(data) ? data : [];
+                rawData = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
                 totalCountEl.textContent = rawData.length;
                 atualizarOpcoesFiltros(rawData);
                 applyFiltersAndSort();
             })
             .catch(err => {
                 console.error(err);
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-4">Erro ao carregar dados: ${escapeHtml(err.message)}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Erro ao carregar dados: ${escapeHtml(err.message)}</td></tr>`;
             })
             .finally(() => {
                 loadingSpinner.classList.add("d-none");
@@ -112,12 +137,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function applyFiltersAndSort() {
         const searchTerm = (globalSearch.value || "").toLowerCase().trim();
+        const refSel = filtroReferencia ? filtroReferencia.value : "";
         const creSel = filtroCRE && !filtroCRE.disabled ? filtroCRE.value : "todas";
         const lotacaoSel = filtroLotacao ? filtroLotacao.value : "todas";
         const cargoSel = filtroCargo ? filtroCargo.value : "todas";
         const funcaoSel = filtroFuncao ? filtroFuncao.value : "todas";
 
+        const totalNaRef = refSel ? rawData.filter(d => d.referencia === refSel).length : rawData.length;
+        totalCountEl.textContent = totalNaRef;
+
         filteredData = rawData.filter(item => {
+            if (refSel && item.referencia !== refSel) return false;
             if (creSel !== "todas" && item.cre !== creSel) return false;
             if (lotacaoSel !== "todas" && item.lotacao !== lotacaoSel) return false;
             if (cargoSel !== "todas" && item.cargo !== cargoSel) return false;
@@ -186,6 +216,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const tr = document.createElement("tr");
             tr.innerHTML = `
                 <td class="ps-3 fw-semibold text-nowrap">${escapeHtml(item.processo)}</td>
+                <td><span class="badge text-bg-warning">${escapeHtml(item.referencia)}</span></td>
                 <td class="fw-bold text-dark">${escapeHtml(item.servidor)}</td>
                 <td class="text-muted text-nowrap">${escapeHtml(item.cpf)}</td>
                 <td class="text-nowrap"><span class="badge bg-light text-dark border">${escapeHtml(item.vinculo)}</span></td>
@@ -250,8 +281,12 @@ document.addEventListener("DOMContentLoaded", function () {
     globalSearch.addEventListener("input", () => applyFiltersAndSort());
 
     if (filtroReferencia) {
-        filtroReferencia.addEventListener("change", (e) => fetchData(e.target.value));
+        filtroReferencia.addEventListener("change", () => {
+            atualizarOpcoesFiltros(rawData);
+            applyFiltersAndSort();
+        });
     }
+
     [filtroCRE, filtroLotacao, filtroCargo, filtroFuncao].forEach(sel => {
         if (sel) sel.addEventListener("change", () => applyFiltersAndSort());
     });
@@ -259,16 +294,15 @@ document.addEventListener("DOMContentLoaded", function () {
     if (btnLimparFiltros) {
         btnLimparFiltros.addEventListener("click", () => {
             globalSearch.value = "";
+            if (filtroReferencia && filtroReferencia.options.length > 0) {
+                filtroReferencia.selectedIndex = 0;
+            }
             if (filtroCRE && !filtroCRE.disabled) filtroCRE.value = "todas";
             if (filtroLotacao) filtroLotacao.value = "todas";
             if (filtroCargo) filtroCargo.value = "todas";
             if (filtroFuncao) filtroFuncao.value = "todas";
-            if (filtroReferencia && filtroReferencia.value !== "todas") {
-                filtroReferencia.value = "todas";
-                fetchData("todas");
-            } else {
-                applyFiltersAndSort();
-            }
+            atualizarOpcoesFiltros(rawData);
+            applyFiltersAndSort();
         });
     }
 
@@ -303,7 +337,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    carregarReferencias();
     fetchData();
 });
 </script>

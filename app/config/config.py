@@ -91,7 +91,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Aposentadoria'] = '1.9.63' # Sistema de Cadastro de Processos
-    app.config['Sistema de Atestados'] = '1.5.0'
+    app.config['Sistema de Atestados'] = '1.5.1'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.83'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.51'
@@ -120,7 +120,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
-    app.config['Sistema de Relatório Goiasprev'] = '0.1.0'
+    app.config['Sistema de Relatório Goiasprev'] = '1.0.0'
 
 def configure_blueprints(app) -> None:
     """
@@ -520,6 +520,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Concessao import Concessao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoAto import ConcessaoAto
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoHistorico import ConcessaoHistorico
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
     from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 
