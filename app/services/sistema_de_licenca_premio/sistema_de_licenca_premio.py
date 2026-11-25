@@ -202,11 +202,11 @@ def consulta_processo_lp_service(
 
 
 def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Encaminha o preenchimento de meses e data de gozo da Consulta de Processo."""
+    """Encaminha a gravação do Editar. Despachos pode atribuir no SEI antes de gravar."""
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/preencher_vazios",
         json=payload or {},
-        timeout=60,
+        timeout=120,
     )
     try:
         dados = response.json() if response.content else {}
