@@ -155,5 +155,87 @@ class ContarLpUsufruidas90DiasTest(unittest.TestCase):
         self.assertEqual(contagem, {"quantidade": 1, "meses_parciais": 0})
 
 
+def _afastamento(inicio: str, fim: str, tipo: str = "LMA") -> dict:
+    return {
+        "id": 1,
+        "data_de_inicio": inicio,
+        "data_de_termino": fim,
+        "tipo_afastamento": tipo,
+        "sujeito_confirmacao": False,
+    }
+
+
+def _post_calculo(afastamentos: list) -> object:
+    def _post(path, payload, timeout=60):
+        if path.endswith("buscar_afastamentos_lp_novo"):
+            inicio = payload.get("inicio") or ""
+            fim = payload.get("fim") or ""
+            janela = [
+                item for item in afastamentos
+                if item["data_de_inicio"] <= fim and item["data_de_termino"] >= inicio
+            ]
+            return {"status": "success", "data": janela}
+        return {"status": "success", "data": []}
+
+    return _post
+
+
+class MarcoAfastamentoTest(unittest.TestCase):
+    """Suspensão empurra o fim. O marco continua sendo o limite da contagem."""
+
+    def _calcular(self, cargo: str, inicio: date, afastamentos: list) -> dict:
+        with patch.object(mod, "_post_json", _post_calculo(afastamentos)):
+            return mod.montar_payload_calculo_vinculo(
+                vinculo_id=30376,
+                cpf="000.000.000-00",
+                cargo=cargo,
+                data_inicio=inicio,
+                data_nascimento=date(1970, 1, 1),
+                usuario_id=1,
+                averbacoes_ids=[],
+            )
+
+    def test_professor_nao_grava_periodo_que_a_suspensao_leva_alem_do_marco(self):
+        payload = self._calcular(
+            "Professor - IV",
+            date(2010, 2, 22),
+            [
+                _afastamento("2011-12-03", "2012-01-01"),
+                _afastamento("2019-08-02", "2019-09-15"),
+            ],
+        )
+        quinquenios = payload["quinquenios"]
+        self.assertEqual(
+            [(q["inicio"], q["fim"], q["status_q"]) for q in quinquenios],
+            [("2010-02-22", "2015-03-23", "SUSPENSO - ADQUIRIDO")],
+        )
+
+    def test_suspensao_que_fecha_antes_do_marco_permanece(self):
+        payload = self._calcular(
+            "Professor - IV",
+            date(2010, 2, 22),
+            [_afastamento("2011-12-03", "2012-01-01")],
+        )
+        self.assertEqual(
+            [q["fim"] for q in payload["quinquenios"]],
+            ["2015-03-23", "2020-03-23"],
+        )
+
+    def test_fim_no_dia_anterior_ao_marco_entra(self):
+        payload = self._calcular("Professor - IV", date(2015, 4, 28), [])
+        self.assertEqual(
+            [(q["inicio"], q["fim"]) for q in payload["quinquenios"]],
+            [("2015-04-28", "2020-04-27")],
+        )
+
+    def test_um_dia_de_suspensao_que_encosta_no_marco_fica_de_fora(self):
+        payload = self._calcular(
+            "Professor - IV",
+            date(2015, 4, 28),
+            [_afastamento("2016-01-01", "2016-01-01")],
+        )
+        self.assertEqual(payload["quinquenios"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
