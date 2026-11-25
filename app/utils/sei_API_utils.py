@@ -607,7 +607,7 @@ def requisicao_enviar_email(idUnidade, processo, remetente, destinatario, assunt
     return json
 
 
-def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_destino: int, bloco_origem: int, bloco_destino: int, anotacao: str = "") -> tuple:
+def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_destino: int, bloco_origem: int, bloco_destino: int, anotacao: str = "Incluído via Portal-SGDP") -> tuple:
     try:
         idUnidade01 = int(unidade_origem)
         idUnidade02 = int(unidade_destino)
