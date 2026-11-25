@@ -162,6 +162,14 @@ def interrompido_conta(inicio, fim) -> bool:
     return fim_data >= fim_fechado
 
 
+def periodo_cabe_antes_do_marco(fim: date, data_marco: date) -> bool:
+    """
+    O marco é o limite da contagem. Suspensão empurra o fim; se esse fim
+    cai no marco ou depois, o quinquênio não fechou e fica de fora.
+    """
+    return fim < data_marco
+
+
 def proxima_ordem_quinquenio(ordem: int, status, inicio, fim):
     """
     Devolve a ordem acumulada e a ordem gravada na linha.
@@ -387,6 +395,9 @@ def montar_payload_calculo_vinculo(
     Com averbações escolhidas, o 1º quinquênio começa no menor data_de_inicio
     delas e o marco 2020 não soma dias. Sem nenhuma escolhida, o início é a
     nomeação. ``averbacoes_ids is None`` fica só com a mais antiga.
+
+    O fim já com os dias de afastamento precisa cair antes do marco. Se a
+    suspensão levar esse fim ao marco ou além, o período não entra.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     cargo = _cargo_para_marco(cargo)
@@ -460,6 +471,8 @@ def montar_payload_calculo_vinculo(
         avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
         status = avaliacao["status"]
         fim = avaliacao["fim"]
+        if not periodo_cabe_antes_do_marco(fim, data_marco):
+            break
         justificativa = avaliacao["justificativa"]
 
         ordem, ordem_gravada = proxima_ordem_quinquenio(ordem, status, inicio, fim)

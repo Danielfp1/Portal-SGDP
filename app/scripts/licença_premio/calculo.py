@@ -23,6 +23,7 @@ from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     avaliar_periodo_quinquenio,
     checar_lp_meses,
     normalizar_intervalos,
+    periodo_cabe_antes_do_marco,
 )
 
 string_de_conexao = os.getenv('DATABASE_URI')
@@ -216,6 +217,8 @@ def calcular_quinquenios(df, usuario_id):
                 avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
                 status = avaliacao["status"]
                 fim = avaliacao["fim"]
+                if not periodo_cabe_antes_do_marco(fim, data_marco):
+                    break
                 justificativa = avaliacao["justificativa"]
 
                 # Se não for o primeiro quinquenio, verificar o status do último: se for diferente de "INTERROMPIDO", somar no contador
