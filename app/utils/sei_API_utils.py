@@ -633,7 +633,7 @@ def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_desti
             while tentativa < 5:
                 try:
                     if not incluido:
-                        response = requisicao_incluir_documento_bloco(idUnidade=idUnidade02, idBloco=idBloco02, protocoloDocumento=documento.get("ProtocoloFormatado"), anotacao=anotacao)
+                        response = requisicao_incluir_documento_bloco(idUnidade=idUnidade02, idBloco=idBloco02, protocoloDocumento=documento.get("ProtocoloFormatado"), anotacao="Incluído via Portal-SGDP.")
                         response = response.json()
                         if response.get("status") != "success":
                             logging.error("Não foi possível consultar o bloco requisitado. Bloco requisitado: %s", idBloco01)
