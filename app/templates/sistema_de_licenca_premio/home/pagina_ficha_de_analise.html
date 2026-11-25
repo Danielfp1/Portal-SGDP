@@ -313,6 +313,11 @@
                     Não é esse vínculo ou servidor?
                 </button>
             </p>
+            <p class="mb-0 mt-3">
+                <button type="button" id="btn-cadastrar-ocorrencia" class="btn btn-sm btn-primary bg-custom-green-1 border-0" disabled>
+                    Cadastrar ocorrência
+                </button>
+            </p>
         </div>
     </div>
 
@@ -680,6 +685,14 @@
 </div>
 
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
+
+{# Cadastro de ocorrências: mesmo modal da página da GEVAN #}
+<script>
+    const USUARIO_LOGADO_ID = {{ session.get('usuario', {}).get('id', 0) }};
+</script>
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gevan/_modal_cadastrar_ocorrencia_gevan/_modal_cadastrar_ocorrencia_gevan.html' %}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gevan/_modal_cadastrar_ocorrencia_gevan/_scripts.html' %}
+
 <div class="modal fade" id="modal-confirmar-substituir-ficha" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-confirmar-substituir-ficha-titulo" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content" style="border-left: 5px solid #ffc107;">
@@ -746,6 +759,8 @@
     var btnElaborarDespacho = document.getElementById('btn-elaborar-despacho');
     var btnEmitir     = document.getElementById('btn-emitir-ficha-de-analise');
     var btnEnviarSei  = document.getElementById('btn-enviar-ficha-sei');
+    var btnCadastrarOcorrencia = document.getElementById('btn-cadastrar-ocorrencia');
+    var dadosServidorAtual = null;
     var avisoEvento   = document.getElementById('aviso-evento');
     var emitirErro    = document.getElementById('emitir-erro');
     var gridServidor  = document.getElementById('servidor-grid');
@@ -1074,8 +1089,49 @@
 
     montarBotoesMovimentacoes();
 
+    // ── Cadastrar ocorrência (modal da GEVAN) ─────────────────────────────
+
+    // O botão depende dos dados do vínculo, que vêm de buscar_dados_ficha
+    function definirDadosServidorAtual(data) {
+        dadosServidorAtual = data || null;
+        if (btnCadastrarOcorrencia) btnCadastrarOcorrencia.disabled = !dadosServidorAtual;
+    }
+
+    function abrirCadastroOcorrencia() {
+        if (!vinculoId || !dadosServidorAtual) return;
+        abrirModalOcorrenciaGevan({
+            vinculoId: vinculoId,
+            nome: dadosServidorAtual.nome,
+            cpf: dadosServidorAtual.cpf,
+            vinculo: dadosServidorAtual.vinculo,
+            cargo: dadosServidorAtual.cargo_atual,
+            funcao: dadosServidorAtual.funcao,
+            lotacao: dadosServidorAtual.lotacao,
+            cre: dadosServidorAtual.cre,
+            data_inicio: fmtData(dadosServidorAtual.data_inicio_vinculo),
+            idadeFormatada: dadosServidorAtual.idade,
+        }, atualizarListasAposOcorrencia);
+    }
+
+    // Recarrega as listas sem recarregar a página e mantém as marcações de Confirmar e Considerar ainda não gravadas
+    function atualizarListasAposOcorrencia(id) {
+        if (String(id) !== String(vinculoId)) return;
+        if (typeof window.licencaPremioCarregarListasCalculo !== 'function') return;
+        if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
+            var confirmados = window.licencaPremioColetarConfirmados();
+            if (!document.querySelector('input.lp-check-averbacao')) delete confirmados.averbacoes;
+            window.licencaPremioDefinirConfirmadosDoProcesso(confirmados);
+        }
+        window.licencaPremioCarregarListasCalculo(vinculoId);
+    }
+
+    if (btnCadastrarOcorrencia) {
+        btnCadastrarOcorrencia.addEventListener('click', abrirCadastroOcorrencia);
+    }
+
     function definirVinculoAtual(id) {
         vinculoId = String(id || '').trim();
+        definirDadosServidorAtual(null);
         if (inputVinculo) inputVinculo.value = vinculoId;
         if (boot) boot.setAttribute('data-vinculo-id', vinculoId);
         if (bootCalculo) bootCalculo.setAttribute('data-vinculo-id', vinculoId);
@@ -1308,6 +1364,7 @@
             return;
         }
 
+        var vinculoPedido = vinculoId;
         fetch(urlDados, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1329,6 +1386,7 @@
                 return;
             }
             renderServidor(resp.data);
+            if (vinculoPedido === vinculoId) definirDadosServidorAtual(resp.data);
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             acaoDespachoFicha = resp.data && resp.data.acao_despacho ? resp.data.acao_despacho : null;
