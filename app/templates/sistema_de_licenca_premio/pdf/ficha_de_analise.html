@@ -1304,12 +1304,23 @@
 
             <tbody>
 
+                {#
+                    Ordem: ordem_quinquenio 0 sai como hífen e não consome número;
+                    as demais linhas recebem 1º, 2º, 3º... em sequência.
+                #}
+                {% set ordem = namespace(numero=0) %}
+
                 {% for q in dados.quinquenios %}
 
                     <tr>
 
                         <td>
-                            {{ loop.index }}&#xBA;
+                            {% if q.ordem_quinquenio is not none and q.ordem_quinquenio | string | trim == '0' %}
+                                -
+                            {% else %}
+                                {% set ordem.numero = ordem.numero + 1 %}
+                                {{ ordem.numero }}&#xBA;
+                            {% endif %}
                         </td>
 
                         <td class="c">
