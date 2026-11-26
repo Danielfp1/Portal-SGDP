@@ -8,6 +8,12 @@ MENU_PAGINAS = [
     },
 
     {
+        "nome": "Gerar Dare",
+        "endpoint": 'sistema_de_financas.gerar_dare_page',
+        "nivel_acesso": [1, 10],
+    },
+
+    {
         "nome": "Liquidar Folha",
         "endpoint": 'sistema_de_financas.liquidar_folha_page',
         "nivel_acesso": [1, 10],
@@ -16,6 +22,12 @@ MENU_PAGINAS = [
     {
         "nome": "Liquidar",
         "endpoint": 'sistema_de_financas.liquidar_page',
+        "nivel_acesso": [1, 10],
+    },
+
+    {
+        "nome": "Gerar Rascunho OP Folha",
+        "endpoint": 'sistema_de_financas.gerar_rascunho_folha_page',
         "nivel_acesso": [1, 10],
     },
 ]
