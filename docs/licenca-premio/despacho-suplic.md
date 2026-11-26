@@ -45,7 +45,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `IdUnidade` | `12479` (SEDUC/SUPLIC-12479) |
 | `IdSerie` | `291` (Despacho) |
 | `NivelAcesso` | `0` (público) |
-| `NomeArvore` | omitido — na árvore do SEI aparece só **Despacho** (série 291), sem nome complementar |
+| `NomeArvore` | Nos três concessórios (`concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`): `Concessório`. A série continua **Despacho**, e a árvore mostra **Despacho Concessório**. Nos demais modelos deste modal o campo fica omitido e a árvore mostra só **Despacho** |
 | Seções | `Endereçamento-assunto` (placeholders) + `Corpo do Texto` (template em Z: com tokens preenchidos no Visualizar); `Data do Documento` e `Nome e cargo/função do servidor` vazios (SEI preenche assinatura) |
 | Chave em `eventos_json` | Status 1: `evento_despacho_suplic`. Status 7: `evento_despacho_indeferido`. Status 8: `evento_despacho_concessorio`. Valor = `DocumentoFormatado` retornado pelo SEI |
 
@@ -64,6 +64,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `@evento_ficha@` | `eventos_json.evento_ficha_analise` se preenchido; senão vazio para o analista completar no preview |
 | `@nome_cre@` | Destino depois de "à" no indeferido e nas ciências à CRE. CRE de cidade: `Coordenação Regional de Educação de` + nome curto. Centralizada: `unidade de lotação` + nome da lotação; sem nome, só `unidade de lotação` |
 | `@vinculo@` | número RH do vínculo (`Vinculo.vinculo`) |
+| `@cre@` | Nome curto da regional: tira o prefixo `CRE-` ou `CRE `. Centralizada permanece `Centralizada`. Sem regional, `-`. A linha é `CRE: @cre@`, sem ponto. Entre Vínculo e Lotação quando o modelo tem a linha de Vínculo. No encaminhamento GEMOS/CORSET e na ciência sem licença a usufruir, depois de Função e antes de Lotação. No preview dos três concessórios o valor entra azul. Nos outros modelos sai como texto comum |
 
 O Corpo do Texto do modelo **Encaminhamento GEMOS e CORSET** é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Os demais modelos do select usam o HTML correspondente em Z:. Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto). Não incluir `DESPACHO Nº…` nem bloco de assinatura eletrônica no HTML — o SEI gera número e assinatura.
 
@@ -109,7 +110,7 @@ Não confundir o indeferido com o concessório (ACATO/CONCEDO) nem com a prorrog
 
 Não confundir nenhum HTML desta spec com o **despacho conclusivo SGDP** (`despacho_sgdp_conclusivo.html`, Access `CriarDespachoFinal`, unidade `15916`, encaminhamento CRE e SUCA). Detalhe: [despacho-sgdp.md](despacho-sgdp.md).
 
-O `@cargo@` do endereçamento e das frases “cargo efetivo de” usa o mesmo texto do card da ficha. Endereçamento inclui `@vinculo@` e, quando há função na modulação, a linha `Função:` abaixo do cargo. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de fatias de até 3 meses a partir do início do gozo; o fim é o mesmo dia somando os meses da fatia, e a seguinte começa no dia seguinte). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+O `@cargo@` do endereçamento e das frases “cargo efetivo de” usa o mesmo texto do card da ficha. Endereçamento inclui `@vinculo@`, a linha `CRE: @cre@` e, quando há função na modulação, a linha `Função:` abaixo do cargo. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de fatias de até 3 meses a partir do início do gozo; o fim é o mesmo dia somando os meses da fatia, e a seguinte começa no dia seguinte). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 `@quinquenios@` e `@periodos@` entram como blocos HTML (parágrafos `- …;` / `; e` / `.`), não como texto simples.
 
@@ -143,13 +144,13 @@ Só `concessorio_professor`, `concessorio_administrativo` e `concessorio_prorrog
 
 Tipografia desses três HTML e das listas `@quinquenios@` / `@periodos@`: Inter, 11 pt, peso 300. O corpo justificado leva recuo de 2 cm no preview. Assinaturas no estilo centralizado (`Tabela_Texto_Centralizado`), sem negrito no nome da autoridade. O negrito que permanece no HTML — e portanto no SEI — é o de **ACATO**, **CONCEDO**, nome do servidor, valor do assunto e, na prorrogação, `@quinquenios_ordinais@` e `@periodos_usufruidos@`.
 
-No preview, o que o sistema preencheu fica azul-escuro (`#1e3a5f`) e em negrito enquanto **Cores da revisão** está ligado: CPF, cargo, função, vínculo, lotação, assunto, início do gozo, quantidade de meses, nome do servidor, cada linha de quinquênio, cada linha de período e `@quinquenios_ordinais@` quando houver texto. A classe `lp-revisao-sistema` vai no `<a>` do evento, não num `<span>` por fora. `@link_acesso@` e `@link_acesso_concessorio@` continuam só o endereço. `@token@` que sobrar vira colchete com `lp-revisao-pendente` (vermelho `#e53935`). No status 8, data ou meses ausentes no processo deixam `@inicio_gozo@`, `@qtd_meses@` e `@periodos@` de propósito para cair nesse colchete. **Incluir no SEI** permanece desabilitado enquanto houver essa classe no editor.
+No preview, o que o sistema preencheu fica azul-escuro (`#1e3a5f`) e em negrito enquanto **Cores da revisão** está ligado: CPF, cargo, função, vínculo, CRE, lotação, assunto, início do gozo, quantidade de meses, nome do servidor, cada linha de quinquênio, cada linha de período e `@quinquenios_ordinais@` quando houver texto. A classe `lp-revisao-sistema` vai no `<a>` do evento, não num `<span>` por fora. `@link_acesso@` e `@link_acesso_concessorio@` continuam só o endereço. `@token@` que sobrar vira colchete com `lp-revisao-pendente` (vermelho `#e53935`). No status 8, data ou meses ausentes no processo deixam `@inicio_gozo@`, `@qtd_meses@` e `@periodos@` de propósito para cair nesse colchete. **Incluir no SEI** permanece desabilitado enquanto houver essa classe no editor.
 
 O interruptor fica no rodapé, ligado ao abrir o preview, só nesses três modelos. A legenda é: “Azul-escuro: o sistema preencheu. As cores somem ao incluir no SEI.” Desligado, a letra fica preta e o sublinhado do link permanece; ligar de novo devolve a cor do que não foi editado. Editar um trecho azul ou vermelho tira a classe na hora: o trecho fica preto e não volta.
 
 **Incluir no SEI** envia a cópia sem essas classes. O negrito que vinha só da classe some; o `<b>` do HTML permanece. A limpeza é no JavaScript da ficha. Não há segunda limpeza na API.
 
-Cargo e endereçamento do indeferido seguem a mesma regra do concessório (texto do card da ficha; linha `Função:` abaixo do cargo quando houver função; `@vinculo@` no endereçamento). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+Cargo e endereçamento do indeferido seguem a mesma regra do concessório (texto do card da ficha; linha `Função:` abaixo do cargo quando houver função; `@vinculo@` e `CRE: @cre@` no endereçamento, esta sem a casca azul). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 Placeholders extras do indeferido (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@vinculo@`, `@link_acesso@`, `@evento_requerimento@`):
 
