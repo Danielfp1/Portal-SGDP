@@ -391,6 +391,7 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, processo, exception: 
 
                     caminho_base = r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints"
                     caminho_pasta = os.path.join(caminho_base, str(num_processo))
+                    caminho_pasta = os.path.join(caminho_pasta, str(vinculo))
                     os.makedirs(caminho_pasta, exist_ok=True)
 
                     nome_arquivo = f"captura_de_tela_{i}.jpg"

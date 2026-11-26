@@ -669,7 +669,7 @@ def montar_conteudo_secoes_despacho_suplic(
         "assunto": ASSUNTO_FIXO,
         "nome_interessado": nome_servidor,
         "nome_servidor": nome_servidor,
-        "nome_analista": nome_analista_txt,
+        "nome_analista": nome_analista_txt.upper(),
         "evento_requerimento": evento_req,
         "evento_ficha": evento_ficha_txt,
         "nome_cre": _formatar_nome_cre(
