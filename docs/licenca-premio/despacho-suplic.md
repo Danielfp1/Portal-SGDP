@@ -58,7 +58,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `@funcao@` | `funcao` da modulação vigente, sem código. Linha `Função:` logo abaixo de `Cargo:`, com a mesma marcação daquela linha, inclusive o ponto quando a linha do cargo já tem ponto. Sem função, o parágrafo sai do HTML |
 | `@lotacao@` | `lotacao` dos dados do servidor |
 | `@assunto@` | fixo `Licença-prêmio` |
-| `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), como está no cadastro (em geral CAIXA ALTA) |
+| `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), em maiúsculas na assinatura |
 | `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
 | `@evento_requerimento@` | número do passo 1 do modal (vazio se o HTML não usar) |
 | `@evento_ficha@` | `eventos_json.evento_ficha_analise` se preenchido; senão vazio para o analista completar no preview |
@@ -110,7 +110,7 @@ Não confundir o indeferido com o concessório (ACATO/CONCEDO) nem com a prorrog
 
 Não confundir nenhum HTML desta spec com o **despacho conclusivo SGDP** (`despacho_sgdp_conclusivo.html`, Access `CriarDespachoFinal`, unidade `15916`, encaminhamento CRE e SUCA). Detalhe: [despacho-sgdp.md](despacho-sgdp.md).
 
-O `@cargo@` do endereçamento e das frases “cargo efetivo de” usa o mesmo texto do card da ficha. Endereçamento inclui `@vinculo@`, a linha `CRE: @cre@` e, quando há função na modulação, a linha `Função:` abaixo do cargo. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de fatias de até 3 meses a partir do início do gozo; o fim é o mesmo dia somando os meses da fatia, e a seguinte começa no dia seguinte). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+O `@cargo@` do endereçamento e das frases “cargo efetivo de” usa o mesmo texto do card da ficha. Endereçamento inclui `@vinculo@`, a linha `CRE: @cre@` e, quando há função na modulação, a linha `Função:` abaixo do cargo. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de fatias de até 3 meses a partir do início do gozo; o fim é o mesmo dia somando os meses da fatia, e a seguinte começa no dia seguinte). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, em maiúsculas. Linhas Ciente / Data no final.
 
 `@quinquenios@` e `@periodos@` entram como blocos HTML (parágrafos `- …;` / `; e` / `.`), não como texto simples.
 
@@ -150,7 +150,7 @@ O interruptor fica no rodapé, ligado ao abrir o preview, só nesses três model
 
 **Incluir no SEI** envia a cópia sem essas classes. O negrito que vinha só da classe some; o `<b>` do HTML permanece. A limpeza é no JavaScript da ficha. Não há segunda limpeza na API.
 
-Cargo e endereçamento do indeferido seguem a mesma regra do concessório (texto do card da ficha; linha `Função:` abaixo do cargo quando houver função; `@vinculo@` e `CRE: @cre@` no endereçamento, esta sem a casca azul). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+Cargo e endereçamento do indeferido seguem a mesma regra do concessório (texto do card da ficha; linha `Função:` abaixo do cargo quando houver função; `@vinculo@` e `CRE: @cre@` no endereçamento, esta sem a casca azul). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, em maiúsculas. Linhas Ciente / Data no final.
 
 Placeholders extras do indeferido (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@vinculo@`, `@link_acesso@`, `@evento_requerimento@`):
 
