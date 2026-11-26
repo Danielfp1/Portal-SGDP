@@ -8,14 +8,16 @@ import base64
 from app.config.requests import requests_session
 import os
 import re
+import json
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup, escape
+from urllib.parse import urlencode
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
-from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
+from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -2726,12 +2728,15 @@ def read_detalhes_requerimento_indefericao_doc():
 def analise_sgdp_page():
     detalhes_requerimento = Detalhes_requerimento()
     encaminhar_docs_bloco = Encaminhar_documentos_bloco()
+    configs_blocos_assinaturas = Configs_blocos_assinaturas()
 
     if request.method == "GET":
         request_data = request.args
         pagina_requerimentos = request_data.get("pagina_requerimentos", 1)
         filtros_query = list(request_data.keys())
         nro_processo = request_data.get("input-nro_processo-filtro", "").strip()
+        filtro_config_administrativo = request_data.get("filtro_config_administrativo", 0);
+        filtro_config_professor = request_data.get("filtro_config_professor", 0)
 
         response = lista_filtros_requerimentos_lp_service()
         if response.get("status") != "success":
@@ -2774,27 +2779,30 @@ def analise_sgdp_page():
             atribuicao_filtro_ativo=atribuicao_filtro_ativo,
             coord_reg_filtro_ativo=coord_reg_filtro_ativo,
             cargo_filtro_ativo=cargo_filtro_ativo,
+            configs_blocos_assinaturas=configs_blocos_assinaturas,
+            filtro_config_administrativo=filtro_config_administrativo,
+            filtro_config_professor=filtro_config_professor,
             hide_btn_voltar=True
         )
 
     elif request.method == "POST":
+        filtros_args = json.loads(request.form.get("filtros_args"))
+
         if detalhes_requerimento.validate_on_submit():
             del detalhes_requerimento.data["csrf_token"]
 
             response = analise_sgdp_editar_detalhes_service(detalhes_requerimento_data=detalhes_requerimento.data)
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
 
         elif encaminhar_docs_bloco.validate_on_submit():
             del encaminhar_docs_bloco.data["csrf_token"]
 
             response = encaminhar_docs_blocos_service(encaminhar_docs_bloco_data=encaminhar_docs_bloco.data)
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
 
         else:
             flash("Um ou mais campos preenchidos incorretamente ou inválidos, tente novamente.", "error")
-            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
+        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page", **filtros_args))
     else:
         return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
 
@@ -2825,6 +2833,7 @@ def read_analise_sgdp_detalhes():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def retornar_ficha_analise():
     if request.method == "POST":
+        filtros_args = json.loads(request.form.get("filtros_args"))
         status_requerimento = request.form.get("status_requerimento")
         nro_processo = request.form.get("nro_processo")
         id_requerimento = request.form.get("id_requerimento")
@@ -2834,7 +2843,7 @@ def retornar_ficha_analise():
 
         response = retornar_ficha_analise_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
         flash(response.get("message"), response.get("status"))
-        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
+        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page", **filtros_args))
 
     else:
         return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405

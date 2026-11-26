@@ -603,6 +603,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2" style="margin-bottom: 4px;">
                     <button type="button" class="btn btn-sm bg-custom-green-1 text-white text-nowrap" id="lp-blocos-assinaturas" title="Controlar blocos de assinaturas" aria-label="Controlar blocos de assinaturas">Blocos de assinaturas</button>
+                    <button id="btn-configurar-blocos-assinaturas" type="button" class="btn btn-sm btn-outline-success text-nowrap" title="Configurar blocos de assinatura" aria-label="Configurar blocos de assinatura"><i class="bi bi-gear"></i></button>
                 </div>
             </div>
             <div class="table-responsive lp-processo-table-card">
@@ -652,7 +653,7 @@
 
     {# Modal de Análise #}
     <div class="modal fade" id="lp-editar-vazios-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-titulo" aria-hidden="true">
-        <form method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}">
+        <form id="form-confirmar-detalhes-requerimento" method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}">
             {{ detalhes_requerimento.hidden_tag() }}
             {{ detalhes_requerimento.id_requerimento }}
             <div class="modal-dialog modal-dialog-scrollable" style="max-width: 55vw; width: 55vw;">
@@ -763,7 +764,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                        <button type="submit" class="btn btn-primary bg-custom-green-1 border-0">Confirmar</button>
+                        <button id="btn-confirmar-detalhes-requerimento" type="submit" class="btn btn-primary bg-custom-green-1 border-0">Salvar e incluir no bloco</button>
                     </div>
                 </div>
             </div>
@@ -811,8 +812,8 @@
                         </div>
                         <div class="d-flex flex-column flex-wrap justify-content-center">
                             <div class="m-2 mb-3">
-                                <button id="btn-filtrar-professores" class="btn btn-sm btn-outline-secondary" type="button">Professores</button>
                                 <button id="btn-filtrar-administrativos" class="btn btn-sm btn-outline-secondary" type="button">Administrativos</button>
+                                <button id="btn-filtrar-professores" class="btn btn-sm btn-outline-secondary" type="button">Professores</button>
                             </div>
                             <div id="lp-filtros-cargos" style="column-count: 3; column-gap: 1.5rem;" hidden>
 
@@ -875,7 +876,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                        <button type="submit" class="btn btn-primary bg-custom-green-1 border-0" form="form-incluir-docs-bloco">Confirmar</button>
+                        <button id="btn-confirmar-blocos-assinaturas" type="submit" class="btn btn-primary bg-custom-green-1 border-0" form="form-incluir-docs-bloco">Transferir documentos assinados</button>
                     </div>
                 </div>
             </div>
@@ -900,14 +901,65 @@
                     <p id="modal-confirmar-acao-text"></p>
                 </div>
                 <div class="modal-footer">
-                    <button id="btn-modal-confirmar-acao-retornar-ficha-analise" type="submit" class="btn bg-custom-green-1 text-white" form="form-retornar-ficha-analise" hidden>CONFIRMAR</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+                    <button id="btn-modal-confirmar-acao-retornar-ficha-analise" type="submit" class="btn bg-custom-green-1 text-white" form="form-retornar-ficha-analise" hidden>Confirmar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 </div>
             </div>
         </div>
     </div>
 
+    {# Modal de config de blocos de assinaturas #}
+    <div class="modal fade" id="lp-blocos-assinaturas-config-modal" tabindex="-1" aria-labelledby="lp-blocos-assinaturas-config-modal" aria-hidden="true">
+            <div class="modal-dialog" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="lp-titulo-tipo-filtro">Configurações</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex flex-row w-100 justify-content-center mb-3">
+                            <div class="d-flex flex-column w-50">
+                                {{ configs_blocos_assinaturas.blocos_destino_professor.label(class="ms-1") }}
+                                {{ configs_blocos_assinaturas.blocos_destino_professor(class="form-select w-75", value=filtro_config_professor) }}
+                            </div>
+                            <div class="d-flex flex-column w-50">
+                                {{ configs_blocos_assinaturas.blocos_destino_administrativo.label(class="ms-1") }}
+                                {{ configs_blocos_assinaturas.blocos_destino_administrativo(class="form-select w-75") }}
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <h5 class="modal-title mb-2">Lista de blocos:</h5>
+                            <div class="d-flex flex-row w-100">
+                                <div class="w-50">
+                                    {% for bloco in lista_blocos_assinaturas["blocos_origem"] %}
+                                        <p class="mb-0 ms-3" {% if bloco["estado"] | lower == "a" %}style="color: green;"{% elif bloco["estado"] | lower == "r" %}style="color: lightseagreen;"{% elif bloco["estado"] | lower == "d" %}style="color: red;"{% endif %}>{{ bloco["rotulo_opcao"] }}</p>
+                                    {% endfor %}
+                                </div>
+                                <div class="w-50">
+                                    {% for bloco in lista_blocos_assinaturas["blocos_destino"] %}
+                                        <p class="mb-0 ms-3" {% if bloco["estado"] | lower == "a" %}style="color: green;"{% elif bloco["estado"] | lower == "r" %}style="color: lightseagreen;"{% elif bloco["estado"] | lower == "d" %}style="color: red;"{% endif %}>{{ bloco["rotulo_opcao"] }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="m-0 mt-3" style="color: green; font-size: small;">Blocos em aberto</p>
+                            <p class="m-0" style="color: lightseagreen; font-size: small;">Blocos retornados</p>
+                            <p class="m-0" style="color: red; font-size: small;">Blocos disponibilizados</p>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0" data-bs-dismiss="modal">Confirmar</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
 <script>
+    const status_blocos_assinaturas = {};
+    {% for item in lista_blocos_assinaturas["blocos_destino"] %}
+        status_blocos_assinaturas[{{ (item["id"] | int) | tojson }}] = {{ item["estado"] | tojson }};
+    {% endfor %}
+
     const btns_abrir_analise = document.querySelectorAll(".btn-mostrar-detalhes");
     btns_abrir_analise.forEach((btn) => {
         btn.addEventListener("click", async (event) => {
@@ -956,6 +1008,66 @@
                     document.getElementById("nro_processo_p_analise").value = parseInt(nro_processo_servidor);
                     document.getElementById("id_requerimento_p_analise").value = parseInt(id_requerimento_processo);
                     // ==============================================================================================
+
+                    console.log(status_blocos_assinaturas);
+                    if (requerimento_data.cargo_servidor.toLowerCase().includes("administrativo")) {
+                        const select_bloco = document.getElementById("blocos_assinaturas");
+                        if (select_bloco) {
+                            Array.from(select_bloco.options).forEach((option) => {
+                                console.log(option.value, option.text);
+                                if (option.text.toLowerCase().includes("administrativo") | parseInt(option.value.trim()) === 0) {
+                                    const valor_option = parseInt(option.value.trim());
+                                    const valor_configurado = parseInt(document.getElementById("blocos_destino_administrativo").value.trim());
+
+                                    {# Se possuir um bloco de assinatura configurado seleciona o bloco configurado #}
+                                    {# Se não possuir um bloco de assinatura configurado seleciona a última opção em que o bloco de assinatura está em aberto ou retornado #}
+                                    if (valor_configurado != 0 && valor_configurado === valor_option) {
+                                        select_bloco.value = valor_option;
+                                    }
+                                    else if (valor_configurado === 0) {
+                                        if (status_blocos_assinaturas[valor_option] === "A" | status_blocos_assinaturas[valor_option] === "R") {
+                                            select_bloco.value = valor_option;
+                                        }
+                                    }
+                                    option.hidden = false;
+                                }
+                                else {
+                                    option.hidden = true;
+                                }
+                            });
+                        }
+                        select_bloco.style.color = "blue";
+                        select_bloco.classList.add("bg-info-subtle");
+                    }
+                    else {
+                        const select_bloco = document.getElementById("blocos_assinaturas");
+                        if (select_bloco) {
+                            Array.from(select_bloco.options).forEach((option) => {
+                                console.log(option.value, option.text);
+                                if (option.text.toLowerCase().includes("professor") | parseInt(option.value.trim()) === 0) {
+                                    const valor_option = parseInt(option.value.trim());
+                                    const valor_configurado = parseInt(document.getElementById("blocos_destino_professor").value.trim());
+
+                                    {# Se possuir um bloco de assinatura configurado seleciona o bloco configurado #}
+                                    {# Se não possuir um bloco de assinatura configurado seleciona a última opção em que o bloco de assinatura está em aberto ou retornado #}
+                                    if (valor_configurado != 0 && valor_configurado === valor_option) {
+                                        select_bloco.value = valor_option;
+                                    }
+                                    else if (valor_configurado === 0) {
+                                        if (status_blocos_assinaturas[valor_option] === "A" | status_blocos_assinaturas[valor_option] === "R") {
+                                            select_bloco.value = valor_option;
+                                        }
+                                    }
+                                    option.hidden = false;
+                                }
+                                else {
+                                    option.hidden = true;
+                                }
+                            });
+                        }
+                        select_bloco.style.color = "blue";
+                        select_bloco.classList.add("bg-info-subtle");
+                    }
 
                     requerimento_data.quinquenios.forEach((quinquenio, index) => {
                         if (quinquenio.ordem_quinquenio === 0) {quinquenio.ordem_quinquenio = "-"}
@@ -1054,6 +1166,13 @@
         })
     })
 
+    const btn_configurar_blocos_assinaturas = document.getElementById("btn-configurar-blocos-assinaturas");
+    btn_configurar_blocos_assinaturas.addEventListener("click", () => {
+        const element_modal_configs_blocos = document.getElementById("lp-blocos-assinaturas-config-modal");
+        const modal_configs_blocos = bootstrap.Modal.getOrCreateInstance(element_modal_configs_blocos);
+        modal_configs_blocos.show();
+    })
+
     const btn_pagina_proximo = document.getElementById("lp-processo-btn-proximo");
     btn_pagina_proximo.addEventListener("click", (event) => {
         const input_pagina_atual = document.getElementById("pagina_requerimentos");
@@ -1132,7 +1251,6 @@
         const nro_processo = parseInt(document.getElementById("nro_processo_link_sei").textContent);
         const id_requerimento = parseInt(document.getElementById("id_requerimento").value);
 
-
         document.getElementById("btn-modal-confirmar-acao-retornar-ficha-analise").hidden = false;
 
         element_modal_texto.textContent = `Tem certeza que deseja retornar o processo "${nro_processo}" para a a análise da ficha?`
@@ -1141,11 +1259,132 @@
         modal_filtros.show();
     })
 
-    // const btn_modal_confirmacao_confirmar = document.getElementById("btn-modal-confirmar-acao");
-    // btn_modal_confirmacao_confirmar.addEventListener("click", (event) => {
-        // event.preventDefault();
-    // })
+    function _buscar_filtros_configs() {
+        const pagina_requerimentos = parseInt(document.getElementById("pagina_requerimentos").value.trim());
+        const input_nro_processo_filtro = document.getElementById("input-nro_processo-filtro").value.trim();
+        const filtros_ativos = [];
+        const filtro_config_administrativo = parseInt(document.getElementById("blocos_destino_administrativo").value.trim());
+        const filtro_config_professor = parseInt(document.getElementById("blocos_destino_professor").value.trim());
 
+        const filtros_inputs = document.querySelectorAll(".lp-filtros-processos");
+        Array.from(filtros_inputs).forEach((field) => {
+            if (field.checked) {
+                filtros_ativos.push(field.name);
+            }
+        })
+        
+        const filtros_args = {
+            "pagina_requerimentos": pagina_requerimentos,
+            "input-nro_processo-filtro": input_nro_processo_filtro,
+            "filtro_config_administrativo": filtro_config_administrativo,
+            "filtro_config_professor": filtro_config_professor
+        }
+        Object.assign(filtros_args, Object.fromEntries(filtros_ativos.map((key) => [key, "on"])));
+
+        return filtros_args;
+    }
+
+    const form_confirmar_detalhes_requerimento = document.getElementById("form-confirmar-detalhes-requerimento");
+    form_confirmar_detalhes_requerimento.addEventListener("submit", () => {
+        travarPagina();
+        filtros_args = _buscar_filtros_configs()
+
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "filtros_args";
+        input.value = JSON.stringify(filtros_args);
+        input.dataset.dynamic = "true";
+        form_confirmar_detalhes_requerimento.appendChild(input);
+    });
+
+    const form_incluir_docs_bloco = document.getElementById("form-incluir-docs-bloco");
+    form_incluir_docs_bloco.addEventListener("submit", () => {
+        travarPagina();
+        filtros_args = _buscar_filtros_configs()
+
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "filtros_args";
+        input.value = JSON.stringify(filtros_args);
+        input.dataset.dynamic = "true";
+        form_incluir_docs_bloco.appendChild(input);
+    });
+    
+    const form_retornar_ficha_analise = document.getElementById("form-retornar-ficha-analise");
+    form_retornar_ficha_analise.addEventListener("submit", () => {
+        travarPagina();
+        filtros_args = _buscar_filtros_configs()
+
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "filtros_args";
+        input.value = JSON.stringify(filtros_args);
+        input.dataset.dynamic = "true";
+        form_retornar_ficha_analise.appendChild(input);
+    });
+
+    const form_filtros_requerimento = document.getElementById("form-filtros-requerimentos");
+    form_filtros_requerimento.addEventListener("submit", () => {
+        travarPagina();
+        const filtro_config_administrativo_valor = parseInt(document.getElementById("blocos_destino_administrativo").value.trim());
+        const filtro_config_professor_valor = parseInt(document.getElementById("blocos_destino_professor").value.trim());
+
+        const filtro_config_administrativo = document.createElement("input");
+        filtro_config_administrativo.type = "hidden";
+        filtro_config_administrativo.name = "filtro_config_administrativo";
+        filtro_config_administrativo.value = filtro_config_administrativo_valor;
+        filtro_config_administrativo.dataset.dynamic = "true";
+        form_filtros_requerimento.appendChild(filtro_config_administrativo);
+
+        const filtro_config_professor = document.createElement("input");
+        filtro_config_professor.type = "hidden";
+        filtro_config_professor.name = "filtro_config_professor";
+        filtro_config_professor.value = filtro_config_professor_valor;
+        filtro_config_professor.dataset.dynamic = "true";
+        form_filtros_requerimento.appendChild(filtro_config_professor);
+    })
+    
+    const select_blocos_assinaturas = document.getElementById("blocos_assinaturas");
+    select_blocos_assinaturas.addEventListener("change", () => {
+        if (parseInt(select_blocos_assinaturas.value.trim()) === 0) {
+            select_blocos_assinaturas.style.color = "";
+            select_blocos_assinaturas.classList.remove("bg-info-subtle");
+        }
+        else {
+            select_blocos_assinaturas.style.color = "blue";
+            select_blocos_assinaturas.classList.add("bg-info-subtle");
+        }
+    })
+
+    document.addEventListener("DOMContentLoaded", (event) => {
+        const element_select_administrativo_configs = document.getElementById("blocos_destino_administrativo");
+        const element_select_professor_configs = document.getElementById("blocos_destino_professor");
+        {% for item in lista_blocos_assinaturas["blocos_destino"] | reverse %}
+            {% if item["estado"] | lower != "d" and "administrativo" in item["rotulo_opcao"] | lower %}
+                element_select_administrativo_configs.value = {{ item["id"] | int }};
+            {% elif item["estado"] | lower != "d" and "professor" in item["rotulo_opcao"] | lower %}
+                element_select_professor_configs.value = {{ item["id"] | int }};
+            {% endif %}
+        {% endfor %}
+
+        Array.from(element_select_administrativo_configs.options).forEach((option) => {
+            if (parseInt(option.value.trim()) === 0) {
+                option.hidden = true;
+            }
+        });
+        {% if filtro_config_administrativo | int != 0 %}
+            element_select_administrativo_configs.value = {{ filtro_config_administrativo | int }};
+        {% endif %}
+
+        Array.from(element_select_professor_configs.options).forEach((option) => {
+            if (parseInt(option.value.trim()) === 0) {
+                option.hidden = true;
+            }
+        });
+        {% if filtro_config_professor | int != 0 %}
+            element_select_professor_configs.value = {{ filtro_config_professor | int }};
+        {% endif %}
+    })
 </script>
 
 {% endblock %}
