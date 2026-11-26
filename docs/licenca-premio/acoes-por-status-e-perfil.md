@@ -108,8 +108,8 @@ GEMOS (8) ou Desenvolvedor (11). O acesso à página, ao PDF e ao envio **não**
 
 ## Status 6 (implementado)
 
-Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) registra o parecer. SGDP (10) e Desenvolvedor (11) abrem a fila e o PDF, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
-Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) registra o parecer. SGDP (10) e Desenvolvedor (11) abrem a fila e o PDF, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
+Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) e o Desenvolvedor (11) registram o parecer. O SGDP (10) abre a fila e a ficha, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
+Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) e o Desenvolvedor (11) registram o parecer. O SGDP (10) abre a fila e a ficha, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
 
 **Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-final.md](analise-final.md).
 

@@ -1254,7 +1254,7 @@ def analise_final_decidir():
     if not acesso_analise_final_lp():
         return _resposta_analise_final_negada(json_response=True)
     if not pode_registrar_parecer_analise_final_lp():
-        mensagem = "O parecer é registrado pelo analista final."
+        mensagem = "O parecer é registrado pelo analista final e pelo desenvolvedor."
         flash(mensagem, "error")
         return jsonify({
             "status": "error",

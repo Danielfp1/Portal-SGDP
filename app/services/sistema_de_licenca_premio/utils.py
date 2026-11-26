@@ -201,8 +201,8 @@ def mensagem_negacao_despachos_concessorios_lp() -> str:
 
 
 def pode_registrar_parecer_analise_final_lp() -> bool:
-    """Favorável / Desfavorável: perfil Analista Final (9)."""
-    return _nivel_lp_sessao() == USUARIO_LP_ANALISTA_FINAL
+    """Favorável / Desfavorável: papel atual Analista Final (9) ou Desenvolvedor (11)."""
+    return _nivel_lp_sessao() in (USUARIO_LP_ANALISTA_FINAL, NIVEL_DESENVOLVEDOR_LP)
 
 
 def mensagem_negacao_analise_final_lp() -> str:
