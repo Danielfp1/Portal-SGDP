@@ -170,6 +170,8 @@ def _post_calculo(afastamentos: list) -> object:
         if path.endswith("buscar_afastamentos_lp_novo"):
             inicio = payload.get("inicio") or ""
             fim = payload.get("fim") or ""
+            if not inicio and not fim:
+                return {"status": "success", "data": list(afastamentos)}
             janela = [
                 item for item in afastamentos
                 if item["data_de_inicio"] <= fim and item["data_de_termino"] >= inicio
