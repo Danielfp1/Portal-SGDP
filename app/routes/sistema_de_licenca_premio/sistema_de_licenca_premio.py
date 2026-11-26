@@ -25,6 +25,8 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_despacho_suplic_lp,
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
+    acesso_card_ocorrencia_gefop_lp,
+    acesso_card_ocorrencia_gevan_lp,
     acesso_consulta_processo_lp,
     acesso_despachos_concessorios_lp,
     acesso_exclusivo_lp,
@@ -228,6 +230,8 @@ def home_page():
         pode_atribuidos_a_mim=acesso_processos_atribuidos_a_mim_lp(),
         pode_analise_final=acesso_analise_final_lp(),
         pode_despachos_concessorios=acesso_despachos_concessorios_lp(),
+        pode_gevan=acesso_card_ocorrencia_gevan_lp(),
+        pode_gefop=acesso_card_ocorrencia_gefop_lp(),
     )
 
 

@@ -10,6 +10,7 @@ USUARIO_LP_ANALISTA_SUPLIC = 2
 USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
 USUARIO_LP_CORSET = 5
 USUARIO_LP_GEVAN = 6
+USUARIO_LP_GEFOP = 7
 USUARIO_LP_GEMOS = 8
 USUARIO_LP_ANALISTA_FINAL = 9
 USUARIO_LP_SGDP = 10
@@ -169,6 +170,25 @@ def acesso_analise_final_lp() -> bool:
         USUARIO_LP_ANALISTA_FINAL,
         USUARIO_LP_SGDP,
     )
+
+
+def acesso_card_ocorrencia_gevan_lp() -> bool:
+    """Card Cadastrar Ocorrência GEVAN: 2, 3, 5, 6, 7, 8, 9, 10 e Desenvolvedor (11)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+        USUARIO_LP_CORSET,
+        USUARIO_LP_GEVAN,
+        USUARIO_LP_GEFOP,
+        USUARIO_LP_GEMOS,
+        USUARIO_LP_ANALISTA_FINAL,
+        USUARIO_LP_SGDP,
+    )
+
+
+def acesso_card_ocorrencia_gefop_lp() -> bool:
+    """Card Cadastrar Ocorrência GEFOP: GEFOP (7) e Desenvolvedor (11)."""
+    return acesso_exclusivo_lp(USUARIO_LP_GEFOP)
 
 
 def acesso_despachos_concessorios_lp() -> bool:
