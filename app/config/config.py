@@ -504,6 +504,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoAto import ConcessaoAto
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoHistorico import ConcessaoHistorico
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RevisaoComparativo import RevisaoComparativo
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
     from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 
