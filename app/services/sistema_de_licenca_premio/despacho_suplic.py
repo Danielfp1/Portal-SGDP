@@ -459,6 +459,7 @@ def _aplicar_gozo_concessorio(
     Preenche início, meses e períodos do concessório.
 
     Com dados do processo, chave ausente permanece no HTML para virar colchete vermelho.
+    Fora do status 8, meses gravados na ficha substituem o saldo; a data continua a do modal.
     """
     if do_processo:
         inicio_br = formatar_data_br(tokens.get("data_inicial_gozo"))
@@ -476,10 +477,12 @@ def _aplicar_gozo_concessorio(
         return
 
     valores["inicio_gozo"] = formatar_data_br(inicio_informado)
-    valores["qtd_meses"] = _qtd_meses_texto(tokens.get("qtd_meses"))
+    meses_gravados = _meses_positivos(tokens.get("qtd_meses_concedido"))
+    meses = meses_gravados if meses_gravados else tokens.get("qtd_meses")
+    valores["qtd_meses"] = _qtd_meses_texto(meses)
     valores["periodos"] = html_lista_periodos(
         inicio_informado,
-        tokens.get("qtd_meses"),
+        meses,
         revisao_concessorio=revisao,
     )
 

@@ -489,7 +489,11 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
     mov = dados.get("movimentacoes_json")
     if not isinstance(mov, dict):
         mov = {}
-    qtd = dados.get("qtd_meses_solicitado")
+    qtd = dados.get("qtd_meses_concedido")
+    try:
+        qtd_int = int(qtd)
+    except (TypeError, ValueError):
+        qtd_int = 0
     return {
         "numero_processo": dados.get("numero_processo") or "",
         "processo": dados.get("numero_processo") or "",
@@ -499,7 +503,7 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
         "idade": dados.get("idade") or "",
         "tipo": dados.get("tipo_processo") or "",
         "data_inicial_licenca": dados.get("data_inicial_gozo") or "",
-        "qtd_licencas": "" if qtd is None else qtd,
+        "qtd_meses_concedido": "" if qtd_int <= 0 else qtd_int,
         "motivacao": dados.get("observacao") or "",
         "processo_aposentadoria": dados.get("processo_aposentadoria") or "",
         "gera_contrato": bool(dados.get("gera_contrato")),
@@ -1289,7 +1293,7 @@ def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]
         "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
         "habilitacao": corpo.get("habilitacao") or "",
         "motivacao": corpo.get("motivacao") or "",
-        "qtd_licencas": corpo.get("qtd_licencas"),
+        "qtd_meses_concedido": corpo.get("qtd_meses_concedido"),
         "contrata": corpo.get("contrata") or "",
         "mov_nomeia": corpo.get("mov_nomeia") or "",
         "exonera": corpo.get("exonera") or "",
@@ -1580,7 +1584,7 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         ),
         "tipo": form_data.get("tipo") or "",
         "data_inicial_licenca": form_data.get("data_inicial_licenca") or "",
-        "qtd_licencas": form_data.get("qtd_licencas") or "",
+        "qtd_licencas": form_data.get("qtd_meses_concedido") or form_data.get("qtd_licencas") or "",
         # Campos do analista
         "motivacao": form_data.get("motivacao"),
         "processo_aposentadoria": form_data.get("processo_aposentadoria"),

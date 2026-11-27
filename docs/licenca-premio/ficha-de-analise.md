@@ -5,8 +5,8 @@
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
-- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. A busca e a troca de vínculo ficam no modal **Buscar servidor**. Com `vinculo_id` já gravado, o modal abre em **Não é esse vínculo ou servidor?**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
-- **5 Ficha de análise:** os cards da ficha, **Recalcular**, coluna **Confirmar**, **Considerar** editável, **Emitir PDF** e **Enviar ao SEI**. Sem **Elaborar despacho**. Com `evento_ficha_analise` já gravado, **Enviar ao SEI** pede confirmação para excluir a ficha antiga e incluir a nova. O alerta avisa que, se o SEI aceitar, o processo vai para a Análise Final. O primeiro envio, sem número, não abre esse alerta.
+- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. A busca e a troca de vínculo ficam no modal **Buscar servidor**. Com `vinculo_id` já gravado, o modal abre em **Não é esse vínculo ou servidor?**. Com vínculo e processo, também aparecem os cards Dados do Processo e Movimentações e **Emitir PDF**. Sem vínculo, a página continua pedindo o servidor. **Enviar ao SEI** não fica na página: só no modal do PDF, e só quando há processo.
+- **5 Ficha de análise:** os cards da ficha, **Recalcular**, coluna **Confirmar**, **Considerar** editável e **Emitir PDF**. Sem **Elaborar despacho**. Na listagem o botão é **Gerar ficha de análise**. **Enviar ao SEI** fica no modal do PDF. Com `evento_ficha_analise` já gravado, o envio pede confirmação para excluir a ficha antiga e incluir a nova. O alerta avisa que, se o SEI aceitar, o processo vai para a Análise Final. O primeiro envio, sem número, não abre esse alerta.
 - **7 Indeferido:** vínculo e servidor; **Elaborar despacho**. Sem Recalcular e sem cards da ficha.
 - **8 Despacho Concessório:** vínculo e servidor. Sem a chave do bloco: **Gerar despacho concessório**. Com `pendente`: **Incluir no bloco** (modal curto, só o select). Com o id do bloco: texto **Aguardando assinatura**, sem botão. Sem Recalcular e sem cards da ficha. O modal de gerar não tem select de modelo nem campo de início do gozo: mostra o modelo recomendado, `data_inicial_gozo` e `qtd_meses_concedido` em texto. `evento_requerimento` e `evento_ficha_analise` já no JSON: o modal só mostra o link (sem select). Se faltar a ficha, pede o número deste processo. Na prorrogação, o concessório anterior é sempre número digitado (outro processo; sem select deste processo). O número anterior, sozinho, não troca o botão da página.
 
@@ -19,15 +19,15 @@ GET /sistema_de_licenca_premio/ficha_de_analise?processo=<protocolo-sei>&cpf=<cp
 GET /sistema_de_licenca_premio/ficha_de_analise?vinculo_id=<id>&processo=<protocolo-sei>
 ```
 
-Entrada principal: botão **Analisar** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md). Status 1: `processo` e `cpf`; `vinculo_id` na query se a row já tiver. Status 5: `vinculo_id` + `processo`.
+Entrada principal: botão **Analisar** (status 1) ou **Gerar ficha de análise** (status 5) em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md). Status 1: `processo` e `cpf`; `vinculo_id` na query se a row já tiver. Status 5: `vinculo_id` + `processo`.
 
-O card da home continua apontando para a mesma rota (sem query). Sem processo, buscar por CPF ou nome e escolher o vínculo não chama `associar_vinculo` e não grava `ProcessoLP`. `history.replaceState` atualiza `vinculo_id`. Com vínculo: tabelas, **Recalcular**, coluna **Confirmar**, cards da ficha e **Emitir PDF**. **Enviar ao SEI** e **Elaborar despacho** ficam ocultos. Nº Processo SEI fica em branco e readonly. **Voltar** vai para a home. `buscar_dados_ficha` com `processo` vazio devolve servidor, idade e `processo_aposentadoria`, com `status_id` nulo e sem eventos.
+O card da home continua apontando para a mesma rota (sem query). Sem processo, buscar por CPF ou nome e escolher o vínculo não chama `associar_vinculo` e não grava `ProcessoLP`. `history.replaceState` atualiza `vinculo_id`. Com vínculo: tabelas, **Recalcular**, coluna **Confirmar**, cards da ficha e **Emitir PDF**. **Enviar ao SEI** e **Elaborar despacho** ficam ocultos. **Meses concedidos** abre com o saldo do ranking quando ele é maior que zero; saldo zero, negativo ou vínculo sem ranking deixa o campo em branco. Data inicial do gozo e Tipo são obrigatórios no **Emitir PDF**. Nº Processo SEI fica em branco e readonly. **Voltar** vai para a home. `buscar_dados_ficha` com `processo` vazio devolve servidor, idade, `processo_aposentadoria` e `saldo_meses`, com `status_id` nulo, `qtd_meses_concedido` nulo e sem eventos.
 
-Com processo, `buscar_dados_ficha` devolve `status_id`: **Recalcular**, a coluna **Confirmar** e **Considerar** editável nos status 1 e 5. **Elaborar despacho** nos status 1, 7 e 8 (no 8 o rótulo segue o bloco: **Gerar despacho concessório**, **Incluir no bloco** ou o texto **Aguardando assinatura**). Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo, o preview do PDF não recebe `onEnviarSei`.
+Com processo, `buscar_dados_ficha` devolve `status_id`: **Recalcular**, a coluna **Confirmar** e **Considerar** editável nos status 1 e 5. **Elaborar despacho** nos status 1, 7 e 8 (no 8 o rótulo segue o bloco: **Gerar despacho concessório**, **Incluir no bloco** ou o texto **Aguardando assinatura**). Cards da ficha e **Emitir PDF** nos status 1 e 5, quando há vínculo. **Enviar ao SEI** não fica na página; o modal do PDF oferece o botão quando a página tem processo. Na ficha sem processo, o preview do PDF não recebe `onEnviarSei`. Elaborar despacho não exige data inicial do gozo nem Tipo.
 
 `voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
 
-Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise**) e, nos modais **Despacho** e preview do PDF, abaixo do título com o rótulo **Processo:**. Clique abre o processo no SEI (`POST /get_link_processo` com `"inline": true` — sem flash/reload). Falha: alerta na página, no modal Despacho ou no header do PDF, conforme o contexto. O input readonly **Nº Processo SEI** do card (status 5) permanece.
+Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise**) e, nos modais **Despacho** e preview do PDF, abaixo do título com o rótulo **Processo:**. Clique abre o processo no SEI (`POST /get_link_processo` com `"inline": true` — sem flash/reload). Falha: alerta na página, no modal Despacho ou no header do PDF, conforme o contexto. O input readonly **Nº Processo SEI** do card (status 1 e 5) permanece.
 
 ## Vínculo no status 1
 
@@ -72,26 +72,28 @@ Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: a
 | CRE | `Modulacao.unidade.coordenacao_regional.nome` |
 | Nomeação | `Vinculo.data_inicio` (data de início do vínculo = posse/nomeação) |
 | Idade | Calculada de `Servidor.data_nascimento` |
+| Processo Aposentadoria | Número do ranking, só leitura, quando existe |
 
 Vazio aparece como traço. A busca e a troca ficam no modal **Buscar servidor**: o número é o `value` da opção (`vinculo_num`) e a função é `#detalhe-funcao`. Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_ficha` ao abrir a página. A Habilitação do card Dados do Processo continua o texto do analista (`ProcessoLP.habilitacao`); o merge da ficha não sobrescreve `funcao`.
 
-### Card 2 — Dados do Processo (status 5 e ficha sem processo)
+### Card 2 — Dados do Processo (status 1 com vínculo, status 5 e ficha sem processo)
+
+O input editável **Processo de Aposentadoria nº** saiu deste card. O número continua no card Servidor, no PDF e na Análise Final, só leitura.
 
 | Campo | Origem | Editável |
 |---|---|---|
 | Nº Processo SEI | Query param `?processo=` (em branco sem processo) | Não (readonly) |
 | Nº Evento (Requerimento) | `ProcessoLP.eventos_json.evento_requerimento` | Sim — obrigatório se ausente |
-| Processo de Aposentadoria | `RankingLP.processo_aposentadoria` | Sim (pode corrigir). Sem valor: campo em branco, sem placeholder |
-| Qtd Licenças (meses) | `ProcessoLP.qtd_meses_solicitado` | Sim |
-| Data inicial do gozo | `ProcessoLP.data_inicial_gozo` | Sim (analista preenche) |
-| Tipo (Adm./Judicial) | `ProcessoLP.tipo_processo` (`administrativo` ou `judicial`) | Sim — radio manual (futuro: derivar de `ProcessosGoiasprev.classficacao`). Não altera `RankingLP.tipo_cargo` |
+| Meses concedidos | `ProcessoLP.qtd_meses_concedido` quando o número gravado é maior que zero; senão o saldo do ranking (`meses_adquiridos − meses_usufruidos`) se for maior que zero. Saldo zero, negativo ou sem ranking: em branco | Sim. Em branco no emitir e no enviar grava vazio. A ficha não lê nem grava `qtd_meses_solicitado` |
+| Data inicial do gozo | `ProcessoLP.data_inicial_gozo` | Sim — obrigatório no **Emitir PDF** e no **Enviar ao SEI** |
+| Tipo (Adm./Judicial) | `ProcessoLP.tipo_processo` (`administrativo` ou `judicial`) | Sim — radio manual, obrigatório no **Emitir PDF** e no **Enviar ao SEI**. Não altera `RankingLP.tipo_cargo` |
 | Gera Contrato | `ProcessoLP.gera_contrato` | Sim — checkbox |
 | Habilitação | `ProcessoLP.habilitacao` | Sim — texto livre do analista |
 | Motivação / Observação | `ProcessoLP.observacao` | Sim — observação livre do analista |
 
 > **Nº Evento**: se `evento_requerimento` estiver nulo no `ProcessoLP.eventos_json`, um aviso amarelo aparece solicitando que o analista preencha. O número é necessário para o **Despacho Concessório**.
 
-### Card 3 — Movimentações (status 5 e ficha sem processo)
+### Card 3 — Movimentações (status 1 com vínculo, status 5 e ficha sem processo)
 
 Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enquadra, Opção, Cancela Opção. Com processo, ficam em `ProcessoLP.movimentacoes_json` (chaves `contrata`, `nomeia`, `exonera`, `rescinde`, `enquadra`, `opcao`, `cancela_opcao`; valor `YYYY-MM-DD` ou `null`). A chave `nomeia` é o input `mov_nomeia`.
 
@@ -101,7 +103,7 @@ Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enq
 
 Rota: `POST /sistema_de_licenca_premio/emitir_ficha_de_analise`
 
-**Emitir PDF** abre o preview no modal. Não escreve no SEI. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O save e a leitura das ocorrências do PDF mandam o `processo_lp_id` da linha aberta, para o número repetido gravar na linha daquele vínculo. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
+**Emitir PDF** abre o preview no modal. Não escreve no SEI. Sem data inicial do gozo ou sem Tipo, a página nomeia cada campo que falta e não abre o PDF. A rota recusa do mesmo jeito, também na ficha sem processo, antes de gerar o arquivo. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O save aceita os status 1 e 5, exige data e tipo, e grava `qtd_meses_concedido` (em branco permanece vazio). O save e a leitura das ocorrências do PDF mandam o `processo_lp_id` da linha aberta, para o número repetido gravar na linha daquele vínculo. O footer do modal traz **Enviar ao SEI** quando a página tem processo (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
 
 O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 
@@ -132,11 +134,11 @@ O Portal grava de novo os campos da ficha (`salvar_dados_ficha`), gera o mesmo P
 | `NivelAcesso` | `0` |
 | Chave | `eventos_json.evento_ficha_analise` |
 
-A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller e `vinculo_id` da linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha, sem `substituir: true` → HTTP 409 e o documento permanece no status 5. Com `substituir: true`, a API exclui o documento de `evento_ficha_analise` (unidade `12479`) e inclui o PDF novo no lugar. Exclusão falha: o antigo permanece, o novo não entra e o status continua 5. Exclusão ok e inclusão falha: o evento é limpo, o status continua 5 e o próximo envio aceito inclui direto e passa para o 6. A leitura fecha antes da chamada ao SEI. Quando o SEI aceita, o mesmo commit grava o número e passa `status_id` de 5 para 6 (Análise Final). Fora do 5 a rota recusa. **Emitir PDF** e salvar os campos da ficha não mudam o status.
+A API revalida perfil SUPLIC, `status_id` 1 ou 5, `analista_id` = caller e `vinculo_id` da linha. O body manda `processo_lp_id` da linha aberta. Cada registro de `ProcessoLP` recebe o próprio protocolo; a ficha da linha irmã não bloqueia a outra. Sem `processo_lp_id` e com mais de uma linha ativa → HTTP 409 pedindo a linha. Evento já preenchido nesta linha, sem `substituir: true` → HTTP 409 e o documento permanece no status atual. Com `substituir: true`, a API exclui o documento de `evento_ficha_analise` (unidade `12479`) e inclui o PDF novo no lugar. Exclusão falha: o antigo permanece, o novo não entra e o status não muda. Exclusão ok e inclusão falha: o evento é limpo e o status não muda. A leitura fecha antes da chamada ao SEI. Quando o SEI aceita, o mesmo commit grava o número. No status 5 passa `status_id` para 6 (Análise Final). No status 1 grava a ficha e mantém `status_id` 1; a mensagem de sucesso não fala em Análise Final. Fora do 1 e do 5 a rota recusa. **Emitir PDF** e salvar os campos da ficha não mudam o status.
 
-O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST. Os dois, quando já existe ficha, abrem o modal **Alerta** (padrão do encaminhar) citando o número do documento e avisando que, se o SEI aceitar, o processo vai para a Análise Final. **Cancelar** fecha só o alerta; o preview continua aberto se o clique veio dele. **Excluir e enviar** manda `substituir: true`. O primeiro envio inclui direto, sem esse alerta.
+O envio parte só do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**), quando a página tem processo. A página não tem esse botão. Com ficha já gravada, o modal **Alerta** cita o número do documento. No status 1 a frase final é que o processo continua em Análise SUPLIC. No status 5, se o SEI aceitar, o processo vai para a Análise Final. **Cancelar** fecha só o alerta; o preview continua aberto. **Excluir e enviar** manda `substituir: true`. O primeiro envio inclui direto, sem esse alerta.
 
-Sucesso, no primeiro envio e na substituição: flash `success` com o link do documento e a frase de que o processo foi para a Análise Final, e redirect para Processos Atribuídos a Mim. Erro: alerta no modal do PDF (ou inline na ficha, se o clique for na página). Sem `alert()`.
+Sucesso, no primeiro envio e na substituição: flash `success` com o link do documento e redirect para Processos Atribuídos a Mim. No status 5 a frase diz que o processo foi para a Análise Final. No status 1 a frase não fala em Análise Final e a listagem continua com **Analisar**. Erro: alerta no modal do PDF. Sem `alert()`.
 
 ## Endpoints BFF
 
@@ -153,7 +155,7 @@ Sucesso, no primeiro envio e na substituição: flash `success` com o link do do
 | `/sistema_de_licenca_premio/get_link_documento` | POST | `LinkAcesso` de um documento; `"inline": true` no preview do despacho (sem reload) |
 | `/sistema_de_licenca_premio/get_link_processo` | POST | `LinkAcesso` do processo; `"inline": true` na Análise (sem reload). Listagens seguem com flash/reload |
 | `/sistema_de_licenca_premio/buscar_lp_averbacoes` | POST | Lista averbações do vínculo; com registros, inclui `intervalo_ate_nomeacao` |
-| `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Com processo, grava os campos da ficha e devolve o PDF (preview). Sem processo, só o PDF |
+| `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Recusa sem data inicial do gozo ou sem tipo, antes do PDF. Com processo, grava os campos da ficha e devolve o preview. Sem processo, só o PDF |
 | `/sistema_de_licenca_premio/enviar_ficha_de_analise` | POST | Gera o PDF e inclui no SEI |
 
 ## Fluxo
@@ -164,9 +166,9 @@ Processos Atribuídos a Mim (status 1 Análise SUPLIC)
     → GET /ficha_de_analise?processo=&cpf=[&vinculo_id=]
     → se sem vínculo: escolhe → POST associar_vinculo
     → tabelas de cálculo; Recalcular; Elaborar despacho
-    → sem Dados do Processo / Movimentações / Emitir PDF / Enviar ao SEI
+    → com vínculo: cards da ficha e Emitir PDF (envio só no modal; status continua 1)
 Processos Atribuídos a Mim (status 5 Ficha de análise)
-    → clica "Analisar"
+    → clica "Gerar ficha de análise"
     → GET /ficha_de_analise?vinculo_id=&processo=
     → JS busca dados consolidados (servidor + ProcessoLP + RankingLP)
     → cards da ficha, Recalcular, Confirmar e Considerar

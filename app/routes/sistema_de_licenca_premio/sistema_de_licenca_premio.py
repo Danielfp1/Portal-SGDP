@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports de terceiros
+from datetime import date
 from io import BytesIO
 import base64
 from app.config.requests import requests_session
@@ -2474,6 +2475,46 @@ def incluir_afastamento_lp_manual():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+def _mensagem_meses_concedidos_ficha(valor) -> str:
+    """Vazio é permitido. Número presente precisa ser inteiro maior que zero."""
+    if valor in (None, ""):
+        return ""
+    if isinstance(valor, bool) or isinstance(valor, float):
+        return "Meses concedidos inválidos."
+    texto = str(valor).strip()
+    if not texto:
+        return ""
+    if not texto.isdigit():
+        return "Meses concedidos inválidos."
+    if int(texto) <= 0:
+        return "Meses concedidos deve ser um número maior que zero."
+    return ""
+
+
+def _recusar_campos_obrigatorios_ficha(payload: dict):
+    """Recusa emitir ou enviar sem data inicial do gozo ou sem tipo, antes do PDF."""
+    data = str(payload.get("data_inicial_licenca") or "").strip()
+    tipo = str(payload.get("tipo") or "").strip().lower()
+    if not data and not tipo:
+        mensagem = "Informe a data inicial do gozo e o tipo (Administrativo ou Judicial)."
+    elif not data:
+        mensagem = "Informe a data inicial do gozo."
+    elif not tipo:
+        mensagem = "Informe o tipo (Administrativo ou Judicial)."
+    elif tipo not in ("administrativo", "judicial"):
+        mensagem = "Tipo deve ser administrativo ou judicial."
+    else:
+        try:
+            date.fromisoformat(data[:10])
+        except ValueError:
+            mensagem = "Data inválida."
+        else:
+            mensagem = _mensagem_meses_concedidos_ficha(payload.get("qtd_meses_concedido"))
+    if not mensagem:
+        return None
+    return jsonify({"status": "error", "message": mensagem}), 400
+
+
 def _persistir_campos_ficha(payload: dict):
     """Com processo, grava os campos da ficha na API antes do PDF. Sem processo, não grava."""
     processo = str(payload.get("processo") or payload.get("numero_processo") or "").strip()
@@ -2499,6 +2540,10 @@ def emitir_ficha_de_analise():
 
     # Injeta nome do analista a partir da sessão
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
+
+    recusa = _recusar_campos_obrigatorios_ficha(payload)
+    if recusa:
+        return recusa
 
     erro_salvar = _persistir_campos_ficha(payload)
     if erro_salvar:
@@ -2532,6 +2577,10 @@ def enviar_ficha_de_analise():
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
     payload.setdefault("numero_processo", processo)
 
+    recusa = _recusar_campos_obrigatorios_ficha(payload)
+    if recusa:
+        return recusa
+
     erro_salvar = _persistir_campos_ficha(payload)
     if erro_salvar:
         return erro_salvar
@@ -2557,7 +2606,7 @@ def enviar_ficha_de_analise():
         )
         if resultado.get("status") == "success":
             mensagem_base = resultado.get("message") or (
-                "Ficha de análise gerada e incluída no SEI. O processo foi para a Análise Final."
+                "Ficha de análise gerada e incluída no SEI."
             )
             flash(
                 _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),
