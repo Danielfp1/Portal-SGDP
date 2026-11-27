@@ -1772,7 +1772,11 @@ def inlcuir_despachos_e_prints(ids: list):
             corpoTextoProcessado = corpoTextoProcessado.replace("@evento_concessorio@", tag_concessorio)
 
             # Gera a string de datas de gozo
-            datas_gozo = gerar_datas_de_gozo(processo["qtd_meses_concedido"], processo["data_inicial_gozo"])
+            datas_gozo = gerar_datas_de_gozo(
+                processo["qtd_meses_concedido"],
+                processo["data_inicial_gozo"],
+                processo.get("quinquenios"),
+            )
             corpoTextoProcessado = corpoTextoProcessado.replace("@periodos_gozo@", datas_gozo)
 
             # Inclui os eventos dos prints
@@ -1862,17 +1866,18 @@ def pegar_nome_arquivo(caminho: str):
     return arquivo.name
 
 
-def gerar_datas_de_gozo(qtd_meses: int, data_inicio):
+def gerar_datas_de_gozo(qtd_meses: int, data_inicio, quinquenios=None):
     """
-    De acordo com a qtd de meses informado é devolvido uma string com intervalos de 3 em 3 meses apartir da data inicial
+    Intervalos de gozo a partir da data inicial.
+    A primeira fatia fecha o quinquênio já aberto, quando houver.
     """
     try:
-        data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+        from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
+            duracoes_periodos_gozo,
+        )
 
-        # Monta a lista com a duração (em meses) de cada período: blocos de 3 e, se houver, o restante
-        duracoes = [3] * (qtd_meses // 3)
-        if qtd_meses % 3:
-            duracoes.append(qtd_meses % 3)
+        data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+        duracoes = duracoes_periodos_gozo(qtd_meses, quinquenios)
 
         # Gera cada período no formato "dd/mm/aaaa a dd/mm/aaaa"
         periodos = []

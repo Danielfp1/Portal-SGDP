@@ -473,6 +473,7 @@ def _aplicar_gozo_concessorio(
                 tokens.get("data_inicial_gozo"),
                 meses,
                 revisao_concessorio=revisao,
+                quinquenios=tokens.get("quinquenios"),
             )
         return
 
@@ -484,6 +485,7 @@ def _aplicar_gozo_concessorio(
         inicio_informado,
         meses,
         revisao_concessorio=revisao,
+        quinquenios=tokens.get("quinquenios"),
     )
 
 
@@ -558,7 +560,11 @@ def _preencher_concessorio_texto_novo(
 
     ordens = [int(item["ordem"]) for item in pendentes]
     valores["quinquenios"] = html_lista_quinquenios_pendentes(pendentes)
-    valores["periodos"] = html_lista_periodos_fruicao(valores["inicio_gozo"], meses)
+    valores["periodos"] = html_lista_periodos_fruicao(
+        valores["inicio_gozo"],
+        meses,
+        tokens.get("quinquenios"),
+    )
     valores["qtd_meses_extenso"] = meses_concessao_extenso(meses)
     valores["ordinais_o"] = texto_ordinais_o(ordens)
     valores["palavra_quinquenio"] = palavra_quinquenio(len(ordens))

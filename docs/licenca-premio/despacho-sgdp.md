@@ -33,7 +33,7 @@ O Portal **não** executa esses passos. Recriar prints RHNet, bloco de assinatur
 
 O `@cargo@` usa o mesmo texto do card da ficha (descrição crua do cargo mais a letra de `nivel_salarial`). A linha `Função:` fica abaixo de `Cargo:` e sai do HTML quando a modulação não tem função. Endereçamento inclui `@vinculo@`. Assunto fixo `Licença-prêmio`. Nome do Superintendente vai literal no HTML, como no Access.
 
-`@prints@` entra como HTML (âncoras `DocumentoFormatado` + `LinkAcesso` dos prints RHNet, ligadas por vírgula e « e »). `@periodos_gozo@` entra como texto em linha (`de {dataIni} a {+3 meses}` repetido `qntQuinq` vezes, com vírgula / « e »), não como lista de parágrafos.
+`@prints@` entra como HTML (âncoras `DocumentoFormatado` + `LinkAcesso` dos prints RHNet, ligadas por vírgula e « e »). `@periodos_gozo@` entra como texto em linha (`de {dataIni} a {dataFim}`, com vírgula / « e »), não como lista de parágrafos. `gerar_datas_de_gozo` usa a mesma ordem de fatias do concessório: a primeira fecha o quinquênio já aberto, quando houver; o restante segue em blocos de 3 e o que não fecha 3 fica no fim.
 
 Placeholders:
 
@@ -49,7 +49,7 @@ Placeholders:
 | `@evento_concessorio@` | `eventoDespachoConcessorio` (texto da âncora) |
 | `@qtd_meses@` | `insertMeses` |
 | `@nome_servidor@` | `insertNome` |
-| `@periodos_gozo@` | `insertUsufruidos` — períodos de gozo a partir de `dataIni`, frações de 3 meses (`qntQuinq`) |
+| `@periodos_gozo@` | `gerar_datas_de_gozo` — períodos de gozo a partir de `data_inicial_gozo` e `qtd_meses_concedido`, com os quinquênios do processo. A primeira fatia fecha o quinquênio aberto (`3 − meses_usufruidos` de 1 ou 2 meses); sem esse quinquênio, blocos de 3 e o resto no fim |
 | `@prints@` | âncoras HTML dos prints incluídos no SEI (`RequisicaoIncluirPrints`, um por quinquênio) |
 
 O teor do Access traz «estatuário» (grafia da função). Não incluir `DESPACHO Nº…` no HTML — o SEI gera o número.
