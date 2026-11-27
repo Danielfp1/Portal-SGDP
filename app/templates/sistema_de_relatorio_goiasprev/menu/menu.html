@@ -1,0 +1,24 @@
+{% extends 'base/template/template.html' %}
+{% from 'base/home/_card/_card.html' import option %}
+
+{% block content %}
+<style>
+    .container { max-width: 100%; }
+</style>
+
+<div class="p-5 d-flex flex-wrap gap-5 justify-content-center">
+
+    {{ option(
+        "Relatório Goiasprev",
+        url_for('sistema_de_relatorio_goiasprev.relatorio_goiasprev')
+    ) }}
+
+    {% if is_desenvolvedor %}
+        {{ option(
+            "Enviar para CRE",
+            url_for('sistema_de_relatorio_goiasprev.superintendente_goiasprev')
+        ) }}
+    {% endif %}
+
+</div>
+{% endblock %}

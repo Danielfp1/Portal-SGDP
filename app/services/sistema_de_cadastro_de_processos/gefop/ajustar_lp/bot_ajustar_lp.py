@@ -12,7 +12,7 @@ from app.utils.selenium_utils import click_on_invisible_element, send_keys, get_
 
 from app.utils.selenium_utils import iniciar_chrome
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def bot_ajustar_lp_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano, driver=None):
     driver_proprio = False
@@ -20,8 +20,10 @@ def bot_ajustar_lp_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, d
         if driver is None:
             driver = iniciar_chrome()
             driver_proprio = True
+            driver.maximize_window()
 
             if not realizar_login(driver):
+            # if not realizar_login_portal_antigo(driver):
                 logging.error("Login to RHnet failed.")
                 return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
 

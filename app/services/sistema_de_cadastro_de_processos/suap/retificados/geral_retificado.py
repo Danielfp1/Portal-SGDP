@@ -19,8 +19,8 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
     nome_gevan = assinaturas.get('gevan', {}).get('nome')
     cargo_gevan = assinaturas.get('gevan', {}).get('cargo')
     bloco_interno = assinaturas.get('blocos', {}).get('interno')
-    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura')
-    bloco_despacho = assinaturas.get('blocos', {}).get('despacho')
+    bloco_apostila = assinaturas.get('blocos', {}).get('apostila')
+    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura') or bloco_apostila
 
     driver_proprio = False
 
@@ -44,11 +44,11 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
             driver = start_new_driver_session()
             driver_proprio = True
 
-        # 1. Login SEI
+        # 1. Login SEI (Aba 1 - SEI)
         if not select_processo_sei(driver, process_number):
             raise Exception("Falha ao abrir o processo no SEI.")
 
-        # 2. CONSULTA RHNET (Expresso), antes de gravar no SEI, para o processo não ficar com documento enviado e marcado como falha
+        # 2. CONSULTA RHNET (Expresso) (Aba 2 - RHNet), antes de gravar no SEI, para o processo não ficar com documento enviado e marcado como falha
         person_name, vinculo_number, temp_dir_path = automate_RHnet(
             cpf_number=cpf,
             vinculo=vinculo,

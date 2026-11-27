@@ -24,9 +24,8 @@ if TYPE_CHECKING:
 # Model de ProcessoLpStatus
 # =================================================================================================================================================================
 
-# Seed previsto: Análise SUPLIC, Análise CORSET, Consta PAD, Análise GEMOS,
-# Ficha de análise, Análise Final, Indeferido, Despacho Concessório, RH NET,
-# Despacho conclusivo, Finalizado.
+# Seed previsto (migration futura): Atribuido, Analise CORSET, Consta PAD, Analise GEMOS,
+# Cálculo, Analise Secretária, Indeferido, Despacho Concessório, RH NET, Despacho conclusivo, Finalizado.
 
 
 class ProcessoLpStatus(db.Model):
@@ -35,7 +34,7 @@ class ProcessoLpStatus(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    status:                         Mapped[str] = mapped_column(String(50))  # Status do processo LP. Exemplo: Análise SUPLIC, Ficha de análise, Finalizado.
+    status:                         Mapped[str] = mapped_column(String(50))  # Status do processo LP. Exemplo: Atribuido, Cálculo, Finalizado.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)  # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now)  # Data e hora da criação do registro.
 

@@ -17,7 +17,7 @@ from sqlalchemy import or_
 from app.utils.formatacoes_utils import mes_para_numero
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import *
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_SALARIO_MINIMO
 
 # ==================================================================================================================================================================
@@ -35,9 +35,10 @@ def _extrair_salario_minimo() -> list:
 
     # Inicia o driver
     with iniciar_chrome() as driver:
-
+        driver.maximize_window()
         # Realiza o login
         realizar_login(driver)
+        # realizar_login_portal_antigo(driver)
 
         # Navega para a página de estruturas salariais
         click(driver, (By.XPATH ,'//*[text()="RHNet"]'))

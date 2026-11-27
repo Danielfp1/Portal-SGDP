@@ -27,7 +27,7 @@ from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     """
@@ -45,6 +45,7 @@ def consultar_vinculos_rhnet(cpf: str, driver) -> list:
 
     # Inicia o driver
     realizar_login(driver)
+    # realizar_login_portal_antigo(driver)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
     # Consulta de vínculos

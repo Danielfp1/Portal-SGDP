@@ -1,0 +1,342 @@
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    let rawData = [];
+    let filteredData = [];
+
+    let currentPage = 1;
+    let rowsPerPage = 50;
+    let sortCol = "servidor";
+    let sortAsc = true;
+
+    const tbody = document.getElementById("tbodyRelatorioGoiasprev");
+    const loadingSpinner = document.getElementById("loadingSpinner");
+    const noResultsMessage = document.getElementById("noResultsMessage");
+    const globalSearch = document.getElementById("globalSearch");
+    const filtroReferencia = document.getElementById("filtroReferencia");
+    const filtroCRE = document.getElementById("filtroCRE");
+    const filtroLotacao = document.getElementById("filtroLotacao");
+    const filtroCargo = document.getElementById("filtroCargo");
+    const filtroFuncao = document.getElementById("filtroFuncao");
+    const btnLimparFiltros = document.getElementById("btnLimparFiltros");
+    const visibleCountEl = document.getElementById("visibleCount");
+    const totalCountEl = document.getElementById("totalCount");
+    const rowsPerPageSelect = document.getElementById("rowsPerPage");
+    const paginationControls = document.getElementById("paginationControls");
+
+    function escapeHtml(val) {
+        if (val === null || val === undefined) return "-";
+        return String(val)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function parseReferenciaKey(refStr) {
+        if (!refStr || refStr === "-") return 0;
+        const parts = String(refStr).split("/");
+        if (parts.length === 2) {
+            const mes = parseInt(parts[0], 10) || 0;
+            const ano = parseInt(parts[1], 10) || 0;
+            return ano * 100 + mes;
+        }
+        return 0;
+    }
+
+    function popularSelectReferencias(selectEl, valores) {
+        if (!selectEl) return;
+        const valorAtual = selectEl.value;
+        const refsOrdenadas = valores
+            .filter(v => v && v !== "-")
+            .sort((a, b) => parseReferenciaKey(b) - parseReferenciaKey(a));
+
+        selectEl.innerHTML = "";
+        if (refsOrdenadas.length === 0) {
+            selectEl.innerHTML = `<option value="">Sem referências</option>`;
+            return;
+        }
+
+        refsOrdenadas.forEach((val, idx) => {
+            const opt = document.createElement("option");
+            opt.value = val;
+            opt.textContent = `Referência: ${val}`;
+            if (idx === 0) opt.selected = true;
+            selectEl.appendChild(opt);
+        });
+
+        if (valorAtual && [...selectEl.options].some(o => o.value === valorAtual)) {
+            selectEl.value = valorAtual;
+        } else {
+            selectEl.value = refsOrdenadas[0];
+        }
+    }
+
+    function popularSelectUnico(selectEl, valores, labelPadrao) {
+        if (!selectEl || selectEl.disabled) return;
+        const valorAtual = selectEl.value || "todas";
+        selectEl.innerHTML = `<option value="todas">${labelPadrao}</option>`;
+        valores
+            .filter(v => v && v !== "-")
+            .sort((a, b) => String(a).localeCompare(String(b), "pt-BR"))
+            .forEach(val => {
+                const opt = document.createElement("option");
+                opt.value = val;
+                opt.textContent = val;
+                selectEl.appendChild(opt);
+            });
+        if ([...selectEl.options].some(o => o.value === valorAtual)) {
+            selectEl.value = valorAtual;
+        }
+    }
+
+    function atualizarOpcoesFiltros(dados) {
+        const referencias = [...new Set(dados.map(d => d.referencia))];
+        popularSelectReferencias(filtroReferencia, referencias);
+
+        const refSel = filtroReferencia ? filtroReferencia.value : "";
+        const dadosDaRef = refSel ? dados.filter(d => d.referencia === refSel) : dados;
+
+        const cres = [...new Set(dadosDaRef.map(d => d.cre))];
+        const lotacoes = [...new Set(dadosDaRef.map(d => d.lotacao))];
+        const cargos = [...new Set(dadosDaRef.map(d => d.cargo))];
+        const funcoes = [...new Set(dadosDaRef.map(d => d.funcao))];
+
+        popularSelectUnico(filtroCRE, cres, "CRE (Todas)");
+        popularSelectUnico(filtroLotacao, lotacoes, "Lotação (Todas)");
+        popularSelectUnico(filtroCargo, cargos, "Cargo (Todos)");
+        popularSelectUnico(filtroFuncao, funcoes, "Função (Todas)");
+    }
+
+    function fetchData() {
+        loadingSpinner.classList.remove("d-none");
+        tbody.innerHTML = "";
+        noResultsMessage.classList.add("d-none");
+
+        const url = "{{ url_for('sistema_de_relatorio_goiasprev.dados_relatorio_goiasprev') }}?modo=cre";
+
+        fetch(url)
+            .then(response => {
+                if (!response.ok) throw new Error("Falha ao buscar dados do relatório");
+                return response.json();
+            })
+            .then(data => {
+                rawData = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+                totalCountEl.textContent = rawData.length;
+                atualizarOpcoesFiltros(rawData);
+                applyFiltersAndSort();
+            })
+            .catch(err => {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Erro ao carregar dados: ${escapeHtml(err.message)}</td></tr>`;
+            })
+            .finally(() => {
+                loadingSpinner.classList.add("d-none");
+            });
+    }
+
+    function applyFiltersAndSort() {
+        const searchTerm = (globalSearch.value || "").toLowerCase().trim();
+        const refSel = filtroReferencia ? filtroReferencia.value : "";
+        const creSel = filtroCRE && !filtroCRE.disabled ? filtroCRE.value : "todas";
+        const lotacaoSel = filtroLotacao ? filtroLotacao.value : "todas";
+        const cargoSel = filtroCargo ? filtroCargo.value : "todas";
+        const funcaoSel = filtroFuncao ? filtroFuncao.value : "todas";
+
+        const totalNaRef = refSel ? rawData.filter(d => d.referencia === refSel).length : rawData.length;
+        totalCountEl.textContent = totalNaRef;
+
+        filteredData = rawData.filter(item => {
+            if (refSel && item.referencia !== refSel) return false;
+            if (creSel !== "todas" && item.cre !== creSel) return false;
+            if (lotacaoSel !== "todas" && item.lotacao !== lotacaoSel) return false;
+            if (cargoSel !== "todas" && item.cargo !== cargoSel) return false;
+            if (funcaoSel !== "todas" && item.funcao !== funcaoSel) return false;
+
+            if (searchTerm) {
+                const textoLinha = [
+                    item.processo,
+                    item.servidor,
+                    item.cpf,
+                    item.vinculo,
+                    item.cargo,
+                    item.cre,
+                    item.lotacao,
+                    item.funcao
+                ]
+                    .map(v => (v ? String(v).toLowerCase() : ""))
+                    .join(" ");
+
+                if (!textoLinha.includes(searchTerm)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
+        filteredData.sort((a, b) => {
+            let valA = a[sortCol] ?? "";
+            let valB = b[sortCol] ?? "";
+
+            if (sortCol === "vinculo") {
+                const numA = Number(valA) || 0;
+                const numB = Number(valB) || 0;
+                return sortAsc ? numA - numB : numB - numA;
+            }
+
+            valA = String(valA).toLowerCase();
+            valB = String(valB).toLowerCase();
+            return sortAsc
+                ? valA.localeCompare(valB, "pt-BR")
+                : valB.localeCompare(valA, "pt-BR");
+        });
+
+        visibleCountEl.textContent = filteredData.length;
+        currentPage = 1;
+        renderTable();
+        renderPagination();
+    }
+
+    function renderTable() {
+        tbody.innerHTML = "";
+
+        if (filteredData.length === 0) {
+            noResultsMessage.classList.remove("d-none");
+            return;
+        }
+        noResultsMessage.classList.add("d-none");
+
+        const startIndex = (currentPage - 1) * rowsPerPage;
+        const endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
+        const currentSlice = filteredData.slice(startIndex, endIndex);
+
+        const fragment = document.createDocumentFragment();
+
+        currentSlice.forEach(item => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td class="ps-3 fw-semibold text-nowrap">${escapeHtml(item.processo)}</td>
+                <td><span class="badge text-bg-warning">${escapeHtml(item.referencia)}</span></td>
+                <td class="fw-bold text-dark">${escapeHtml(item.servidor)}</td>
+                <td class="text-muted text-nowrap">${escapeHtml(item.cpf)}</td>
+                <td class="text-nowrap"><span class="badge bg-light text-dark border">${escapeHtml(item.vinculo)}</span></td>
+                <td>${escapeHtml(item.cargo)}</td>
+                <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(item.cre)}</span></td>
+                <td>${escapeHtml(item.lotacao)}</td>
+                <td class="pe-3">${escapeHtml(item.funcao)}</td>
+            `;
+            fragment.appendChild(tr);
+        });
+
+        tbody.appendChild(fragment);
+    }
+
+    function renderPagination() {
+        paginationControls.innerHTML = "";
+        const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+        if (totalPages <= 1) return;
+
+        const createPageItem = (text, page, isDisabled = false, isActive = false) => {
+            const li = document.createElement("li");
+            li.className = `page-item ${isDisabled ? "disabled" : ""} ${isActive ? "active" : ""}`;
+            const a = document.createElement("a");
+            a.className = "page-link";
+            a.href = "#";
+            a.innerText = text;
+            if (!isDisabled && !isActive) {
+                a.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    currentPage = page;
+                    renderTable();
+                    renderPagination();
+                });
+            }
+            li.appendChild(a);
+            return li;
+        };
+
+        paginationControls.appendChild(createPageItem("Anterior", currentPage - 1, currentPage === 1));
+
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, currentPage + 2);
+
+        if (startPage > 1) {
+            paginationControls.appendChild(createPageItem("1", 1));
+            if (startPage > 2) paginationControls.appendChild(createPageItem("...", null, true));
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            paginationControls.appendChild(createPageItem(i, i, false, i === currentPage));
+        }
+
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) paginationControls.appendChild(createPageItem("...", null, true));
+            paginationControls.appendChild(createPageItem(totalPages, totalPages));
+        }
+
+        paginationControls.appendChild(createPageItem("Próxima", currentPage + 1, currentPage === totalPages));
+    }
+
+    // Eventos
+    globalSearch.addEventListener("input", () => applyFiltersAndSort());
+
+    if (filtroReferencia) {
+        filtroReferencia.addEventListener("change", () => {
+            atualizarOpcoesFiltros(rawData);
+            applyFiltersAndSort();
+        });
+    }
+
+    [filtroCRE, filtroLotacao, filtroCargo, filtroFuncao].forEach(sel => {
+        if (sel) sel.addEventListener("change", () => applyFiltersAndSort());
+    });
+
+    if (btnLimparFiltros) {
+        btnLimparFiltros.addEventListener("click", () => {
+            globalSearch.value = "";
+            if (filtroReferencia && filtroReferencia.options.length > 0) {
+                filtroReferencia.selectedIndex = 0;
+            }
+            if (filtroCRE && !filtroCRE.disabled) filtroCRE.value = "todas";
+            if (filtroLotacao) filtroLotacao.value = "todas";
+            if (filtroCargo) filtroCargo.value = "todas";
+            if (filtroFuncao) filtroFuncao.value = "todas";
+            atualizarOpcoesFiltros(rawData);
+            applyFiltersAndSort();
+        });
+    }
+
+    rowsPerPageSelect.addEventListener("change", (e) => {
+        rowsPerPage = parseInt(e.target.value, 10) || 50;
+        currentPage = 1;
+        renderTable();
+        renderPagination();
+    });
+
+    document.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+            const col = th.getAttribute("data-sort");
+            if (sortCol === col) {
+                sortAsc = !sortAsc;
+            } else {
+                sortCol = col;
+                sortAsc = true;
+            }
+
+            document.querySelectorAll("th.sortable i").forEach(icon => {
+                icon.className = "bi bi-arrow-down-up text-muted ms-1 small";
+            });
+            const icon = th.querySelector("i");
+            if (icon) {
+                icon.className = sortAsc
+                    ? "bi bi-arrow-up text-primary ms-1 small"
+                    : "bi bi-arrow-down text-primary ms-1 small";
+            }
+
+            applyFiltersAndSort();
+        });
+    });
+
+    fetchData();
+});
+</script>

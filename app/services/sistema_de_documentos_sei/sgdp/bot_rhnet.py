@@ -23,7 +23,7 @@ from selenium.webdriver.chrome.service import Service as ChromeService
 from app.config.socketio import socketio
 import datetime
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""

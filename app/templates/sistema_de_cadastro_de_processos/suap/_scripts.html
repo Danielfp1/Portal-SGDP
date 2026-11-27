@@ -244,65 +244,91 @@ function abrirModalDuplo() {
     });
 }
 
-const STORAGE_KEY_SUAP = 'suap_assinaturas_v2';
-
 /**
- * Obtém as configurações atuais do localStorage ou usa os valores fixos de fábrica
+ * Busca os parâmetros diretamente do banco de dados (ParametroSistema)
  */
-function obterConfiguracoesAtuais() {
-    const salvos = localStorage.getItem(STORAGE_KEY_SUAP);
-    const defaults = {
+async function carregarParametrosSuapDoBanco() {
+    try {
+        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.parametros_assinatura_suap') }}");
+        const resJson = await resp.json();
+        if (resp.ok && resJson.status === 'success' && resJson.parametros) {
+            window.PARAMETROS_SUAP_DB = resJson.parametros;
+        }
+    } catch (e) {
+        console.error("Erro ao carregar parâmetros do banco:", e);
+    }
+    const dbParams = window.PARAMETROS_SUAP_DB || {};
+    return {
         sgdp: {
-            nome: "Hudson Amarau de Oliveira",
-            cargo: "Superintendente de Gestão e Desenvolvimento de Pessoas"
+            nome: dbParams.nomeSGDP || "",
+            cargo: dbParams.cargoSGDP || ""
         },
         gevan: {
-            nome: "Jaqueline Batista Lago",
-            cargo: "Gerente de Direitos e Vantagens"
+            nome: dbParams.nomeGEVAN || "",
+            cargo: dbParams.cargoGEVAN || ""
         },
-        // NOVOS DEFAULTS
         blocos: {
-            interno: "1849351",
-            assinatura: "1853682",
-            despacho: "1855932"
+            interno: dbParams.blocoInterno || "",
+            apostila: dbParams.blocoApostila || "",
+            assinatura: dbParams.blocoApostila || ""
         }
     };
-
-    if (salvos) {
-        const parsed = JSON.parse(salvos);
-        // Merge para garantir que se o usuário tiver uma versão antiga do storage, os novos campos apareçam
-        return { ...defaults, ...parsed, blocos: { ...defaults.blocos, ...parsed.blocos } };
-    }
-    return defaults;
 }
 
 /**
- * Salva as alterações no localStorage para persistência
+ * Salva as alterações no banco de dados (ParametroSistema) e atualiza o cache local da página
  */
-function salvarNovosPadroes(dados) {
-    localStorage.setItem(STORAGE_KEY_SUAP, JSON.stringify(dados));
+async function salvarNovosPadroes(dados) {
+    try {
+        const payload = {};
+        if (dados.sgdp) {
+            if (dados.sgdp.nome !== undefined) payload.nomeSGDP = dados.sgdp.nome;
+            if (dados.sgdp.cargo !== undefined) payload.cargoSGDP = dados.sgdp.cargo;
+        }
+        if (dados.gevan) {
+            if (dados.gevan.nome !== undefined) payload.nomeGEVAN = dados.gevan.nome;
+            if (dados.gevan.cargo !== undefined) payload.cargoGEVAN = dados.gevan.cargo;
+        }
+        if (dados.blocos) {
+            if (dados.blocos.interno !== undefined) payload.blocoInterno = dados.blocos.interno;
+            if (dados.blocos.apostila !== undefined) payload.blocoApostila = dados.blocos.apostila;
+        }
+
+        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.parametros_assinatura_suap') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const resJson = await resp.json();
+        if (resp.ok && resJson.status === 'success' && resJson.parametros) {
+            window.PARAMETROS_SUAP_DB = resJson.parametros;
+            return true;
+        }
+    } catch (e) {
+        console.error("Erro ao salvar parâmetros no banco:", e);
+    }
+    return false;
 }
 
 /**
- * Abre o modal de assinatura e gerencia a persistência e a decisão de iniciar
+ * Abre o modal de assinatura e gerencia a persistência no banco (ParametroSistema) e a decisão de iniciar
  */
 function abrirModalAssinatura() {
-    return new Promise((resolve) => {
+    return new Promise(async (resolve) => {
         const modalEl = document.getElementById('modalAssinatura');
         const meuModal = new bootstrap.Modal(modalEl);
         
-        // Carrega os valores atuais (incluindo os novos blocos)
-        const config = obterConfiguracoesAtuais();
+        // Carrega os valores atuais diretamente do banco (ParametroSistema)
+        const config = await carregarParametrosSuapDoBanco();
 
         document.getElementById('nomeSGDP').value = config.sgdp.nome;
         document.getElementById('cargoSGDP').value = config.sgdp.cargo;
         document.getElementById('nomeGEVAN').value = config.gevan.nome;
         document.getElementById('cargoGEVAN').value = config.gevan.cargo;
         
-        // Preenche os novos campos
+        // Preenche os campos de blocos
         document.getElementById('blocoInterno').value = config.blocos.interno;
-        document.getElementById('blocoAssinatura').value = config.blocos.assinatura;
-        document.getElementById('blocoDespacho').value = config.blocos.despacho;
+        document.getElementById('blocoApostila').value = config.blocos.apostila;
         
         meuModal.show();
 
@@ -310,6 +336,7 @@ function abrirModalAssinatura() {
 
         // Função auxiliar para capturar os dados da tela
         const capturarDados = () => {
+            const blocoApostilaVal = document.getElementById('blocoApostila').value;
             return {
                 sgdp: {
                     nome: document.getElementById('nomeSGDP').value,
@@ -319,35 +346,34 @@ function abrirModalAssinatura() {
                     nome: document.getElementById('nomeGEVAN').value,
                     cargo: document.getElementById('cargoGEVAN').value
                 },
-                // CAPTURA DOS NOVOS CAMPOS
                 blocos: {
                     interno: document.getElementById('blocoInterno').value,
-                    assinatura: document.getElementById('blocoAssinatura').value,
-                    despacho: document.getElementById('blocoDespacho').value
+                    apostila: blocoApostilaVal,
+                    assinatura: blocoApostilaVal
                 }
             };
         };
 
         // AÇÃO: APENAS SALVAR
-        document.getElementById('btnApenasSalvar').onclick = () => {
+        document.getElementById('btnApenasSalvar').onclick = async () => {
             const dados = capturarDados();
-            salvarNovosPadroes(dados);
+            await salvarNovosPadroes(dados);
 
-            modalAviso('success', 'Sucesso', 'Configurações salvas como padrão!');
+            modalAviso('success', 'Sucesso', 'Configurações salvas no banco de dados!');
             meuModal.hide();
             resolve(null);
         };
 
         // AÇÃO: SALVAR E INICIAR
-        document.getElementById('btnConfirmarAssinatura').onclick = () => {
+        document.getElementById('btnConfirmarAssinatura').onclick = async () => {
             const dados = capturarDados();
             
-            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.gevan.nome || !dados.gevan.cargo || !dados.blocos.interno || !dados.blocos.assinatura || !dados.blocos.despacho) {
+            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.gevan.nome || !dados.gevan.cargo || !dados.blocos.interno || !dados.blocos.apostila) {
                 alert("Por favor, preencha todos os campos.");
                 return;
             }
 
-            salvarNovosPadroes(dados);
+            await salvarNovosPadroes(dados);
 
             meuModal.hide();
             resolve(dados);
@@ -663,7 +689,7 @@ async function executarAutomacaoLote() {
 }
 
 async function concluirProcessoLote() {
-    // Abre o modal para configurar os blocos
+    // Abre o modal para configurar o bloco de apostila
     const dadosBlocos = await abrirModalConcluirProcesso();
     if (!dadosBlocos) return;
 
@@ -677,8 +703,7 @@ async function concluirProcessoLote() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                id_bloco_apostila: dadosBlocos.blocoAssinatura,
-                id_bloco_despacho: dadosBlocos.blocoDespacho
+                id_bloco_apostila: dadosBlocos.blocoApostila
             })
         });
 
@@ -698,87 +723,56 @@ async function concluirProcessoLote() {
     }
 }
 
-const STORAGE_KEY_CONCLUIR = 'concluir_processo_blocos_v1';
-
 /**
- * Obtém as configurações atuais dos blocos para concluir processo
- */
-function obterConfiguracoesConcluirProcesso() {
-    const salvos = localStorage.getItem(STORAGE_KEY_CONCLUIR);
-    const defaults = {
-        blocoAssinatura: "1853682",
-        blocoDespacho: "1855932"
-    };
-
-    if (salvos) {
-        return { ...defaults, ...JSON.parse(salvos) };
-    }
-    return defaults;
-}
-
-/**
- * Salva as configurações dos blocos para concluir processo
- */
-function salvarConfiguracoesConcluirProcesso(dados) {
-    localStorage.setItem(STORAGE_KEY_CONCLUIR, JSON.stringify(dados));
-}
-
-/**
- * Abre o modal de configuração para concluir processo
+ * Abre o modal de configuração para concluir processo lendo e salvando blocoApostila no banco
  */
 function abrirModalConcluirProcesso() {
-    return new Promise((resolve) => {
+    return new Promise(async (resolve) => {
         const modalEl = document.getElementById('modalConcluirProcesso');
         const meuModal = new bootstrap.Modal(modalEl);
         
-        // Carrega os valores atuais
-        const config = obterConfiguracoesConcluirProcesso();
-        document.getElementById('concluirBlocoAssinatura').value = config.blocoAssinatura;
-        document.getElementById('concluirBlocoDespacho').value = config.blocoDespacho;
+        // Carrega os valores atuais diretamente do banco (ParametroSistema)
+        const config = await carregarParametrosSuapDoBanco();
+        document.getElementById('concluirBlocoApostila').value = config.blocos.apostila;
         
         meuModal.show();
 
         modalEl.addEventListener('hidden.bs.modal', () => resolve(null), { once: true });
 
         // AÇÃO: APENAS SALVAR
-        document.getElementById('btnSalvarBlocosConcluir').onclick = () => {
-            const blocoAssinatura = document.getElementById('concluirBlocoAssinatura').value;
-            const blocoDespacho = document.getElementById('concluirBlocoDespacho').value;
+        document.getElementById('btnSalvarBlocosConcluir').onclick = async () => {
+            const blocoApostila = document.getElementById('concluirBlocoApostila').value;
             
-            if (!blocoAssinatura || !blocoDespacho) {
-                alert("Por favor, preencha todos os campos.");
+            if (!blocoApostila) {
+                alert("Por favor, preencha o Bloco A. Apostila.");
                 return;
             }
 
-            salvarConfiguracoesConcluirProcesso({
-                blocoAssinatura: blocoAssinatura,
-                blocoDespacho: blocoDespacho
+            await salvarNovosPadroes({
+                blocos: { apostila: blocoApostila }
             });
             
-            modalAviso('success', 'Sucesso', 'Blocos salvos como padrão!');
+            modalAviso('success', 'Sucesso', 'Bloco salvo no banco de dados!');
             meuModal.hide();
             resolve(null);
         };
 
         // AÇÃO: SALVAR E EXECUTAR
-        document.getElementById('btnExecutarConcluir').onclick = () => {
-            const blocoAssinatura = document.getElementById('concluirBlocoAssinatura').value;
-            const blocoDespacho = document.getElementById('concluirBlocoDespacho').value;
+        document.getElementById('btnExecutarConcluir').onclick = async () => {
+            const blocoApostila = document.getElementById('concluirBlocoApostila').value;
             
-            if (!blocoAssinatura || !blocoDespacho) {
-                alert("Por favor, preencha todos os campos.");
+            if (!blocoApostila) {
+                alert("Por favor, preencha o Bloco A. Apostila.");
                 return;
             }
 
-            salvarConfiguracoesConcluirProcesso({
-                blocoAssinatura: blocoAssinatura,
-                blocoDespacho: blocoDespacho
+            await salvarNovosPadroes({
+                blocos: { apostila: blocoApostila }
             });
             
             meuModal.hide();
             resolve({
-                blocoAssinatura: blocoAssinatura,
-                blocoDespacho: blocoDespacho
+                blocoApostila: blocoApostila
             });
         };
     });

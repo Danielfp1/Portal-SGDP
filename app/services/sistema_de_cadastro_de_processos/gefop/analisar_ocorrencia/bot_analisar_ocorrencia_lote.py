@@ -9,7 +9,7 @@ from app.services.sistema_de_cadastro_de_processos.gefop.analisar_ocorrencia.bot
     bot_analisar_ocorrencia_rhnet,
 )
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def bot_analisar_ocorrencia_rhnet_lote(processos, mes, ano):
     """Executa a análise de ocorrências no RHNet para cada processo usando um único navegador."""
@@ -18,8 +18,10 @@ def bot_analisar_ocorrencia_rhnet_lote(processos, mes, ano):
 
     try:
         driver = iniciar_chrome()
+        driver.maximize_window()
 
         if not realizar_login(driver):
+        # if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
 

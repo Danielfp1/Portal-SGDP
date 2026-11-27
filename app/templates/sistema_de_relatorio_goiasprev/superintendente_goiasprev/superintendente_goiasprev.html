@@ -1,0 +1,513 @@
+{% extends 'base/template/template.html' %}
+{% block content %}
+<style>
+    .container { max-width: 100% !important; }
+</style>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- CABEÇALHO -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="text-primary fw-bold mb-0">
+                <i class="bi bi-send-check-fill me-2"></i> Enviar para CRE — Relatório Goiasprev
+            </h3>
+            <small class="text-muted">
+                Painel do Desenvolvedor: selecione e envie os processos concluídos da GEFOP para visualização das respectivas CREs.
+            </small>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <button type="button" id="btnEnviarTodos" class="btn btn-primary shadow-sm fw-semibold" disabled>
+                <i class="bi bi-send-check-fill me-1"></i> Enviar Todos para CRE (<span id="pendingAllCount">0</span>)
+            </button>
+            <button type="button" id="btnEnviarSelecionados" class="btn btn-success shadow-sm fw-semibold" disabled>
+                <i class="bi bi-send-fill me-1"></i> Enviar Selecionados (<span id="selectedCount">0</span>)
+            </button>
+            <a href="{{ url_for('sistema_de_relatorio_goiasprev.menu') }}" class="btn btn-outline-secondary shadow-sm">
+                <i class="bi bi-arrow-left me-1"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- BARRA DE FILTROS E BUSCA -->
+    <div class="card shadow-sm mb-3 border-0 bg-white">
+        <div class="card-body py-3">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light text-muted border-end-0">
+                            <i class="bi bi-calendar3"></i>
+                        </span>
+                        <select id="filtroReferenciaSup" class="form-select border-start-0 ps-0 fw-semibold text-secondary">
+                            <option value="todas" selected>Referência (Todas)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input type="text" id="globalSearchSup" class="form-control border-start-0"
+                               placeholder="Pesquisar por processo, servidor, CPF, vínculo, cargo, CRE, lotação ou função...">
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end d-flex justify-content-md-end align-items-center gap-2">
+                    <button id="btnLimparFiltrosSup" class="btn btn-sm btn-outline-secondary" type="button">
+                        <i class="bi bi-eraser me-1"></i> Limpar Filtros
+                    </button>
+                    <span class="text-muted small">
+                        Exibindo <strong id="visibleCountSup">0</strong> de <strong id="totalCountSup">0</strong> registros
+                    </span>
+                </div>
+            </div>
+
+            <div class="row g-2 mt-2 pt-2 border-top">
+                <div class="col-md-3">
+                    <select id="filtroCRESup" class="form-select form-select-sm">
+                        <option value="todas">CRE (Todas)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroLotacaoSup" class="form-select form-select-sm">
+                        <option value="todas">Lotação (Todas)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroCargoSup" class="form-select form-select-sm">
+                        <option value="todas">Cargo (Todos)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroStatusEnvioSup" class="form-select form-select-sm">
+                        <option value="todos">Status CRE (Todos)</option>
+                        <option value="pendente">Pendentes de envio</option>
+                        <option value="enviado">Enviados para CRE</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABELA PRINCIPAL -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 68vh; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0" id="tabelaSuperintendenteGoiasprev" style="font-size: 0.85rem;">
+                    <thead class="table-light" style="position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                        <tr>
+                            <th class="py-3 ps-3 text-center" style="width: 42px;">
+                                <input type="checkbox" class="form-check-input" id="checkAllSup" title="Selecionar todos visíveis">
+                            </th>
+                            <th class="py-3">PROCESSO</th>
+                            <th class="py-3">REF.</th>
+                            <th class="py-3">SERVIDOR</th>
+                            <th class="py-3">CPF</th>
+                            <th class="py-3">VÍNCULO</th>
+                            <th class="py-3">CARGO</th>
+                            <th class="py-3">CRE</th>
+                            <th class="py-3">LOTAÇÃO</th>
+                            <th class="py-3">FUNÇÃO</th>
+                            <th class="py-3 text-center">STATUS CRE</th>
+                            <th class="py-3 pe-3 text-center">AÇÃO</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodySuperintendenteGoiasprev">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- LOADING -->
+            <div id="loadingSpinnerSup" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="text-muted mt-2 mb-0">Carregando processos...</p>
+            </div>
+
+            <!-- SEM RESULTADOS -->
+            <div id="noResultsMessageSup" class="text-center py-5 d-none">
+                <i class="bi bi-inbox text-muted" style="font-size: 2rem;"></i>
+                <p class="text-muted mt-2 mb-0">Nenhum processo encontrado.</p>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-top py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">Mostrar</span>
+                <select id="rowsPerPageSup" class="form-select form-select-sm" style="width: auto;">
+                    <option value="25">25</option>
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="500">500</option>
+                </select>
+                <span class="text-muted small">por página</span>
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0" id="paginationControlsSup"></ul>
+            </nav>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    let rawData = [];
+    let filteredData = [];
+    const selectedIds = new Set();
+
+    let currentPage = 1;
+    let rowsPerPage = 50;
+
+    const tbody = document.getElementById("tbodySuperintendenteGoiasprev");
+    const loadingSpinner = document.getElementById("loadingSpinnerSup");
+    const noResultsMessage = document.getElementById("noResultsMessageSup");
+    const globalSearch = document.getElementById("globalSearchSup");
+    const filtroReferencia = document.getElementById("filtroReferenciaSup");
+    const filtroCRE = document.getElementById("filtroCRESup");
+    const filtroLotacao = document.getElementById("filtroLotacaoSup");
+    const filtroCargo = document.getElementById("filtroCargoSup");
+    const filtroStatusEnvio = document.getElementById("filtroStatusEnvioSup");
+    const btnLimparFiltros = document.getElementById("btnLimparFiltrosSup");
+    const visibleCountEl = document.getElementById("visibleCountSup");
+    const totalCountEl = document.getElementById("totalCountSup");
+    const checkAllEl = document.getElementById("checkAllSup");
+    const btnEnviarSelecionados = document.getElementById("btnEnviarSelecionados");
+    const selectedCountEl = document.getElementById("selectedCount");
+    const btnEnviarTodos = document.getElementById("btnEnviarTodos");
+    const pendingAllCountEl = document.getElementById("pendingAllCount");
+    const rowsPerPageSelect = document.getElementById("rowsPerPageSup");
+    const paginationControls = document.getElementById("paginationControlsSup");
+
+    function escapeHtml(val) {
+        if (val === null || val === undefined) return "-";
+        return String(val)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function isEnviadoCre(item) {
+        return Boolean(
+            item.enviado_cre === true ||
+            item.enviado_cre === 1 ||
+            item.enviado_cre === "1" ||
+            String(item.status || "").toLowerCase() === "enviado_cre"
+        );
+    }
+
+    function getItemId(item) {
+        return item.superintendente_id || item.id || item.processo_gp_id;
+    }
+
+    function getPendentesFiltradosIds() {
+        return filteredData
+            .filter(item => !isEnviadoCre(item))
+            .map(item => String(getItemId(item)))
+            .filter(Boolean);
+    }
+
+    function atualizarBotaoLote() {
+        selectedCountEl.textContent = selectedIds.size;
+        btnEnviarSelecionados.disabled = selectedIds.size === 0;
+
+        const pendentesIds = getPendentesFiltradosIds();
+        if (pendingAllCountEl) pendingAllCountEl.textContent = pendentesIds.length;
+        if (btnEnviarTodos) btnEnviarTodos.disabled = pendentesIds.length === 0;
+    }
+
+    function popularSelectUnico(selectEl, valores, labelPadrao) {
+        if (!selectEl) return;
+        const valorAtual = selectEl.value || "todas";
+        selectEl.innerHTML = `<option value="todas">${labelPadrao}</option>`;
+        valores
+            .filter(v => v && v !== "-")
+            .sort((a, b) => String(a).localeCompare(String(b), "pt-BR"))
+            .forEach(val => {
+                const opt = document.createElement("option");
+                opt.value = val;
+                opt.textContent = val;
+                selectEl.appendChild(opt);
+            });
+        if ([...selectEl.options].some(o => o.value === valorAtual)) {
+            selectEl.value = valorAtual;
+        }
+    }
+
+    function atualizarOpcoesFiltros(dados) {
+        popularSelectUnico(filtroReferencia, [...new Set(dados.map(d => d.referencia))], "Referência (Todas)");
+        popularSelectUnico(filtroCRE, [...new Set(dados.map(d => d.cre))], "CRE (Todas)");
+        popularSelectUnico(filtroLotacao, [...new Set(dados.map(d => d.lotacao))], "Lotação (Todas)");
+        popularSelectUnico(filtroCargo, [...new Set(dados.map(d => d.cargo))], "Cargo (Todos)");
+    }
+
+    function fetchData() {
+        loadingSpinner.classList.remove("d-none");
+        tbody.innerHTML = "";
+        noResultsMessage.classList.add("d-none");
+
+        const url = "{{ url_for('sistema_de_relatorio_goiasprev.dados_relatorio_goiasprev') }}?modo=desenvolvedor";
+        fetch(url)
+            .then(r => {
+                if (!r.ok) throw new Error("Falha ao buscar dados");
+                return r.json();
+            })
+            .then(data => {
+                rawData = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+                totalCountEl.textContent = rawData.length;
+                selectedIds.clear();
+                atualizarOpcoesFiltros(rawData);
+                applyFilters();
+            })
+            .catch(err => {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="12" class="text-center text-danger py-4">Erro ao carregar dados: ${escapeHtml(err.message)}</td></tr>`;
+            })
+            .finally(() => {
+                loadingSpinner.classList.add("d-none");
+            });
+    }
+
+    function applyFilters() {
+        const searchTerm = (globalSearch.value || "").toLowerCase().trim();
+        const refSel = filtroReferencia ? filtroReferencia.value : "todas";
+        const creSel = filtroCRE ? filtroCRE.value : "todas";
+        const lotacaoSel = filtroLotacao ? filtroLotacao.value : "todas";
+        const cargoSel = filtroCargo ? filtroCargo.value : "todas";
+        const statusSel = filtroStatusEnvio ? filtroStatusEnvio.value : "todos";
+
+        filteredData = rawData.filter(item => {
+            if (refSel !== "todas" && item.referencia !== refSel) return false;
+            if (creSel !== "todas" && item.cre !== creSel) return false;
+            if (lotacaoSel !== "todas" && item.lotacao !== lotacaoSel) return false;
+            if (cargoSel !== "todas" && item.cargo !== cargoSel) return false;
+
+            const enviado = isEnviadoCre(item);
+            if (statusSel === "pendente" && enviado) return false;
+            if (statusSel === "enviado" && !enviado) return false;
+
+            if (searchTerm) {
+                const texto = [
+                    item.processo, item.servidor, item.cpf, item.vinculo,
+                    item.cargo, item.cre, item.lotacao, item.funcao, item.referencia
+                ].map(v => (v ? String(v).toLowerCase() : "")).join(" ");
+                if (!texto.includes(searchTerm)) return false;
+            }
+            return true;
+        });
+
+        visibleCountEl.textContent = filteredData.length;
+        currentPage = 1;
+        atualizarBotaoLote();
+        renderTable();
+        renderPagination();
+    }
+
+    function sincronizarCheckAllPagina() {
+        if (!checkAllEl) return;
+        const checkboxesAtivos = [...tbody.querySelectorAll(".row-check-sup:not(:disabled)")];
+        checkAllEl.checked = checkboxesAtivos.length > 0 && checkboxesAtivos.every(cb => cb.checked);
+    }
+
+    function renderTable() {
+        tbody.innerHTML = "";
+        if (filteredData.length === 0) {
+            noResultsMessage.classList.remove("d-none");
+            if (checkAllEl) checkAllEl.checked = false;
+            return;
+        }
+        noResultsMessage.classList.add("d-none");
+
+        const startIndex = (currentPage - 1) * rowsPerPage;
+        const endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
+        const currentSlice = filteredData.slice(startIndex, endIndex);
+
+        const fragment = document.createDocumentFragment();
+        currentSlice.forEach(item => {
+            const id = getItemId(item);
+            const enviado = isEnviadoCre(item);
+            const checked = selectedIds.has(String(id));
+
+            const tr = document.createElement("tr");
+            if (enviado) tr.classList.add("table-success");
+
+            tr.innerHTML = `
+                <td class="ps-3 text-center">
+                    <input type="checkbox" class="form-check-input row-check-sup" data-id="${escapeHtml(id)}"
+                           ${checked ? "checked" : ""} ${enviado ? "disabled" : ""}>
+                </td>
+                <td class="fw-semibold text-nowrap">${escapeHtml(item.processo)}</td>
+                <td><span class="badge text-bg-warning">${escapeHtml(item.referencia)}</span></td>
+                <td class="fw-bold text-dark">${escapeHtml(item.servidor)}</td>
+                <td class="text-muted text-nowrap">${escapeHtml(item.cpf)}</td>
+                <td class="text-nowrap"><span class="badge bg-light text-dark border">${escapeHtml(item.vinculo)}</span></td>
+                <td>${escapeHtml(item.cargo)}</td>
+                <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(item.cre)}</span></td>
+                <td>${escapeHtml(item.lotacao)}</td>
+                <td>${escapeHtml(item.funcao)}</td>
+                <td class="text-center">
+                    ${enviado
+                        ? '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Enviado CRE</span>'
+                        : '<span class="badge bg-secondary">Pendente</span>'}
+                </td>
+                <td class="pe-3 text-center">
+                    <button type="button" class="btn btn-sm ${enviado ? 'btn-outline-secondary' : 'btn-primary'} btn-enviar-unico"
+                            data-id="${escapeHtml(id)}" ${enviado ? "disabled" : ""}
+                            title="Enviar para CRE">
+                        <i class="bi bi-send-fill me-1"></i>Enviar para CRE
+                    </button>
+                </td>
+            `;
+            fragment.appendChild(tr);
+        });
+
+        tbody.appendChild(fragment);
+
+        tbody.querySelectorAll(".row-check-sup").forEach(cb => {
+            cb.addEventListener("change", (e) => {
+                const id = String(e.target.dataset.id);
+                if (e.target.checked) selectedIds.add(id);
+                else selectedIds.delete(id);
+                atualizarBotaoLote();
+                sincronizarCheckAllPagina();
+            });
+        });
+
+        tbody.querySelectorAll(".btn-enviar-unico").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                const id = String(e.currentTarget.dataset.id);
+                enviarProcessosParaCre([id]);
+            });
+        });
+
+        sincronizarCheckAllPagina();
+    }
+
+    function renderPagination() {
+        if (!paginationControls) return;
+        paginationControls.innerHTML = "";
+        const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+        if (totalPages <= 1) return;
+
+        const createPageItem = (text, page, isDisabled = false, isActive = false) => {
+            const li = document.createElement("li");
+            li.className = `page-item ${isDisabled ? "disabled" : ""} ${isActive ? "active" : ""}`;
+            const a = document.createElement("a");
+            a.className = "page-link";
+            a.href = "#";
+            a.innerText = text;
+            if (!isDisabled && !isActive) {
+                a.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    currentPage = page;
+                    renderTable();
+                    renderPagination();
+                });
+            }
+            li.appendChild(a);
+            return li;
+        };
+
+        paginationControls.appendChild(createPageItem("Anterior", currentPage - 1, currentPage === 1));
+
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, currentPage + 2);
+
+        if (startPage > 1) {
+            paginationControls.appendChild(createPageItem("1", 1));
+            if (startPage > 2) paginationControls.appendChild(createPageItem("...", null, true));
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            paginationControls.appendChild(createPageItem(i, i, false, i === currentPage));
+        }
+
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) paginationControls.appendChild(createPageItem("...", null, true));
+            paginationControls.appendChild(createPageItem(totalPages, totalPages));
+        }
+
+        paginationControls.appendChild(createPageItem("Próxima", currentPage + 1, currentPage === totalPages));
+    }
+
+    async function enviarProcessosParaCre(ids) {
+        if (!ids || ids.length === 0) return;
+        if (!confirm(`Deseja enviar ${ids.length} processo(s) para visualização da CRE?`)) return;
+
+        try {
+            btnEnviarSelecionados.disabled = true;
+            if (btnEnviarTodos) btnEnviarTodos.disabled = true;
+            const resp = await fetch("{{ url_for('sistema_de_relatorio_goiasprev.enviar_para_cre_goiasprev') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: ids, superintendente_ids: ids })
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status === "error") {
+                throw new Error(data.message || data.error || "Erro ao enviar processos para a CRE.");
+            }
+            alert(data.message || "Processo(s) enviado(s) para a CRE com sucesso!");
+            fetchData();
+        } catch (err) {
+            alert("Erro: " + err.message);
+            atualizarBotaoLote();
+        }
+    }
+
+    if (checkAllEl) {
+        checkAllEl.addEventListener("change", (e) => {
+            const marcar = e.target.checked;
+            tbody.querySelectorAll(".row-check-sup:not(:disabled)").forEach(cb => {
+                cb.checked = marcar;
+                const id = String(cb.dataset.id);
+                if (marcar) selectedIds.add(id);
+                else selectedIds.delete(id);
+            });
+            atualizarBotaoLote();
+        });
+    }
+
+    if (btnEnviarSelecionados) {
+        btnEnviarSelecionados.addEventListener("click", () => {
+            enviarProcessosParaCre([...selectedIds]);
+        });
+    }
+
+    if (btnEnviarTodos) {
+        btnEnviarTodos.addEventListener("click", () => {
+            const pendentesIds = getPendentesFiltradosIds();
+            enviarProcessosParaCre(pendentesIds);
+        });
+    }
+
+    if (rowsPerPageSelect) {
+        rowsPerPageSelect.addEventListener("change", (e) => {
+            rowsPerPage = parseInt(e.target.value, 10) || 50;
+            currentPage = 1;
+            renderTable();
+            renderPagination();
+        });
+    }
+
+    globalSearch.addEventListener("input", applyFilters);
+    [filtroReferencia, filtroCRE, filtroLotacao, filtroCargo, filtroStatusEnvio].forEach(sel => {
+        if (sel) sel.addEventListener("change", applyFilters);
+    });
+
+    if (btnLimparFiltros) {
+        btnLimparFiltros.addEventListener("click", () => {
+            globalSearch.value = "";
+            if (filtroReferencia) filtroReferencia.value = "todas";
+            if (filtroCRE) filtroCRE.value = "todas";
+            if (filtroLotacao) filtroLotacao.value = "todas";
+            if (filtroCargo) filtroCargo.value = "todas";
+            if (filtroStatusEnvio) filtroStatusEnvio.value = "todos";
+            applyFilters();
+        });
+    }
+
+    fetchData();
+});
+</script>
+{% endblock %}

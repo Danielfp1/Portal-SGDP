@@ -57,11 +57,13 @@ from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relator
 from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove import sistema_de_progressao_promove_blueprint
 from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
+from app.routes.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import sistema_de_relatorio_de_faltas_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
+from app.routes.sistema_de_relatorio_goiasprev.sistema_de_relatorio_goiasprev import sistema_de_relatorio_goiasprev_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -85,21 +87,21 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.6' # Sistema de Cadastro de Processos
-    app.config['Sistema de Atestados'] = '1.4.1'
+    app.config['Sistema de Aposentadoria'] = '1.9.63' # Sistema de Cadastro de Processos
+    app.config['Sistema de Atestados'] = '1.5.1'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.8'
-    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.5'
-    app.config['Sistema de Buscar Modulações PGE'] = '1.0.8'
+    app.config['Sistema de Buscar Modulações'] = '1.0.83'
+    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.51'
+    app.config['Sistema de Buscar Modulações PGE'] = '1.0.83'
     app.config['Sistema de Consultas de PAD'] = '1.2'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Documentos SEI'] = '0.2.91'
+    app.config['Sistema de Documentos SEI'] = '0.2.92'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
-    app.config['Sistema de Férias'] = '1.2.0'
+    app.config['Sistema de Férias'] = '1.2.1'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
     app.config['Sistema de Finanças'] = '1.0.6'
     app.config['Sistema de Frequência'] = '2'
@@ -107,13 +109,15 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Licença Prêmio'] = '0.2.3'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
-    app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
+    app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
+    app.config['Sistema de Relatório de Faltas'] = '1.0.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Relatório Goiasprev'] = '1.0.0'
 
 def configure_blueprints(app) -> None:
     """
@@ -153,9 +157,11 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
     app.register_blueprint(sistema_de_licenca_premio_blueprint, url_prefix='/sistema_de_licenca_premio')
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
+    app.register_blueprint(sistema_de_relatorio_de_faltas_blueprint, url_prefix='/sistema_de_relatorio_de_faltas')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
     app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(sistema_de_relatorio_goiasprev_blueprint, url_prefix='/sistema_de_relatorio_goiasprev')
     
 
 def configure_dotenv() -> dict:
@@ -341,6 +347,7 @@ def initialize_models():
     from app.models.base.Funcao import Funcao
     from app.models.base.Ferias import Ferias
     from app.models.base.FuncaoHistorico import FuncaoHistorico
+    from app.models.base.ImagemCarrossel import ImagemCarrossel
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Municipio import Municipio
     from app.models.base.Referencia import Referencia
@@ -476,6 +483,12 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
     from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
     from app.models.base.CodigoOcorrencia import CodigoOcorrencia
+    from app.models.sistema_de_folha_de_pagamento.EsquemaVersaoFrequencia import EsquemaVersaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.ExecucaoFrequencia import ExecucaoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.FotoFrequencia import FotoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AlertaFrequencia import AlertaFrequencia
+    from app.models.sistema_de_folha_de_pagamento.TriagemHistoricoFrequencia import TriagemHistoricoFrequencia
+    from app.models.sistema_de_folha_de_pagamento.AuditoriaAcessoFrequencia import AuditoriaAcessoFrequencia
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Simbolo import Simbolo
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Componente import Componente
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Valor import Valor
@@ -487,6 +500,13 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Movimentacao import Movimentacao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.MovimentacaoItem import MovimentacaoItem
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Historico import Historico
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Concessao import Concessao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoAto import ConcessaoAto
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoHistorico import ConcessaoHistorico
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RevisaoComparativo import RevisaoComparativo
+    from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
+    from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma

@@ -94,7 +94,7 @@ def excluir_documento_api(session, id_documento_bruto):
     id_doc_limpo = id_documento_bruto.replace('.', '').replace('-', '').replace('/', '').strip()
     
     payload = {
-        "IdUnidade": "12482",
+        "IdUnidade": "12479",
         "ProtocoloDocumento": id_doc_limpo
     }
     

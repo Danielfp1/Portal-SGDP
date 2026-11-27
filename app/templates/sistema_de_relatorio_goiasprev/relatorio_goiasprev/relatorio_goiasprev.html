@@ -1,0 +1,178 @@
+{% extends 'base/template/template.html' %}
+{% block content %}
+<style>
+    .container { max-width: 100% !important; }
+</style>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- CABEÇALHO -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="text-primary fw-bold mb-0">
+                <i class="bi bi-file-earmark-bar-graph-fill me-2"></i> Relatório Goiasprev
+            </h3>
+            <small class="text-muted">
+                Processos GEFOP enviados à Goiasprev
+                {% if not is_desenvolvedor and cre_usuario and cre_usuario.cre_nome %}
+                    — <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ cre_usuario.cre_nome }}</span>
+                {% elif is_desenvolvedor %}
+                    — <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Visão Geral (Todas as CREs)</span>
+                {% endif %}
+            </small>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center">
+            <a href="{{ url_for('home_page.home') }}" class="btn btn-outline-secondary shadow-sm">
+                <i class="bi bi-arrow-left me-1"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    {% if not is_desenvolvedor and (not cre_usuario or (not cre_usuario.cre_id and not cre_usuario.cre_nome)) %}
+    <div class="alert alert-warning shadow-sm d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <div>
+            Não foi possível identificar uma Coordenação Regional de Educação (CRE) associada ao seu vínculo/modulação.
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- BARRA DE FILTROS E BUSCA -->
+    <div class="card shadow-sm mb-3 border-0 bg-white">
+        <div class="card-body py-3">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light text-muted border-end-0">
+                            <i class="bi bi-calendar3"></i>
+                        </span>
+                        <select id="filtroReferencia" class="form-select border-start-0 ps-0 fw-semibold text-secondary">
+                            <option value="">Carregando referências...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input type="text" id="globalSearch" class="form-control border-start-0"
+                               placeholder="Pesquisar por processo, servidor, CPF, vínculo, cargo, CRE, lotação ou função...">
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end d-flex justify-content-md-end align-items-center gap-2">
+                    <button id="btnLimparFiltros" class="btn btn-sm btn-outline-secondary" type="button">
+                        <i class="bi bi-eraser me-1"></i> Limpar Filtros
+                    </button>
+                    <span class="text-muted small">
+                        Exibindo <strong id="visibleCount">0</strong> de <strong id="totalCount">0</strong> registros
+                    </span>
+                </div>
+            </div>
+
+            <div class="row g-2 mt-2 pt-2 border-top">
+                <div class="col-md-3">
+                    <select id="filtroCRE" class="form-select form-select-sm" {% if not is_desenvolvedor %}disabled{% endif %}>
+                        <option value="todas">
+                            {% if not is_desenvolvedor and cre_usuario and cre_usuario.cre_nome %}
+                                CRE: {{ cre_usuario.cre_nome }}
+                            {% else %}
+                                CRE (Todas)
+                            {% endif %}
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroLotacao" class="form-select form-select-sm">
+                        <option value="todas">Lotação (Todas)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroCargo" class="form-select form-select-sm">
+                        <option value="todas">Cargo (Todos)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroFuncao" class="form-select form-select-sm">
+                        <option value="todas">Função (Todas)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABELA PRINCIPAL -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 68vh; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0" id="tabelaRelatorioGoiasprev" style="font-size: 0.85rem;">
+                    <thead class="table-light" style="position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                        <tr>
+                            <th class="sortable py-3 ps-3" data-sort="processo" style="cursor:pointer;">
+                                PROCESSO <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="referencia" style="cursor:pointer;">
+                                REF. <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="servidor" style="cursor:pointer;">
+                                SERVIDOR <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="cpf" style="cursor:pointer;">
+                                CPF <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="vinculo" style="cursor:pointer;">
+                                VÍNCULO <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="cargo" style="cursor:pointer;">
+                                CARGO <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="cre" style="cursor:pointer;">
+                                CRE <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3" data-sort="lotacao" style="cursor:pointer;">
+                                LOTAÇÃO <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                            <th class="sortable py-3 pe-3" data-sort="funcao" style="cursor:pointer;">
+                                FUNÇÃO <i class="bi bi-arrow-down-up text-muted ms-1 small"></i>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyRelatorioGoiasprev">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- LOADING -->
+            <div id="loadingSpinner" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="text-muted mt-2 mb-0">Carregando dados do relatório...</p>
+            </div>
+
+            <!-- SEM RESULTADOS -->
+            <div id="noResultsMessage" class="text-center py-5 d-none">
+                <i class="bi bi-inbox text-muted" style="font-size: 2rem;"></i>
+                <p class="text-muted mt-2 mb-0">Nenhum processo encontrado com os filtros selecionados.</p>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-top py-2 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">Mostrar</span>
+                <select id="rowsPerPage" class="form-select form-select-sm" style="width: auto;">
+                    <option value="25">25</option>
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="500">500</option>
+                </select>
+                <span class="text-muted small">por página</span>
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0" id="paginationControls"></ul>
+            </nav>
+        </div>
+    </div>
+
+</div>
+
+{% include "sistema_de_relatorio_goiasprev/relatorio_goiasprev/_scripts.html" %}
+{% endblock %}

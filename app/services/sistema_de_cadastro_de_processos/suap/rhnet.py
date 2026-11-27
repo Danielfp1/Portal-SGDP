@@ -19,12 +19,42 @@ from app.utils.selenium_utils import click_on_invisible_element
 from selenium import webdriver
 from app.config.socketio import socketio
 
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
+
+def _ja_logado_no_rhnet(driver) -> bool:
+    """
+    Verifica se o driver já está com o RHNet aberto (possui os frames 'menu' e 'principal').
+    """
+    try:
+        driver.switch_to.default_content()
+        frames_menu = driver.find_elements(By.NAME, "menu")
+        frames_principal = driver.find_elements(By.NAME, "principal")
+        return len(frames_menu) > 0 and len(frames_principal) > 0
+    except Exception:
+        return False
+
+
+def _ja_logado_no_expresso(driver) -> bool:
+    """
+    Verifica se o driver já está autenticado no portal Expresso (onde aparece o card 'RHNet' ou 'Sistema de Frequência').
+    """
+    try:
+        driver.switch_to.default_content()
+        return len(
+            driver.find_elements(
+                By.XPATH,
+                '//*[text()="RHNet" or text()="Sistema de Frequência"]',
+            )
+        ) > 0
+    except Exception:
+        return False
+
 
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
     try:
-        time.sleep(2)
+        time.sleep(1)
+        driver.switch_to.default_content()
         driver.switch_to.frame("menu")
         processamento_button = WebDriverWait(driver, 30).until(EC.visibility_of_element_located((By.XPATH, '/html/body/div[2]/div[3]')))
         action = ActionChains(driver)
@@ -195,22 +225,109 @@ def save_document_pages(driver, download_dir):
     
     return True 
 
+def voltar_e_limpar_ficha_financeira(driver) -> bool:
+    """
+    A partir do 2º processo do lote no RHNet, clica em 'btCancelar' e em seguida em 'btLimpar'
+    no frame 'principal' para voltar diretamente à tela de preenchimento de CPF/Vínculo.
+    """
+    try:
+        driver.switch_to.default_content()
+        driver.switch_to.frame("principal")
+
+        # Se estiver na tela de detalhamento da ficha financeira, clica em btCancelar
+        botoes_cancelar = driver.find_elements(By.NAME, "btCancelar")
+        if botoes_cancelar:
+            btn_cancelar = WebDriverWait(driver, 15).until(
+                EC.element_to_be_clickable((By.NAME, "btCancelar"))
+            )
+            btn_cancelar.click()
+            time.sleep(1)
+
+        # Na tela de consulta, clica em btLimpar para limpar o formulário para o próximo CPF
+        botoes_limpar = driver.find_elements(By.NAME, "btLimpar")
+        if botoes_limpar:
+            btn_limpar = WebDriverWait(driver, 15).until(
+                EC.element_to_be_clickable((By.NAME, "btLimpar"))
+            )
+            btn_limpar.click()
+            time.sleep(1)
+
+        # Confirma que o campo de Órgão/CPF está presente na tela
+        WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located(
+                (By.XPATH, '/html/body/form/center[1]/table/tbody/tr[1]/td[2]/input[2]')
+            )
+        )
+        return True
+    except Exception as e:
+        logging.warning(f"Não foi possível voltar via btCancelar/btLimpar ({e}), navegando pelo menu...")
+        return navigate_to_consultar_ficha_financeira(driver)
+
+
+def _alternar_para_aba_rhnet(driver):
+    """
+    Garante que o driver possua uma 2ª aba dedicada ao RHNet e alterna o foco para ela,
+    preservando a 1ª aba (`window_handles[0]`) exclusiva para o SEI.
+    """
+    handles = driver.window_handles
+    if len(handles) < 2:
+        driver.switch_to.window(handles[0])
+        driver.execute_script("window.open('about:blank', '_blank');")
+        WebDriverWait(driver, 10).until(lambda d: len(d.window_handles) >= 2)
+        handles = driver.window_handles
+
+    # Verifica se alguma das abas (a partir da 2ª) já está com o RHNet (frames 'menu' e 'principal')
+    for h in handles[1:]:
+        driver.switch_to.window(h)
+        if _ja_logado_no_rhnet(driver):
+            return
+
+    # Caso contrário, foca na 2ª aba (ou última aba aberta)
+    driver.switch_to.window(handles[-1])
+
+
 def automate_RHnet(cpf_number, vinculo, driver=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
 
     temp_dir_path = None
     
     try:
-        if not realizar_login(driver, exception=False, socket=False):
-            raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
-        
-        click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
-        
-        time.sleep(1)
+        # Alterna para a Aba 2 (dedicada ao RHNet), mantendo a Aba 1 intacta no SEI
+        _alternar_para_aba_rhnet(driver)
 
-        if not navigate_to_consultar_ficha_financeira(driver):
-            logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
-            return None, None, None
+        # 1º processo do lote: realiza login no Expresso, entra no RHNet e navega até Consultar Ficha Financeira -> Servidor
+        if not _ja_logado_no_rhnet(driver):
+            if not _ja_logado_no_expresso(driver):
+                if not realizar_login(driver, exception=False, socket=False):
+                # if not realizar_login_portal_antigo(driver, exception=False, socket=False):
+                    raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
+
+            abas_antes = set(driver.window_handles)
+            click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
+            time.sleep(1)
+
+            # Caso o clique em RHNet abra uma nova aba extra, fecha a aba intermediária do portal Expresso e fica na do RHNet
+            abas_novas = [h for h in driver.window_handles if h not in abas_antes]
+            if abas_novas:
+                aba_rhnet = abas_novas[-1]
+                aba_sei = driver.window_handles[0]
+                for h in list(driver.window_handles):
+                    if h not in (aba_sei, aba_rhnet):
+                        try:
+                            driver.switch_to.window(h)
+                            driver.close()
+                        except Exception:
+                            pass
+                driver.switch_to.window(aba_rhnet)
+
+            if not navigate_to_consultar_ficha_financeira(driver):
+                logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
+                return None, None, None
+        else:
+            # 2º processo em diante: apenas clica em btCancelar e btLimpar para voltar à tela de CPF/Vínculo
+            if not voltar_e_limpar_ficha_financeira(driver):
+                logging.error("Failed to reset 'Consultar Ficha Financeira' screen.")
+                return None, None, None
 
         success, next_index = fill_form_and_select_option(driver, cpf_number)
         if not success:
