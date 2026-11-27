@@ -70,7 +70,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 Título **Análise Final**. O PDF ocupa o restante da tela (`iframe`). Rodapé: **Voltar**, **Desfavorável**, **Favorável**.
 
-O PDF sai de `gerar_ficha_de_analise_pdf_bytes` com os dados de `buscar_dados_ficha`. Não chama `_persistir_campos_ficha` e não inclui documento no SEI.
+O PDF sai de `gerar_ficha_de_analise_pdf_bytes` com os dados de `buscar_dados_ficha`. Não chama `_persistir_campos_ficha` e não inclui documento no SEI. O card Solicitação mostra **Meses concedidos** com `qtd_meses_concedido` gravado na ficha. Sem número (nulo ou zero), o valor fica vazio. Processo de aposentadoria continua só leitura, o número do ranking, quando existe.
 
 Sem `vinculo_id` em `ProcessoLP`: a página explica que a ficha não pode ser montada e os dois botões ficam desabilitados.
 
