@@ -298,8 +298,8 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         # 1º processo do lote: realiza login no Expresso, entra no RHNet e navega até Consultar Ficha Financeira -> Servidor
         if not _ja_logado_no_rhnet(driver):
             if not _ja_logado_no_expresso(driver):
-                # if not realizar_login(driver, exception=False, socket=False):
-                if not realizar_login_portal_antigo(driver, exception=False, socket=False):
+                if not realizar_login(driver, exception=False, socket=False):
+                # if not realizar_login_portal_antigo(driver, exception=False, socket=False):
                     raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
 
             abas_antes = set(driver.window_handles)
