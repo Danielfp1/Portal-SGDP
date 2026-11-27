@@ -233,11 +233,22 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
 
         # Preencher o campo 
 
+        # Preencher o campo Órgão de Lotação apenas se ainda não estiver com "575" e estiver editável
         orgao_lotacao = WebDriverWait(driver, 30).until(
             EC.presence_of_element_located((By.NAME, "orrhCodg"))
         )
-        orgao_lotacao.clear()
-        orgao_lotacao.send_keys("575")
+        valor_atual = (orgao_lotacao.get_attribute("value") or "").strip()
+        eh_editavel = orgao_lotacao.is_enabled() and not orgao_lotacao.get_attribute("readonly")
+
+        if valor_atual != "575" and eh_editavel:
+            orgao_lotacao.clear()
+            orgao_lotacao.send_keys("575")
+
+        # orgao_lotacao = WebDriverWait(driver, 30).until(
+        #     EC.presence_of_element_located((By.NAME, "orrhCodg"))
+        # )
+        # orgao_lotacao.clear()
+        # orgao_lotacao.send_keys("575")
 
         # Clicar no botão e selecionar Unidade Administrativa de Exercício
         # ua_button = WebDriverWait(driver, 30).until(
