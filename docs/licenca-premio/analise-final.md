@@ -15,10 +15,10 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 | Quem vê o card ativo | Analista Final (9), SGDP (10) e Desenvolvedor (11) |
 | Sem permissão | O card **não aparece** (demais perfis) |
 | Visualizar | `acesso_analise_final_lp` / `_negar_visualizar_analise_final_lp` |
-| Registrar parecer | `pode_registrar_parecer_analise_final_lp` / `_negar_registrar_parecer_analise_final_lp` — só o nível 9 |
-| Clique | API revalida em cada rota. POST `decidir` do 11 ou do 10 responde `O parecer é registrado pelo analista final.` |
+| Registrar parecer | `pode_registrar_parecer_analise_final_lp` / `_negar_registrar_parecer_analise_final_lp` — papel atual 9 ou 11 |
+| Clique | API revalida em cada rota. Quem não é 9 nem 11 recebe `O parecer é registrado pelo analista final e pelo desenvolvedor.` |
 
-Depende de `LP_LIBERADO_PARA_UNIDADES` via `acesso_exclusivo_lp` (9 e 10; 11 sempre). A página do processo não mostra aviso de somente visualização. Para o 10 e o 11, Favorável e Desfavorável ficam desabilitados.
+A fila abre para 9, 10 e 11. A página do processo não mostra aviso de somente visualização. Favorável e Desfavorável ligam só com o papel atual 9 ou 11, com vínculo e sem erro na ficha. O 10 fica com os botões desabilitados. No sandbox, vale o papel da sessão: a allowlist de debug não libera o parecer.
 
 ## Rotas
 
