@@ -115,7 +115,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     lista_filtros_requerimentos_lp_service,
     encaminhar_docs_blocos_service,
     retornar_ficha_analise_service,
-    listar_blocos_assinaturas_service
+    listar_blocos_assinaturas_service,
+    buscar_conflitos_afastamentos_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -2714,7 +2715,37 @@ def automacoes_page():
                 
             try:
 
-                num_sucessos = incluir_licenca_premio_rhnet(processos)
+                processos_validos = []
+
+                for processo in processos:
+                    response = buscar_quinquenios_calculo_service(processo.get("vinculo_id"))
+                    processo["quinquenios"] = response.get("data")
+
+                    response = buscar_conflitos_afastamentos_service(processo)
+                    
+
+                    if response.get("message") != "Sem Conflito":
+                        data = response.get("data")
+                        num_processo = processo.get("processo")
+
+                        if response.get("message") == "Conflito afastamento!":
+                            alerta = (
+                                f"O período de gozo da licença prêmio conflita com o período de duração de um afastamento: "
+                                f"{data.get('tipo_de_ocorrencia')}. Com duração de {data.get('data_de_inicio')} a {data.get('data_de_termino')}."
+                            )
+                        elif response.get("message") == "Conflito férias!":
+                            tipo_ferias = "concedidas" if data.get("status") == "Concluído" else "solicitadas"
+                            alerta = (
+                                f"O período de gozo da licença prêmio conflita com o período de duração de férias {tipo_ferias}, "
+                                f"com duração de {data.get('inicio_gozo')} a {data.get('fim_gozo')}."
+                            )
+
+                        flash(f"Processo {num_processo} não lançado: {alerta}", "warning")
+                        continue
+
+                    processos_validos.append(processo)
+
+                num_sucessos = incluir_licenca_premio_rhnet(processos_validos) if processos_validos else 0
                 return jsonify({
                     "status": "success", 
                     "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"

@@ -97,6 +97,26 @@
         position: relative;
         z-index: 10;
     }
+
+    th.sortable {
+        user-select: none;
+        transition: background-color 0.2s ease;
+    }
+
+    th.sortable:hover {
+        background-color: #f1f3f5 !important;
+    }
+
+    .sort-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        vertical-align: middle;
+        margin-left: 5px;
+        color: #bbb;
+    }
 </style>
 {% endblock %}
 
@@ -116,13 +136,24 @@
                                 <th class="text-center py-3" style="width: 4%;">
                                     <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
                                 </th>
-                                <th class="text-center" scope="col">ID</th>
-                                <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">Servidor</th>
-                                <th class="text-center" scope="col">Cargo</th>
-                                <th class="text-center" scope="col">Status</th>
-                                <th class="text-center" scope="col">Início Gozo</th>
-                                <th class="text-center" scope="col">Qtd Concedido</th>
+                                <th class="text-center sortable" scope="col">
+                                    <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Processo
+                                </th>
+                                <th class="text-center sortable" scope="col">
+                                    <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Servidor
+                                </th>
+                                <th class="text-center sortable" scope="col">
+                                    <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Cargo
+                                </th>
+                                <th class="text-center sortable" scope="col">
+                                    <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Status
+                                </th>
+                                <th class="text-center sortable" scope="col">
+                                    <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Início Gozo
+                                </th>
+                                <th class="text-center sortable" scope="col">
+                                    <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Qtd Concedido
+                                </th>
                                 <th class="text-center" scope="col">Resposta RhNet</th>
                                 <th class="text-center" scope="col">Resposta SEI</th>
                             </tr>
@@ -133,11 +164,10 @@
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input check-solicitacao" value="{{ processo.id }}" data-status="{{ processo.status_id }}" data-processo='{{ processo | tojson | safe }}'>
                                 </td>
-                                <td class="text-center">{{ processo.id }}</td>
                                 <td class="text-center">{{ processo.processo }}</td>
-                                <td class="text-center">{{ processo.cpf }} - {{ processo.nome }}</td>
-                                <td class="text-center">{{ processo.vinculo }} - {{ processo.cargo }}</td>
-                                <td class="text-center">{{ processo.status or processo.status_id }}</td>
+                                <td class="text-start">{{ processo.nome }}<br><span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold" style="font-size: 0.90rem;">{{ processo.cpf }}</span></td>
+                                <td class="text-start">{{ processo.cargo }}<br><span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold" style="font-size: 0.90rem;">{{ processo.vinculo }}</span></td>
+                                <td class="text-center"><span {% if processo.status == "RH NET" %} class="badge bg-primary fs-6" {% else %} class="badge bg-success fs-6" {% endif %}>{{ processo.status or processo.status_id }}</span></td>
                                 <td class="text-center">{{ processo.data_inicio_gozo }}</td>
                                 <td class="text-center">{{ processo.qtd_meses_concedidos }}</td>
                                 {% for resposta in [processo.respostas_automacoes.rhnet.resposta_lancamento, processo.respostas_automacoes.conclusivo.resposta_lancamento] %}

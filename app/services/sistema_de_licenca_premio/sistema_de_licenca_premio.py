@@ -1375,6 +1375,15 @@ def buscar_quinquenios_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
     response.raise_for_status()
     return response.json() or {}
 
+def buscar_conflitos_afastamentos_service(processo) -> Dict[str, Any]:
+    """Encaminha a busca de conflitos com outros afastamentos para a API SGDP."""
+    
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_conflitos_afastamentos",
+        json={"processo": processo}
+    )
+    response.raise_for_status()
+    return response.json() or {}
 
 def buscar_lp_usufruidas_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
     """Encaminha a busca de LP usufruídas para a API SGDP."""
