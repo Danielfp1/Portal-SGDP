@@ -8,21 +8,15 @@ import re
 import shutil
 import tempfile
 import time
-from datetime import date, datetime
+from datetime import datetime
 
 import fitz  # PyMuPDF
 from pypdf import PdfReader
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-from sqlalchemy import or_
 
-from app.config.db import db
-from app.models.base.Ocorrencia import Ocorrencia
-from app.models.base.Servidor import Servidor
-from app.models.base.Vinculo import Vinculo
-from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
-from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
+from app.config.requests import requests_session
 from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.selenium_utils import (
     click_on_invisible_element,
@@ -140,50 +134,6 @@ def resumir_erro_curto(erro: Exception | str) -> str:
     if not palavras:
         return "erro execução"
     return " ".join(palavras[:2]).lower()
-
-
-def buscar_vinculos_ativos_por_cpf(cpf: str) -> list[Vinculo]:
-    """
-    Retorna os vínculos ativos (data_fim IS NULL ou data_fim > hoje) do servidor
-    correspondente ao CPF informado.
-    """
-    cpf_digits = normalizar_cpf_apenas_numeros(cpf)
-    cpf_mascara = formatar_cpf_mascara(cpf_digits)
-    hoje = date.today()
-
-    vinculos = (
-        db.session.query(Vinculo)
-        .join(Servidor, Vinculo.servidor_id == Servidor.id)
-        .filter(
-            or_(
-                Servidor.cpf == cpf_mascara,
-                Servidor.cpf == cpf_digits,
-            ),
-            or_(
-                Vinculo.data_fim.is_(None),
-                Vinculo.data_fim > hoje,
-            ),
-        )
-        .order_by(Vinculo.data_inicio.asc(), Vinculo.id.asc())
-        .all()
-    )
-
-    if not vinculos:
-        vinculos = (
-            db.session.query(Vinculo)
-            .join(Servidor, Vinculo.servidor_id == Servidor.id)
-            .join(RankingLP, RankingLP.vinculo_id == Vinculo.id)
-            .filter(
-                or_(
-                    Servidor.cpf == cpf_mascara,
-                    Servidor.cpf == cpf_digits,
-                )
-            )
-            .order_by(Vinculo.data_inicio.asc(), Vinculo.id.asc())
-            .all()
-        )
-
-    return vinculos
 
 
 def navigate_to_relatorio_individual(driver) -> bool:
@@ -384,6 +334,7 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
     """
     Lê o conteúdo de TODAS as páginas do PDF baixado do SALIS e extrai as ocorrências
     dos tipos 'A', 'B', 'C' e 'D' que não estejam Indeferida, Cancelado/a ou Excluído/a.
+    As datas são serializadas em formato ISO (YYYY-MM-DD) para envio via JSON à API.
     """
     if not caminho_pdf or not os.path.exists(caminho_pdf):
         logging.error(f"Arquivo PDF não encontrado: {caminho_pdf}")
@@ -440,7 +391,7 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
             dias = int(match.group("dias"))
             retificada = (match.group("retificada") or "").strip().upper()
 
-            chave = (tipo_licenca, dt_inicio, dt_fim, num_licenca)
+            chave = (tipo_licenca, dt_inicio.isoformat(), dt_fim.isoformat(), num_licenca)
             if chave in chaves_vistas:
                 continue
             chaves_vistas.add(chave)
@@ -451,8 +402,9 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
                     "licenca": tipo_licenca,
                     "tipo_de_ocorrencia": info_tipo["tipo_de_ocorrencia"],
                     "tipo_afastamento": info_tipo["tipo_afastamento"],
-                    "data_de_inicio": dt_inicio,
-                    "data_de_termino": dt_fim,
+                    "tipos_equivalentes": list(info_tipo["tipos_equivalentes"]),
+                    "data_de_inicio": dt_inicio.isoformat(),
+                    "data_de_termino": dt_fim.isoformat(),
                     "data_digitacao": dt_digitacao.strftime("%d/%m/%Y"),
                     "num_licenca": num_licenca,
                     "dias": dias,
@@ -460,156 +412,62 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
                     "retificada": retificada,
                     "vinculo_pdf": vinculo_pagina,
                     "matricula_pdf": matricula_pagina,
+                    "caminho_pdf": caminho_pdf,
                 }
             )
 
     return ocorrencias
 
 
-def _periodo_ocorrencia_valido_para_vinculo(oc: dict, vinculo: Vinculo) -> bool:
-    """
-    Verifica se a ocorrência deve ser cadastrada para o vínculo.
-    Regra:
-    - O período da ocorrência deve ser posterior ou igual à data_inicio do vínculo.
-    """
-    if not vinculo.data_inicio:
-        return True
-
-    dt_inicio_oc = oc.get("data_de_inicio")
-    if not dt_inicio_oc:
-        return False
-
-    if vinculo.data_inicio > dt_inicio_oc:
-        return False
-
-    return True
-
-
-def _ocorrencia_ja_existe(
-    vinculo_id: int,
-    dt_inicio: date,
-    dt_fim: date,
-    tipos_equivalentes: tuple[str, ...],
-) -> bool:
-    """
-    Verifica se já existe ocorrência para o mesmo vinculo_id, data_de_inicio,
-    data_de_termino e tipo_de_ocorrencia equivalente (em AfastamentosLp ou Ocorrencia).
-    """
-    existente_afastamento = (
-        db.session.query(AfastamentosLp.id)
-        .filter(
-            AfastamentosLp.vinculo_id == vinculo_id,
-            AfastamentosLp.data_de_inicio == dt_inicio,
-            AfastamentosLp.data_de_termino == dt_fim,
-            AfastamentosLp.tipo_de_ocorrencia.in_(tipos_equivalentes),
-        )
-        .first()
-    )
-    if existente_afastamento:
-        return True
-
-    existente_ocorrencia = (
-        db.session.query(Ocorrencia.id)
-        .filter(
-            Ocorrencia.vinculo_id == vinculo_id,
-            Ocorrencia.data_de_inicio == dt_inicio,
-            Ocorrencia.data_de_termino == dt_fim,
-            Ocorrencia.data_de_invalidacao.is_(None),
-            Ocorrencia.tipo_de_ocorrencia.in_(tipos_equivalentes),
-        )
-        .first()
-    )
-    if existente_ocorrencia:
-        return True
-
-    return False
-
-
-def popular_conteudo_pdf(
+def popular_ocorrencia_salis_api(
     cpf: str,
     ocorrencias: list[dict],
     caminho_pdf: str,
     usuario_id: int = 15,
     vinculo_id: int | None = None,
-) -> int:
+) -> dict:
     """
-    Popula a tabela AfastamentosLp (SGDP_SISTEMA_LP_AFASTAMENTOS) com as ocorrências
-    extraídas do PDF do SALIS (tipos A, B, C e D) apenas para o vínculo selecionado
-    (ou para os vínculos ativos caso vinculo_id não seja informado).
+    Envia as ocorrências extraídas do PDF do SALIS para a rota da API
+    `/api/sistema_de_licenca_premio/popular_ocorrencia_salis`, que realiza
+    as consultas e inserções no banco de dados.
     """
-    if not ocorrencias:
-        return 0
+    cpf_digits = normalizar_cpf_apenas_numeros(cpf)
+    payload = {
+        "cpf": cpf_digits,
+        "cpf_formatado": formatar_cpf_mascara(cpf_digits),
+        "vinculo_id": int(vinculo_id) if vinculo_id else None,
+        "caminho_pdf": caminho_pdf,
+        "usuario_id": int(usuario_id) if usuario_id else 15,
+        "ocorrencias": ocorrencias,
+    }
 
-    if vinculo_id is not None:
-        vinculo_unico = db.session.get(Vinculo, int(vinculo_id))
-        vinculos_alvo = [vinculo_unico] if vinculo_unico else []
-    else:
-        vinculos_alvo = buscar_vinculos_ativos_por_cpf(cpf)
-
-    if not vinculos_alvo:
-        logging.warning(f"Nenhum vínculo encontrado para o CPF {cpf} (vinculo_id={vinculo_id}).")
-        return 0
-
-    cpf_formatado = formatar_cpf_mascara(cpf)
-    novos_registros = []
-    chaves_lote = set()
-
-    for oc in ocorrencias:
-        tipo_codigo = (oc.get("licenca") or "").upper()
-        info_tipo = MAPA_TIPOS_SALIS.get(tipo_codigo)
-        if not info_tipo:
-            continue
-
-        tipo_ocorrencia = info_tipo["tipo_de_ocorrencia"]
-        tipos_equivalentes = info_tipo["tipos_equivalentes"]
-        tipo_afastamento = info_tipo["tipo_afastamento"]
-
-        dt_inicio = oc["data_de_inicio"]
-        dt_fim = oc["data_de_termino"]
-
-        for vinculo in vinculos_alvo:
-            if not _periodo_ocorrencia_valido_para_vinculo(oc, vinculo):
-                continue
-
-            chave_insercao = (vinculo.id, dt_inicio, dt_fim, tipo_codigo)
-            if chave_insercao in chaves_lote:
-                continue
-
-            if _ocorrencia_ja_existe(
-                vinculo_id=vinculo.id,
-                dt_inicio=dt_inicio,
-                dt_fim=dt_fim,
-                tipos_equivalentes=tipos_equivalentes,
-            ):
-                continue
-
-            chaves_lote.add(chave_insercao)
-
-            novo_afastamento = AfastamentosLp(
-                vinculo_id=vinculo.id,
-                cpf=cpf_formatado,
-                data_de_inicio=dt_inicio,
-                data_de_termino=dt_fim,
-                tipo_de_ocorrencia=tipo_ocorrencia,
-                sujeito_confirmacao=True,
-                origem="SALIS",
-                tipo_afastamento=tipo_afastamento,
-                caminho_pdf=caminho_pdf,
-                usuario_id=usuario_id,
-            )
-            novos_registros.append(novo_afastamento)
-
-    if not novos_registros:
-        return 0
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/popular_ocorrencia_salis",
+        json=payload,
+    )
 
     try:
-        db.session.add_all(novos_registros)
-        db.session.commit()
-        return len(novos_registros)
-    except Exception as e:
-        db.session.rollback()
-        logging.error(f"Erro ao salvar AfastamentosLp para o CPF {cpf}: {e}")
-        raise
+        api_data = response.json()
+    except Exception:
+        raise RuntimeError(f"Erro na resposta da API ({response.status_code}).")
+
+    if response.status_code >= 400:
+        msg_erro = (
+            api_data.get("message")
+            if isinstance(api_data, dict)
+            else f"Erro na API ({response.status_code})."
+        )
+        raise RuntimeError(msg_erro or f"Erro na API ({response.status_code}).")
+
+    if isinstance(api_data, int):
+        return {"status": "success", "inseridos": api_data}
+
+    if isinstance(api_data, dict):
+        if api_data.get("status") == "error":
+            raise RuntimeError(api_data.get("message") or "Erro ao popular ocorrências na API.")
+        return api_data
+
+    return {"status": "success", "inseridos": 0}
 
 
 # =================================================================================================================================================================
@@ -623,7 +481,8 @@ def executar_webscrap_salis_individual_service(
 ) -> dict:
     """
     Executa o webscraping do SALIS individualmente para o CPF e vínculo selecionados
-    no modal de Cadastro Manual de Ocorrências (GEVAN).
+    no modal de Cadastro Manual de Ocorrências (GEVAN) e envia os dados extraídos
+    para a rota `/api/sistema_de_licenca_premio/popular_ocorrencia_salis` da API.
     """
     cpf_digits = normalizar_cpf_apenas_numeros(cpf)
     if not cpf_digits or len(cpf_digits) != 11:
@@ -680,7 +539,16 @@ def executar_webscrap_salis_individual_service(
             }
 
         ocorrencias = extrair_conteudo_pdf(caminho_pdf)
-        inseridos = popular_conteudo_pdf(
+
+        if not ocorrencias:
+            return {
+                "status": "success",
+                "message": "Consulta SALIS concluída: nenhuma licença válida dos tipos A, B, C ou D foi encontrada no PDF.",
+                "extraidas": 0,
+                "inseridos": 0,
+            }
+
+        resposta_api = popular_ocorrencia_salis_api(
             cpf=cpf_digits,
             ocorrencias=ocorrencias,
             caminho_pdf=caminho_pdf,
@@ -688,22 +556,28 @@ def executar_webscrap_salis_individual_service(
             vinculo_id=int(vinculo_id) if vinculo_id else None,
         )
 
-        if inseridos > 0:
+        inseridos = int(
+            resposta_api.get("inseridos")
+            or resposta_api.get("total_inseridos")
+            or 0
+        )
+
+        if resposta_api.get("message"):
+            msg = resposta_api["message"]
+        elif inseridos > 0:
             msg = (
                 f"Consulta SALIS concluída com sucesso! "
                 f"{len(ocorrencias)} licença(s) A/B/C/D encontrada(s) no PDF e "
                 f"{inseridos} nova(s) ocorrência(s) inserida(s) para este vínculo."
             )
-        elif len(ocorrencias) > 0:
+        else:
             msg = (
                 f"Consulta SALIS concluída: {len(ocorrencias)} licença(s) A/B/C/D encontrada(s) no PDF, "
                 f"mas nenhuma nova ocorrência precisou ser inserida (já cadastradas ou anteriores à data de início do vínculo)."
             )
-        else:
-            msg = "Consulta SALIS concluída: nenhuma licença válida dos tipos A, B, C ou D foi encontrada no PDF."
 
         return {
-            "status": "success",
+            "status": resposta_api.get("status", "success"),
             "message": msg,
             "extraidas": len(ocorrencias),
             "inseridos": inseridos,
