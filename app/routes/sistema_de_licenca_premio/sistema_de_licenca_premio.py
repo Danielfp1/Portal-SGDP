@@ -26,6 +26,7 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_despacho_suplic_lp,
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
+    acesso_card_lancar_comunicar_lp,
     acesso_card_ocorrencia_gefop_lp,
     acesso_card_ocorrencia_gevan_lp,
     acesso_consulta_processo_lp,
@@ -221,10 +222,8 @@ def home_page():
     Returns:
         render_template: Template HTML da página inicial do sistema de licenca_premio.
     """
-    nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
     return render_template(
         "sistema_de_licenca_premio/home/home.html",
-        nivel_acesso_id=nivel_acesso_id,
         pode_atribuir=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
         pode_consulta_processo=acesso_consulta_processo_lp(),
         pode_ficha_analise=acesso_acoes_despacho_suplic_lp(),
@@ -233,6 +232,7 @@ def home_page():
         pode_despachos_concessorios=acesso_despachos_concessorios_lp(),
         pode_gevan=acesso_card_ocorrencia_gevan_lp(),
         pode_gefop=acesso_card_ocorrencia_gefop_lp(),
+        pode_lancar_comunicar=acesso_card_lancar_comunicar_lp(),
     )
 
 
@@ -2722,13 +2722,22 @@ def debug_sandbox_erro_json():
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401
 
+def _resposta_lancar_comunicar_negada(json_response: bool):
+    mensagem = "O usuário não possui permissão para Lançar e Comunicar."
+    if json_response:
+        return jsonify({"status": "error", "message": mensagem}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
 @sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista 2")
 def automacoes_page():
-    """
-    Renderiza a página de automações 
-    """
+    """Página Lançar e Comunicar: GEFOP (7), SGDP (10) e Desenvolvedor (11)."""
+    if not acesso_card_lancar_comunicar_lp():
+        return _resposta_lancar_comunicar_negada(json_response=request.method == "POST")
+
     if request.method == "POST":
         dados = request.json
         acao = dados["acao"]

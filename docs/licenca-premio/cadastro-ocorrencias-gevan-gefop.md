@@ -13,7 +13,7 @@ A inclusão manual de **Licença-Prêmio** no modal de Cálculo é outro fluxo: 
 
 ## Perfis e cards da home
 
-O card **Cadastrar Ocorrência GEVAN** aparece para os papéis 2, 3, 5, 6, 7, 8, 9, 10 e 11 (`acesso_card_ocorrencia_gevan_lp`). O card **Cadastrar Ocorrência GEFOP** volta com o mesmo nome, só para 7 e 11 (`acesso_card_ocorrencia_gefop_lp`), entre o da GEVAN e **Lançar e Comunicar**. O 11 entra pelo helper `acesso_exclusivo_lp`.
+O card **Cadastrar Ocorrência GEVAN** aparece para os papéis 2, 3, 5, 6, 8, 9, 10 e 11 (`acesso_card_ocorrencia_gevan_lp`). A GEFOP (7) não vê esse card. O card **Cadastrar Ocorrência GEFOP** fica só para 7 e 11 (`acesso_card_ocorrencia_gefop_lp`), entre o da GEVAN e **Lançar e Comunicar**. O 11 entra pelo helper `acesso_exclusivo_lp`.
 
 | `nivel_acesso_id` | Papel | Card GEVAN | Card GEFOP |
 |-------------------|-------|------------|------------|
@@ -21,13 +21,13 @@ O card **Cadastrar Ocorrência GEVAN** aparece para os papéis 2, 3, 5, 6, 7, 8,
 | 3 | Atribuidor SUPLIC | sim | |
 | 5 | CORSET | sim | |
 | 6 | GEVAN | sim | |
-| 7 | GEFOP | sim | sim |
+| 7 | GEFOP | | sim |
 | 8 | GEMOS | sim | |
 | 9 | Analista Final | sim | |
 | 10 | SGDP | sim | |
 | 11 | Desenvolvedor | sim | sim |
 
-A GEFOP vê o card da GEVAN. As rotas não ganham gate: `GET /cadastrar_ocorrencia_gevan` continua só com login; `GET /cadastrar_ocorrencia_gefop` continua no nível "Analista 2". Sem permissão de card, o card **não aparece** (não há card cinza “Indisponível” na home LP).
+A GEFOP não vê o card da GEVAN. As rotas não ganham gate: `GET /cadastrar_ocorrencia_gevan` continua só com login; `GET /cadastrar_ocorrencia_gefop` continua no nível "Analista 2". Sem permissão de card, o card **não aparece** (não há card cinza “Indisponível” na home LP).
 
 ## Fluxo
 
