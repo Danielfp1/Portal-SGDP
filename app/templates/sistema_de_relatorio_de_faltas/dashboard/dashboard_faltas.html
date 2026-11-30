@@ -574,14 +574,14 @@
 
 {# Modal de Upload da Planilha de Faltas (Apenas nível >= 3) #}
 {% if nivel_acesso is defined and nivel_acesso >= 3 %}
-<div class="modal fade" id="modalAtualizarFaltas" tabindex="-1" aria-labelledby="modalAtualizarFaltasLabel" aria-hidden="true">
+<div class="modal fade" id="modalAtualizarFaltas" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalAtualizarFaltasLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border border-dark-subtle shadow">
             <div class="modal-header bg-light border-bottom border-dark-subtle">
                 <h5 class="modal-title fw-bold text-dark" id="modalAtualizarFaltasLabel">
                     <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Atualizar Planilha de Faltas
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <button type="button" id="btn-fechar-modal-faltas" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
 
             <form
@@ -589,34 +589,73 @@
                 action="{{ url_for('.atualizar_faltas') }}"
                 method="POST"
                 enctype="multipart/form-data"
-                onsubmit="const btn = document.getElementById('btn-enviar-planilha'); btn.disabled = true; btn.innerHTML = '<span class=\'spinner-border spinner-border-sm me-2\' role=\'status\' aria-hidden=\'true\'></span>Processando...';"
             >
                 {% if csrf_token is defined %}
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% endif %}
 
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="arquivo_faltas" class="form-label fw-semibold small text-uppercase text-secondary">
-                            Selecione o relatório consolidado (.xls)
-                        </label>
-                        <input
-                            type="file"
-                            class="form-control border-dark-subtle"
-                            id="arquivo_faltas"
-                            name="arquivo_faltas"
-                            accept=".xls"
-                            required
-                        >
-                        <div class="form-text text-muted small mt-2">
-                            <i class="bi bi-info-circle me-1"></i>
-                            Arquivo padrão exportado do SFR (ex: <code>EmitirFaltaAtrasoConsolidado.xls</code>).
+                    {# Etapa 1: Seleção do Arquivo #}
+                    <div id="etapa-upload-arquivo">
+                        <div class="mb-3">
+                            <label for="arquivo_faltas" class="form-label fw-semibold small text-uppercase text-secondary">
+                                Selecione o relatório consolidado (.xls)
+                            </label>
+                            <input
+                                type="file"
+                                class="form-control border-dark-subtle"
+                                id="arquivo_faltas"
+                                name="arquivo_faltas"
+                                accept=".xls"
+                                required
+                            >
+                            <div class="form-text text-muted small mt-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Arquivo padrão exportado do SFR (ex: <code>EmitirFaltaAtrasoConsolidado.xls</code>).
+                            </div>
                         </div>
                     </div>
+
+                    {# Etapa 2: Barra de Progresso em Background #}
+                    <div id="etapa-progresso-atualizacao" class="d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span id="texto-status-atualizacao" class="small fw-semibold text-dark">
+                                Iniciando processamento...
+                            </span>
+                            <span id="percentual-atualizacao" class="badge text-bg-success font-monospace">
+                                0%
+                            </span>
+                        </div>
+
+                        <div class="progress border border-dark-subtle" style="height: 22px;">
+                            <div
+                                id="barra-progresso-atualizacao"
+                                class="progress-bar progress-bar-striped progress-bar-animated bg-success fw-semibold"
+                                role="progressbar"
+                                style="width: 0%;"
+                                aria-valuenow="0"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                            ></div>
+                        </div>
+
+                        <div class="form-text text-muted small mt-2">
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            Não feche esta janela enquanto a atualização estiver em andamento.
+                        </div>
+                    </div>
+
+                    {# Alerta de Erro ou Cancelamento dentro do Modal #}
+                    <div id="alerta-erro-modal-faltas" class="alert alert-danger d-none mt-3 mb-0 small py-2" role="alert"></div>
                 </div>
 
                 <div class="modal-footer bg-light border-top border-dark-subtle">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btn-cancelar-modal-faltas" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btn-interromper-atualizacao" class="btn btn-outline-danger d-none fw-semibold">
+                        <i class="bi bi-stop-circle me-1"></i>Interromper Atualização
+                    </button>
                     <button type="submit" id="btn-enviar-planilha" class="btn btn-success fw-semibold">
                         <i class="bi bi-upload me-1"></i>Enviar e Atualizar
                     </button>

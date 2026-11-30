@@ -120,7 +120,7 @@ class Vinculo(db.Model):
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
     locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')
-    faltas:                             Mapped["FaltasVinculo"] = db.relationship("FaltasVinculo", back_populates="vinculo")
+    faltas:                             Mapped[List["FaltasVinculo"]] = db.relationship("FaltasVinculo", back_populates="vinculo")
     
     # processos:                          Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
     # dados_cessao_vinculo:               Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
