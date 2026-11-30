@@ -565,22 +565,38 @@ function validarCamposGerarDeferimento() {
     }
 }
 
-// 1. ABRE O PDF NUMA JANELA PRÓPRIA, que pode ir para outro monitor (o que já foi cadastrado, botão "Doc").
-//    No Portal instalado, a janela é do PyWebView (abrir_janela_pdf, em app/config/config.py): é uma só,
-//    troca de documento se já estiver aberta e reabre onde foi deixada. No navegador (dev), abre um popup.
+// 1. FUNÇÃO PARA ABRIR PDF (Caso queira visualizar o que já foi assinado)
 function abrirPdfGevan(idAfastamento) {
     if (!idAfastamento) return;
+    
+    const iframe = document.getElementById('framePdfGevan');
+    const modalElement = document.getElementById('modalVisualizarPdf');
+    
+    const url = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
+    iframe.src = url;
+    
+    const modalPdf = new bootstrap.Modal(modalElement);
+    
+    // Evento disparado quando o modal de PDF começa a abrir
+    modalElement.addEventListener('show.bs.modal', function () {
+        // Pequeno delay para garantir que o Bootstrap criou o backdrop
+        setTimeout(() => {
+            const backdrops = document.querySelectorAll('.modal-backdrop.show');
+            if (backdrops.length > 1) {
+                // Sobe o z-index do último fundo criado para 1060 
+                // (ficando acima do modal de cadastro que é 1055)
+                backdrops[backdrops.length - 1].style.zIndex = '1065';
+            }
+        }, 10);
+    }, { once: true });
 
-    const caminho = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
-    const api = window.pywebview && window.pywebview.api;
-
-    if (api && api.abrir_janela_pdf) {
-        api.abrir_janela_pdf(caminho)
-            .then(aberta => { if (!aberta) alert('Não foi possível abrir a janela do PDF.'); })
-            .catch(() => alert('Não foi possível abrir a janela do PDF.'));
-        return;
-    }
-    window.open(caminho, 'janelaPdfGevan', 'popup,width=1000,height=900');
+    modalPdf.show();
+    
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        iframe.src = '';
+        // Remove qualquer resquício de estilo de z-index ao fechar
+        document.body.style.overflow = 'auto'; 
+    }, { once: true });
 }
 
 // 2. CARGA DE DADOS (Atualizada para a rota unificada)

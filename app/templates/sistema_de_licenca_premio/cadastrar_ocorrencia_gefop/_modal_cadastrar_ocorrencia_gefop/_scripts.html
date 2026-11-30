@@ -1,7 +1,38 @@
 <script>
 let ocorrenciasManuaisCache = [];
 
-// O botão de PDF da tabela chama abrirPdfGevan, que fica no _scripts.html do modal de Análise
+function abrirPdfGevan(idAfastamento) {
+    if (!idAfastamento) return;
+    
+    const iframe = document.getElementById('framePdfGevan');
+    const modalElement = document.getElementById('modalVisualizarPdf');
+    
+    const url = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
+    iframe.src = url;
+    
+    const modalPdf = new bootstrap.Modal(modalElement);
+    
+    // Evento disparado quando o modal de PDF começa a abrir
+    modalElement.addEventListener('show.bs.modal', function () {
+        // Pequeno delay para garantir que o Bootstrap criou o backdrop
+        setTimeout(() => {
+            const backdrops = document.querySelectorAll('.modal-backdrop.show');
+            if (backdrops.length > 1) {
+                // Sobe o z-index do último fundo criado para 1060 
+                // (ficando acima do modal de cadastro que é 1055)
+                backdrops[backdrops.length - 1].style.zIndex = '1065';
+            }
+        }, 10);
+    }, { once: true });
+
+    modalPdf.show();
+    
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        iframe.src = '';
+        // Remove qualquer resquício de estilo de z-index ao fechar
+        document.body.style.overflow = 'auto'; 
+    }, { once: true });
+}
 
 // Helper para calcular meses entre duas datas (DD/MM/YYYY)
 function calcularQtdMeses(inicioStr, fimStr) {
