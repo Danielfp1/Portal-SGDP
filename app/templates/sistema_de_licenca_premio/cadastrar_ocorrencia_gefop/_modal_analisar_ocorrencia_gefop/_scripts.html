@@ -28,7 +28,21 @@ function tornarModalArrastavel(modalEl) {
     let arrasto = null;
 
     modalEl.addEventListener('show.bs.modal', () => trazerModalParaFrente(modalEl));
-    conteudo.addEventListener('pointerdown', () => trazerModalParaFrente(modalEl));
+    conteudo.addEventListener('pointerdown', (e) => {
+        trazerModalParaFrente(modalEl);
+
+        // Só o canto de redimensionar cai no próprio .modal-content (cabeçalho e corpo cobrem o resto).
+        // Durante o gesto o iframe do PDF não pode capturar o ponteiro, senão não dá para encolher.
+        if (e.target !== conteudo) return;
+        document.body.classList.add('modal-arrastando');
+        const terminar = () => {
+            document.body.classList.remove('modal-arrastando');
+            window.removeEventListener('pointerup', terminar);
+            window.removeEventListener('pointercancel', terminar);
+        };
+        window.addEventListener('pointerup', terminar);
+        window.addEventListener('pointercancel', terminar);
+    });
 
     alca.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || e.target.closest('button, a, input, select, textarea')) return;
