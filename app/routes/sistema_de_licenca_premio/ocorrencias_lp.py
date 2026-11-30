@@ -13,6 +13,7 @@ from werkzeug.utils import secure_filename
 
 from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
 from app.services.sistema_de_licenca_premio.cadastrar_ocorrencia_lp_rhnet import cadastrar_ocorrencia_lp_rhnet_service
+from app.services.sistema_de_licenca_premio.webscrap_salis_lp import executar_webscrap_salis_individual_service
 from app.services.sistema_de_licenca_premio.ocorrencias_lp import (
     buscar_dados_ranking_service,
     buscar_pdf_service,
@@ -416,3 +417,29 @@ def portal_validar_ocorrencia_vinculo():
             return jsonify({"status": "error", "message": "Erro na resposta da API"}), 500
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/executar_bot_salis_individual", methods=["POST"])
+@login_requerido()
+def portal_executar_bot_salis_individual():
+    try:
+        data = request.get_json() or {}
+        cpf = data.get("cpf")
+        vinculo_id = data.get("vinculo_id")
+        usuario_id = session.get("usuario", {}).get("id") or 15
+
+        if not cpf:
+            return jsonify({"status": "error", "message": "CPF do servidor não informado."}), 400
+
+        resultado = executar_webscrap_salis_individual_service(
+            cpf=cpf,
+            vinculo_id=int(vinculo_id) if vinculo_id else None,
+            usuario_id=int(usuario_id),
+        )
+
+        status_code = 200 if resultado.get("status") in ("success", "warning") else 500
+        return jsonify(resultado), status_code
+
+    except Exception as e:
+        logging.error("Erro ao executar robô SALIS individual: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": f"Erro ao executar robô SALIS: {str(e)}"}), 500
