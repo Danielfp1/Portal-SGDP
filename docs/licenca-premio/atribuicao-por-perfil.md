@@ -34,11 +34,12 @@ O ID 4 (`Usuário 3`) **não é mais** Atribuidor.
 | Processos Atribuídos a Mim | 2, 3, 6, 8 |
 | Análise Final | 9, 10 |
 | Despachos Concessórios | 9 |
-| Ocorrência GEVAN | 2, 3, 5, 6, 7, 8, 9, 10 |
+| Ocorrência GEVAN | 2, 3, 5, 6, 8, 9, 10 |
 | Ocorrência GEFOP | 7 |
+| Lançar e Comunicar | 7, 10 |
 | Análise SGDP | 9, 10 |
 
-Helpers: `acesso_consulta_processo_lp()`, `acesso_processos_atribuidos_a_mim_lp()`, `acesso_acoes_despacho_suplic_lp()`, `acesso_analise_final_lp()` (Análise Final e Análise SGDP), `acesso_card_ocorrencia_gevan_lp()`, `acesso_card_ocorrencia_gefop_lp()`, `acesso_despachos_concessorios_lp()`, `acesso_exclusivo_lp(3)` (Atribuir).
+Helpers: `acesso_consulta_processo_lp()`, `acesso_processos_atribuidos_a_mim_lp()`, `acesso_acoes_despacho_suplic_lp()`, `acesso_analise_final_lp()` (Análise Final e Análise SGDP), `acesso_card_ocorrencia_gevan_lp()`, `acesso_card_ocorrencia_gefop_lp()`, `acesso_card_lancar_comunicar_lp()`, `acesso_despachos_concessorios_lp()`, `acesso_exclusivo_lp(3)` (Atribuir). O 11 entra em todos pelo `acesso_exclusivo_lp`.
 
 ### Quem cada atribuidor pode selecionar
 

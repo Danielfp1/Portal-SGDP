@@ -2,7 +2,6 @@
 
 {% from 'base/home/_card/_card.html' import option %}
 
-{% set pode_desenvolvedor = nivel_acesso_id == 11 %}
 {% set pode_atribuir = pode_atribuir|default(false) %}
 {% set pode_consulta_processo = pode_consulta_processo|default(false) %}
 {% set pode_ficha_analise = pode_ficha_analise|default(false) %}
@@ -11,7 +10,7 @@
 {% set pode_despachos_concessorios = pode_despachos_concessorios|default(false) %}
 {% set pode_gevan = pode_gevan|default(false) %}
 {% set pode_gefop = pode_gefop|default(false) %}
-{% set pode_sgdp = nivel_acesso_id == 10 %}
+{% set pode_lancar_comunicar = pode_lancar_comunicar|default(false) %}
 
 {% block lp_content %}
 
@@ -52,7 +51,7 @@
         {{ option('Cadastrar Ocorrência GEFOP', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop')) }}
     {% endif %}
 
-    {% if pode_sgdp or pode_desenvolvedor %}
+    {% if pode_lancar_comunicar %}
         {{ option('Lançar e Comunicar', url_for('sistema_de_licenca_premio.automacoes_page')) }}
     {% endif %}
 
