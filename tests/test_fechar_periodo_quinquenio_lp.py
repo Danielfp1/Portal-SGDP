@@ -1,4 +1,4 @@
-"""O fim empurrado alcança a licença seguinte e a mesma sigla no dia seguinte."""
+"""O bloco contínuo interrompe. Blocos separados só empurram o fim."""
 
 import unittest
 from datetime import date
@@ -35,7 +35,7 @@ def _fechar(inicio: str, licencas: list) -> dict:
 
 
 class FecharPeriodoQuinquenioTest(unittest.TestCase):
-    def test_cinco_licencas_fecham_o_quarto_em_dezembro(self):
+    def test_cinco_licencas_suspendem_o_quarto(self):
         quinquenios = mod.listar_quinquenios(
             date(1999, 8, 2),
             date(2020, 7, 30),
@@ -50,7 +50,7 @@ class FecharPeriodoQuinquenioTest(unittest.TestCase):
                 ("1999-08-02", "2004-08-31", "SUSPENSO - ADQUIRIDO", ""),
                 ("2004-09-01", "2009-08-31", "ADQUIRIDO", ""),
                 ("2009-09-01", "2014-08-31", "ADQUIRIDO", ""),
-                ("2014-09-01", "2019-12-23", "INTERROMPIDO", "LMA"),
+                ("2014-09-01", "2020-01-13", "SUSPENSO - ADQUIRIDO", ""),
             ],
         )
         self.assertEqual([q["ordem_quinquenio"] for q in quinquenios], [1, 2, 3, 4])
@@ -155,6 +155,91 @@ class FecharPeriodoQuinquenioTest(unittest.TestCase):
         self.assertEqual(avaliacao["fim"], date(2015, 4, 12))
         self.assertEqual(avaliacao["justificativa"], "LMA")
 
+    def test_noventa_dias_suspende(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-01-01", "2015-03-31"),
+        ])
+        self.assertEqual(avaliacao["status"], "SUSPENSO - ADQUIRIDO")
+        self.assertEqual(avaliacao["fim"], date(2019, 11, 29))
+        self.assertEqual(avaliacao["justificativa"], "")
+
+    def test_noventa_e_um_dias_interrompe_no_ultimo_dia(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-01-01", "2015-04-01"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 4, 1))
+        self.assertEqual(avaliacao["justificativa"], "LMA")
+
+    def test_estouro_no_comeco_grava_ordem_zero(self):
+        quinquenios = mod.listar_quinquenios(
+            date(2015, 1, 1),
+            date(2020, 7, 30),
+            [_licenca("2015-03-01", "2015-06-08")],
+        )
+        self.assertEqual(
+            [
+                (q["inicio"], q["fim"], q["status_q"], q["justificativa"], q["ordem_quinquenio"])
+                for q in quinquenios
+            ],
+            [
+                ("2015-01-01", "2015-06-08", "INTERROMPIDO", "LMA", 0),
+                ("2015-06-09", "2020-06-08", "ADQUIRIDO", "", 1),
+            ],
+        )
+
+    def test_estouro_no_dia_dos_cinco_anos_entra_na_ordem(self):
+        quinquenios = mod.listar_quinquenios(
+            date(2010, 7, 1),
+            date(2020, 7, 30),
+            [_licenca("2015-03-23", "2015-06-30")],
+        )
+        self.assertEqual(
+            [
+                (q["inicio"], q["fim"], q["status_q"], q["justificativa"], q["ordem_quinquenio"])
+                for q in quinquenios
+            ],
+            [
+                ("2010-07-01", "2015-06-30", "INTERROMPIDO", "LMA", 1),
+                ("2015-07-01", "2020-06-30", "ADQUIRIDO", "", 2),
+            ],
+        )
+
+    def test_pedaco_anterior_so_soma_o_trecho_de_dentro(self):
+        avaliacao = _fechar("2020-01-01", [
+            _licenca("2019-11-01", "2020-03-20"),
+        ])
+        self.assertEqual(avaliacao["status"], "SUSPENSO - ADQUIRIDO")
+        self.assertEqual(avaliacao["fim"], date(2025, 3, 21))
+        self.assertEqual(avaliacao["justificativa"], "")
+
+    def test_dois_estouros_ficam_com_o_inicio_mais_cedo(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-06-01", "2015-09-08"),
+            _licenca("2015-02-01", "2015-04-10", "LMB"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 4, 10))
+        self.assertEqual(avaliacao["justificativa"], "LMB")
+
+    def test_mesmo_inicio_fica_com_o_termino_mais_cedo(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-01-01", "2015-04-10"),
+            _licenca("2015-01-01", "2015-03-02", "LMB"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 3, 2))
+        self.assertEqual(avaliacao["justificativa"], "LMB")
+
+    def test_bloco_abaixo_do_limite_nao_empurra_o_fim_interrompido(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-01-01", "2015-01-10", "LIP"),
+            _licenca("2015-03-01", "2015-06-08"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 6, 8))
+        self.assertEqual(avaliacao["justificativa"], "LMA")
+
 
 class BuscaUnicaAfastamentosTest(unittest.TestCase):
     def test_recalcular_busca_uma_vez_e_monta_o_caso_fechado(self):
@@ -191,7 +276,7 @@ class BuscaUnicaAfastamentosTest(unittest.TestCase):
                 ("1999-08-02", "2004-08-31", "SUSPENSO - ADQUIRIDO", ""),
                 ("2004-09-01", "2009-08-31", "ADQUIRIDO", ""),
                 ("2009-09-01", "2014-08-31", "ADQUIRIDO", ""),
-                ("2014-09-01", "2019-12-23", "INTERROMPIDO", "LMA"),
+                ("2014-09-01", "2020-01-13", "SUSPENSO - ADQUIRIDO", ""),
             ],
         )
 

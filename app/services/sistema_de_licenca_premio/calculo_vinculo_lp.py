@@ -132,19 +132,6 @@ _LIMITES_LICENCA = {
 }
 
 
-def calcular_status(licencas: Dict[str, int]) -> str:
-    status = ""
-    total = sum(licencas.values())
-    if total == 0:
-        return "ADQUIRIDO"
-    for chave, limite in _LIMITES_LICENCA.items():
-        atual = licencas.get(chave, 0)
-        if atual > limite:
-            return "INTERROMPIDO"
-        status = "SUSPENSO - ADQUIRIDO"
-    return status
-
-
 def status_interrompido(status) -> bool:
     """True só para o texto INTERROMPIDO, sem espaços nas pontas."""
     if not isinstance(status, str):
@@ -196,29 +183,92 @@ def _dias_da_licenca_no_periodo(inicio_licenca: date, fim_licenca: date, inicio_
     return (fim_licenca - inicio_contagem).days + 1
 
 
-def _alongar_fim_mesma_sigla(
-    fim: date,
-    sigla: str,
+def _licencas_contaveis(
     afastamentos: List[Dict[str, Any]],
-) -> date:
-    """Avança o fim enquanto a mesma sigla começa no dia seguinte.
+) -> List[Dict[str, Any]]:
+    """Licenças com sigla de limite e intervalo válido, na ordem da lista."""
+    licencas = []
+    for indice, item in enumerate(afastamentos or []):
+        sigla = item.get("tipo_afastamento")
+        if sigla not in _LIMITES_LICENCA:
+            continue
+        inicio_licenca = _parse_data(item.get("data_de_inicio"))
+        fim_licenca = _parse_data(item.get("data_de_termino"))
+        if inicio_licenca is None or fim_licenca is None or fim_licenca < inicio_licenca:
+            continue
+        licencas.append({
+            "indice": indice,
+            "sigla": sigla,
+            "inicio": inicio_licenca,
+            "fim": fim_licenca,
+        })
+    return licencas
 
-    Mais de uma nesse dia: vale o término mais tarde. Um dia de intervalo
-    ou outra sigla encerra. VERIFICAR não entra nessa cadeia.
+
+def _blocos_na_janela(
+    licencas: List[Dict[str, Any]],
+    inicio_periodo: date,
+    fim_limite: date,
+) -> List[Dict[str, Any]]:
+    """Blocos contínuos da mesma sigla que tocam a janela.
+
+    O registro entra no bloco aberto quando o início é no máximo o dia
+    seguinte ao término. Sobreposição entra no mesmo bloco. Quem começa
+    depois da janela entra só se continua um bloco já aberto.
     """
-    while True:
-        dia_seguinte = fim + relativedelta(days=1)
-        terminos = []
-        for item in afastamentos:
-            if item.get("tipo_afastamento") != sigla:
+    por_sigla: Dict[str, List[Dict[str, Any]]] = {}
+    for item in licencas:
+        if item["fim"] < inicio_periodo:
+            continue
+        por_sigla.setdefault(item["sigla"], []).append(item)
+
+    blocos = []
+    for sigla, grupo in por_sigla.items():
+        grupo.sort(key=lambda item: (item["inicio"], item["fim"], item["indice"]))
+        atual = None
+        for item in grupo:
+            if atual is not None and item["inicio"] <= atual["fim"] + relativedelta(days=1):
+                if item["fim"] > atual["fim"]:
+                    atual["fim"] = item["fim"]
+                if item["indice"] < atual["ordem"]:
+                    atual["ordem"] = item["indice"]
                 continue
-            inicio_licenca = _parse_data(item.get("data_de_inicio"))
-            fim_licenca = _parse_data(item.get("data_de_termino"))
-            if inicio_licenca == dia_seguinte and fim_licenca is not None:
-                terminos.append(fim_licenca)
-        if not terminos:
-            return fim
-        fim = max(terminos)
+            if atual is not None:
+                blocos.append(atual)
+                atual = None
+            if item["inicio"] > fim_limite:
+                continue
+            atual = {
+                "sigla": sigla,
+                "inicio": item["inicio"],
+                "fim": item["fim"],
+                "ordem": item["indice"],
+            }
+        if atual is not None:
+            blocos.append(atual)
+    return blocos
+
+
+def _bloco_que_estoura(
+    blocos: List[Dict[str, Any]],
+    inicio_periodo: date,
+) -> Optional[Dict[str, Any]]:
+    """O estouro de início mais cedo.
+
+    No mesmo início, fica o término mais cedo. No mesmo término, a ordem na lista.
+    """
+    escolhido = None
+    chave_escolhida = None
+    for bloco in blocos:
+        dias = _dias_da_licenca_no_periodo(bloco["inicio"], bloco["fim"], inicio_periodo)
+        if dias <= _LIMITES_LICENCA[bloco["sigla"]]:
+            continue
+        inicio_bloco = max(bloco["inicio"], inicio_periodo)
+        chave = (inicio_bloco, bloco["fim"], bloco["ordem"])
+        if chave_escolhida is None or chave < chave_escolhida:
+            chave_escolhida = chave
+            escolhido = bloco
+    return escolhido
 
 
 def fechar_periodo_quinquenio(
@@ -227,10 +277,9 @@ def fechar_periodo_quinquenio(
 ) -> Dict[str, Any]:
     """Fecha um quinquênio com a lista de afastamentos já em memória.
 
-    Enquanto a soma cabe no limite, o fim é o nominal mais os dias e a
-    lista é relida: licença que começa nesse intervalo entra, cada uma
-    uma vez. Acima do limite, interrompe na primeira licença que estourou
-    e alonga o fim pela mesma sigla no dia seguinte. VERIFICAR não soma.
+    Interrompe quando um bloco contínuo da mesma sigla passa do limite:
+    o fim é o último dia desse bloco. Sem estouro, a soma dos blocos
+    empurra o fim nominal e a janela é relida. VERIFICAR não entra.
     Prorrogação segue a sigla já gravada no item.
     """
     inicio_periodo = _parse_data(inicio)
@@ -239,71 +288,33 @@ def fechar_periodo_quinquenio(
 
     fim_nominal = _fim_nominal_quinquenio(inicio_periodo)
     fim_limite = fim_nominal
-    somas = {sigla: 0 for sigla in _LIMITES_LICENCA}
-    ja_entrou: Set[int] = set()
+    licencas = _licencas_contaveis(afastamentos)
 
     while True:
-        candidatos = _licencas_que_entram(afastamentos, inicio_periodo, fim_limite, ja_entrou)
-        if not candidatos:
-            break
-
-        estourou = None
-        for _inicio_licenca, fim_licenca, sigla, dias, indice in candidatos:
-            somas[sigla] += dias
-            ja_entrou.add(indice)
-            if calcular_status(somas) == "INTERROMPIDO":
-                estourou = (sigla, fim_licenca)
-                break
-
-        if estourou is not None:
-            sigla, fim_estouro = estourou
+        blocos = _blocos_na_janela(licencas, inicio_periodo, fim_limite)
+        estouro = _bloco_que_estoura(blocos, inicio_periodo)
+        if estouro is not None:
             return {
                 "status": "INTERROMPIDO",
-                "fim": _alongar_fim_mesma_sigla(fim_estouro, sigla, afastamentos or []),
-                "justificativa": sigla,
+                "fim": estouro["fim"],
+                "justificativa": estouro["sigla"],
             }
 
-        fim_novo = fim_nominal + relativedelta(days=sum(somas.values()))
+        total = sum(
+            _dias_da_licenca_no_periodo(bloco["inicio"], bloco["fim"], inicio_periodo)
+            for bloco in blocos
+        )
+        if total == 0:
+            return {"status": "ADQUIRIDO", "fim": fim_nominal, "justificativa": ""}
+
+        fim_novo = fim_nominal + relativedelta(days=total)
         if fim_novo == fim_limite:
-            break
+            return {
+                "status": "SUSPENSO - ADQUIRIDO",
+                "fim": fim_novo,
+                "justificativa": "",
+            }
         fim_limite = fim_novo
-
-    total = sum(somas.values())
-    if total == 0:
-        return {"status": "ADQUIRIDO", "fim": fim_nominal, "justificativa": ""}
-    return {
-        "status": "SUSPENSO - ADQUIRIDO",
-        "fim": fim_nominal + relativedelta(days=total),
-        "justificativa": "",
-    }
-
-
-def _licencas_que_entram(
-    afastamentos: List[Dict[str, Any]],
-    inicio_periodo: date,
-    fim_limite: date,
-    ja_entrou: Set[int],
-) -> List[tuple]:
-    """Licenças ainda não somadas que começam até o fim corrente, pela data de início."""
-    candidatos = []
-    for indice, item in enumerate(afastamentos or []):
-        if indice in ja_entrou:
-            continue
-        sigla = item.get("tipo_afastamento")
-        if sigla not in _LIMITES_LICENCA:
-            continue
-        inicio_licenca = _parse_data(item.get("data_de_inicio"))
-        fim_licenca = _parse_data(item.get("data_de_termino"))
-        if inicio_licenca is None or fim_licenca is None:
-            continue
-        if inicio_licenca > fim_limite:
-            continue
-        dias = _dias_da_licenca_no_periodo(inicio_licenca, fim_licenca, inicio_periodo)
-        if dias <= 0:
-            continue
-        candidatos.append((inicio_licenca, fim_licenca, sigla, dias, indice))
-    candidatos.sort(key=lambda item: (item[0], item[1], item[4]))
-    return candidatos
 
 
 def listar_quinquenios(
@@ -313,8 +324,8 @@ def listar_quinquenios(
 ) -> List[Dict[str, Any]]:
     """Lista os quinquênios que fecham antes do marco.
 
-    O fim definitivo, já com a repetição da soma ou a cadeia da sigla,
-    no marco ou depois deixa o período de fora.
+    O fim definitivo, já com a soma dos blocos ou o último dia do bloco
+    que estourou, no marco ou depois deixa o período de fora.
     """
     inicio_periodo = _parse_data(inicio)
     marco = _parse_data(data_marco)
