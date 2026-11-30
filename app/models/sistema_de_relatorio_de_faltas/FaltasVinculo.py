@@ -19,6 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
+    from app.models.base.Unidade import Unidade
 
 # =================================================================================================================================================================
 # Model de SGDP_SISTEMA_RELATORIO_FALTAS_VINCULO
@@ -30,7 +31,8 @@ class FaltasVinculo(db.Model):
 
     # Colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
+    vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS
+    unidade_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"), nullable=True) # Id referente à unidade provido da tabela SGDP_UNIDADES
     mes_referencia:             Mapped[str] = mapped_column(String(10))
     atraso:                     Mapped[str] = mapped_column(String(10), server_default="**:**")
     falta:                      Mapped[int] = mapped_column(default=0)
@@ -41,4 +43,5 @@ class FaltasVinculo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    vinculo:           Mapped["Vinculo"] = db.relationship("Vinculo", back_populates="faltas")
+    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates="faltas")
+    unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates="faltas")
