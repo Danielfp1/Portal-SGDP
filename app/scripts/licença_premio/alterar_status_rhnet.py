@@ -54,6 +54,10 @@ def buscar_documentos_assinados(bloco):
                 print("Não existe esse processo no sistema")
                 continue
 
+            if not len(documento["Assinaturas"]) == 3:
+                print(f"Processo {processo} não contém todas as assinaturas!")
+                continue
+
             eventos_json = deepcopy(processo_lp.eventos_json)
             if not eventos_json.get("rhnet"):
                 eventos_json["rhnet"] = {
@@ -66,10 +70,13 @@ def buscar_documentos_assinados(bloco):
             if not eventos_json.get("conclusivo"):
                 eventos_json["conclusivo"] = {
                     "gerado_em": None,
+                    "evento": None,
                     "resposta_lancamento": None,
                     "resultado": None,
                     "usuario": None,
-                    "link": None
+                    "link": None,
+                    "bloco": None,
+                    "assinatura": {}
                 }
 
             status_anterior = processo_lp.status_id

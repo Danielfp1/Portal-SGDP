@@ -73,6 +73,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     validar_evento_documento_lp_service,
     listar_documentos_processo_lp_service,
     detalhar_documentos_processo_lp_service,
+    verificar_assinaturas_e_encaminhar,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
     recomendar_template_despacho_lp_bff_service,
@@ -2705,7 +2706,13 @@ def automacoes_page():
 
         if acao == "DESPACHO":
             ids = dados["ids"]
-            response = inlcuir_despachos_e_prints(ids)
+            bloco = dados["bloco"]
+            response = inlcuir_despachos_e_prints(ids, bloco)
+            return response
+
+        if acao == "ENCAMINHAMENTO":
+            ids = dados["ids"]
+            response = verificar_assinaturas_e_encaminhar(ids)
             return response
         
         else:

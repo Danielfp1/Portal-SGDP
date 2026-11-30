@@ -48,7 +48,7 @@ def incluir_rhnet (data):
                             # Último dia do mês atual
                             ultimo_dia = calendar.monthrange(hoje.year, hoje.month)[1]
                             data_preencher = datetime(hoje.year, hoje.month, ultimo_dia)
-                            ref_pagamento = f"{hoje.month+1}{hoje.year}"
+                            ref_pagamento = f"{hoje.month+1}{hoje.year if hoje.year < 12 else hoje.year + 1}"
                         else:
                             # Último dia do mês anterior
                             primeiro_dia_mes_atual = datetime(hoje.year, hoje.month, 1)
