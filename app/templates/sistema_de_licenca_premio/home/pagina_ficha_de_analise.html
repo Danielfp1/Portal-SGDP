@@ -810,6 +810,7 @@
     var eventosFicha = [];
     var editorDespachoFocado = null;
     var previewEhConcessorio = false;
+    var previewEhCascaRevisao = false;
     var idModeloRecomendado = '';
     var motivoModeloRecomendado = '';
     var OPCOES_MODELO_DESPACHO_FALLBACK = [
@@ -827,6 +828,11 @@
         concessorio_administrativo: true,
         concessorio_prorrogacao: true
     };
+
+    function modeloUsaCascaRevisaoDespacho(templateId) {
+        return !!IDS_CONCESSORIO_DESPACHO[templateId]
+            || templateId === 'encaminhamento_gemos_corset';
+    }
 
     var modalDespacho = document.getElementById('lp-analise-modal-despacho');
     var alertaModalDespacho = document.getElementById('lp-analise-despacho-alerta');
@@ -2669,19 +2675,19 @@
         if (rodapeCoresRevisaoDespacho) {
             rodapeCoresRevisaoDespacho.classList.toggle(
                 'd-none',
-                !(ehPreview && previewEhConcessorio)
+                !(ehPreview && previewEhCascaRevisao)
             );
         }
     }
 
     function aplicarEstadoCoresRevisaoDespacho() {
-        var ligadas = previewEhConcessorio && toggleCoresRevisaoDespacho && toggleCoresRevisaoDespacho.checked;
+        var ligadas = previewEhCascaRevisao && toggleCoresRevisaoDespacho && toggleCoresRevisaoDespacho.checked;
         if (editorEnderecamento) {
-            editorEnderecamento.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorEnderecamento.classList.toggle('lp-despacho-concessorio', previewEhCascaRevisao);
             editorEnderecamento.classList.toggle('lp-revisao-cores-ligadas', ligadas);
         }
         if (editorCorpo) {
-            editorCorpo.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorCorpo.classList.toggle('lp-despacho-concessorio', previewEhCascaRevisao);
             editorCorpo.classList.toggle('lp-revisao-cores-ligadas', ligadas);
         }
         if (legendaCoresRevisaoDespacho) {
@@ -2702,7 +2708,7 @@
     }
 
     function aoEditarTrechoRevisaoDespacho(evento) {
-        if (previewEhConcessorio && evento.currentTarget) {
+        if (previewEhCascaRevisao && evento.currentTarget) {
             var editor = evento.currentTarget;
             var sel = window.getSelection();
             if (sel && sel.anchorNode) {
@@ -2781,7 +2787,7 @@
 
     function htmlEditorParaIncluirDespacho(editor) {
         var html = editor ? String(editor.innerHTML || '') : '';
-        if (!previewEhConcessorio) return html;
+        if (!previewEhCascaRevisao) return html;
         return htmlSemClassesRevisaoDespacho(html);
     }
 
@@ -3120,6 +3126,7 @@
             var secoes = data.conteudo_secoes || [];
             var templatePreview = String(data.template_id || campos.template_id || '').trim();
             previewEhConcessorio = !!IDS_CONCESSORIO_DESPACHO[templatePreview];
+            previewEhCascaRevisao = modeloUsaCascaRevisaoDespacho(templatePreview);
             if (toggleCoresRevisaoDespacho) toggleCoresRevisaoDespacho.checked = true;
             if (editorEnderecamento) {
                 editorEnderecamento.innerHTML = htmlDaSecaoDespacho(secoes, 'Endereçamento-assunto');
@@ -3292,6 +3299,7 @@
             atualizarBotaoIncluirDespacho();
             editorDespachoFocado = null;
             previewEhConcessorio = false;
+            previewEhCascaRevisao = false;
             aplicarEstadoCoresRevisaoDespacho();
         });
     }
