@@ -1,4 +1,4 @@
-﻿<script>
+<script>
     let dados = [];
     let buscaAplicada = '';
     let paginaAtual = 1;
@@ -7,11 +7,6 @@
     let ordemAscendente = false;
 
     const filtroConfigs = {
-        filtroReferencia: {
-            vazio: 'Todas as Referências',
-            valor: item => String(item.referencia_id ?? ''),
-            label: item => String(item.referencia_texto || item.referencia || '')
-        },
         filtroCre: {
             vazio: 'Todas as CREs',
             valor: item => String(item.cre === '-' ? '' : item.cre ?? ''),
@@ -34,7 +29,38 @@
         }
     };
 
+    function extrairMesAnoDeRegistro(registro) {
+        const refTexto = String(registro.referencia_texto || registro.referencia || '');
+        const match = refTexto.match(/\b(\d{1,2})\s*\/\s*(\d{4})\b/);
+        if (match) {
+            return { mes: Number(match[1]), ano: Number(match[2]) };
+        }
+        return { mes: Number(registro.mes || 0), ano: Number(registro.ano || 0) };
+    }
+
+    function registroAtendeReferenciaSelecionada(registro) {
+        const mesSel = Number(document.getElementById('selectMes')?.value || 0);
+        const anoSel = Number(document.getElementById('inputAno')?.value || 0);
+        if (!mesSel || !anoSel) return true;
+        const { mes, ano } = extrairMesAnoDeRegistro(registro);
+        return mes === mesSel && ano === anoSel;
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        const selectMes = document.getElementById('selectMes');
+        const inputAno = document.getElementById('inputAno');
+
+        if (selectMes) {
+            selectMes.addEventListener('change', () => {
+                carregarRegistros();
+            });
+        }
+        if (inputAno) {
+            inputAno.addEventListener('change', () => {
+                carregarRegistros();
+            });
+        }
+
         const buscaInput = document.getElementById('buscaTabela');
         if (buscaInput) {
             buscaInput.addEventListener('keydown', event => {
@@ -121,6 +147,10 @@
 
         const corpo = tabela.querySelector('tbody');
         const url = new URL(tabela.dataset.url, window.location.href);
+        const mesSel = document.getElementById('selectMes')?.value || '';
+        const anoSel = document.getElementById('inputAno')?.value || '';
+        if (mesSel) url.searchParams.set('mes', mesSel);
+        if (anoSel) url.searchParams.set('ano', anoSel);
 
         try {
             const resposta = await fetch(url, {
@@ -134,7 +164,7 @@
             const registros = await resposta.json();
             dados = Array.isArray(registros) ? registros : [];
             atualizarOpcoesFiltros();
-            selecionarReferenciaPadrao();
+            paginaAtual = 1;
             aplicarFiltros();
         } catch (erro) {
             console.error('Erro ao carregar os registros de licença-prêmio:', erro);
@@ -157,6 +187,7 @@
     }
 
     function registroAtendeFiltros(registro, filtros, ignorarId = '') {
+        if (!registroAtendeReferenciaSelecionada(registro)) return false;
         return Object.entries(filtroConfigs).every(([id, config]) => {
             if (id === ignorarId || !filtros[id]) return true;
             return config.valor(registro) === String(filtros[id]);
@@ -165,15 +196,6 @@
 
     function ordenarOpcoes(id, opcoes) {
         return opcoes.sort(([valorA, labelA], [valorB, labelB]) => {
-            if (id === 'filtroReferencia') {
-                const dataA = String(labelA).includes('/')
-                    ? String(labelA).split('/').reverse().join('')
-                    : labelA;
-                const dataB = String(labelB).includes('/')
-                    ? String(labelB).split('/').reverse().join('')
-                    : labelB;
-                return dataB.localeCompare(dataA, 'pt-BR', { numeric: true });
-            }
             return String(labelA).localeCompare(String(labelB), 'pt-BR', {
                 numeric: true,
                 sensitivity: 'base'
@@ -216,32 +238,9 @@
         });
     }
 
-    function selecionarReferenciaPadrao() {
-        const select = document.getElementById('filtroReferencia');
-        if (!select || select.value) return;
-
-        const opcao = Array.from(select.options)
-            .filter(option => option.value)
-            .sort((opcaoA, opcaoB) => {
-                const referenciaA = String(opcaoA.textContent).match(/\b(\d{1,2})\/(\d{4})\b/);
-                const referenciaB = String(opcaoB.textContent).match(/\b(\d{1,2})\/(\d{4})\b/);
-                if (!referenciaA || !referenciaB) return 0;
-
-                const valorA = Number(referenciaA[2]) * 100 + Number(referenciaA[1]);
-                const valorB = Number(referenciaB[2]) * 100 + Number(referenciaB[1]);
-                return valorB - valorA;
-            })[0];
-
-        if (opcao) {
-            select.value = opcao.value;
-            atualizarOpcoesFiltros('filtroReferencia');
-        }
-    }
-
     function getDadosFiltrados() {
         const busca = normalizarTexto(buscaAplicada);
         const filtroAtual = {
-            referencia: document.getElementById('filtroReferencia')?.value || '',
             cre: document.getElementById('filtroCre')?.value || '',
             municipio: document.getElementById('filtroMunicipio')?.value || '',
             lotacao: document.getElementById('filtroLotacao')?.value || '',
@@ -249,6 +248,10 @@
         };
 
         return dados.filter(registro => {
+            if (!registroAtendeReferenciaSelecionada(registro)) {
+                return false;
+            }
+
             const valoresBusca = [
                 registro.processo,
                 registro.cpf,
@@ -265,7 +268,6 @@
             }
 
             const filtrosParaComparar = {
-                filtroReferencia: filtroAtual.referencia,
                 filtroCre: filtroAtual.cre,
                 filtroMunicipio: filtroAtual.municipio,
                 filtroLotacao: filtroAtual.lotacao,
@@ -276,12 +278,13 @@
     }
 
     function obterMesAnoReferencia(registros) {
-        const select = document.getElementById('filtroReferencia');
-        const textoReferencia = select?.selectedOptions?.[0]?.textContent || '';
-        const referencia = textoReferencia.match(/\b(\d{1,2})\/(\d{4})\b/)
-            || String(registros[0]?.referencia_texto || registros[0]?.referencia || '')
-                .match(/\b(\d{1,2})\/(\d{4})\b/);
-
+        const mesSel = document.getElementById('selectMes')?.value || '';
+        const anoSel = document.getElementById('inputAno')?.value || '';
+        if (mesSel && anoSel) {
+            return { mes: String(mesSel).padStart(2, '0'), ano: String(anoSel) };
+        }
+        const referencia = String(registros[0]?.referencia_texto || registros[0]?.referencia || '')
+            .match(/\b(\d{1,2})\/(\d{4})\b/);
         return referencia
             ? { mes: referencia[1].padStart(2, '0'), ano: referencia[2] }
             : { mes: null, ano: null };
@@ -342,8 +345,11 @@
 
         const statusLp = registro.status_lp;
         const ehConcluido = statusLp === 'lp_ajustada';
+        const ehBloqueado = String(registro.situacao_pagamento || '').trim().toLowerCase() === 'bloqueado';
 
-        if (ehConcluido) {
+        if (ehBloqueado) {
+            linha.classList.add('row-bloqueado');
+        } else if (ehConcluido) {
             linha.classList.add('linha-concluida');
         }
 
@@ -371,14 +377,24 @@
 
         // Servidor / Vínculo
         const servidor = document.createElement('td');
-        const nome = document.createElement('div');
+        const nomeWrap = document.createElement('div');
+        nomeWrap.className = 'd-flex align-items-center flex-wrap gap-1';
+        const nome = document.createElement('span');
         nome.className = 'fw-bold text-primary';
         nome.textContent = registro.nome || '';
+        nomeWrap.appendChild(nome);
+        if (ehBloqueado) {
+            const badgeBloq = document.createElement('span');
+            badgeBloq.className = 'badge bg-danger text-white badge-bloqueado';
+            badgeBloq.title = 'Folha / Pagamento Bloqueado no RHNet';
+            badgeBloq.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i>Bloqueado';
+            nomeWrap.appendChild(badgeBloq);
+        }
         const identificacao = document.createElement('div');
         identificacao.className = 'text-muted mt-1';
         identificacao.style.fontSize = '0.78rem';
         identificacao.innerHTML = `CPF: ${escapeHtml(registro.cpf || '')}<br>Vínculo: ${escapeHtml(registro.matricula || '')}`;
-        servidor.append(nome, identificacao);
+        servidor.append(nomeWrap, identificacao);
         linha.appendChild(servidor);
 
         // CRE / Município

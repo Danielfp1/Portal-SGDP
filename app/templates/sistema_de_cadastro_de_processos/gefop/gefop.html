@@ -24,6 +24,18 @@
     .table-hover .row-concluido:hover > th {
         background-color: #dee2e6 !important;
     }
+    tr.row-bloqueado,
+    tr.row-bloqueado > td,
+    tr.row-bloqueado > th {
+        background-color: #ffe5e5 !important;
+    }
+    tr.row-bloqueado > td:first-child {
+        border-left: 4px solid #dc3545 !important;
+    }
+    .table-hover tr.row-bloqueado:hover > td,
+    .table-hover tr.row-bloqueado:hover > th {
+        background-color: #ffd6d6 !important;
+    }
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO GEFOP</h1>
@@ -153,15 +165,21 @@
                         </thead>
                         <tbody>
                             {% for p in processos %}
+                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'enviado_goiasprev' %}row-concluido{% elif p.status == 'concluido' %}row-concluido{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                            <tr class="{% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'enviado_goiasprev' %}row-concluido{% elif p.status == 'concluido' %}row-concluido{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}" {% if p.status != 'lancado_rhnet' %}disabled{% endif %}>
                                 </td>
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
-                                    <div class="fw-bold">{{ p.servidor_nome }}</div>
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <span class="fw-bold">{{ p.servidor_nome }}</span>
+                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
+                                        </span>
+                                    </div>
                                     <small class="text-muted">{{ p.servidor_cpf }}</small>
                                 </td>
                                 <td>
