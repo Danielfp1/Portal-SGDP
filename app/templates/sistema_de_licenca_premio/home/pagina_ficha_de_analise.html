@@ -593,6 +593,19 @@
                             Inserir
                         </button>
                     </div>
+                    <div class="d-flex flex-column flex-grow-1">
+                        <label for="lp-select-erro-material" class="form-label mb-1 small fw-semibold">Erro material?</label>
+                        <select id="lp-select-erro-material" class="form-select form-select-sm mb-2">
+                            <option value="0" selected>Nenhum erro material</option>
+                            <option value="1">Termos do período aquisitivo divergentes</option>
+                            <option value="2">Numeração que inclui intervalos interrompidos</option>
+                            <option value="3">Numeração com lacuna</option>
+                            <option value="4">Período ou dado de outro vínculo</option>
+                            <option value="5">Divergência entre o relatório e a parte dispositiva do ato</option>
+                            <option value="6">Inexatidão de identificação</option>
+                        </select>
+                    </div>
+                    <div id="lp-erro-material-alert-info" class="alert alert-info py-2 px-3 small mb-2" role="alert" hidden></div>
                     <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
                     <div id="lp-analise-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
@@ -797,6 +810,7 @@
     var eventosFicha = [];
     var editorDespachoFocado = null;
     var previewEhConcessorio = false;
+    var previewEhCascaRevisao = false;
     var idModeloRecomendado = '';
     var motivoModeloRecomendado = '';
     var OPCOES_MODELO_DESPACHO_FALLBACK = [
@@ -814,6 +828,11 @@
         concessorio_administrativo: true,
         concessorio_prorrogacao: true
     };
+
+    function modeloUsaCascaRevisaoDespacho(templateId) {
+        return !!IDS_CONCESSORIO_DESPACHO[templateId]
+            || templateId === 'encaminhamento_gemos_corset';
+    }
 
     var modalDespacho = document.getElementById('lp-analise-modal-despacho');
     var alertaModalDespacho = document.getElementById('lp-analise-despacho-alerta');
@@ -1543,11 +1562,11 @@
         .then(function (result) {
             var data = result.data || {};
             if (data.reload) {
-                window.location.href = data.redirect || urlVoltar || window.location.href;
+                window.location.href = urlVoltar || data.redirect || window.location.href;
                 return;
             }
             if (data.status === 'success') {
-                window.location.href = data.redirect || urlVoltar || window.location.href;
+                window.location.href = urlVoltar || data.redirect || window.location.href;
                 return;
             }
             mostrarErro(data.message || 'Erro ao enviar a ficha ao SEI.');
@@ -2656,19 +2675,19 @@
         if (rodapeCoresRevisaoDespacho) {
             rodapeCoresRevisaoDespacho.classList.toggle(
                 'd-none',
-                !(ehPreview && previewEhConcessorio)
+                !(ehPreview && previewEhCascaRevisao)
             );
         }
     }
 
     function aplicarEstadoCoresRevisaoDespacho() {
-        var ligadas = previewEhConcessorio && toggleCoresRevisaoDespacho && toggleCoresRevisaoDespacho.checked;
+        var ligadas = previewEhCascaRevisao && toggleCoresRevisaoDespacho && toggleCoresRevisaoDespacho.checked;
         if (editorEnderecamento) {
-            editorEnderecamento.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorEnderecamento.classList.toggle('lp-despacho-concessorio', previewEhCascaRevisao);
             editorEnderecamento.classList.toggle('lp-revisao-cores-ligadas', ligadas);
         }
         if (editorCorpo) {
-            editorCorpo.classList.toggle('lp-despacho-concessorio', previewEhConcessorio);
+            editorCorpo.classList.toggle('lp-despacho-concessorio', previewEhCascaRevisao);
             editorCorpo.classList.toggle('lp-revisao-cores-ligadas', ligadas);
         }
         if (legendaCoresRevisaoDespacho) {
@@ -2689,7 +2708,7 @@
     }
 
     function aoEditarTrechoRevisaoDespacho(evento) {
-        if (previewEhConcessorio && evento.currentTarget) {
+        if (previewEhCascaRevisao && evento.currentTarget) {
             var editor = evento.currentTarget;
             var sel = window.getSelection();
             if (sel && sel.anchorNode) {
@@ -2768,7 +2787,7 @@
 
     function htmlEditorParaIncluirDespacho(editor) {
         var html = editor ? String(editor.innerHTML || '') : '';
-        if (!previewEhConcessorio) return html;
+        if (!previewEhCascaRevisao) return html;
         return htmlSemClassesRevisaoDespacho(html);
     }
 
@@ -2950,7 +2969,14 @@
         });
     }
 
-    function validarCamposDespacho() {
+    function validarCamposDespacho(visualizar) {
+        if (visualizar != true) {
+            const corpo_documento = document.getElementById("lp-analise-despacho-editor-corpo");
+            const campos_erro_material = corpo_documento.querySelectorAll("button");
+            if (campos_erro_material.length > 0) {
+                return { ok: false, mensagem: "Termine de preencher os campos de erro material manualmente, revise o documento por botões e/ou textos em vermelho."};
+            }
+        }
         var eventoReq = protocoloEscolhidoAtual() || numeroEventoPorChave('evento_requerimento');
         if (!processo) {
             return { ok: false, mensagem: 'Processo não informado.' };
@@ -3054,11 +3080,13 @@
     }
 
     function visualizarDespacho() {
+        document.getElementById("lp-select-erro-material").value = 0;
+        document.getElementById("lp-erro-material-alert-info").hidden = true;
         if (!urlPreviewDespacho) {
             erroSemCampo('URL de preview não configurada.');
             return;
         }
-        var campos = validarCamposDespacho();
+        var campos = validarCamposDespacho(true);
         if (!campos.ok) {
             setAlertaModalDespacho(campos.mensagem);
             return;
@@ -3098,6 +3126,7 @@
             var secoes = data.conteudo_secoes || [];
             var templatePreview = String(data.template_id || campos.template_id || '').trim();
             previewEhConcessorio = !!IDS_CONCESSORIO_DESPACHO[templatePreview];
+            previewEhCascaRevisao = modeloUsaCascaRevisaoDespacho(templatePreview);
             if (toggleCoresRevisaoDespacho) toggleCoresRevisaoDespacho.checked = true;
             if (editorEnderecamento) {
                 editorEnderecamento.innerHTML = htmlDaSecaoDespacho(secoes, 'Endereçamento-assunto');
@@ -3124,7 +3153,7 @@
             return;
         }
         abortarDetalharDocumentos();
-        var campos = validarCamposDespacho();
+        var campos = validarCamposDespacho(false);
         if (!campos.ok) {
             setAlertaModalDespacho(campos.mensagem);
             return;
@@ -3270,6 +3299,7 @@
             atualizarBotaoIncluirDespacho();
             editorDespachoFocado = null;
             previewEhConcessorio = false;
+            previewEhCascaRevisao = false;
             aplicarEstadoCoresRevisaoDespacho();
         });
     }
@@ -3404,6 +3434,201 @@
     });
 
 })();
+
+function btn_info_inserir_manual(event='') {
+    const event_target = event.currentTarget.parentElement;
+
+    event_target.innerHTML = "";
+    event_target.classList = "";
+    event_target.style.color = "";
+    event_target.focus();
+
+    const range = document.createRange();
+    const selection = window.getSelection();
+    range.selectNodeContents(event_target);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
+function btn_erro_material_01_choice_01() {
+    const span_choice_01 = document.getElementById("erro_material_01_choices");
+
+    span_choice_01.innerHTML = `o afastamento que deslocou o termo final em&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA]</span>`;
+    span_choice_01.style.color = "";
+}
+function btn_erro_material_01_choice_02() {
+    const span_choice_01 = document.getElementById("erro_material_01_choices");
+
+    span_choice_01.innerHTML = `a recontagem havida em&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA]</span>`;
+    span_choice_01.style.color = "";
+}
+
+function erro_material_01_choices_optional_decline() {
+    const span_area = document.getElementById("erro_material_01_choices_optional");
+    span_area.innerHTML = "";
+}
+function erro_material_01_choices_optional_accept() {
+    const span_area = document.getElementById("erro_material_01_choices_optional");
+
+    span_area.innerHTML = `&nbsp;em razão de <span id='erro_material_01_choices' style='color: red'><button onclick='btn_erro_material_01_choice_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>[o afastamento que deslocou o termo final / <button onclick='btn_erro_material_01_choice_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>a recontagem havida] <span style="color: black;">em</span> <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>&nbsp;[DATA]</span></span>`;
+    span_area.style.color = "";
+}
+
+function btn_erro_material_04_choice_01() {
+    const span_area = document.getElementById("span_erro_material_04_choices_01");
+
+    span_area.innerHTML = `o interregno de&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA] a [DATA]</span>`
+    span_area.style.color = "";
+}
+function btn_erro_material_04_choice_02() {
+    const span_area = document.getElementById("span_erro_material_04_choices_01");
+
+    span_area.innerHTML = `o vínculo nº&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]</span>`
+    span_area.style.color = "";
+}
+function btn_erro_material_04_choice_03() {
+    const span_area = document.getElementById("span_erro_material_05_choices_02");
+
+    span_area.innerHTML = `outro vínculo do interessado(a)`;
+    span_area.style.color = "";
+}
+function btn_erro_material_04_choice_04() {
+    const span_area = document.getElementById("span_erro_material_05_choices_02");
+
+    span_area.innerHTML = `registro estranho a estes autos`;
+    span_area.style.color = "";
+}
+
+function btn_erro_material_05_choice_01() {
+    const span_area = document.getElementById("span_erro_material_05_choice_01");
+
+    span_area.innerHTML = `à fruição no interregno de <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA] a [DATA]</span>`;
+    span_area.style.color = "";
+}
+function btn_erro_material_05_choice_02() {
+    const span_area = document.getElementById("span_erro_material_05_choice_01");
+
+    span_area.innerHTML = `ao <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[ORDINAL]</span>&nbsp;período`;
+    span_area.style.color = "";
+}
+
+function btn_erro_material_06_choice_01_01() {
+    const span_area = document.getElementById("span_erro_material_06_choice_01")
+
+    span_area.innerHTML = `O Despacho nº&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]</span>`;
+    span_area.style.color = "";
+}
+function btn_erro_material_06_choice_01_02() {
+    const span_area = document.getElementById("span_erro_material_06_choice_01")
+
+    span_area.innerHTML = `A Portaria nº&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]</span>`;
+    span_area.style.color = "";
+}
+function btn_erro_material_06_choice_01_03() {
+    const span_area = document.getElementById("span_erro_material_06_choice_01")
+
+    span_area.innerHTML = `A Ficha de Análise`;
+    span_area.style.color = "";
+}
+
+function btn_erro_material_05_choice_02_01() {
+    const span_area = document.getElementById("span_erro_material_06_choice_02");
+
+    span_area.innerHTML = `o cargo do interessado(a) como “<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[descrição divergente]</span>”`;
+    span_area.style.color = "";
+}
+function btn_erro_material_05_choice_02_02() {
+    const span_area = document.getElementById("span_erro_material_06_choice_02");
+
+    span_area.innerHTML = ` o nome como “<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[grafia divergente]</span>”`;
+    span_area.style.color = "";
+}
+function btn_erro_material_05_choice_02_03() {
+    const span_area = document.getElementById("span_erro_material_06_choice_02");
+
+    span_area.innerHTML = `a lotação como “<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[unidade divergente]</span>”`;
+    span_area.style.color = "";
+}
+
+function btn_lp_alinea_erro_material_01() {
+    const span_alinea = document.getElementById("span-lp-alinea-erro-material");
+    span_alinea.innerHTML = `na indicação dos termos do período aquisitivo`;
+    span_alinea.style.color = "";
+}
+function btn_lp_alinea_erro_material_02() {
+    const span_alinea = document.getElementById("span-lp-alinea-erro-material");
+    span_alinea.innerHTML = `na numeração dos períodos concedidos`;
+    span_alinea.style.color = "";
+}
+function btn_lp_alinea_erro_material_03() {
+    const span_alinea = document.getElementById("span-lp-alinea-erro-material");
+    span_alinea.innerHTML = `na identificação do vínculo`;
+    span_alinea.style.color = "";
+}
+
+const select_erro_material = document.getElementById("lp-select-erro-material");
+select_erro_material.addEventListener("change", (event) => {
+    const valor_select_erro_material = parseInt(select_erro_material.value);
+    const lp_area_erro_material = document.getElementById("lp-area-erro-material");
+    const lp_area_erro_material_alinea = document.getElementById("lp-area-erro-material-alinea");
+    const lp_area_erro_material_encaminhamento = document.getElementById("lp-area-erro-material-encaminhamento");
+    const alert_info = document.getElementById("lp-erro-material-alert-info");
+    
+    if (valor_select_erro_material === 0) {
+        lp_area_erro_material.innerHTML = "";
+        lp_area_erro_material_alinea.innerHTML = "";
+        lp_area_erro_material_encaminhamento.innerHTML = "";
+        alert_info.hidden = true;
+        alert_info.textContent = "";
+        return;
+    }
+    else if (valor_select_erro_material === 1) {
+        lp_area_erro_material.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Antes de concluir, impõe-se esclarecer divergência verificada entre o ato concessório e a apuração ora procedida. O Despacho nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>, proferido nos autos do Processo nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]</span>, indicou, como período aquisitivo correspondente à licença concedida, o interregno de <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA] a [DATA]</span>. A apuração dos assentamentos funcionais demonstra, todavia, que o período aquisitivo efetivamente implementado correu de <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[DATA] a [DATA]</span><span style='color: red;' id='erro_material_01_choices_optional'>&nbsp;<span><button onclick='erro_material_01_choices_optional_decline()' class="btn btn-danger d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-x"></i></button><button onclick='erro_material_01_choices_optional_accept()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button></span>[em razão de [o afastamento que deslocou o termo final / a recontagem havida] em [DATA]]</span>.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Trata-se de erro material na indicação dos termos do período aquisitivo, que não altera o objeto do ato nem o seu conteúdo decisório. O que se concedeu e se usufruiu foram, exatamente, os períodos em que havia direito adquirido, e nenhum outro restou em aberto. A inexatidão não cria período aquisitivo adicional, não confere direito a nova fruição e não compromete a validade do ato, porquanto não se cuida de vício de legalidade, que atrairia o disposto no art. 53 da Lei estadual nº 13.800/2001, mas de mero defeito de expressão, corrigível a qualquer tempo por simples retificação, mediante apostila no assentamento funcional do interessado(a), sem qualquer efeito sobre a fruição já ocorrida.</p>`
+
+        alert_info.hidden = false;
+        alert_info.textContent = `Termo inicial deslocado, ano digitado errado.`;
+    }
+    else if (valor_select_erro_material === 2) {
+        lp_area_erro_material.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Antes de concluir, impõe-se esclarecer divergência de numeração verificada no ato concessório. O Despacho nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>&nbsp;referiu-se aos períodos como <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[“2º, 3º e 4º”]</span>, numeração que computou, como quinquênio autônomo, intervalo cuja contagem foi interrompida e reiniciada. Pelo critério de apuração adotado, a interrupção não faz nascer quinquênio próprio, mas determina a recontagem do mesmo quinquênio que se encontrava em curso, de sorte que a numeração correta é a dos quinquênios efetivamente adquiridos, em sequência, correspondendo os períodos concedidos ao <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[“1º, ao 2º e ao 3º”]</span>&nbsp;quinquênios.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Trata-se de erro material na numeração dos períodos, que não altera o objeto do ato nem o seu conteúdo decisório. O que se concedeu e se usufruiu foram, exatamente, os períodos em que havia direito adquirido, e nenhum outro restou em aberto. A inexatidão não cria período aquisitivo adicional, não confere direito a nova fruição e não compromete a validade do ato, porquanto não se cuida de vício de legalidade, que atrairia o disposto no art. 53 da Lei estadual nº 13.800/2001, mas de mero defeito de expressão, corrigível a qualquer tempo por simples retificação, mediante apostila no assentamento funcional do interessado(a), sem qualquer efeito sobre a fruição já ocorrida.</p>`
+
+        alert_info.hidden = false;
+        alert_info.textContent = `Ex.: "2º, 3º e 4º" quando são três os adquiridos.`;
+    }
+    else if (valor_select_erro_material === 3) {
+        lp_area_erro_material.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Antes de concluir, impõe-se esclarecer divergência de numeração verificada no ato concessório. O Despacho nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>&nbsp;identificou os períodos concedidos como&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[“1º e 2º”]</span>, ao passo que a apuração demonstra corresponderem eles ao&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[“2º” e ao “3º”]</span>&nbsp;quinquênios implementados. Consigne-se expressamente que a lacuna na numeração não indica quinquênio pendente de fruição: todos os períodos adquiridos foram concedidos e usufruídos, nada remanescendo em aberto.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Trata-se de erro material na numeração dos períodos, que não altera o objeto do ato nem o seu conteúdo decisório. O que se concedeu e se usufruiu foram, exatamente, os períodos em que havia direito adquirido, e nenhum outro restou em aberto. A inexatidão não cria período aquisitivo adicional, não confere direito a nova fruição e não compromete a validade do ato, porquanto não se cuida de vício de legalidade, que atrairia o disposto no art. 53 da Lei estadual nº 13.800/2001, mas de mero defeito de expressão, corrigível a qualquer tempo por simples retificação, mediante apostila no assentamento funcional do interessado(a), sem qualquer efeito sobre a fruição já ocorrida.</p>`
+
+        alert_info.hidden = false;
+        alert_info.textContent = `Ex.: "1º e 2º" para o 2º e o 3º intervalos.`;
+    }
+    else if (valor_select_erro_material === 4) {
+        lp_area_erro_material.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Antes de concluir, impõe-se esclarecer divergência verificada no ato concessório. O Despacho nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>&nbsp;consignou&nbsp;<span id="span_erro_material_04_choices_01" style="color:red;">[<button onclick='btn_erro_material_04_choice_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>o interregno de [DATA] a [DATA] /<button onclick='btn_erro_material_04_choice_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>o vínculo nº [Nº]]</span>, que não corresponde ao vínculo nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]</span>, ora em exame, mas a&nbsp;<span id="span_erro_material_05_choices_02" class="conteudo-insercao-manual" style="color:red;">[<button onclick='btn_erro_material_04_choice_03()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>outro vínculo do interessado(a)&nbsp;/<button onclick='btn_erro_material_04_choice_04()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>registro estranho a estes autos]</span>. A apuração relativa ao vínculo em exame demonstra que <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[o que a apuração mostra]</span>.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Trata-se de erro material na identificação do vínculo, que não altera o objeto do ato nem o seu conteúdo decisório. O que se concedeu e se usufruiu foram, exatamente, os períodos em que havia direito adquirido, e nenhum outro restou em aberto. A inexatidão não cria período aquisitivo adicional, não confere direito a nova fruição e não compromete a validade do ato, porquanto não se cuida de vício de legalidade, que atrairia o disposto no art. 53 da Lei estadual nº 13.800/2001, mas de mero defeito de expressão, corrigível a qualquer tempo por simples retificação, mediante apostila no assentamento funcional do interessado(a), sem qualquer efeito sobre a fruição já ocorrida.</p>`
+
+        // alert_info.hidden = false;
+        // alert_info.textContent = ``;
+    }
+    else if (valor_select_erro_material === 5) {
+        lp_area_erro_material.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Antes de concluir, impõe-se esclarecer divergência interna verificada no ato concessório. O relatório do Despacho nº&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>&nbsp;fez menção&nbsp;<span id="span_erro_material_05_choice_01" style="color: red;"><button onclick='btn_erro_material_05_choice_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>[à fruição no interregno de [DATA] a [DATA] /<button onclick='btn_erro_material_05_choice_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>&nbsp;ao [ORDINAL] período]</span>, que, todavia, não foi objeto da parte dispositiva, na qual se concedeu exclusivamente&nbsp;<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[discriminar o que foi concedido]</span>. Prevalece, como é próprio, a parte dispositiva, única apta a produzir o efeito concessivo, de modo que o interregno mencionado no relatório não encontra suporte em período aquisitivo nem foi deferido.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Trata-se de erro material entre o relatório e a parte dispositiva do ato, que não altera o objeto do ato nem o seu conteúdo decisório. O que se concedeu e se usufruiu foram, exatamente, os períodos em que havia direito adquirido, e nenhum outro restou em aberto. A inexatidão não cria período aquisitivo adicional, não confere direito a nova fruição e não compromete a validade do ato, porquanto não se cuida de vício de legalidade, que atrairia o disposto no art. 53 da Lei estadual nº 13.800/2001, mas de mero defeito de expressão, corrigível a qualquer tempo por simples retificação, mediante apostila no assentamento funcional do interessado(a), sem qualquer efeito sobre a fruição já ocorrida.</p>`
+
+        alert_info.hidden = false;
+        alert_info.textContent = `Usar quando o relatório menciona fruição ou período que a parte dispositiva não concedeu.`;
+    }
+    else if (valor_select_erro_material === 6) {
+        lp_area_erro_material.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Antes de concluir, impõe-se registrar inexatidão de identificação verificada nos autos.&nbsp;<span id="span_erro_material_06_choice_01" style="color: red;">[<button onclick='btn_erro_material_06_choice_01_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 75px; height: 30px;" contenteditable="false">portaria</button><button onclick='btn_erro_material_06_choice_01_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 85px; height: 30px;" contenteditable="false">despacho</button><button onclick='btn_erro_material_06_choice_01_03()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false">ficha</button>A Portaria nº [Nº]&nbsp;/&nbsp;O Despacho nº [Nº]&nbsp;/&nbsp; A Ficha de Análise]</span>&nbsp;descreve&nbsp;<span id="span_erro_material_06_choice_02" style="color: red;">[<button onclick='btn_erro_material_05_choice_02_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false">cargo</button><button onclick='btn_erro_material_05_choice_02_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 50px; height: 30px;" contenteditable="false">nome</button><button onclick='btn_erro_material_05_choice_02_03()' class="btn btn-success d-inline-flex align-items-center justify-content-center ms-1 me-1" style="width: 70px; height: 30px;" contenteditable="false">unidade</button>o cargo do interessado(a) como “[descrição divergente]”&nbsp;/&nbsp;o nome como “[grafia divergente]”&nbsp;/&nbsp;&nbsp;a lotação como “[unidade divergente]”]</span>, ao passo que <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[a fonte correta]</span>&nbsp;registra “<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[descrição correta]</span>”. A divergência não compromete a identificação do interessado(a), inequívoca pelo CPF e pelo número de vínculo, nem a substância da apuração, mas convém seja uniformizada nos assentamentos.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Trata-se de erro material de digitação, que não altera o objeto do ato nem o seu conteúdo decisório. O que se concedeu e se usufruiu foram, exatamente, os períodos em que havia direito adquirido, e nenhum outro restou em aberto. A inexatidão não cria período aquisitivo adicional, não confere direito a nova fruição e não compromete a validade do ato, porquanto não se cuida de vício de legalidade, que atrairia o disposto no art. 53 da Lei estadual nº 13.800/2001, mas de mero defeito de expressão, corrigível a qualquer tempo por simples retificação, mediante apostila no assentamento funcional do interessado(a), sem qualquer efeito sobre a fruição já ocorrida.</p>`
+
+        alert_info.hidden = false;
+        alert_info.textContent = `Grafia do nome, descrição do cargo, classe e nível, lotação.`;
+    }
+
+    if (valor_select_erro_material === 3) {
+        lp_area_erro_material_alinea.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Verificou-se, no Despacho nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>, erro material&nbsp;<span id="span-lp-alinea-erro-material" style="color: red;">[<button onclick='btn_lp_alinea_erro_material_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>na indicação dos termos do período aquisitivo&nbsp;/&nbsp;<button onclick='btn_lp_alinea_erro_material_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>na numeração dos períodos concedidos&nbsp/&nbsp;<button onclick='btn_lp_alinea_erro_material_03()' class="btn btn-success d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>na identificação do vínculo]</span>, que não altera o objeto do ato, não cria período aquisitivo adicional nem confere direito a nova fruição, recomendando-se a sua correção por apostila no assentamento funcional do interessado(a); consignando-se que a lacuna na numeração não indica quinquênio pendente de fruição</p>`;
+    }
+    else {
+        lp_area_erro_material_alinea.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Verificou-se, no Despacho nº <span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[Nº]/[ANO]</span>/SEDUC/<span class="conteudo-insercao-manual" style="color:red;"><button onclick='btn_info_inserir_manual(event)' class="btn btn-info d-inline-flex align-items-center justify-content-center btn-editar-insercao-manual" contenteditable="false" style="width: 50px; height: 30px;"><i class="bi bi-pencil-square"></i></button>[UNIDADE]</span>, erro material&nbsp;<span id="span-lp-alinea-erro-material" style="color: red;">[<button onclick='btn_lp_alinea_erro_material_01()' class="btn btn-success d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>na indicação dos termos do período aquisitivo&nbsp;/&nbsp;<button onclick='btn_lp_alinea_erro_material_02()' class="btn btn-success d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>na numeração dos períodos concedidos&nbsp/&nbsp;<button onclick='btn_lp_alinea_erro_material_03()' class="btn btn-success d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 30px;" contenteditable="false"><i class="bi bi-check-lg"></i></button>na identificação do vínculo]</span>, que não altera o objeto do ato, não cria período aquisitivo adicional nem confere direito a nova fruição, recomendando-se a sua correção por apostila no assentamento funcional do interessado(a).</p>`;
+    }
+
+    lp_area_erro_material_encaminhamento.innerHTML = `<p class='Texto_Justificado_Recuo_Primeira_Linha'>Encaminhem-se os autos à Supervisão de Cadastro Ativo e Inativo, para registro e para a correção, por apostila, do erro material apontado nesta manifestação.</p>`
+})
 </script>
 
 {% endblock %}

@@ -402,14 +402,19 @@ def historico_processo_lp_service(
     return dados or {"status": "success"}
 
 
-def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
+def buscar_processos_atribuidos_a_mim_service(analista_id: Any = None) -> Dict[str, Any]:
     """
-    Encaminha a chamada para a API SGDP (BFF) e retorna os processos LP
-    atribuídos ao usuário logado (SGDP_SISTEMA_LP_PROCESSOS.analista_id).
+    Encaminha a listagem para a API SGDP.
+
+    Sem analista_id, a fila é a de quem está logado. O id de outra pessoa
+    só vale para Atribuidor SUPLIC (3) e Desenvolvedor (11).
     """
+    corpo: Dict[str, Any] = {}
+    if analista_id is not None and str(analista_id).strip() != "":
+        corpo["analista_id"] = analista_id
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/processos_atribuidos_a_mim",
-        json={},
+        json=corpo,
         timeout=60,
     )
     try:

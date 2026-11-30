@@ -291,4 +291,154 @@ window.marcarCienciaProcessoNovo = async function(superintendenteId) {
         console.error(error);
     }
 };
+
+window.verificarBloqueioIndividual = async function(dadosProcesso, btnTrigger) {
+    if (!confirm(`Deseja verificar no RHNet a situação de bloqueio de pagamento do servidor ${dadosProcesso.servidor_nome} (Processo ${dadosProcesso.processo})?`)) {
+        return;
+    }
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    const htmlOriginal = btnTrigger ? btnTrigger.innerHTML : '';
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+        }
+
+        if (typeof getCredentials === 'function' && !await getCredentials('Expresso')) {
+            return;
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_verificar_bloqueio_individual') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...dadosProcesso,
+                cpf: dadosProcesso.servidor_cpf,
+                mes: mes,
+                ano: ano
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            if (btnTrigger && data.bloqueado) {
+                btnTrigger.classList.remove('btn-outline-danger');
+                btnTrigger.classList.add('btn-danger');
+                btnTrigger.title = 'Situação de Pagamento: Bloqueado';
+
+                const tr = btnTrigger.closest('tr');
+                if (tr) {
+                    tr.classList.add('row-bloqueado');
+                    const badgeNome = tr.querySelector('.badge-bloqueado');
+                    if (badgeNome) badgeNome.classList.remove('d-none');
+                }
+            }
+            const tipoModal = data.bloqueado ? 'warning' : 'success';
+            if (typeof modalAviso === 'function') {
+                modalAviso(tipoModal, 'Verificação de Bloqueio', data.message || 'Verificação concluída.');
+            } else {
+                alert(data.message || 'Verificação concluída.');
+            }
+        } else {
+            const tipoAlerta = data.status === 'warning' ? 'warning' : 'error';
+            if (typeof modalAviso === 'function') {
+                modalAviso(tipoAlerta, 'Aviso na Verificação', data.message || 'Não foi possível verificar o bloqueio.');
+            } else {
+                alert(data.message || 'Não foi possível verificar o bloqueio.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao verificar bloqueio individual:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao verificar bloqueio no RHNet.');
+        } else {
+            alert('Erro de comunicação ao verificar bloqueio no RHNet.');
+        }
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = false;
+            btnTrigger.innerHTML = htmlOriginal;
+        }
+    }
+};
+
+window.verificarBloqueioLote = async function(btnTrigger) {
+    const checkedBoxes = Array.from(document.querySelectorAll('.proc-checkbox:checked'));
+    const selectedIds = checkedBoxes.map(cb => cb.value);
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    const msgConfirm = selectedIds.length > 0
+        ? `Deseja verificar o bloqueio de pagamento no RHNet para os ${selectedIds.length} processo(s) selecionado(s) na referência ${String(mes).padStart(2, '0')}/${ano}?`
+        : `Deseja verificar o bloqueio de pagamento em lote no RHNet para todos os processos desta referência (${String(mes).padStart(2, '0')}/${ano})?`;
+
+    if (!confirm(msgConfirm)) return;
+
+    const htmlOriginal = btnTrigger ? btnTrigger.innerHTML : '';
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Verificando...';
+        }
+
+        if (typeof getCredentials === 'function' && !await getCredentials('Expresso')) {
+            return;
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_verificar_bloqueio_lote') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                mes: mes,
+                ano: ano,
+                selected_ids: selectedIds
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && (data.status === 'success' || data.status === 'warning')) {
+            if (typeof modalAviso === 'function') {
+                modalAviso(data.status, 'Verificação de Bloqueio em Lote', data.message || 'Lote de bloqueio verificado com sucesso.');
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                alert(data.message || 'Lote de bloqueio verificado com sucesso.');
+                window.location.reload();
+            }
+        } else {
+            if (typeof modalAviso === 'function') {
+                modalAviso('error', 'Erro no Lote', data.message || 'Erro ao verificar bloqueio em lote no RHNet.');
+            } else {
+                alert(data.message || 'Erro ao verificar bloqueio em lote no RHNet.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao verificar bloqueio em lote:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao verificar bloqueio em lote no RHNet.');
+        } else {
+            alert('Erro de comunicação ao verificar bloqueio em lote no RHNet.');
+        }
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = false;
+            btnTrigger.innerHTML = htmlOriginal;
+        }
+    }
+};
 </script>

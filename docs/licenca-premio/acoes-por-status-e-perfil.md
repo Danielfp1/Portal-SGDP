@@ -14,6 +14,7 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 - A API decide; o JS mapeia `id` → classe CSS / `dataset` / texto.
 - O clique revalida no servidor.
 - Desenvolvedor (11) vê as ações do perfil **dono** daquele status.
+- Atribuidor SUPLIC (3) e Desenvolvedor (11) executam a ação do próprio perfil mesmo quando `analista_id` é de outra pessoa. A atribuição não muda. O histórico grava quem clicou. Analista SUPLIC (2) e GEMOS (8) continuam só na própria linha.
 
 ## Matriz (implementado vs previsto)
 
@@ -34,8 +35,8 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 
 ## Listagem
 
-A tela **Processos Atribuídos a Mim** é acessível a SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11) e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
-A tela **Processos Atribuídos a Mim** é acessível a SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11) e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
+A tela **Processos Atribuídos a Mim** é acessível a SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11). Sem `analista_id`, a fila é a do caller. O 3 e o 11 escolhem outra pessoa no select **Atribuído a** e executam a ação do próprio perfil nessa linha. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
+A tela **Processos Atribuídos a Mim** é acessível a SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11). Sem `analista_id`, a fila é a do caller. O 3 e o 11 escolhem outra pessoa no select **Atribuído a** e executam a ação do próprio perfil nessa linha. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
 
 Sem `acoes` (ou lista vazia) → coluna mostra `—`.
 
