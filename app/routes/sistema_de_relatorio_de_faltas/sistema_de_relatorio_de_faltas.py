@@ -5,17 +5,22 @@
 # Imports padrões
 import os
 import tempfile
+import threading
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session, send_file
+from datetime import date, datetime
+from email.utils import parsedate_to_datetime
+from flask import Blueprint, flash, redirect, request, url_for, render_template, jsonify, current_app, session
 from werkzeug.utils import secure_filename
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.utils.acessos_utils import get_nivel_acesso_usuario
+from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import (
-    atualiza_tabela_service,
-    obter_dados_dashboard_faltas_service
+    executar_atualizacao_background,
+    obter_dados_dashboard_faltas_service,
+    obter_status_job,
+    registrar_job_atualizacao,
+    solicitar_cancelamento_job,
 )
 
 ################################################################################################################################################################################################
@@ -28,14 +33,51 @@ sistema_de_relatorio_de_faltas_blueprint = Blueprint("sistema_de_relatorio_de_fa
 # Rotas
 ################################################################################################################################################################################################
 
+def modulacao_esta_ativa(modulacao: dict, hoje: date) -> bool:
+    data_fim = _para_date(modulacao.get("data_fim"))
+    data_retirada = _para_date(modulacao.get("data_retirada"))
+
+    fim_valido = data_fim is None or data_fim > hoje
+    retirada_valida = data_retirada is None or data_retirada > hoje
+    return fim_valido and retirada_valida
+
+def _para_date(valor) -> date | None:
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str):
+        try:
+            # Converte o formato da session do Flask: 'Tue, 19 May 2026 00:00:00 GMT'
+            return parsedate_to_datetime(valor).date()
+        except (TypeError, ValueError):
+            # Fallback caso venha em formato ISO: '2026-05-19'
+            return datetime.fromisoformat(valor).date()
+    return None
+
 @sistema_de_relatorio_de_faltas_blueprint.route("/", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def dashboard_faltas():
+
+    hoje = date.today()
+
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
+    
+    modulacoes = session.get("modulacao") or []
+    if isinstance(modulacoes, dict):
+        modulacoes = [modulacoes]
+
+    coordenacoes_ids = []
+
+    for mod in modulacoes:
+        if modulacao_esta_ativa(mod, hoje):
+            coordenacoes_ids.append(mod["unidade"]["coordenacao_regional_id"])
 
     if nivel_acesso < 2:
-        dados_bi = obter_dados_dashboard_faltas_service(coordencao_id=session['modulacao']['unidade']['coordenacao_regional']['id'])
+        dados_bi = obter_dados_dashboard_faltas_service(coordenacoes_ids=coordenacoes_ids)
     else:
         dados_bi = obter_dados_dashboard_faltas_service()
     
@@ -52,17 +94,14 @@ def atualizar_faltas():
     arquivo = request.files.get("arquivo_faltas")
 
     if not arquivo or arquivo.filename == "":
-      flash("Nenhum arquivo foi selecionado para atualização.", "warning")
-      return redirect(url_for(".dashboard_faltas"))
+        return jsonify({"status": "erro", "mensagem": "Nenhum arquivo foi selecionado para atualização."}), 400
 
     nome_seguro = secure_filename(arquivo.filename)
     if not nome_seguro.lower().endswith(".xls"):
-      flash(
-          "Formato inválido. Envie o relatório no formato .xls exportado pelo"
-          " SFR.",
-          "danger",
-      )
-      return redirect(url_for(".dashboard_faltas"))
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Formato inválido. Envie o relatório no formato .xls exportado pelo SFR.",
+        }), 400
 
     caminho_temporario = None
     try:
@@ -71,21 +110,65 @@ def atualizar_faltas():
           arquivo.save(temp_file.name)
           caminho_temporario = temp_file.name
 
-        resultado = atualiza_tabela_service(caminho_temporario)
+        job_id = registrar_job_atualizacao(session["servidor"]["id"])
+        app_real = current_app._get_current_object()
 
-        flash(
-            f"Planilha atualizada com sucesso (Ref: {resultado['mes_referencia']})! "
-            f"Inseridos: {resultado['registros_inseridos']} | "
-            f"Atualizados: {resultado['registros_atualizados']} | "
-            f"Abonados/Removidos: {resultado['registros_removidos_abono']}.",
-            "success",
+        thread = threading.Thread(
+            target=executar_atualizacao_background,
+            args=(app_real, job_id, caminho_temporario),
+            daemon=True,
         )
-    
-    except Exception as e:
-        flash(f"Falha ao atualizar a planilha de faltas: {str(e)}", "danger")
+        thread.start()
 
-    finally:
+        return jsonify({
+            "status": "iniciado",
+            "job_id": job_id,
+            "status_url": url_for(".status_atualizacao", job_id=job_id),
+            "cancelar_url": url_for(".cancelar_atualizacao", job_id=job_id),
+        }), 202
+
+    except Exception as e:
         if caminho_temporario and os.path.exists(caminho_temporario):
             os.remove(caminho_temporario)
+        return jsonify({
+            "status": "erro",
+            "mensagem": f"Falha ao iniciar atualização da planilha: {str(e)}",
+        }), 500
 
-    return redirect(url_for(".dashboard_faltas"))
+@sistema_de_relatorio_de_faltas_blueprint.route("/status_atualizacao/<job_id>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+def status_atualizacao(job_id: str):
+    job = obter_status_job(job_id)
+    if not job:
+        return jsonify({"status": "nao_encontrado", "mensagem": "Tarefa de atualização não encontrada."}), 404
+
+    if job["status"] == "concluido" and job.get("resultado"):
+        res = job["resultado"]
+        flash(
+            f"Planilha atualizada com sucesso (Ref: {res['mes_referencia']})! "
+            f"Inseridos: {res['registros_inseridos']} | "
+            f"Atualizados: {res['registros_atualizados']} | "
+            f"Abonados/Removidos: {res['registros_removidos_abono']}.",
+            "success",
+        )
+
+    return jsonify({
+        "status": job["status"],
+        "progresso": job["progresso"],
+        "mensagem": job["mensagem"],
+        "erro": job["erro"],
+    })
+
+@sistema_de_relatorio_de_faltas_blueprint.route("/cancelar_atualizacao/<job_id>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+def cancelar_atualizacao(job_id: str):
+    encontrado = solicitar_cancelamento_job(job_id)
+    if not encontrado:
+        return jsonify({"status": "nao_encontrado", "mensagem": "Tarefa não encontrada ou já encerrada."}), 404
+
+    return jsonify({
+        "status": "cancelamento_solicitado",
+        "mensagem": "Interrupção solicitada. Aguardando reversão segura...",
+    })
