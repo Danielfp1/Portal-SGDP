@@ -1556,11 +1556,11 @@
         .then(function (result) {
             var data = result.data || {};
             if (data.reload) {
-                window.location.href = data.redirect || urlVoltar || window.location.href;
+                window.location.href = urlVoltar || data.redirect || window.location.href;
                 return;
             }
             if (data.status === 'success') {
-                window.location.href = data.redirect || urlVoltar || window.location.href;
+                window.location.href = urlVoltar || data.redirect || window.location.href;
                 return;
             }
             mostrarErro(data.message || 'Erro ao enviar a ficha ao SEI.');

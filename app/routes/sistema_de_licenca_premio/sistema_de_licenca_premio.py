@@ -236,6 +236,17 @@ def home_page():
     )
 
 
+def _url_fila_processos_atribuidos(analista_id: str = "") -> str:
+    """Listagem. Com id numérico, o endereço mantém a pessoa da fila."""
+    texto = (analista_id or "").strip()
+    if texto.isdigit() and int(texto) > 0:
+        return url_for(
+            "sistema_de_licenca_premio.processos_atribuidos_a_mim",
+            analista_id=texto,
+        )
+    return url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
+
+
 @sistema_de_licenca_premio_blueprint.route("/ficha_de_analise", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
@@ -253,7 +264,9 @@ def ficha_de_analise_page():
 
     voltar_href = url_for("sistema_de_licenca_premio.home_page")
     if processo:
-        voltar_href = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
+        voltar_href = _url_fila_processos_atribuidos(
+            request.args.get("analista_id") or ""
+        )
 
     if processo and vinculo_id:
         try:
@@ -321,7 +334,9 @@ def relatorio_de_modulacao_page():
 
     vinculo_id = (request.args.get("vinculo_id") or "").strip()
     processo = (request.args.get("processo") or "").strip()
-    listagem = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
+    listagem = _url_fila_processos_atribuidos(
+        request.args.get("analista_id") or ""
+    )
 
     if not processo or not vinculo_id:
         if processo and not vinculo_id:
@@ -1089,7 +1104,24 @@ def processos_atribuidos_a_mim_listar():
     if not acesso_processos_atribuidos_a_mim_lp():
         return _resposta_processos_atribuidos_a_mim_negada(json_response=True)
     try:
-        resultado = buscar_processos_atribuidos_a_mim_service()
+        payload = request.get_json(silent=True) or {}
+        resultado = buscar_processos_atribuidos_a_mim_service(
+            analista_id=payload.get("analista_id"),
+        )
+        if resultado.get("pessoa_nao_encontrada"):
+            flash(
+                resultado.get("message")
+                or "Pessoa não encontrada. Exibindo os processos atribuídos a você.",
+                "warning",
+            )
+            return jsonify({
+                "status": "success",
+                "pessoa_nao_encontrada": True,
+                "reload": True,
+                "redirect": url_for(
+                    "sistema_de_licenca_premio.processos_atribuidos_a_mim"
+                ),
+            }), 200
         status_code = 200 if resultado.get("status") == "success" else (
             resultado.get("http_status") or 500
         )

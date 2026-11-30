@@ -214,6 +214,11 @@
         min-width: 12rem;
     }
 
+    #lp-meus-wrap-atribuido .form-select {
+        min-width: 16rem;
+        max-width: 24rem;
+    }
+
     .lp-busca-processo-wrap {
         display: flex;
         align-items: center;
@@ -311,15 +316,19 @@
     <div class="lp-meus-layout">
         <div class="lp-meus-inner">
 
-            <h2 class="text-center my-3">Processos Atribuídos a Mim</h2>
+            <h2 class="text-center my-3" id="lp-meus-titulo">Processos Atribuídos a Mim</h2>
 
-            <p class="text-center text-muted small mb-3">
+            <p class="text-center text-muted small mb-3" id="lp-meus-subtitulo">
                 Processos de Licença Prêmio atribuídos a você.
             </p>
 
             <div id="lp-meus-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
             <div class="lp-filtros-toolbar mb-3">
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-none flex-column align-items-center justify-content-center" id="lp-meus-wrap-atribuido">
+                    <label for="lp-meus-atribuido" class="form-label small mb-1 text-muted">Atribuído a</label>
+                    <select class="form-select form-select-sm" id="lp-meus-atribuido" aria-label="Atribuído a"></select>
+                </div>
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
                     <label for="lp-meus-filtro-status" class="form-label small mb-1 text-muted">Status</label>
                     <select class="form-select form-select-sm" id="lp-meus-filtro-status" aria-label="Filtrar por status">
@@ -714,6 +723,11 @@
         var btnPrev = document.getElementById('lp-meus-btn-anterior');
         var btnNext = document.getElementById('lp-meus-btn-proximo');
         var selFiltroStatus = document.getElementById('lp-meus-filtro-status');
+        var wrapAtribuido = document.getElementById('lp-meus-wrap-atribuido');
+        var selAtribuido = document.getElementById('lp-meus-atribuido');
+        var tituloFila = document.getElementById('lp-meus-titulo');
+        var subtituloFila = document.getElementById('lp-meus-subtitulo');
+        var preenchendoAtribuido = false;
         var inputBuscaProcesso = document.getElementById('lp-meus-busca-processo');
         var btnBuscarProcesso = document.getElementById('lp-meus-btn-buscar');
         var btnModalGerarDespacho = document.getElementById('btn-modal-gerar-despacho');
@@ -764,7 +778,10 @@
             carregouAlgumaVez: false,
             rowsAll: [],
             rowsVisiveis: [],
-            ordemPosicao: null
+            ordemPosicao: null,
+            meuId: '',
+            pessoaId: '',
+            textoSemProcesso: 'Nenhum processo atribuído a você.'
         };
 
         function setErro(msg) {
@@ -2010,6 +2027,7 @@
             if (idLinhaAberta) params.set('processo_lp_id', idLinhaAberta);
             if (vinculoId) params.set('vinculo_id', vinculoId);
             if (cpf) params.set('cpf', cpf);
+            anexarAnalistaNaQuery(params);
             var query = params.toString();
             window.location.href = urlFichaAnalise + (query ? ('?' + query) : '');
         }
@@ -2019,6 +2037,7 @@
             var params = new URLSearchParams();
             if (processo) params.set('processo', processo);
             if (vinculoId) params.set('vinculo_id', vinculoId);
+            anexarAnalistaNaQuery(params);
             var query = params.toString();
             window.location.href = urlRelatorioDeModulacao + (query ? ('?' + query) : '');
         }
@@ -2786,7 +2805,7 @@
                 tdEmpty.className = 'text-center text-muted py-3';
                 tdEmpty.textContent = filtrosAtivos() ?
                     'Nenhum processo com os filtros atuais.' :
-                    'Nenhum processo atribuído a você.';
+                    state.textoSemProcesso;
                 trEmpty.appendChild(tdEmpty);
                 tbody.appendChild(trEmpty);
                 return;
@@ -2845,7 +2864,7 @@
                 if (state.total === 0) {
                     resumo.textContent = filtrosAtivos() ?
                         'Nenhum processo com os filtros atuais.' :
-                        'Nenhum processo atribuído a você.';
+                        state.textoSemProcesso;
                 } else {
                     resumo.textContent = 'Mostrando ' + inicio + '–' + fim + ' de ' + state.total + ' processo(s).';
                 }
@@ -2879,13 +2898,97 @@
             atualizarUiPaginacao();
         }
 
+        function analistaIdDoEndereco() {
+            return (new URLSearchParams(window.location.search).get('analista_id') || '').trim();
+        }
+
+        function enderecoDaFila(idPessoa) {
+            var url = new URL(window.location.href);
+            url.search = '';
+            if (idPessoa && String(idPessoa) !== String(state.meuId || '')) {
+                url.searchParams.set('analista_id', String(idPessoa));
+            }
+            return url.pathname + url.search;
+        }
+
+        function anexarAnalistaNaQuery(params) {
+            var id = analistaIdDoEndereco();
+            if (id) params.set('analista_id', id);
+        }
+
+        function mostrarSelectAtribuido(mostrar) {
+            if (!wrapAtribuido) return;
+            wrapAtribuido.classList.toggle('d-none', !mostrar);
+            wrapAtribuido.classList.toggle('d-flex', !!mostrar);
+        }
+
+        function atualizarCabecalho(pessoa) {
+            var nome = pessoa && pessoa.nome ? String(pessoa.nome).trim() : '';
+            var deOutraPessoa = !!(pessoa && pessoa.eu === false && nome);
+            if (!deOutraPessoa) {
+                if (tituloFila) tituloFila.textContent = 'Processos Atribuídos a Mim';
+                if (subtituloFila) {
+                    subtituloFila.textContent = 'Processos de Licença Prêmio atribuídos a você.';
+                }
+                state.textoSemProcesso = 'Nenhum processo atribuído a você.';
+                return;
+            }
+            if (tituloFila) tituloFila.textContent = 'Processos Atribuídos a ' + nome;
+            if (subtituloFila) {
+                subtituloFila.textContent = 'Processos de Licença Prêmio atribuídos a ' + nome + '.';
+            }
+            state.textoSemProcesso = 'Nenhum processo atribuído a ' + nome + '.';
+        }
+
+        function preencherSelectAtribuido(data) {
+            if (!selAtribuido) return;
+            if (!data || !data.pode_escolher_fila) {
+                mostrarSelectAtribuido(false);
+                return;
+            }
+            var opcoes = Array.isArray(data.opcoes_atribuidos) ? data.opcoes_atribuidos : [];
+            var pessoa = data.pessoa || {};
+            preenchendoAtribuido = true;
+            selAtribuido.innerHTML = '';
+            state.meuId = '';
+            opcoes.forEach(function(op) {
+                var opt = document.createElement('option');
+                opt.value = op.id != null ? String(op.id) : '';
+                opt.textContent = op.nome != null ? String(op.nome) : '';
+                if (op.eu) state.meuId = opt.value;
+                selAtribuido.appendChild(opt);
+            });
+            if (pessoa.id != null) {
+                selAtribuido.value = String(pessoa.id);
+                state.pessoaId = String(pessoa.id);
+            }
+            preenchendoAtribuido = false;
+            mostrarSelectAtribuido(true);
+        }
+
+        function limparEnderecoSeForEu(data) {
+            var pessoa = data && data.pessoa;
+            if (!data || !data.pode_escolher_fila || !pessoa || pessoa.eu === false) return;
+            if (!analistaIdDoEndereco()) return;
+            var limpa = new URL(window.location.href);
+            limpa.searchParams.delete('analista_id');
+            window.history.replaceState(null, '', limpa.pathname + limpa.search);
+        }
+
         function aplicarResposta(data) {
+            if (data && data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
             if (!data || data.status !== 'success') {
                 setErro((data && data.message) ? data.message : 'Resposta inválida do servidor.');
                 return;
             }
 
             limparErro();
+            atualizarCabecalho(data.pessoa);
+            preencherSelectAtribuido(data);
+            limparEnderecoSeForEu(data);
             state.rowsAll = data.rows || [];
             state.carregouAlgumaVez = true;
             preencherSelectStatus(state.rowsAll);
@@ -2897,12 +3000,16 @@
             limparErro();
             renderSkeleton();
 
+            var corpo = {};
+            var idUrl = analistaIdDoEndereco();
+            if (idUrl) corpo.analista_id = idUrl;
+
             fetch(urlListar, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({})
+                    body: JSON.stringify(corpo)
                 })
                 .then(function(resp) {
                     return resp.json().then(function(data) {
@@ -2946,6 +3053,15 @@
         if (selFiltroStatus) {
             selFiltroStatus.addEventListener('change', function() {
                 aplicarFiltrosCliente();
+            });
+        }
+
+        if (selAtribuido) {
+            selAtribuido.addEventListener('change', function() {
+                if (preenchendoAtribuido) return;
+                var escolhido = selAtribuido.value;
+                if (!escolhido || escolhido === state.pessoaId) return;
+                window.location.href = enderecoDaFila(escolhido);
             });
         }
 

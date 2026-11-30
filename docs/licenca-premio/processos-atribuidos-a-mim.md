@@ -4,8 +4,7 @@
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
-A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11); o caller vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
-A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11); o caller vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
+A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio a partir de `SGDP_SISTEMA_LP_PROCESSOS`. Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11). Sem `analista_id` no endereço, a fila é a de quem está logado. Atribuidor SUPLIC (3) e Desenvolvedor (11) podem abrir a fila de outra pessoa. Analista SUPLIC (2), GEVAN (6) e GEMOS (8) ignoram esse parâmetro. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
 **Analisar** (status 1), **Gerar ficha de análise** (status 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
 
@@ -19,7 +18,7 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | Card na home | **Processos Atribuídos a Mim** — 2, 3, 6, 8 e 11 (`acesso_processos_atribuidos_a_mim_lp`) |
 | Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` + `acesso_processos_atribuidos_a_mim_lp()` |
 | Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11, 2 e 3) |
-| Gate API (listagem) | acesso ao sistema LP; filtro `analista_id` = caller |
+| Gate API (listagem) | acesso ao sistema LP. Fila do caller; `analista_id` de outra pessoa só para 3 e 11 |
 | Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/listar` |
@@ -53,6 +52,8 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | Quem acessa a tela hoje | 2, 3, 6, 8 e 11 |
 | Quem vê botões de despacho hoje | SUPLIC (2 e 3) e Desenvolvedor (11) |
 
+Atribuidor SUPLIC (3) e Desenvolvedor (11) escolhem outra pessoa e executam a ação do próprio perfil nessa linha. A atribuição não muda. O histórico grava quem clicou. Analista SUPLIC (2), GEVAN (6) e GEMOS (8) ignoram `analista_id` de outra pessoa e seguem com a recusa "não atribuído a você" fora da própria linha. O 3 não ganha ação de GEMOS. O 11 executa a ação do perfil dono daquele status, inclusive GEMOS.
+
 ## Fluxo
 
 ```mermaid
@@ -61,7 +62,7 @@ flowchart LR
     Tela -->|POST /processos_atribuidos_a_mim/listar| BFF[Portal BFF]
     BFF -->|POST /api/.../processos_atribuidos_a_mim| API[sgdp API]
     API --> JWT[JWT → Usuario.id]
-    JWT --> Query[ProcessoLP.analista_id\n= usuario_id]
+    JWT --> Query[ProcessoLP.analista_id\n= fila pedida]
 ```
 
 A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuir-processo.md](atribuir-processo.md); papéis em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)).
@@ -74,7 +75,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
 | Critério | Valor |
 |----------|-------|
 | Tabela | `SGDP_SISTEMA_LP_PROCESSOS` (`ProcessoLP`) |
-| Filtro | `analista_id` = `Usuario.id` do caller. Fora desta lista: status 11 (Finalizado) e 12 (Finalizado Indeferido). Outra linha ativa do mesmo número, em outro status, continua. 9 e 10 continuam |
+| Filtro | Sem `analista_id` no corpo, `Usuario.id` do caller. Para 3 e 11, o id pedido quando a pessoa existe. Fora desta lista: status 11 (Finalizado) e 12 (Finalizado Indeferido). Outra linha ativa do mesmo número, em outro status, continua. 9 e 10 continuam |
 | Invalidado | `invalidado = false` |
 | Status | Join com `SGDP_SISTEMA_LP_PROCESSOS_STATUS` |
 | Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. `interessados` e `cpf` vêm do servidor do vínculo gravado (`ProcessoLP.vinculo_id`, senão o de `RegistroInteressados`); sem vínculo, texto SEI e CPF vazio. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
@@ -132,6 +133,16 @@ Erro de permissão (sem acesso ao sistema LP):
 
 HTTP **403**.
 
+Para o 3 e o 11, o sucesso também traz `pode_escolher_fila`, `pessoa` (`id`, `nome`, `eu`) e `opcoes_atribuidos`. Id que não é usuário:
+
+```json
+{
+  "status": "success",
+  "pessoa_nao_encontrada": true,
+  "message": "Pessoa não encontrada. Exibindo os processos atribuídos a você."
+}
+```
+
 ## Interface (Portal)
 
 Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mim.html`
@@ -157,7 +168,23 @@ A API devolve os processos do analista, sem status 11 nem 12 (`POST /processos_a
 
 **Atualizar**, na mesma barra, recarrega a página.
 
-Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.*
+Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo, na própria fila: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.* Na fila de outra pessoa, a lista vazia usa o nome dela.
+
+### Fila de outra pessoa
+
+Select **Atribuído a**, à esquerda do Status. Só o Atribuidor SUPLIC (3) e o Desenvolvedor (11) veem (`pode_escolher_fila`). Analista SUPLIC (2), GEVAN (6) e GEMOS (8) não veem o select. O endereço com id de outra pessoa não muda a lista deles.
+
+Opções: você e quem tem pelo menos um processo na fila (mesma regra da tela, fora status 11 e 12). Nome de A a Z. O rótulo é só o nome; nomes iguais se repetem. O valor é o id. Você entra mesmo sem processo. A resposta traz `opcoes_atribuidos` e `pessoa` (`id`, `nome`, `eu`).
+
+A tela abre em você, no endereço limpo, sem id. Outra pessoa entra como `?analista_id=`. Escolher você de novo tira o parâmetro. Trocar a pessoa recarrega na hora, zera Status, número e ordenação por posição, e abre a fila inteira. Esses filtros valem só enquanto a pessoa não muda e não entram no endereço.
+
+Título em você: **Processos Atribuídos a Mim**. Subtítulo: **Processos de Licença Prêmio atribuídos a você.** Em outra pessoa, os dois usam o nome: **Processos Atribuídos a {nome}** e **Processos de Licença Prêmio atribuídos a {nome}.**
+
+Pessoa real sem processo: o select continua nela, a tabela fica vazia e, se ela não entraria na lista, a opção aparece nesta visita. Id que não é usuário: a API devolve `pessoa_nao_encontrada`. O Portal grava flash `warning` com "Pessoa não encontrada. Exibindo os processos atribuídos a você." e o front abre o endereço limpo, na sua fila.
+
+Voltar de Analisar, da ficha, do despacho (a volta da ficha usa `voltar_href`) e do relatório de modulação devolve a mesma pessoa. A listagem recarrega e os filtros recomeçam. O relatório tem o link **Voltar para Processos Atribuídos a Mim**.
+
+Os botões são os do perfil de quem está logado. `analista_id` da linha não muda.
 
 ### Coluna Processo
 
