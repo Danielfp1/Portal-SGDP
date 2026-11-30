@@ -2673,6 +2673,7 @@ def automacoes_page():
     response = buscar_registros_automaçoes()
 
     if response["status"] != "success":
+        flash(response["message"], response["status"])
         return redirect(url_for('sistema_de_licenca_premio.home_page', **request.args))
 
     processos = response["processos"]
