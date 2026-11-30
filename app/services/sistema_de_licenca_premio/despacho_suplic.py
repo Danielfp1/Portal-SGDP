@@ -64,6 +64,8 @@ IDS_CONCESSORIO_TEXTO_NOVO = frozenset({
     "concessorio_professor",
     "concessorio_administrativo",
 })
+ID_ENCAMINHAMENTO_GEMOS_CORSET = "encaminhamento_gemos_corset"
+NOME_GEMOS = "Gerência de Modulação dos Servidores"
 STATUS_DESPACHO_CONCESSORIO = 8
 MENSAGEM_SEM_RANKING_CONCESSORIO = (
     "Ranking LP não encontrado para o vínculo. "
@@ -73,6 +75,24 @@ TOKENS_HTML_DESPACHO = frozenset({
     "quinquenios",
     "periodos",
     "trecho_interrompidos",
+    "identificacao_funcional",
+    "frase_lei",
+    "frase_gemos",
+    "ancora_requerimento",
+    "ancora_ficha",
+})
+CHAVES_REVISAO_ENCAMINHAMENTO = frozenset({
+    "cpf",
+    "cargo",
+    "funcao",
+    "vinculo",
+    "cre",
+    "lotacao",
+    "assunto",
+    "nome_servidor",
+    "frase_registros",
+    "quesito_i",
+    "quesito_iv",
 })
 CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
     "cpf",
@@ -329,17 +349,26 @@ def _substituir_tokens_sobrantes(html_template: str) -> str:
     return _TOKEN_SOBRA_RE.sub(_trocar, html_template)
 
 
-def _valor_placeholder_concessorio(chave: str, valor: str) -> str:
+def _valor_placeholder_concessorio(
+    chave: str,
+    valor: str,
+    chaves_revisao: frozenset[str] | None = None,
+) -> str:
     """
     No concessório, valor visível ganha a classe azul.
     Endereço de link e número já dentro do <a> ficam só escapados.
     Vazio permanece vazio — inclusive periodos_usufruidos.
     """
+    chaves = (
+        CHAVES_REVISAO_SISTEMA_DESPACHO
+        if chaves_revisao is None
+        else chaves_revisao
+    )
     if chave in TOKENS_HTML_DESPACHO:
         return valor
     if not valor:
         return ""
-    if chave in CHAVES_REVISAO_SISTEMA_DESPACHO:
+    if chave in chaves:
         return _span_revisao(valor, CLASSE_REVISAO_SISTEMA)
     return html.escape(valor, quote=True)
 
@@ -502,13 +531,18 @@ def _substituir_placeholders_concessorio(
     valores: dict[str, str],
     *,
     marcar_sobra: bool = True,
+    chaves_revisao: frozenset[str] | None = None,
 ) -> str:
     """Substitui placeholders do concessório. A sobra vira colchete só na prorrogação."""
     saida = html_template
     for chave in sorted(valores, key=len, reverse=True):
         saida = saida.replace(
             f"@{chave}@",
-            _valor_placeholder_concessorio(chave, valores[chave]),
+            _valor_placeholder_concessorio(
+                chave,
+                valores[chave],
+                chaves_revisao,
+            ),
         )
     if not marcar_sobra:
         return saida
@@ -580,6 +614,198 @@ def _preencher_concessorio_texto_novo(
         else "não demanda contratação temporária"
     )
     valores.update(_flexao_pessoa(dados.get("sexo")))
+
+
+def _eh_professor_lp(tipo_cargo: Any, cargo: Any) -> bool:
+    """Mesma regra do concessório: tipo Prof ou a palavra professor no cargo."""
+    tipo = str(tipo_cargo or "").strip().casefold()
+    if tipo in {"prof", "professor"}:
+        return True
+    return "professor" in str(cargo or "").casefold()
+
+
+def _flexao_encaminhamento(sexo: Any) -> dict[str, str]:
+    """
+    Concordância do encaminhamento GEMOS e CORSET.
+    A flexão fica na cor do texto. Sem M ou F, permanece a forma com (a).
+    """
+    base = _flexao_pessoa(sexo)
+    codigo = str(sexo or "").strip().casefold()
+    if codigo in {"f", "feminino"}:
+        extra = {
+            "modulado": "modulada",
+            "lotado": "lotada",
+            "acusado": "acusada",
+            "de_requerente": "da requerente",
+            "artigo_lei_admin": "à servidora administrativa",
+        }
+    elif codigo in {"m", "masculino"}:
+        extra = {
+            "modulado": "modulado",
+            "lotado": "lotado",
+            "acusado": "acusado",
+            "de_requerente": "do requerente",
+            "artigo_lei_admin": "ao servidor administrativo",
+        }
+    else:
+        extra = {
+            "modulado": "modulado(a)",
+            "lotado": "lotado(a)",
+            "acusado": "acusado(a)",
+            "de_requerente": "do(a) requerente",
+            "artigo_lei_admin": "ao(à) servidor(a) administrativo(a)",
+        }
+    return {**base, **extra}
+
+
+def _ancora_evento_despacho(numero: str, link: str) -> str:
+    """Âncora azul do evento. Sem número, o lugar fica vazio para o analista completar."""
+    if not _texto_presente(numero):
+        return ""
+    href = html.escape(link, quote=True)
+    rotulo = html.escape(numero, quote=True)
+    return (
+        f'<a href="{href}" class="{CLASSE_REVISAO_SISTEMA}" '
+        f'target="_blank" rel="noopener noreferrer">{rotulo}</a>'
+    )
+
+
+def _trecho_lotacao_encaminhamento(lotado: str, lotacao: str, cre: str | None) -> str:
+    """Oração de lotação e regional. Sem lotação, a oração sai."""
+    if not _texto_presente(lotacao):
+        return ""
+    nome_lotacao = f"<b>{_span_revisao(lotacao, CLASSE_REVISAO_SISTEMA)}</b>"
+    if _eh_centralizada(cre):
+        return f"{lotado} na unidade de lotação {nome_lotacao}"
+    curto = _nome_cre_curto(cre)
+    regional = curto if _texto_presente(curto) else "jurisdição"
+    nome_regional = _span_revisao(regional, CLASSE_REVISAO_SISTEMA)
+    return (
+        f"{lotado} em {nome_lotacao}, da Coordenação Regional de Educação de {nome_regional}"
+    )
+
+
+def _identificacao_encaminhamento(
+    *,
+    professor: bool,
+    cargo: str,
+    funcao: str,
+    lotacao: str,
+    cre: str | None,
+    flexao: dict[str, str],
+) -> str:
+    """Frase do cargo, da função e da lotação, com o dado preenchido em azul."""
+    partes = [
+        "ocupante do cargo efetivo de "
+        + _span_revisao(cargo, CLASSE_REVISAO_SISTEMA)
+    ]
+    if _texto_presente(funcao):
+        nome_funcao = _span_revisao(funcao, CLASSE_REVISAO_SISTEMA)
+        if professor:
+            partes.append(f"{flexao['modulado']} na função {nome_funcao}")
+        else:
+            partes.append(f"em exercício da função {nome_funcao}")
+    lotacao_txt = _trecho_lotacao_encaminhamento(flexao["lotado"], lotacao, cre)
+    if lotacao_txt:
+        partes.append(lotacao_txt)
+    return ", ".join(partes)
+
+
+def _frases_perfil_encaminhamento(professor: bool, flexao: dict[str, str]) -> dict[str, str]:
+    """Lei, manifestação da GEMOS e quesitos (i) e (iv), conforme o perfil."""
+    if professor:
+        return {
+            "frase_lei": _span_revisao(
+                "Lei estadual nº 13.909/2001, aplicável ao professor",
+                CLASSE_REVISAO_SISTEMA,
+            ),
+            "frase_gemos": (
+                f'<span class="{CLASSE_REVISAO_SISTEMA}">A primeira, a cargo da '
+                f"<b>{NOME_GEMOS}</b>, destina-se a apurar a repercussão "
+                "do afastamento sobre a regularidade da oferta educacional e a eventual "
+                "necessidade de contratação temporária de professor substituto, elemento "
+                "que integra o próprio requisito legal relativo à inexistência de déficit."
+                "</span>"
+            ),
+            "frase_registros": "modulação",
+            "quesito_i": "com a discriminação de sua carga horária por turno",
+            "quesito_iv": (
+                "se o afastamento acarretará a necessidade de contratação temporária "
+                "de servidor substituto, e por qual período, com indicação da hipótese "
+                "legal autorizadora e de eventual impedimento à contratação, inclusive "
+                "de ordem eleitoral."
+            ),
+        }
+    return {
+        "frase_lei": _span_revisao(
+            "Lei estadual nº 10.460/1988, aplicável " + flexao["artigo_lei_admin"],
+            CLASSE_REVISAO_SISTEMA,
+        ),
+        "frase_gemos": (
+            f'<span class="{CLASSE_REVISAO_SISTEMA}">A primeira, a cargo da '
+            f"<b>{NOME_GEMOS}</b>, destina-se a apurar a continuidade dos "
+            "serviços da unidade de lotação, suporte fático indispensável à motivação "
+            "do juízo discricionário da Administração.</span>"
+        ),
+        "frase_registros": "lotação",
+        "quesito_i": (
+            "com a discriminação das atribuições efetivamente exercidas e do respectivo turno"
+        ),
+        "quesito_iv": (
+            "se o afastamento acarretará comprometimento da continuidade dos serviços, "
+            "em que extensão e por qual período."
+        ),
+    }
+
+
+def _preencher_encaminhamento_gemos_corset(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    dados: dict[str, Any],
+    evento_requerimento: str,
+    evento_ficha: str,
+) -> None:
+    """
+    Monta o encaminhamento GEMOS e CORSET.
+    Nome, CPF, cargo, vínculo e requerimento ausentes interrompem o visualizar.
+    """
+    if not _texto_presente(valores.get("cargo", "")):
+        raise MontagemDespachoSuplicError(
+            "Cargo do vínculo não encontrado para montar o despacho."
+        )
+    if not _texto_presente(valores.get("vinculo", "")):
+        raise MontagemDespachoSuplicError(
+            "Vínculo não encontrado para montar o despacho."
+        )
+    if not _texto_presente(evento_requerimento):
+        raise MontagemDespachoSuplicError(
+            "Informe o documento de requerimento antes de gerar o despacho."
+        )
+
+    flexao = _flexao_encaminhamento(dados.get("sexo"))
+    professor = _eh_professor_lp(tokens.get("tipo_cargo"), dados.get("cargo_atual"))
+    funcao = str(valores.get("funcao") or "").strip()
+    valores.update(flexao)
+    valores.update(_frases_perfil_encaminhamento(professor, flexao))
+    valores["identificacao_funcional"] = _identificacao_encaminhamento(
+        professor=professor,
+        cargo=valores["cargo"],
+        funcao=funcao,
+        lotacao=valores.get("lotacao", ""),
+        cre=dados.get("cre"),
+        flexao=flexao,
+    )
+    valores["ancora_requerimento"] = _ancora_evento_despacho(
+        evento_requerimento,
+        valores.get("link_acesso", ""),
+    )
+    if _texto_presente(evento_ficha):
+        valores["ancora_ficha"] = _ancora_evento_despacho(
+            evento_ficha,
+            _link_acesso_documento(evento_ficha),
+        )
+        return
+    valores["ancora_ficha"] = ""
 
 
 def montar_conteudo_secoes_despacho_suplic(
@@ -714,13 +940,35 @@ def montar_conteudo_secoes_despacho_suplic(
         enderecamento = remover_paragrafo_funcao(enderecamento)
 
     texto_novo = template_escolhido in IDS_CONCESSORIO_TEXTO_NOVO
+    eh_encaminhamento = template_escolhido == ID_ENCAMINHAMENTO_GEMOS_CORSET
     if texto_novo:
         _preencher_concessorio_texto_novo(valores, tokens, dados)
+    if eh_encaminhamento:
+        _preencher_encaminhamento_gemos_corset(
+            valores,
+            tokens,
+            dados,
+            evento_req,
+            evento_ficha_txt,
+        )
     if texto_novo:
         enderecamento = _substituir_placeholders_concessorio(
             enderecamento, valores, marcar_sobra=False,
         )
         corpo = _substituir_placeholders_concessorio(corpo, valores, marcar_sobra=False)
+    elif eh_encaminhamento:
+        enderecamento = _substituir_placeholders_concessorio(
+            enderecamento,
+            valores,
+            marcar_sobra=False,
+            chaves_revisao=CHAVES_REVISAO_ENCAMINHAMENTO,
+        )
+        corpo = _substituir_placeholders_concessorio(
+            corpo,
+            valores,
+            marcar_sobra=False,
+            chaves_revisao=CHAVES_REVISAO_ENCAMINHAMENTO,
+        )
     elif eh_concessorio:
         enderecamento = _substituir_placeholders_concessorio(enderecamento, valores)
         corpo = _substituir_placeholders_concessorio(corpo, valores)
