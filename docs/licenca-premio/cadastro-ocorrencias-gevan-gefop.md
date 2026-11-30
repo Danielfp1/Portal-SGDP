@@ -13,17 +13,21 @@ A inclusão manual de **Licença-Prêmio** no modal de Cálculo é outro fluxo: 
 
 ## Perfis e cards da home
 
-A home (`/sistema_de_licenca_premio/`) mostra cards conforme acesso **exclusivo** (`home.html` + `usuarios_permitidos_lp`).
+O card **Cadastrar Ocorrência GEVAN** aparece para os papéis 2, 3, 5, 6, 7, 8, 9, 10 e 11 (`acesso_card_ocorrencia_gevan_lp`). O card **Cadastrar Ocorrência GEFOP** volta com o mesmo nome, só para 7 e 11 (`acesso_card_ocorrencia_gefop_lp`), entre o da GEVAN e **Lançar e Comunicar**. O 11 entra pelo helper `acesso_exclusivo_lp`.
 
-| `nivel_acesso_id` | Unidade / papel | Cards visíveis |
-|-------------------|-----------------|----------------|
-| 6 | GEVAN | **Cadastrar Ocorrência GEVAN** |
-| 7 | GEFOP | **Cadastrar Ocorrência GEFOP** |
-| 11 | Desenvolvedor | Todos os cards, inclusive GEVAN e GEFOP |
+| `nivel_acesso_id` | Papel | Card GEVAN | Card GEFOP |
+|-------------------|-------|------------|------------|
+| 2 | SUPLIC | sim | |
+| 3 | Atribuidor SUPLIC | sim | |
+| 5 | CORSET | sim | |
+| 6 | GEVAN | sim | |
+| 7 | GEFOP | sim | sim |
+| 8 | GEMOS | sim | |
+| 9 | Analista Final | sim | |
+| 10 | SGDP | sim | |
+| 11 | Desenvolvedor | sim | sim |
 
-GEVAN (6) **não** acessa rotas GEFOP; GEFOP (7) **não** acessa rotas GEVAN (o decorator global `>=` não vale sozinho no LP). Com `LP_LIBERADO_PARA_UNIDADES = True`, Atribuir e Consulta abrem para o Atribuidor (3) + 11. Não há card Cálculo na home.
-
-Sem permissão, o card **não aparece** (não há card cinza “Indisponível” na home LP).
+A GEFOP vê o card da GEVAN. As rotas não ganham gate: `GET /cadastrar_ocorrencia_gevan` continua só com login; `GET /cadastrar_ocorrencia_gefop` continua no nível "Analista 2". Sem permissão de card, o card **não aparece** (não há card cinza “Indisponível” na home LP).
 
 ## Fluxo
 
@@ -125,7 +129,7 @@ O cadastro grava o nome da licença. O script `app/scripts/licença_premio/tirar
 ## Tela Cadastrar Ocorrência GEFOP
 
 **Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gefop`  
-**Nível:** GEFOP (7), exclusivo. Desenvolvedor (11) também acessa.
+**Card na home:** GEFOP (7) e Desenvolvedor (11). A rota continua no nível "Analista 2".
 
 **Atualizar**, na barra de filtros, recarrega a página.
 

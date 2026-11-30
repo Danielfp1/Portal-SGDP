@@ -110,6 +110,17 @@
         display: none !important;
     }
 
+    /* Ícone redondo do título. Fica aqui também porque a Ficha de Análise não carrega o styles_ocorrencias.css */
+    .gefop-icone {
+        width: 2.5rem;
+        height: 2.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
     /* Garante que o modal de PDF fique acima de qualquer outro modal (padrão é 1055) */
     #modalVisualizarPdf {
         z-index: 1070 !important;
@@ -152,7 +163,7 @@
                             <div class="text-body-secondary">Idade</div>
                             <div id="display_idade_interessado" class="fw-semibold">-</div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-3 gevan-somente-fila">
                             <div class="text-body-secondary">Sexo</div>
                             <div id="display_sexo_interessado" class="fw-semibold">-</div>
                         </div>
@@ -168,15 +179,15 @@
                             <div class="text-body-secondary">Lotação / CRE</div>
                             <div id="display_lotacao_cre_interessado" class="fw-semibold text-break">-</div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-4 gevan-somente-fila">
                             <div class="text-body-secondary">Tempo de Serviço</div>
                             <div id="display_servico_publico_interessado" class="fw-semibold">-</div>
                         </div>
-                        <div class="col-6 col-md-4">
+                        <div class="col-6 col-md-4 gevan-somente-fila">
                             <div class="text-body-secondary">Início da Função</div>
                             <div id="display_inicio_funcao_interessado" class="fw-semibold">-</div>
                         </div>
-                        <div class="col-6 col-md-4">
+                        <div class="col-6 col-md-4 gevan-somente-fila">
                             <div class="text-body-secondary">Tempo na Função</div>
                             <div id="display_tempo_funcao_interessado" class="fw-semibold">-</div>
                         </div>
@@ -241,7 +252,7 @@
                 <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Fechar</button>
 
                 <!-- Servidor sem ocorrências manuais a lançar -->
-                <button type="button" class="btn btn-outline-warning px-4" id="btnSemOcorrencias">
+                <button type="button" class="btn btn-outline-warning px-4 gevan-somente-fila" id="btnSemOcorrencias">
                     <i class="bi bi-slash-circle me-1"></i>Sem Ocorrências
                 </button>
 

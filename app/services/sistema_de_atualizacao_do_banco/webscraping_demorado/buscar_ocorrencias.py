@@ -22,7 +22,7 @@ try:
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login_portal_antigo
+    from app.utils.expresso_utils import realizar_login
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
     from app.utils.db_utils import set_ultima_atualizacao
@@ -33,7 +33,7 @@ except ImportError:
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login_portal_antigo
+    from app.utils.expresso_utils import realizar_login
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
@@ -140,7 +140,9 @@ def iniciar_driver():
         try: 
 
             driver = iniciar_chrome()
-            realizar_login_portal_antigo(driver, goias_prev=True)
+            driver.maximize_window()
+
+            realizar_login(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
             login_sucesso = True
 

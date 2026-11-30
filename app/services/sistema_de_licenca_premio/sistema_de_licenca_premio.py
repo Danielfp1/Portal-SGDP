@@ -47,7 +47,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_reabrir_processo
 
 ################################################################################################################################################################################################
 # Globais
@@ -202,11 +202,11 @@ def consulta_processo_lp_service(
 
 
 def preencher_vazios_consulta_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Encaminha o preenchimento de meses e data de gozo da Consulta de Processo."""
+    """Encaminha a gravação do Editar. Despachos pode atribuir no SEI antes de gravar."""
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/preencher_vazios",
         json=payload or {},
-        timeout=60,
+        timeout=120,
     )
     try:
         dados = response.json() if response.content else {}
@@ -489,7 +489,11 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
     mov = dados.get("movimentacoes_json")
     if not isinstance(mov, dict):
         mov = {}
-    qtd = dados.get("qtd_meses_solicitado")
+    qtd = dados.get("qtd_meses_concedido")
+    try:
+        qtd_int = int(qtd)
+    except (TypeError, ValueError):
+        qtd_int = 0
     return {
         "numero_processo": dados.get("numero_processo") or "",
         "processo": dados.get("numero_processo") or "",
@@ -499,7 +503,7 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
         "idade": dados.get("idade") or "",
         "tipo": dados.get("tipo_processo") or "",
         "data_inicial_licenca": dados.get("data_inicial_gozo") or "",
-        "qtd_licencas": "" if qtd is None else qtd,
+        "qtd_meses_concedido": "" if qtd_int <= 0 else qtd_int,
         "motivacao": dados.get("observacao") or "",
         "processo_aposentadoria": dados.get("processo_aposentadoria") or "",
         "gera_contrato": bool(dados.get("gera_contrato")),
@@ -1289,7 +1293,7 @@ def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]
         "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
         "habilitacao": corpo.get("habilitacao") or "",
         "motivacao": corpo.get("motivacao") or "",
-        "qtd_licencas": corpo.get("qtd_licencas"),
+        "qtd_meses_concedido": corpo.get("qtd_meses_concedido"),
         "contrata": corpo.get("contrata") or "",
         "mov_nomeia": corpo.get("mov_nomeia") or "",
         "exonera": corpo.get("exonera") or "",
@@ -1371,6 +1375,33 @@ def buscar_quinquenios_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
     response.raise_for_status()
     return response.json() or {}
 
+def buscar_conflitos_afastamentos_service(processo) -> Dict[str, Any]:
+    """Encaminha a busca de conflitos com outros afastamentos para a API SGDP."""
+    
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_conflitos_afastamentos",
+        json={"processo": processo}
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+def atualizar_registro_mensagem_de_conflito_service(id_processo, alerta):
+
+    resposta_lancamento = {
+        "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "resposta_lancamento": alerta,
+        "resultado": "erro",
+        "usuario": session["usuario"]["id"],
+    }
+
+    requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/atualizar_status_lancamento",
+        headers={"Content-Type": "application/json"},
+        json={
+            "id": id_processo,
+            "resposta_lancamento": resposta_lancamento
+        }
+    )
 
 def buscar_lp_usufruidas_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
     """Encaminha a busca de LP usufruídas para a API SGDP."""
@@ -1544,8 +1575,14 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         quinquenio["usufruida"] = bool(quinquenio.get("usufruida"))
         quinquenios.append(quinquenio)
 
-    total_usufruidos = sum(1 for q in quinquenios if q.get("usufruida"))
-    total_nao_usufruidos = len(quinquenios) - total_usufruidos
+    # Interrompido não conta em nenhum dos totais. Status como
+    # "SUSPENSO - ADQUIRIDO" continua contando.
+    validos = [
+        q for q in quinquenios
+        if "INTERROMPIDO" not in str(q.get("status") or "").upper()
+    ]
+    total_usufruidos = sum(1 for q in validos if q.get("usufruida"))
+    total_nao_usufruidos = len(validos) - total_usufruidos
 
     dados: Dict[str, Any] = {
         "data_referencia": datetime.now().strftime("%d/%m/%Y"),
@@ -1574,7 +1611,7 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         ),
         "tipo": form_data.get("tipo") or "",
         "data_inicial_licenca": form_data.get("data_inicial_licenca") or "",
-        "qtd_licencas": form_data.get("qtd_licencas") or "",
+        "qtd_licencas": form_data.get("qtd_meses_concedido") or form_data.get("qtd_licencas") or "",
         # Campos do analista
         "motivacao": form_data.get("motivacao"),
         "processo_aposentadoria": form_data.get("processo_aposentadoria"),
@@ -1607,6 +1644,10 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         dados["cargo_ficha"] = dados_ficha.get("cargo_atual") or ""
         # ProcessoLP.data_inicio (SGDP_SISTEMA_LP_PROCESSOS), em YYYY-MM-DD.
         dados["data_inicio"] = dados_ficha.get("data_inicio") or ""
+        # Mesmos campos do card Servidor da página da ficha.
+        dados["data_prevista_aposentadoria"] = dados_ficha.get("data_prevista_aposentadoria") or ""
+        lap = dados_ficha.get("informacoes_lap")
+        dados["informacoes_lap"] = lap if isinstance(lap, dict) else {}
 
     dados["averbacao"] = calcular_averbacao_formatada(averbacoes)
     dados["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
@@ -1652,6 +1693,28 @@ def inlcuir_despachos_e_prints(ids: list):
             numero_processo = processo["processo"]
             prints = processo["eventos_json"]["rhnet"]["prints"]
 
+            # Verifica se o processo está aberto
+            response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
+            aberto = False
+            
+            response_consultar_processo = response_consultar.json()
+            status_consultar_processo = resposta_anexo_data.get("status", "").lower()
+
+            # Verifica se deu certo
+            if status_consultar_processo not in ["success", "sucesso"]:
+                mensagem_erro = resposta_anexo_data.get("message")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Erro ao consultar o processo - {mensagem_erro}"
+                raise Exception(f"Erro ao consultar processo: {mensagem_erro}")
+            
+            for unidade in response_consultar_processo['data']['UnidadesProcedimentoAberto']:
+                if str(idUnidade) == unidade['Unidade']['IdUnidade']:
+                    aberto = True
+                    break
+                
+            # Se não está aberto, ele reabre na unidade
+            if not aberto:
+                requisicao_reabrir_processo(idUnidade, processo['processo'])            
+            
             # ------------------ Inserir os prints ------------------
 
             for index, p in enumerate(prints):
@@ -1683,8 +1746,12 @@ def inlcuir_despachos_e_prints(ids: list):
                 atualizar_registro(processo["id"], processo["eventos_json"])
 
             # Exclui a pasta dos prints após todos terem sido inseridos no SEI
-            pasta = caminho_base / numero_processo
+            pasta = caminho_base / numero_processo / str(processo['vinculo'])
             if pasta.exists():
+                shutil.rmtree(pasta)
+
+            pasta = caminho_base / numero_processo 
+            if not any(pasta.iterdir()):
                 shutil.rmtree(pasta)
 
             #------------------ Inserir o documento ------------------
@@ -1723,7 +1790,11 @@ def inlcuir_despachos_e_prints(ids: list):
             corpoTextoProcessado = corpoTextoProcessado.replace("@evento_concessorio@", tag_concessorio)
 
             # Gera a string de datas de gozo
-            datas_gozo = gerar_datas_de_gozo(processo["qtd_meses_concedido"], processo["data_inicial_gozo"])
+            datas_gozo = gerar_datas_de_gozo(
+                processo["qtd_meses_concedido"],
+                processo["data_inicial_gozo"],
+                processo.get("quinquenios"),
+            )
             corpoTextoProcessado = corpoTextoProcessado.replace("@periodos_gozo@", datas_gozo)
 
             # Inclui os eventos dos prints
@@ -1813,17 +1884,18 @@ def pegar_nome_arquivo(caminho: str):
     return arquivo.name
 
 
-def gerar_datas_de_gozo(qtd_meses: int, data_inicio):
+def gerar_datas_de_gozo(qtd_meses: int, data_inicio, quinquenios=None):
     """
-    De acordo com a qtd de meses informado é devolvido uma string com intervalos de 3 em 3 meses apartir da data inicial
+    Intervalos de gozo a partir da data inicial.
+    A primeira fatia fecha o quinquênio já aberto, quando houver.
     """
     try:
-        data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+        from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
+            duracoes_periodos_gozo,
+        )
 
-        # Monta a lista com a duração (em meses) de cada período: blocos de 3 e, se houver, o restante
-        duracoes = [3] * (qtd_meses // 3)
-        if qtd_meses % 3:
-            duracoes.append(qtd_meses % 3)
+        data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").date()
+        duracoes = duracoes_periodos_gozo(qtd_meses, quinquenios)
 
         # Gera cada período no formato "dd/mm/aaaa a dd/mm/aaaa"
         periodos = []

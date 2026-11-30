@@ -20,11 +20,11 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 | status_id | Status | Perfil dono | Sequência prevista | Nesta entrega |
 |-----------|--------|-------------|--------------------|---------------|
 | 0 | Não é LP | — | fora do fluxo (CSV do popular ou botão na Atribuir); não aparece na listagem | — |
-| 1 | Análise SUPLIC | SUPLIC 2 e 3 | Analisar → Recalcular (página) → Elaborar despacho → Assinar despacho → Encaminhar | sim |
+| 1 | Análise SUPLIC | SUPLIC 2 e 3 | Analisar → Recalcular, ficha e Emitir PDF (página) → Elaborar despacho → Assinar despacho → Encaminhar | sim |
 | 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
 | 4 | Análise GEMOS | GEMOS 8 | Analisar (PDF) → Gerar despacho → Assinar → Encaminhar | Analisar abre a tela; Gerar despacho e Encaminhar só avisam |
-| 5 | Ficha de análise | SUPLIC | Análise (ficha + Emitir PDF + Enviar ao SEI) | sim |
+| 5 | Ficha de análise | SUPLIC | Gerar ficha de análise (ficha + Emitir PDF; envio no modal) | sim |
 | 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → Gerar despacho concessório → Incluir no bloco → Aguardando assinatura | sim |
@@ -82,9 +82,9 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 | Condição | `id` | Rótulo |
 |----------|------|--------|
-| sempre | `gerar_ficha` | Analisar |
+| sempre | `gerar_ficha` | Gerar ficha de análise |
 
-Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Com ficha já no SEI, **Enviar ao SEI** confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
+Clique em **Analisar** (status 1) ou **Gerar ficha de análise** (status 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha e **Emitir PDF** no status 1 (com vínculo) e no status 5. **Enviar ao SEI** fica no modal do PDF quando há processo. Com ficha já no SEI, o envio confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
 
 ## Status 4 (implementado — análise e avisos)
 ## Status 4 (implementado — análise e avisos)
@@ -108,8 +108,8 @@ GEMOS (8) ou Desenvolvedor (11). O acesso à página, ao PDF e ao envio **não**
 
 ## Status 6 (implementado)
 
-Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) registra o parecer. SGDP (10) e Desenvolvedor (11) abrem a fila e o PDF, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
-Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) registra o parecer. SGDP (10) e Desenvolvedor (11) abrem a fila e o PDF, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
+Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) e o Desenvolvedor (11) registram o parecer. O SGDP (10) abre a fila e a ficha, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
+Fila **Análise Final**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. O Analista Final (9) e o Desenvolvedor (11) registram o parecer. O SGDP (10) abre a fila e a ficha, com Favorável e Desfavorável desabilitados (`acesso_analise_final_lp`: 9, 10 e 11).
 
 **Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-final.md](analise-final.md).
 

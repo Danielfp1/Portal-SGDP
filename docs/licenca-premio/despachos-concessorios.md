@@ -39,7 +39,15 @@ A fila do modal é no cliente, nessa lista já filtrada e ordenada, a partir da 
 
 O botão **Editar**, no modal do despacho, abre o mesmo modal da Consulta (status, atribuição, meses, data de início do gozo, vínculo, eventos, Não é LP). No topo aparecem nome, CPF, cargo e função do vínculo. Sem vínculo, nome e CPF vêm da lista e cargo e função ficam vazios. Trocar o vínculo atualiza os quatro. O link do número, no mesmo modal, abre o processo no SEI. O gate é o desta página: 9 e 11. A Consulta de Processo não tem o botão Editar.
 
-Confirmar zera as duas colunas do visto. **Não é LP** abre um Alerta por cima do Editar, no visual do flash (borda amarela). Cancelar, o X ou Fechar voltam ao formulário sem chamar a API. Confirmar fecha o Alerta, desabilita o botão e grava. O texto já digitado permanece. Falha sem campo para corrigir abre o Erro por cima do formulário; o botão habilita de novo. “Nenhuma alteração” continua na faixa de dentro do Editar. Não é LP tira o processo desta lista, como na Consulta.
+Confirmar zera as duas colunas do visto quando algo é gravado. **Não é LP** abre um Alerta por cima do Editar, no visual do flash (borda amarela). Cancelar, o X ou Fechar voltam ao formulário sem chamar a API. Confirmar fecha o Alerta, desabilita o botão e grava. O texto já digitado permanece. Falha sem campo para corrigir abre o Erro por cima do formulário; o botão habilita de novo. “Nenhuma alteração” continua na faixa de dentro do Editar. Não é LP tira o processo desta lista, como na Consulta.
+
+Trocar a pessoa nesta tela chama o SEI antes de gravar. Se o SEI aceita, a pessoa nova vale em toda linha vigente daquele número que não seja Não é LP nem finalizada (11 ou 12). Meses, data, status, vínculo e eventos mudam só na linha aberta. Se o processo está fechado na SUPLIC, a pessoa não muda e o aviso diz que esse é o motivo. Se o SEI recusa, ou a pessoa não tem id no SEI, os outros campos gravam, a pessoa anterior permanece e a página recarrega com aviso. Se a pessoa era a única mudança, nada grava e o aviso aparece no reload.
+
+**Sem atribuição** não tira a pessoa. Com outro campo, ele grava e o aviso é “A pessoa não sai por aqui. A retirada é no SEI.” Sozinha, o modal mostra a frase e a lista não recarrega.
+
+Em uma linha Não é LP, trocar a pessoa não chama o SEI. Com outro campo, ele grava e o aviso é “Não é LP não recebe analista.” Sozinha, o aviso fica no modal.
+
+A Consulta, ao gravar, não chama o SEI e altera só a linha aberta.
 
 ## Modal Despacho
 

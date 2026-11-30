@@ -105,6 +105,105 @@
                 }
             });
         }
+
+        // Ordenação por coluna
+        const tabela = document.getElementById('lp-auto-tabela');
+        const headersOrdenaveis = tabela ? tabela.querySelectorAll('thead th.sortable') : [];
+
+        function extrairValorCelula(row, colIndex, sortType) {
+            const cell = row.children[colIndex];
+            if (!cell) return null;
+
+            // Nas colunas com subtítulo (Servidor/CPF e Cargo/Vínculo), considera apenas o texto principal
+            const textoPrincipal = cell.querySelector('.fw-bold');
+            const texto = (textoPrincipal ? textoPrincipal.textContent : cell.textContent).trim();
+
+            if (!texto || texto === '—') return null;
+
+            if (sortType === 'number') {
+                const num = parseFloat(texto.replace(',', '.'));
+                return isNaN(num) ? null : num;
+            }
+
+            if (sortType === 'date') {
+                const partes = texto.split('/');
+                if (partes.length === 3) {
+                    const [dia, mes, ano] = partes.map(Number);
+                    const timestamp = new Date(ano, mes - 1, dia).getTime();
+                    return isNaN(timestamp) ? null : timestamp;
+                }
+                return null;
+            }
+
+            return texto;
+        }
+
+        function atualizarIconesOrdenacao(thAtivo, direcao) {
+            headersOrdenaveis.forEach(th => {
+                const iconContainer = th.querySelector('.sort-icon');
+                const icon = iconContainer ? iconContainer.querySelector('i') : null;
+                if (!icon) return;
+
+                if (th === thAtivo) {
+                    icon.className = direcao === 'asc' ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+                    iconContainer.style.color = '#0d6efd';
+                } else {
+                    icon.className = 'bi bi-chevron-expand';
+                    iconContainer.style.color = '#bbb';
+                }
+            });
+        }
+
+        headersOrdenaveis.forEach(th => {
+            th.addEventListener('click', function () {
+                if (!tbody) return;
+
+                const colIndex = Array.from(th.parentElement.children).indexOf(th);
+                const sortType = th.dataset.sortType || 'text';
+                const novaDirecao = th.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+
+                headersOrdenaveis.forEach(header => delete header.dataset.sortDir);
+                th.dataset.sortDir = novaDirecao;
+
+                // Seleciona apenas as linhas de processos (ignora a mensagem de tabela vazia)
+                const linhas = Array.from(tbody.querySelectorAll('tr')).filter(
+                    tr => tr.querySelector('.check-solicitacao')
+                );
+
+                if (linhas.length <= 1) {
+                    atualizarIconesOrdenacao(th, novaDirecao);
+                    return;
+                }
+
+                linhas.sort((rowA, rowB) => {
+                    const valA = extrairValorCelula(rowA, colIndex, sortType);
+                    const valB = extrairValorCelula(rowB, colIndex, sortType);
+
+                    // Valores vazios permanecem no final da tabela
+                    if (valA === null && valB === null) return 0;
+                    if (valA === null) return 1;
+                    if (valB === null) return -1;
+
+                    let comparacao = 0;
+                    if (sortType === 'number' || sortType === 'date') {
+                        comparacao = valA - valB;
+                    } else {
+                        comparacao = String(valA).localeCompare(String(valB), 'pt-BR', {
+                            numeric: true,
+                            sensitivity: 'base'
+                        });
+                    }
+
+                    return novaDirecao === 'asc' ? comparacao : -comparacao;
+                });
+
+                const fragment = document.createDocumentFragment();
+                linhas.forEach(linha => fragment.appendChild(linha));
+                tbody.appendChild(fragment);
+
+                atualizarIconesOrdenacao(th, novaDirecao);
+            });
+        });
     });
     
 </script>

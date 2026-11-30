@@ -15,10 +15,10 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 | Quem vê o card ativo | Analista Final (9), SGDP (10) e Desenvolvedor (11) |
 | Sem permissão | O card **não aparece** (demais perfis) |
 | Visualizar | `acesso_analise_final_lp` / `_negar_visualizar_analise_final_lp` |
-| Registrar parecer | `pode_registrar_parecer_analise_final_lp` / `_negar_registrar_parecer_analise_final_lp` — só o nível 9 |
-| Clique | API revalida em cada rota. POST `decidir` do 11 ou do 10 responde `O parecer é registrado pelo analista final.` |
+| Registrar parecer | `pode_registrar_parecer_analise_final_lp` / `_negar_registrar_parecer_analise_final_lp` — papel atual 9 ou 11 |
+| Clique | API revalida em cada rota. Quem não é 9 nem 11 recebe `O parecer é registrado pelo analista final e pelo desenvolvedor.` |
 
-Depende de `LP_LIBERADO_PARA_UNIDADES` via `acesso_exclusivo_lp` (9 e 10; 11 sempre). A página do processo não mostra aviso de somente visualização. Para o 10 e o 11, Favorável e Desfavorável ficam desabilitados.
+A fila abre para 9, 10 e 11. A página do processo não mostra aviso de somente visualização. Favorável e Desfavorável ligam só com o papel atual 9 ou 11, com vínculo e sem erro na ficha. O 10 fica com os botões desabilitados. No sandbox, vale o papel da sessão: a allowlist de debug não libera o parecer.
 
 ## Rotas
 
@@ -70,7 +70,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 Título **Análise Final**. O PDF ocupa o restante da tela (`iframe`). Rodapé: **Voltar**, **Desfavorável**, **Favorável**.
 
-O PDF sai de `gerar_ficha_de_analise_pdf_bytes` com os dados de `buscar_dados_ficha`. Não chama `_persistir_campos_ficha` e não inclui documento no SEI.
+O PDF sai de `gerar_ficha_de_analise_pdf_bytes` com os dados de `buscar_dados_ficha`. Não chama `_persistir_campos_ficha` e não inclui documento no SEI. O card Solicitação mostra **Meses concedidos** com `qtd_meses_concedido` gravado na ficha. Sem número (nulo ou zero), o valor fica vazio. Processo de aposentadoria continua só leitura, o número do ranking, quando existe.
 
 Sem `vinculo_id` em `ProcessoLP`: a página explica que a ficha não pode ser montada e os dois botões ficam desabilitados.
 

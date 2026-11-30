@@ -3,19 +3,22 @@
 # =================================================================================================================================================================
 
 # Imports de terceiros
+from datetime import date
 from io import BytesIO
 import base64
 from app.config.requests import requests_session
 import os
 import re
+import json
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup, escape
+from urllib.parse import urlencode
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
-from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
+from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -23,6 +26,8 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_despacho_suplic_lp,
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
+    acesso_card_ocorrencia_gefop_lp,
+    acesso_card_ocorrencia_gevan_lp,
     acesso_consulta_processo_lp,
     acesso_despachos_concessorios_lp,
     acesso_exclusivo_lp,
@@ -110,7 +115,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     lista_filtros_requerimentos_lp_service,
     encaminhar_docs_blocos_service,
     retornar_ficha_analise_service,
-    listar_blocos_assinaturas_service
+    listar_blocos_assinaturas_service,
+    buscar_conflitos_afastamentos_service,
+    atualizar_registro_mensagem_de_conflito_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -226,6 +233,8 @@ def home_page():
         pode_atribuidos_a_mim=acesso_processos_atribuidos_a_mim_lp(),
         pode_analise_final=acesso_analise_final_lp(),
         pode_despachos_concessorios=acesso_despachos_concessorios_lp(),
+        pode_gevan=acesso_card_ocorrencia_gevan_lp(),
+        pode_gefop=acesso_card_ocorrencia_gefop_lp(),
     )
 
 
@@ -503,6 +512,41 @@ def consulta_processo_listar():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+def _responder_preencher_edicao_lp(resultado):
+    """
+    Resposta do Editar.
+
+    Sem gravação e sem reload, a mensagem fica no modal.
+    Com reload, grava o flash e a página recarrega.
+    """
+    if not isinstance(resultado, dict):
+        resultado = {
+            "status": "error",
+            "message": "Resposta inválida da API.",
+        }
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
+    recarregar = bool(resultado.get("reload"))
+    if resultado.get("alterou") is False and not recarregar:
+        return jsonify({
+            "status": "success",
+            "message": mensagem,
+            "alterou": False,
+            "reload": False,
+        }), 200
+    categoria = resultado.get("flash")
+    if categoria not in ("error", "warning", "success", "info"):
+        categoria = "success" if resultado.get("status") == "success" else "error"
+    flash(mensagem, categoria)
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
+
+
 @sistema_de_licenca_premio_blueprint.route(
     "/consulta_processo/preencher_vazios",
     methods=["POST"],
@@ -510,10 +554,12 @@ def consulta_processo_listar():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo_preencher_vazios():
-    """Grava meses concedidos e/ou data de início do gozo na linha vigente."""
+    """Grava a linha da Consulta. Não chama o SEI."""
     if not acesso_acoes_despacho_suplic_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
+    if isinstance(payload, dict):
+        payload.pop("origem", None)
     try:
         resultado = preencher_vazios_consulta_lp_bff_service(payload)
     except Exception:
@@ -523,27 +569,7 @@ def consulta_processo_preencher_vazios():
             "message": "Erro ao gravar os dados do processo.",
             "reload": True,
         }), 500
-
-    http = resultado.pop("http_status", None)
-    if http is None:
-        http = 200 if resultado.get("status") == "success" else 500
-    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
-    if resultado.get("alterou") is False:
-        return jsonify({
-            "status": "success",
-            "message": mensagem,
-            "alterou": False,
-            "reload": False,
-        }), 200
-    if resultado.get("status") == "success":
-        flash(mensagem, "success")
-    else:
-        flash(mensagem, "error")
-    return jsonify({
-        "status": resultado.get("status") or "error",
-        "message": mensagem,
-        "reload": True,
-    }), http
+    return _responder_preencher_edicao_lp(resultado)
 
 
 @sistema_de_licenca_premio_blueprint.route(
@@ -876,10 +902,12 @@ def despachos_concessorios_enviar_sei():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def despachos_concessorios_preencher_vazios():
-    """O mesmo Editar da Consulta, com o gate desta página."""
+    """O Editar desta página. Trocar a pessoa atribui no SEI antes de gravar."""
     if not acesso_despachos_concessorios_lp():
         return _resposta_despachos_concessorios_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
+    if isinstance(payload, dict):
+        payload["origem"] = "despachos"
     try:
         resultado = preencher_vazios_consulta_lp_bff_service(payload)
     except Exception:
@@ -889,26 +917,7 @@ def despachos_concessorios_preencher_vazios():
             "message": "Erro ao gravar os dados do processo.",
             "reload": True,
         }), 500
-    http = resultado.pop("http_status", None)
-    if http is None:
-        http = 200 if resultado.get("status") == "success" else 500
-    mensagem = resultado.get("message") or "Erro ao gravar os dados do processo."
-    if resultado.get("alterou") is False:
-        return jsonify({
-            "status": "success",
-            "message": mensagem,
-            "alterou": False,
-            "reload": False,
-        }), 200
-    if resultado.get("status") == "success":
-        flash(mensagem, "success")
-    else:
-        flash(mensagem, "error")
-    return jsonify({
-        "status": resultado.get("status") or "error",
-        "message": mensagem,
-        "reload": True,
-    }), http
+    return _responder_preencher_edicao_lp(resultado)
 
 
 @sistema_de_licenca_premio_blueprint.route(
@@ -1248,7 +1257,7 @@ def analise_final_decidir():
     if not acesso_analise_final_lp():
         return _resposta_analise_final_negada(json_response=True)
     if not pode_registrar_parecer_analise_final_lp():
-        mensagem = "O parecer é registrado pelo analista final."
+        mensagem = "O parecer é registrado pelo analista final e pelo desenvolvedor."
         flash(mensagem, "error")
         return jsonify({
             "status": "error",
@@ -2468,6 +2477,46 @@ def incluir_afastamento_lp_manual():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+def _mensagem_meses_concedidos_ficha(valor) -> str:
+    """Vazio é permitido. Número presente precisa ser inteiro maior que zero."""
+    if valor in (None, ""):
+        return ""
+    if isinstance(valor, bool) or isinstance(valor, float):
+        return "Meses concedidos inválidos."
+    texto = str(valor).strip()
+    if not texto:
+        return ""
+    if not texto.isdigit():
+        return "Meses concedidos inválidos."
+    if int(texto) <= 0:
+        return "Meses concedidos deve ser um número maior que zero."
+    return ""
+
+
+def _recusar_campos_obrigatorios_ficha(payload: dict):
+    """Recusa emitir ou enviar sem data inicial do gozo ou sem tipo, antes do PDF."""
+    data = str(payload.get("data_inicial_licenca") or "").strip()
+    tipo = str(payload.get("tipo") or "").strip().lower()
+    if not data and not tipo:
+        mensagem = "Informe a data inicial do gozo e o tipo (Administrativo ou Judicial)."
+    elif not data:
+        mensagem = "Informe a data inicial do gozo."
+    elif not tipo:
+        mensagem = "Informe o tipo (Administrativo ou Judicial)."
+    elif tipo not in ("administrativo", "judicial"):
+        mensagem = "Tipo deve ser administrativo ou judicial."
+    else:
+        try:
+            date.fromisoformat(data[:10])
+        except ValueError:
+            mensagem = "Data inválida."
+        else:
+            mensagem = _mensagem_meses_concedidos_ficha(payload.get("qtd_meses_concedido"))
+    if not mensagem:
+        return None
+    return jsonify({"status": "error", "message": mensagem}), 400
+
+
 def _persistir_campos_ficha(payload: dict):
     """Com processo, grava os campos da ficha na API antes do PDF. Sem processo, não grava."""
     processo = str(payload.get("processo") or payload.get("numero_processo") or "").strip()
@@ -2493,6 +2542,10 @@ def emitir_ficha_de_analise():
 
     # Injeta nome do analista a partir da sessão
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
+
+    recusa = _recusar_campos_obrigatorios_ficha(payload)
+    if recusa:
+        return recusa
 
     erro_salvar = _persistir_campos_ficha(payload)
     if erro_salvar:
@@ -2526,6 +2579,10 @@ def enviar_ficha_de_analise():
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
     payload.setdefault("numero_processo", processo)
 
+    recusa = _recusar_campos_obrigatorios_ficha(payload)
+    if recusa:
+        return recusa
+
     erro_salvar = _persistir_campos_ficha(payload)
     if erro_salvar:
         return erro_salvar
@@ -2551,7 +2608,7 @@ def enviar_ficha_de_analise():
         )
         if resultado.get("status") == "success":
             mensagem_base = resultado.get("message") or (
-                "Ficha de análise gerada e incluída no SEI. O processo foi para a Análise Final."
+                "Ficha de análise gerada e incluída no SEI."
             )
             flash(
                 _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),
@@ -2659,7 +2716,39 @@ def automacoes_page():
                 
             try:
 
-                num_sucessos = incluir_licenca_premio_rhnet(processos)
+                processos_validos = []
+
+                for processo in processos:
+                    response = buscar_quinquenios_calculo_service(processo.get("vinculo_id"))
+                    processo["quinquenios"] = response.get("data")
+
+                    response = buscar_conflitos_afastamentos_service(processo)
+
+                    if response.get("message") != "Sem Conflito":
+                        data = response.get("data")
+                        num_processo = processo.get("processo")
+
+                        if response.get("message") == "Conflito afastamento!":
+                            alerta = (
+                                f"O período de gozo da licença prêmio conflita com o período de duração de um afastamento: "
+                                f"{data.get('tipo_de_ocorrencia')}. Com duração de {data.get('data_de_inicio')} a {data.get('data_de_termino')}."
+                            )
+                        elif response.get("message") == "Conflito férias!":
+                            tipo_ferias = "concedidas" if data.get("status") == "Concluído" else "solicitadas"
+                            alerta = (
+                                f"O período de gozo da licença prêmio conflita com o período de duração de férias {tipo_ferias}, "
+                                f"com duração de {data.get('inicio_gozo')} a {data.get('fim_gozo')}."
+                            )
+
+                        flash(f"Processo {num_processo} não lançado: {alerta}", "warning")
+
+                        atualizar_registro_mensagem_de_conflito_service(processo.get("id"), alerta)
+
+                        continue
+
+                    processos_validos.append(processo)
+
+                num_sucessos = incluir_licenca_premio_rhnet(processos_validos) if processos_validos else 0
                 return jsonify({
                     "status": "success", 
                     "message": f"{num_sucessos} solicitação(ões) de Licença-Prêmio processada(s) com sucesso!"
@@ -2671,7 +2760,7 @@ def automacoes_page():
     response = buscar_registros_automaçoes()
 
     if response["status"] != "success":
-        return redirect(url_for('sistema_de_licenca_premio_blueprint.home_page', **request.args))
+        return redirect(url_for('sistema_de_licenca_premio.home_page', **request.args))
 
     processos = response["processos"]
 
@@ -2726,12 +2815,15 @@ def read_detalhes_requerimento_indefericao_doc():
 def analise_sgdp_page():
     detalhes_requerimento = Detalhes_requerimento()
     encaminhar_docs_bloco = Encaminhar_documentos_bloco()
+    configs_blocos_assinaturas = Configs_blocos_assinaturas()
 
     if request.method == "GET":
         request_data = request.args
         pagina_requerimentos = request_data.get("pagina_requerimentos", 1)
         filtros_query = list(request_data.keys())
         nro_processo = request_data.get("input-nro_processo-filtro", "").strip()
+        filtro_config_administrativo = request_data.get("filtro_config_administrativo", 0);
+        filtro_config_professor = request_data.get("filtro_config_professor", 0)
 
         response = lista_filtros_requerimentos_lp_service()
         if response.get("status") != "success":
@@ -2774,27 +2866,30 @@ def analise_sgdp_page():
             atribuicao_filtro_ativo=atribuicao_filtro_ativo,
             coord_reg_filtro_ativo=coord_reg_filtro_ativo,
             cargo_filtro_ativo=cargo_filtro_ativo,
+            configs_blocos_assinaturas=configs_blocos_assinaturas,
+            filtro_config_administrativo=filtro_config_administrativo,
+            filtro_config_professor=filtro_config_professor,
             hide_btn_voltar=True
         )
 
     elif request.method == "POST":
+        filtros_args = json.loads(request.form.get("filtros_args"))
+
         if detalhes_requerimento.validate_on_submit():
             del detalhes_requerimento.data["csrf_token"]
 
             response = analise_sgdp_editar_detalhes_service(detalhes_requerimento_data=detalhes_requerimento.data)
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
 
         elif encaminhar_docs_bloco.validate_on_submit():
             del encaminhar_docs_bloco.data["csrf_token"]
 
             response = encaminhar_docs_blocos_service(encaminhar_docs_bloco_data=encaminhar_docs_bloco.data)
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
 
         else:
             flash("Um ou mais campos preenchidos incorretamente ou inválidos, tente novamente.", "error")
-            return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
+        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page", **filtros_args))
     else:
         return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
 
@@ -2825,6 +2920,7 @@ def read_analise_sgdp_detalhes():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def retornar_ficha_analise():
     if request.method == "POST":
+        filtros_args = json.loads(request.form.get("filtros_args"))
         status_requerimento = request.form.get("status_requerimento")
         nro_processo = request.form.get("nro_processo")
         id_requerimento = request.form.get("id_requerimento")
@@ -2834,7 +2930,7 @@ def retornar_ficha_analise():
 
         response = retornar_ficha_analise_service(id_requerimento=id_requerimento, nro_processo=nro_processo, status_requerimento=status_requerimento)
         flash(response.get("message"), response.get("status"))
-        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page"))
+        return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page", **filtros_args))
 
     else:
         return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405

@@ -24,7 +24,7 @@ try:
     from app.models.base.Servidor import Servidor
     from app.models.base.Vinculo import Vinculo
     from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login_portal_antigo
+    from app.utils.expresso_utils import realizar_login
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
 except ImportError:
@@ -36,7 +36,7 @@ except ImportError:
     from app.models.base.Servidor import Servidor
     from app.models.base.Vinculo import Vinculo
     from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login_portal_antigo
+    from app.utils.expresso_utils import realizar_login
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
 
@@ -113,7 +113,9 @@ def iniciar_driver():
         try: 
 
             driver = iniciar_chrome()
-            realizar_login_portal_antigo(driver, goias_prev=True)
+            driver.maximize_window()
+
+            realizar_login(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
             login_sucesso = True
 

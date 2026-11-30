@@ -46,6 +46,17 @@ def _somar_meses(inicio: date, meses: int) -> date:
     return date(ano, mes, dia)
 
 
+def _periodos_calendario(inicio: date, duracoes: list[int]) -> list[tuple[date, date]]:
+    """Cada fatia termina no mesmo dia, somando os meses. A seguinte começa no dia seguinte."""
+    periodos: list[tuple[date, date]] = []
+    cursor = inicio
+    for chunk in duracoes:
+        fim = _somar_meses(cursor, chunk)
+        periodos.append((cursor, fim))
+        cursor = fim + timedelta(days=1)
+    return periodos
+
+
 def _sufixo_lista(indice: int, total: int) -> str:
     if total <= 0:
         return ""
@@ -107,29 +118,20 @@ def html_lista_periodos(
     qtd_meses: Any,
     *,
     revisao_concessorio: bool = False,
+    quinquenios: Any = None,
 ) -> str:
     """
-    Lista de gozo em fatias de até 3 meses a partir de `inicio_gozo`.
+    Lista de gozo a partir de `inicio_gozo`.
+    A primeira fatia fecha o quinquênio já aberto, quando houver.
     O fim da fatia é o mesmo dia, somando os meses. A seguinte começa no dia seguinte.
     Sem data ou sem meses → string vazia. Não usa datas aquisitivas.
     """
     inicio = _parse_data(inicio_gozo)
-    try:
-        meses = int(qtd_meses or 0)
-    except (TypeError, ValueError):
-        meses = 0
-    if inicio is None or meses <= 0:
+    if inicio is None:
         return ""
-
-    periodos: list[tuple[date, date]] = []
-    cursor = inicio
-    restante = meses
-    while restante > 0:
-        chunk = 3 if restante >= 3 else restante
-        fim = _somar_meses(cursor, chunk)
-        periodos.append((cursor, fim))
-        cursor = fim + timedelta(days=1)
-        restante -= chunk
+    periodos = _periodos_calendario(inicio, duracoes_periodos_gozo(qtd_meses, quinquenios))
+    if not periodos:
+        return ""
 
     total = len(periodos)
     partes: list[str] = []
@@ -295,6 +297,79 @@ def _quinquenio_interrompido(status_q: Any) -> bool:
     return "interrompido" in str(status_q or "").casefold()
 
 
+def _ordem_quinquenio_gozo(item: dict[str, Any]) -> Optional[int]:
+    bruto = item.get("ordem", item.get("ordem_quinquenio"))
+    try:
+        return int(bruto)
+    except (TypeError, ValueError):
+        return None
+
+
+def _meses_usufruidos_quinquenio(item: dict[str, Any]) -> int:
+    try:
+        return int(item.get("meses_usufruidos") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def meses_para_fechar_quinquenio_aberto(quinquenios: Any) -> int:
+    """
+    Meses que faltam no quinquênio já aberto mais antigo.
+    Zero quando nenhum quinquênio não interrompido e não usufruído tem 1 ou 2 meses.
+    """
+    if not isinstance(quinquenios, list):
+        return 0
+    escolhido: Optional[tuple[int, int]] = None
+    for item in quinquenios:
+        if not isinstance(item, dict):
+            continue
+        if item.get("usufruida"):
+            continue
+        if _quinquenio_interrompido(item.get("status_q")):
+            continue
+        meses = _meses_usufruidos_quinquenio(item)
+        if meses not in (1, 2):
+            continue
+        ordem = _ordem_quinquenio_gozo(item)
+        if ordem is None:
+            continue
+        if escolhido is None or ordem < escolhido[0]:
+            escolhido = (ordem, 3 - meses)
+    if escolhido is None:
+        return 0
+    return escolhido[1]
+
+
+def _duracoes_blocos_de_tres(meses: int) -> list[int]:
+    if meses <= 0:
+        return []
+    duracoes = [3] * (meses // 3)
+    sobra = meses % 3
+    if sobra:
+        duracoes.append(sobra)
+    return duracoes
+
+
+def duracoes_periodos_gozo(qtd_meses: Any, quinquenios: Any = None) -> list[int]:
+    """
+    Fatias do gozo, em meses.
+    A primeira fecha o quinquênio aberto e não passa da quantidade concedida.
+    O restante segue em blocos de 3; o que não fecha 3 fica no fim.
+    Sem quinquênio aberto, os blocos de 3 vêm primeiro e o resto fica no fim.
+    """
+    try:
+        meses = int(qtd_meses or 0)
+    except (TypeError, ValueError):
+        meses = 0
+    if meses <= 0:
+        return []
+    primeira = meses_para_fechar_quinquenio_aberto(quinquenios)
+    if primeira <= 0:
+        return _duracoes_blocos_de_tres(meses)
+    primeira = min(primeira, meses)
+    return [primeira, *_duracoes_blocos_de_tres(meses - primeira)]
+
+
 def listar_quinquenios_pendentes(quinquenios: Any) -> list[dict[str, Any]]:
     """
     Quinquênios ainda não usufruídos e não interrompidos, com as duas datas.
@@ -352,28 +427,21 @@ def html_lista_quinquenios_pendentes(pendentes: list[dict[str, Any]]) -> str:
     return "".join(partes)
 
 
-def html_lista_periodos_fruicao(inicio_gozo: Any, qtd_meses: Any) -> str:
+def html_lista_periodos_fruicao(
+    inicio_gozo: Any,
+    qtd_meses: Any,
+    quinquenios: Any = None,
+) -> str:
     """
-    `de 04/01/2027 a 04/04/2027;` em fatias de até 3 meses.
-    Mesma conta de `html_lista_periodos`. Sem data ou sem meses → string vazia.
+    `de 04/01/2027 a 04/04/2027;` com a mesma conta de `html_lista_periodos`.
+    Sem data ou sem meses → string vazia.
     """
     inicio = _parse_data(inicio_gozo)
-    try:
-        meses = int(qtd_meses or 0)
-    except (TypeError, ValueError):
-        meses = 0
-    if inicio is None or meses <= 0:
+    if inicio is None:
         return ""
-
-    periodos: list[tuple[date, date]] = []
-    cursor = inicio
-    restante = meses
-    while restante > 0:
-        chunk = 3 if restante >= 3 else restante
-        fim = _somar_meses(cursor, chunk)
-        periodos.append((cursor, fim))
-        cursor = fim + timedelta(days=1)
-        restante -= chunk
+    periodos = _periodos_calendario(inicio, duracoes_periodos_gozo(qtd_meses, quinquenios))
+    if not periodos:
+        return ""
 
     total = len(periodos)
     partes: list[str] = []

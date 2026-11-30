@@ -475,6 +475,7 @@ def _valores_professor(
         estado.get("data_inicial_gozo"),
         estado.get("qtd_meses_concedido"),
         revisao_concessorio=True,
+        quinquenios=estado.get("quinquenios"),
     )
     valores = {
         "ha_nao_ha": _html_revisao(ha_nao_ha, pendente=False),

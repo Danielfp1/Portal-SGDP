@@ -123,25 +123,25 @@ def filtrar_ocorrencias_do_calculo(
     return [item for item in lista if ocorrencia_entra_no_calculo(item, ids)]
 
 
+_LIMITES_LICENCA = {
+    "LIP": 30,
+    "LAC": 30,
+    "LMB": 60,
+    "LMA": 90,
+    "DISP": 30,
+}
+
+
 def calcular_status(licencas: Dict[str, int]) -> str:
     status = ""
-    licencas_limite = {
-        "LIP": 30,
-        "LAC": 30,
-        "LMB": 60,
-        "LMA": 90,
-        "DISP": 30,
-    }
     total = sum(licencas.values())
     if total == 0:
         return "ADQUIRIDO"
-    for chave in licencas_limite:
-        limite = licencas_limite.get(chave, 0)
+    for chave, limite in _LIMITES_LICENCA.items():
         atual = licencas.get(chave, 0)
         if atual > limite:
             return "INTERROMPIDO"
-        if atual <= limite:
-            status = "SUSPENSO - ADQUIRIDO"
+        status = "SUSPENSO - ADQUIRIDO"
     return status
 
 
@@ -162,6 +162,14 @@ def interrompido_conta(inicio, fim) -> bool:
     return fim_data >= fim_fechado
 
 
+def periodo_cabe_antes_do_marco(fim: date, data_marco: date) -> bool:
+    """
+    O marco é o limite da contagem. Suspensão empurra o fim; se esse fim
+    cai no marco ou depois, o quinquênio não fechou e fica de fora.
+    """
+    return fim < data_marco
+
+
 def proxima_ordem_quinquenio(ordem: int, status, inicio, fim):
     """
     Devolve a ordem acumulada e a ordem gravada na linha.
@@ -176,52 +184,163 @@ def proxima_ordem_quinquenio(ordem: int, status, inicio, fim):
     return ordem, ordem
 
 
-def avaliar_periodo_quinquenio(
-    inicio: date,
+def _fim_nominal_quinquenio(inicio: date) -> date:
+    return inicio + relativedelta(years=5) - relativedelta(days=1)
+
+
+def _dias_da_licenca_no_periodo(inicio_licenca: date, fim_licenca: date, inicio_periodo: date) -> int:
+    """Dias do maior entre o início da licença e o do período até o término, inclusive."""
+    inicio_contagem = max(inicio_licenca, inicio_periodo)
+    if fim_licenca < inicio_contagem:
+        return 0
+    return (fim_licenca - inicio_contagem).days + 1
+
+
+def _alongar_fim_mesma_sigla(
     fim: date,
+    sigla: str,
+    afastamentos: List[Dict[str, Any]],
+) -> date:
+    """Avança o fim enquanto a mesma sigla começa no dia seguinte.
+
+    Mais de uma nesse dia: vale o término mais tarde. Um dia de intervalo
+    ou outra sigla encerra. VERIFICAR não entra nessa cadeia.
+    """
+    while True:
+        dia_seguinte = fim + relativedelta(days=1)
+        terminos = []
+        for item in afastamentos:
+            if item.get("tipo_afastamento") != sigla:
+                continue
+            inicio_licenca = _parse_data(item.get("data_de_inicio"))
+            fim_licenca = _parse_data(item.get("data_de_termino"))
+            if inicio_licenca == dia_seguinte and fim_licenca is not None:
+                terminos.append(fim_licenca)
+        if not terminos:
+            return fim
+        fim = max(terminos)
+
+
+def fechar_periodo_quinquenio(
+    inicio: date,
     afastamentos: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Avalia um período nominal com a lista de afastamentos já filtrada.
+    """Fecha um quinquênio com a lista de afastamentos já em memória.
 
-    O status nasce ADQUIRIDO: lista vazia não herda o período anterior.
-    Os dias contam a partir do início do período. VERIFICAR não soma nem empurra o fim.
+    Enquanto a soma cabe no limite, o fim é o nominal mais os dias e a
+    lista é relida: licença que começa nesse intervalo entra, cada uma
+    uma vez. Acima do limite, interrompe na primeira licença que estourou
+    e alonga o fim pela mesma sigla no dia seguinte. VERIFICAR não soma.
+    Prorrogação segue a sigla já gravada no item.
     """
-    licencas = {"LIP": 0, "LAC": 0, "LMB": 0, "LMA": 0, "DISP": 0}
-    status = "ADQUIRIDO"
-    fim_periodo = fim
-    total_dias = 0
+    inicio_periodo = _parse_data(inicio)
+    if inicio_periodo is None:
+        raise ValueError("Início do quinquênio sem data.")
 
-    for afastamento in afastamentos:
-        inicio_afast = _parse_data(afastamento.get("data_de_inicio"))
-        fim_afast = _parse_data(afastamento.get("data_de_termino"))
-        if not inicio_afast or not fim_afast:
-            continue
-        inicio_contagem = max(inicio_afast, inicio)
-        if fim_afast < inicio_contagem:
-            continue
-        tipo = afastamento.get("tipo_afastamento")
-        dias = (fim_afast + relativedelta(days=1) - inicio_contagem).days
-        if tipo in licencas:
-            licencas[tipo] += dias
-        status = calcular_status(licencas)
-        total_dias = sum(licencas.values())
-        if status == "INTERROMPIDO":
+    fim_nominal = _fim_nominal_quinquenio(inicio_periodo)
+    fim_limite = fim_nominal
+    somas = {sigla: 0 for sigla in _LIMITES_LICENCA}
+    ja_entrou: Set[int] = set()
+
+    while True:
+        candidatos = _licencas_que_entram(afastamentos, inicio_periodo, fim_limite, ja_entrou)
+        if not candidatos:
+            break
+
+        estourou = None
+        for _inicio_licenca, fim_licenca, sigla, dias, indice in candidatos:
+            somas[sigla] += dias
+            ja_entrou.add(indice)
+            if calcular_status(somas) == "INTERROMPIDO":
+                estourou = (sigla, fim_licenca)
+                break
+
+        if estourou is not None:
+            sigla, fim_estouro = estourou
             return {
-                "status": status,
-                "fim": fim_afast,
-                "justificativa": tipo or "",
-                "dias": total_dias,
+                "status": "INTERROMPIDO",
+                "fim": _alongar_fim_mesma_sigla(fim_estouro, sigla, afastamentos or []),
+                "justificativa": sigla,
             }
 
-    if total_dias:
-        fim_periodo = fim + relativedelta(days=total_dias)
+        fim_novo = fim_nominal + relativedelta(days=sum(somas.values()))
+        if fim_novo == fim_limite:
+            break
+        fim_limite = fim_novo
 
+    total = sum(somas.values())
+    if total == 0:
+        return {"status": "ADQUIRIDO", "fim": fim_nominal, "justificativa": ""}
     return {
-        "status": status,
-        "fim": fim_periodo,
+        "status": "SUSPENSO - ADQUIRIDO",
+        "fim": fim_nominal + relativedelta(days=total),
         "justificativa": "",
-        "dias": total_dias,
     }
+
+
+def _licencas_que_entram(
+    afastamentos: List[Dict[str, Any]],
+    inicio_periodo: date,
+    fim_limite: date,
+    ja_entrou: Set[int],
+) -> List[tuple]:
+    """Licenças ainda não somadas que começam até o fim corrente, pela data de início."""
+    candidatos = []
+    for indice, item in enumerate(afastamentos or []):
+        if indice in ja_entrou:
+            continue
+        sigla = item.get("tipo_afastamento")
+        if sigla not in _LIMITES_LICENCA:
+            continue
+        inicio_licenca = _parse_data(item.get("data_de_inicio"))
+        fim_licenca = _parse_data(item.get("data_de_termino"))
+        if inicio_licenca is None or fim_licenca is None:
+            continue
+        if inicio_licenca > fim_limite:
+            continue
+        dias = _dias_da_licenca_no_periodo(inicio_licenca, fim_licenca, inicio_periodo)
+        if dias <= 0:
+            continue
+        candidatos.append((inicio_licenca, fim_licenca, sigla, dias, indice))
+    candidatos.sort(key=lambda item: (item[0], item[1], item[4]))
+    return candidatos
+
+
+def listar_quinquenios(
+    inicio: date,
+    data_marco: date,
+    afastamentos: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Lista os quinquênios que fecham antes do marco.
+
+    O fim definitivo, já com a repetição da soma ou a cadeia da sigla,
+    no marco ou depois deixa o período de fora.
+    """
+    inicio_periodo = _parse_data(inicio)
+    marco = _parse_data(data_marco)
+    if inicio_periodo is None or marco is None:
+        raise ValueError("Início ou marco do quinquênio sem data.")
+
+    lista: List[Dict[str, Any]] = []
+    ordem = 0
+    fim_nominal = _fim_nominal_quinquenio(inicio_periodo)
+    while fim_nominal < marco:
+        avaliacao = fechar_periodo_quinquenio(inicio_periodo, afastamentos)
+        fim = avaliacao["fim"]
+        if not periodo_cabe_antes_do_marco(fim, marco):
+            break
+        status = avaliacao["status"]
+        ordem, ordem_gravada = proxima_ordem_quinquenio(ordem, status, inicio_periodo, fim)
+        lista.append({
+            "ordem_quinquenio": ordem_gravada,
+            "inicio": inicio_periodo.strftime("%Y-%m-%d"),
+            "fim": fim.strftime("%Y-%m-%d"),
+            "status_q": status,
+            "justificativa": avaliacao["justificativa"],
+        })
+        inicio_periodo = fim + relativedelta(days=1)
+        fim_nominal = _fim_nominal_quinquenio(inicio_periodo)
+    return lista
 
 
 def normalizar_intervalos(
@@ -387,6 +506,11 @@ def montar_payload_calculo_vinculo(
     Com averbações escolhidas, o 1º quinquênio começa no menor data_de_inicio
     delas e o marco 2020 não soma dias. Sem nenhuma escolhida, o início é a
     nomeação. ``averbacoes_ids is None`` fica só com a mais antiga.
+
+    Os afastamentos são buscados uma vez, sem recortar o período. O fim
+    definitivo, depois de repetir a soma ou alongar a mesma sigla, precisa
+    cair antes do marco. Se esse fim chega ao marco ou passa dele, o período
+    não entra.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     cargo = _cargo_para_marco(cargo)
@@ -429,52 +553,32 @@ def montar_payload_calculo_vinculo(
     if inicio_averbacao_min is not None:
         inicio = inicio_averbacao_min
 
-    lista_quinquenios: List[Dict[str, Any]] = []
-    ordem = 0
-    fim = inicio + relativedelta(years=5) - relativedelta(days=1)
     inicio_de_cargo = inicio
+    resposta = _post_json(
+        "/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+        {"vinculo_id": vinculo_id},
+    )
+    if isinstance(resposta, dict) and resposta.get("status") == "error":
+        if on_erro:
+            on_erro(
+                "afastamentos",
+                resposta.get("message") or "",
+                vinculo_id=vinculo_id,
+                traceback=resposta.get("traceback"),
+            )
+        return None
+    afastamentos_data = []
+    if isinstance(resposta, dict):
+        afastamentos_data = resposta.get("data") or []
+    afastamentos = []
+    if afastamentos_data:
+        afastamentos = normalizar_intervalos(afastamentos_data, ids_afastamentos)
 
-    while fim < data_marco:
-        inicio_str = inicio.strftime("%Y-%m-%d")
-        fim_str = fim.strftime("%Y-%m-%d")
-        resposta = _post_json(
-            "/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
-            {"vinculo_id": vinculo_id, "inicio": inicio_str, "fim": fim_str},
-        )
-        if isinstance(resposta, dict) and resposta.get("status") == "error":
-            if on_erro:
-                on_erro(
-                    "afastamentos",
-                    resposta.get("message") or "",
-                    vinculo_id=vinculo_id,
-                    traceback=resposta.get("traceback"),
-                )
-            return None
-        afastamentos_data = []
-        if isinstance(resposta, dict):
-            afastamentos_data = resposta.get("data") or []
-
-        afastamentos = []
-        if afastamentos_data:
-            afastamentos = normalizar_intervalos(afastamentos_data, ids_afastamentos)
-        avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
-        status = avaliacao["status"]
-        fim = avaliacao["fim"]
-        justificativa = avaliacao["justificativa"]
-
-        ordem, ordem_gravada = proxima_ordem_quinquenio(ordem, status, inicio, fim)
-        nova_linha = {
-            "ordem_quinquenio": ordem_gravada,
-            "inicio": inicio.strftime("%Y-%m-%d"),
-            "fim": fim.strftime("%Y-%m-%d"),
-            "status_q": status,
-            "justificativa": justificativa,
-            "usufruida": False,
-            "tipo_cargo": tipo_cargo,
-        }
-        lista_quinquenios.append(nova_linha)
-        inicio = fim + relativedelta(days=1)
-        fim += relativedelta(years=5)
+    lista_quinquenios: List[Dict[str, Any]] = []
+    for linha in listar_quinquenios(inicio, data_marco, afastamentos):
+        linha["usufruida"] = False
+        linha["tipo_cargo"] = tipo_cargo
+        lista_quinquenios.append(linha)
 
     if inicio_averbacao_min and lista_quinquenios:
         dias_intervalo = 0

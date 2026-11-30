@@ -38,18 +38,18 @@ def incluir_licenca_premio_rhnet(data):
                     cpf = processo.get('cpf')
                     vinculo = processo.get('vinculo')
                     inicio_gozo_str = processo.get('data_inicio_gozo')
-                    data_processo = datetime.strptime(processo.get('data_inicio'), '%d/%m/%Y')
+                    data_processo = datetime.today()
                     qtd_concedida = int(processo.get('qtd_meses_concedidos', 3))
                     processo_sei = processo.get('processo')
                     numero_requerimento = processo.get('respostas_automacoes').get('evento_requerimento')
+                    quinquenios = processo.get('quinquenios', [])
 
-                    blocos_3_meses = qtd_concedida // 3
-                    meses_remanescentes = qtd_concedida % 3
+                    blocos_lancamento = _calcular_blocos_quinquenios(quinquenios, qtd_concedida)
                 
                     data_atual_gozo = datetime.strptime(inicio_gozo_str, '%d/%m/%Y')
                     sucesso_total_vinculo = True
                 
-                    for aux in range(blocos_3_meses):
+                    for qtd_meses_bloco in blocos_lancamento:
                         try:
                             # Reseta para o frame principal
                             driver.switch_to.default_content()
@@ -61,7 +61,7 @@ def incluir_licenca_premio_rhnet(data):
                             # Chama a função auxiliar para preencher o formulário
                             mensagem_retorno = _preencher_formulario_licenca(
                                 driver, cpf, vinculo, data_atual_gozo, data_processo, 
-                                processo_sei, numero_requerimento, quantidade_meses=3
+                                processo_sei, numero_requerimento, quantidade_meses=qtd_meses_bloco
                             )
 
                             if "sucesso" not in mensagem_retorno.lower():
@@ -77,8 +77,8 @@ def incluir_licenca_premio_rhnet(data):
                                 _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
                                 break
                             
-                            # Calcula a próxima data: adiciona 3 meses e 1 dia
-                            data_atual_gozo = data_atual_gozo + relativedelta(months=3, days=1)
+                            # Avança a data de início somando os meses efetivamente lançados no bloco + 1 dia
+                            data_atual_gozo = data_atual_gozo + relativedelta(months=qtd_meses_bloco, days=1)
 
                         except Exception as e:
                             sucesso_total_vinculo = False
@@ -94,43 +94,6 @@ def incluir_licenca_premio_rhnet(data):
                             _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
 
                             break
-
-
-                    if sucesso_total_vinculo and meses_remanescentes > 0:
-                        try:
-                            driver.switch_to.default_content()
-                            switch_to_frame(driver, (By.NAME, "principal"))
-                            click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
-
-                            mensagem_retorno = _preencher_formulario_licenca(
-                                driver, cpf, vinculo, data_atual_gozo, data_processo,
-                                processo_sei, numero_requerimento, quantidade_meses=meses_remanescentes
-                            )
-
-                            if "sucesso" not in mensagem_retorno.lower():
-                                sucesso_total_vinculo = False
-
-                                resposta_lancamento_rhnet = {
-                                    "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                                    "resposta_lancamento": mensagem_retorno.lower(),
-                                    "resultado": "erro",
-                                    "usuario": session["usuario"]["id"],
-                                }
-
-                                _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
-
-                        except Exception as e:
-                            sucesso_total_vinculo = False
-                            mensagem_retorno = _tratar_janelas_erro(driver) or str(e)
-
-                            resposta_lancamento_rhnet = {
-                                "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                                "resposta_lancamento": mensagem_retorno.lower(),
-                                "resultado": "erro",
-                                "usuario": session["usuario"]["id"],
-                            }
-
-                            _atualizar_status_banco(processo['id'], resposta_lancamento_rhnet)
 
                     if sucesso_total_vinculo:
                         quantidade_processos_sucesso += 1
@@ -170,6 +133,44 @@ def incluir_licenca_premio_rhnet(data):
             _tratar_janelas_erro(driver)
             return 0
 
+def _calcular_blocos_quinquenios(quinquenios, qtd_concedida):
+    """
+    Calcula a lista de blocos de meses a serem lançados com base no saldo
+    disponível (3 - meses_usufruidos) de cada quinquênio ainda não usufruído.
+    """
+    blocos_lancamento = []
+    meses_restantes = int(qtd_concedida)
+
+    # Garante o processamento na ordem cronológica dos quinquênios
+    quinquenios_ordenados = sorted(
+        quinquenios or [],
+        key=lambda q: q.get("ordem_quinquenio", 0)
+    )
+
+    for q in quinquenios_ordenados:
+        if meses_restantes <= 0:
+            break
+
+        if q.get("usufruida") or "ADQUIRIDO" not in q.get("status_q"):
+            continue
+
+        meses_usufruidos = int(q.get("meses_usufruidos", 0))
+        saldo_disponivel = 3 - meses_usufruidos
+
+        if saldo_disponivel <= 0:
+            continue
+
+        meses_para_lancar = min(meses_restantes, saldo_disponivel)
+        blocos_lancamento.append(meses_para_lancar)
+        meses_restantes -= meses_para_lancar
+
+    if meses_restantes > 0:
+        raise ValueError(
+            f"Saldo insuficiente nos quinquênios para lançar {qtd_concedida} mês(es) "
+            f"(faltaram {meses_restantes} mês(es))."
+        )
+
+    return blocos_lancamento
 
 def _tratar_janelas_erro(driver):
     """Função auxiliar para limpar o estado em caso de erro na iteração."""
@@ -257,9 +258,9 @@ def _preencher_formulario_licenca(driver, cpf, vinculo, data_inicio_gozo, data_p
     driver.find_element(By.NAME, "numDL").send_keys(processo_sei)
     
     driver.find_element(By.NAME, "dataDLDia").clear()
-    driver.find_element(By.NAME, "dataDLDia").send_keys(f"{data_processo.day:02d}")
+    driver.find_element(By.NAME, "dataDLDia").send_keys(f"{data_processo.day}")
     driver.find_element(By.NAME, "dataDLMes").clear()
-    driver.find_element(By.NAME, "dataDLMes").send_keys(f"{data_processo.month:02d}")
+    driver.find_element(By.NAME, "dataDLMes").send_keys(f"{data_processo.month}")
     driver.find_element(By.NAME, "dataDLAno").clear()
     driver.find_element(By.NAME, "dataDLAno").send_keys(str(data_processo.year))
     
@@ -391,6 +392,7 @@ def _tirar_print_consulta_ocorrencia(driver, cpf, vinculo, processo, exception: 
 
                     caminho_base = r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints"
                     caminho_pasta = os.path.join(caminho_base, str(num_processo))
+                    caminho_pasta = os.path.join(caminho_pasta, str(vinculo))
                     os.makedirs(caminho_pasta, exist_ok=True)
 
                     nome_arquivo = f"captura_de_tela_{i}.jpg"

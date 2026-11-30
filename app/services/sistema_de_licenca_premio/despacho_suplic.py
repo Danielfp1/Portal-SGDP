@@ -79,6 +79,7 @@ CHAVES_REVISAO_SISTEMA_DESPACHO = frozenset({
     "cargo",
     "funcao",
     "vinculo",
+    "cre",
     "lotacao",
     "assunto",
     "inicio_gozo",
@@ -458,6 +459,7 @@ def _aplicar_gozo_concessorio(
     Preenche início, meses e períodos do concessório.
 
     Com dados do processo, chave ausente permanece no HTML para virar colchete vermelho.
+    Fora do status 8, meses gravados na ficha substituem o saldo; a data continua a do modal.
     """
     if do_processo:
         inicio_br = formatar_data_br(tokens.get("data_inicial_gozo"))
@@ -471,15 +473,19 @@ def _aplicar_gozo_concessorio(
                 tokens.get("data_inicial_gozo"),
                 meses,
                 revisao_concessorio=revisao,
+                quinquenios=tokens.get("quinquenios"),
             )
         return
 
     valores["inicio_gozo"] = formatar_data_br(inicio_informado)
-    valores["qtd_meses"] = _qtd_meses_texto(tokens.get("qtd_meses"))
+    meses_gravados = _meses_positivos(tokens.get("qtd_meses_concedido"))
+    meses = meses_gravados if meses_gravados else tokens.get("qtd_meses")
+    valores["qtd_meses"] = _qtd_meses_texto(meses)
     valores["periodos"] = html_lista_periodos(
         inicio_informado,
-        tokens.get("qtd_meses"),
+        meses,
         revisao_concessorio=revisao,
+        quinquenios=tokens.get("quinquenios"),
     )
 
 
@@ -554,7 +560,11 @@ def _preencher_concessorio_texto_novo(
 
     ordens = [int(item["ordem"]) for item in pendentes]
     valores["quinquenios"] = html_lista_quinquenios_pendentes(pendentes)
-    valores["periodos"] = html_lista_periodos_fruicao(valores["inicio_gozo"], meses)
+    valores["periodos"] = html_lista_periodos_fruicao(
+        valores["inicio_gozo"],
+        meses,
+        tokens.get("quinquenios"),
+    )
     valores["qtd_meses_extenso"] = meses_concessao_extenso(meses)
     valores["ordinais_o"] = texto_ordinais_o(ordens)
     valores["palavra_quinquenio"] = palavra_quinquenio(len(ordens))
@@ -664,10 +674,11 @@ def montar_conteudo_secoes_despacho_suplic(
             dados.get("nivel_salarial"),
         ),
         "lotacao": str(dados.get("lotacao") or "-"),
+        "cre": _nome_cre_curto(dados.get("cre")),
         "assunto": ASSUNTO_FIXO,
         "nome_interessado": nome_servidor,
         "nome_servidor": nome_servidor,
-        "nome_analista": nome_analista_txt,
+        "nome_analista": nome_analista_txt.upper(),
         "evento_requerimento": evento_req,
         "evento_ficha": evento_ficha_txt,
         "nome_cre": _formatar_nome_cre(

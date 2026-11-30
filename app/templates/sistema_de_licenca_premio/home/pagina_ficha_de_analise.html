@@ -313,6 +313,11 @@
                     Não é esse vínculo ou servidor?
                 </button>
             </p>
+            <p class="mb-0 mt-3">
+                <button type="button" id="btn-cadastrar-ocorrencia" class="btn btn-sm btn-primary bg-custom-green-1 border-0" disabled>
+                    Cadastrar ocorrência
+                </button>
+            </p>
         </div>
     </div>
 
@@ -333,6 +338,7 @@
         {# Campos ocultos auto-preenchidos — enviados no payload de emissão #}
         <input id="idade_hidden" name="idade" type="hidden">
         <input id="nomeia_hidden" name="nomeia" type="hidden">
+        <input id="processo_aposentadoria" name="processo_aposentadoria" type="hidden">
         <input id="analista_nome_hidden" name="analista_nome" type="hidden">
 
     <div class="ficha-card d-none" id="lp-ficha-card-processo">
@@ -371,16 +377,10 @@
                            placeholder="Ex.: Matemática">
                 </div>
 
-                <div class="col-sm-6">
-                    <label class="ficha-label" for="processo_aposentadoria">Processo de Aposentadoria nº</label>
-                    <input id="processo_aposentadoria" name="processo_aposentadoria" type="text"
-                           class="form-control form-control-sm">
-                </div>
-
                 <div class="col-sm-3">
-                    <label class="ficha-label" for="qtd_licencas">Qtd Licenças (meses)</label>
-                    <input id="qtd_licencas" name="qtd_licencas" type="number" min="1"
-                           class="form-control form-control-sm input-autofill"
+                    <label class="ficha-label" for="qtd_meses_concedido">Meses concedidos</label>
+                    <input id="qtd_meses_concedido" name="qtd_meses_concedido" type="number" min="1"
+                           class="form-control form-control-sm"
                            placeholder="—">
                 </div>
 
@@ -430,38 +430,34 @@
     <div class="ficha-card d-none" id="lp-ficha-card-movimentacoes">
         <div class="ficha-card-header">
             <h2>Movimentações</h2>
-            <p class="ficha-card-subtitle">Datas dos atos administrativos vinculados a este processo. Preencha somente os aplicáveis.</p>
+            <p class="ficha-card-subtitle">Datas dos atos administrativos vinculados a este processo. Adicione somente os aplicáveis.</p>
         </div>
         <div class="ficha-card-body">
             <div class="mov-grid">
-                <div>
-                    <label class="ficha-label" for="contrata">Contrata</label>
-                    <input id="contrata" name="contrata" type="date" class="form-control form-control-sm">
+                {% for campo, rotulo in [
+                    ('contrata', 'Contrata'),
+                    ('exonera', 'Exonera'),
+                    ('rescinde', 'Rescinde'),
+                    ('enquadra', 'Enquadra'),
+                    ('opcao', 'Opção'),
+                    ('cancela_opcao', 'Cancela Opção'),
+                ] %}
+                <div class="mov-campo d-none" data-mov-campo="{{ campo }}" data-mov-rotulo="{{ rotulo }}">
+                    <label class="ficha-label" for="{{ campo }}">{{ rotulo }}</label>
+                    <div class="input-group input-group-sm">
+                        <input id="{{ campo }}" name="{{ campo }}" type="date" class="form-control form-control-sm">
+                        <button type="button" class="btn btn-outline-secondary mov-remover"
+                                title="Remover {{ rotulo }}" aria-label="Remover {{ rotulo }}">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-                <div>
-                    <label class="ficha-label" for="mov_nomeia">Nomeia</label>
-                    <input id="mov_nomeia" name="mov_nomeia" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="exonera">Exonera</label>
-                    <input id="exonera" name="exonera" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="rescinde">Rescinde</label>
-                    <input id="rescinde" name="rescinde" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="enquadra">Enquadra</label>
-                    <input id="enquadra" name="enquadra" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="opcao">Opção</label>
-                    <input id="opcao" name="opcao" type="date" class="form-control form-control-sm">
-                </div>
-                <div>
-                    <label class="ficha-label" for="cancela_opcao">Cancela Opção</label>
-                    <input id="cancela_opcao" name="cancela_opcao" type="date" class="form-control form-control-sm">
-                </div>
+                {% endfor %}
+            </div>
+            {# Botões das movimentações ocultas, montados por atualizarMovimentacoes() #}
+            <div id="mov-adicionar-wrap" class="d-flex flex-wrap align-items-center gap-2 mt-3 d-none">
+                <span class="ficha-label mb-0">Adicionar:</span>
+                <div id="mov-adicionar" class="d-flex flex-wrap gap-2"></div>
             </div>
         </div>
     </div>
@@ -478,10 +474,6 @@
         <button id="btn-emitir-ficha-de-analise" type="button"
                 class="btn btn-sm btn-success px-4 border-0 d-none">
             Emitir PDF
-        </button>
-        <button id="btn-enviar-ficha-sei" type="button"
-                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0 d-none">
-            Enviar ao SEI
         </button>
     </div>
 
@@ -684,6 +676,14 @@
 </div>
 
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
+
+{# Cadastro de ocorrências: mesmo modal da página da GEVAN #}
+<script>
+    const USUARIO_LOGADO_ID = {{ session.get('usuario', {}).get('id', 0) }};
+</script>
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gevan/_modal_cadastrar_ocorrencia_gevan/_modal_cadastrar_ocorrencia_gevan.html' %}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gevan/_modal_cadastrar_ocorrencia_gevan/_scripts.html' %}
+
 <div class="modal fade" id="modal-confirmar-substituir-ficha" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-confirmar-substituir-ficha-titulo" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content" style="border-left: 5px solid #ffc107;">
@@ -749,7 +749,8 @@
     var wrapRecalcular = document.getElementById('lp-recalcular-wrap');
     var btnElaborarDespacho = document.getElementById('btn-elaborar-despacho');
     var btnEmitir     = document.getElementById('btn-emitir-ficha-de-analise');
-    var btnEnviarSei  = document.getElementById('btn-enviar-ficha-sei');
+    var btnCadastrarOcorrencia = document.getElementById('btn-cadastrar-ocorrencia');
+    var dadosServidorAtual = null;
     var avisoEvento   = document.getElementById('aviso-evento');
     var emitirErro    = document.getElementById('emitir-erro');
     var gridServidor  = document.getElementById('servidor-grid');
@@ -910,15 +911,27 @@
             { rotulo: 'Função',   valor: fmt(data.funcao) },
             { rotulo: 'Lotação', valor: fmt(data.lotacao) },
             { rotulo: 'CRE',      valor: fmt(data.cre) },
-            { rotulo: 'Nomeação', valor: fmtData(data.data_inicio_vinculo) },
+            { rotulo: 'Data Início', valor: fmtData(data.data_inicio_vinculo) },
             { rotulo: 'Idade',    valor: fmt(data.idade) },
+            { rotulo: 'Processo Aposentadoria', valor: fmt(data.processo_aposentadoria), destaque: !!data.processo_aposentadoria },
+            { rotulo: 'Data Previsão Aposentadoria', valor: fmtData(data.data_prevista_aposentadoria), destaque: !!data.data_prevista_aposentadoria },
         ];
+
+        // Carência de LAP: só aparece quando o servidor ainda deve efetivo exercício
+        var lap = data.informacoes_lap;
+        if (lap && lap.devendo) {
+            campos.push({
+                rotulo: 'Carência LAP',
+                valor: lap.qtd_dias + (lap.qtd_dias === 1 ? ' dia' : ' dias') + ', até ' + fmtData(lap.data_fim),
+                destaque: true,
+            });
+        }
 
         var html = campos.map(function (c) {
             return (
                 '<div class="servidor-field">' +
                 '<label>' + c.rotulo + '</label>' +
-                '<div class="valor">' + c.valor + '</div>' +
+                '<div class="valor' + (c.destaque ? ' text-danger' : '') + '">' + c.valor + '</div>' +
                 '</div>'
             );
         }).join('');
@@ -962,6 +975,25 @@
 
     // ── Pré-preenche campos do processo ───────────────────────────────────
 
+    function mesesConcedidosParaAbrir(data) {
+        var gravado = Number(data && data.qtd_meses_concedido);
+        if (Number.isFinite(gravado) && gravado > 0) return String(gravado);
+        var saldo = Number(data && data.saldo_meses);
+        if (Number.isFinite(saldo) && saldo > 0) return String(saldo);
+        return '';
+    }
+
+    function mensagemCamposObrigatoriosFicha(payload) {
+        var data = String((payload && payload.data_inicial_licenca) || '').trim();
+        var tipo = String((payload && payload.tipo) || '').trim();
+        if (!data && !tipo) {
+            return 'Informe a data inicial do gozo e o tipo (Administrativo ou Judicial).';
+        }
+        if (!data) return 'Informe a data inicial do gozo.';
+        if (!tipo) return 'Informe o tipo (Administrativo ou Judicial).';
+        return '';
+    }
+
     function preencherCamposProcesso(data) {
         // Nº Evento
         if (data.numero_evento) {
@@ -980,14 +1012,8 @@
             inputNumeroProcesso.readOnly = true;
         }
 
-        // Processo de Aposentadoria
         setInputVal('processo_aposentadoria', data.processo_aposentadoria);
-        setInputClass('processo_aposentadoria', !!data.processo_aposentadoria);
-
-        // Qtd Licenças
-        if (data.qtd_meses_solicitado) {
-            setInputVal('qtd_licencas', data.qtd_meses_solicitado);
-        }
+        setInputVal('qtd_meses_concedido', mesesConcedidosParaAbrir(data));
 
         // Campos ocultos para o PDF
         document.getElementById('idade_hidden').value  = data.idade || '';
@@ -1012,22 +1038,103 @@
         var movs = data.movimentacoes_json;
         if (movs && typeof movs === 'object') {
             setInputVal('contrata', movs.contrata);
-            setInputVal('mov_nomeia', movs.nomeia);
-            setInputClass('mov_nomeia', false);
             setInputVal('exonera', movs.exonera);
             setInputVal('rescinde', movs.rescinde);
             setInputVal('enquadra', movs.enquadra);
             setInputVal('opcao', movs.opcao);
             setInputVal('cancela_opcao', movs.cancela_opcao);
-            return;
         }
 
-        setInputVal('mov_nomeia', data.data_inicio_vinculo);
-        setInputClass('mov_nomeia', !!data.data_inicio_vinculo);
+        atualizarMovimentacoes();
+    }
+
+    // ── Movimentações: só as preenchidas ou adicionadas pelo usuário ───────
+
+    function montarBotoesMovimentacoes() {
+        var wrap = document.getElementById('mov-adicionar-wrap');
+        var lista = document.getElementById('mov-adicionar');
+        if (!wrap || !lista) return;
+        lista.innerHTML = '';
+        document.querySelectorAll('.mov-campo.d-none').forEach(function (campo) {
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'btn btn-sm btn-outline-secondary py-0';
+            botao.textContent = '+ ' + campo.getAttribute('data-mov-rotulo');
+            botao.addEventListener('click', function () {
+                campo.classList.remove('d-none');
+                montarBotoesMovimentacoes();
+                var input = campo.querySelector('input');
+                if (input) input.focus();
+            });
+            lista.appendChild(botao);
+        });
+        wrap.classList.toggle('d-none', !lista.children.length);
+    }
+
+    function atualizarMovimentacoes() {
+        document.querySelectorAll('.mov-campo').forEach(function (campo) {
+            var input = campo.querySelector('input');
+            campo.classList.toggle('d-none', !(input && input.value));
+        });
+        montarBotoesMovimentacoes();
+    }
+
+    document.querySelectorAll('.mov-remover').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            var campo = botao.closest('.mov-campo');
+            var input = campo.querySelector('input');
+            input.value = '';
+            input.classList.remove('input-autofill');
+            campo.classList.add('d-none');
+            montarBotoesMovimentacoes();
+        });
+    });
+
+    montarBotoesMovimentacoes();
+
+    // ── Cadastrar ocorrência (modal da GEVAN) ─────────────────────────────
+
+    // O botão depende dos dados do vínculo, que vêm de buscar_dados_ficha
+    function definirDadosServidorAtual(data) {
+        dadosServidorAtual = data || null;
+        if (btnCadastrarOcorrencia) btnCadastrarOcorrencia.disabled = !dadosServidorAtual;
+    }
+
+    function abrirCadastroOcorrencia() {
+        if (!vinculoId || !dadosServidorAtual) return;
+        abrirModalOcorrenciaGevan({
+            vinculoId: vinculoId,
+            nome: dadosServidorAtual.nome,
+            cpf: dadosServidorAtual.cpf,
+            vinculo: dadosServidorAtual.vinculo,
+            cargo: dadosServidorAtual.cargo_atual,
+            funcao: dadosServidorAtual.funcao,
+            lotacao: dadosServidorAtual.lotacao,
+            cre: dadosServidorAtual.cre,
+            data_inicio: fmtData(dadosServidorAtual.data_inicio_vinculo),
+            idadeFormatada: dadosServidorAtual.idade,
+        }, atualizarListasAposOcorrencia);
+    }
+
+    // Recarrega as listas sem recarregar a página e mantém as marcações de Confirmar e Considerar ainda não gravadas
+    function atualizarListasAposOcorrencia(id) {
+        if (String(id) !== String(vinculoId)) return;
+        if (typeof window.licencaPremioCarregarListasCalculo !== 'function') return;
+        if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
+            var confirmados = window.licencaPremioColetarConfirmados();
+            if (!document.querySelector('input.lp-check-averbacao')) delete confirmados.averbacoes;
+            window.licencaPremioDefinirConfirmadosDoProcesso(confirmados);
+        }
+        window.licencaPremioCarregarListasCalculo(vinculoId);
+    }
+
+    if (btnCadastrarOcorrencia) {
+        btnCadastrarOcorrencia.addEventListener('click', abrirCadastroOcorrencia);
     }
 
     function definirVinculoAtual(id) {
         vinculoId = String(id || '').trim();
+        definirDadosServidorAtual(null);
         if (inputVinculo) inputVinculo.value = vinculoId;
         if (boot) boot.setAttribute('data-vinculo-id', vinculoId);
         if (bootCalculo) bootCalculo.setAttribute('data-vinculo-id', vinculoId);
@@ -1043,12 +1150,12 @@
         }
         if (status === STATUS_ATRIBUIDO) {
             subtituloAnalise.innerHTML =
-                'Confira o cálculo do servidor. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. Depois, <strong>Elaborar despacho</strong>.';
+                'Confira o cálculo e preencha a ficha. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. <strong>Emitir PDF</strong> abre o preview. Depois, <strong>Elaborar despacho</strong>.';
             return;
         }
         if (status === STATUS_CALCULO) {
             subtituloAnalise.innerHTML =
-                'Confira o cálculo e preencha a ficha. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. <strong>Emitir PDF</strong> abre o preview. <strong>Enviar ao SEI</strong> inclui o PDF no processo.';
+                'Confira o cálculo e preencha a ficha. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. <strong>Emitir PDF</strong> abre o preview. O envio ao SEI fica no modal do PDF.';
             return;
         }
         if (status === STATUS_INDEFERIDO) {
@@ -1097,10 +1204,9 @@
         var ehAnaliseSuplic = status === STATUS_ATRIBUIDO;
         var ehFichaAnalise = status === STATUS_CALCULO;
         var ehDespachoEtapa = status === STATUS_INDEFERIDO || status === STATUS_DESPACHO_CONCESSORIO;
-        var mostrarFicha = (ehFichaAnalise && temContexto) || semProcessoComVinculo;
+        var mostrarFicha = ((ehAnaliseSuplic || ehFichaAnalise) && temContexto) || semProcessoComVinculo;
         var mostrarRecalcular = ((ehAnaliseSuplic || ehFichaAnalise) && temContexto) || semProcessoComVinculo;
         var mostrarElaborar = (ehAnaliseSuplic || ehDespachoEtapa) && temContexto;
-        var mostrarEnviarSei = ehFichaAnalise && temContexto;
 
         if (cardProcesso) cardProcesso.classList.toggle('d-none', !mostrarFicha);
         if (cardMovimentacoes) cardMovimentacoes.classList.toggle('d-none', !mostrarFicha);
@@ -1108,7 +1214,6 @@
             btnEmitir.classList.toggle('d-none', !mostrarFicha);
             btnEmitir.disabled = !mostrarFicha;
         }
-        if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarEnviarSei);
         atualizarCardBusca();
         if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarRecalcular);
         if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarRecalcular);
@@ -1260,6 +1365,7 @@
             return;
         }
 
+        var vinculoPedido = vinculoId;
         fetch(urlDados, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1281,6 +1387,7 @@
                 return;
             }
             renderServidor(resp.data);
+            if (vinculoPedido === vinculoId) definirDadosServidorAtual(resp.data);
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             acaoDespachoFicha = resp.data && resp.data.acao_despacho ? resp.data.acao_despacho : null;
@@ -1365,9 +1472,6 @@
         payload.numero_processo = processo;
         if (processoLpId) payload.processo_lp_id = processoLpId;
         payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
-        // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
-        var movNomeia = document.getElementById('mov_nomeia');
-        payload.mov_nomeia = movNomeia ? movNomeia.value : '';
         if (!processo && typeof window.licencaPremioColetarConfirmados === 'function') {
             var confirmados = window.licencaPremioColetarConfirmados();
             payload.averbacoes_ids = confirmados.averbacoes || [];
@@ -1387,8 +1491,11 @@
         }
         opcoesEnvioFichaPendente = opcoes;
         if (texto) {
+            var fraseFinal = Number(fichaStatusId) === STATUS_ATRIBUIDO
+                ? 'O processo continua em Análise SUPLIC.'
+                : 'Se o SEI aceitar, o processo vai para a Análise Final.';
             texto.textContent =
-                'A ficha ' + numero + ' já está no processo. Ela será excluída do SEI e a nova ficha entra no lugar. Se o SEI aceitar, o processo vai para a Análise Final.';
+                'A ficha ' + numero + ' já está no processo. Ela será excluída do SEI e a nova ficha entra no lugar. ' + fraseFinal;
         }
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
@@ -1411,8 +1518,15 @@
             return;
         }
 
+        var avisoCampos = mensagemCamposObrigatoriosFicha(payload);
+        if (avisoCampos) {
+            substituicaoFichaEmAndamento = false;
+            if (btnConfirmarSubstituirFicha) btnConfirmarSubstituirFicha.disabled = false;
+            mostrarErro(avisoCampos);
+            return;
+        }
+
         if (botaoModal) botaoModal.disabled = true;
-        if (btnEnviarSei) btnEnviarSei.disabled = true;
         if (btnEmitir) btnEmitir.disabled = true;
         if (emitirErro) emitirErro.classList.add('d-none');
 
@@ -1445,7 +1559,6 @@
             substituicaoFichaEmAndamento = false;
             if (btnConfirmarSubstituirFicha) btnConfirmarSubstituirFicha.disabled = false;
             if (botaoModal) botaoModal.disabled = false;
-            if (btnEnviarSei) btnEnviarSei.disabled = false;
             if (btnEmitir) btnEmitir.disabled = false;
         });
     }
@@ -1456,6 +1569,12 @@
 
             if (!payload.vinculo_id) {
                 window.location.reload();
+                return;
+            }
+
+            var avisoCampos = mensagemCamposObrigatoriosFicha(payload);
+            if (avisoCampos) {
+                mostrarErroFicha(avisoCampos);
                 return;
             }
 
@@ -1494,12 +1613,6 @@
         emitirErro.textContent = msg;
         emitirErro.classList.remove('d-none');
         emitirErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    if (btnEnviarSei) {
-        btnEnviarSei.addEventListener('click', function () {
-            enviarFichaAoSei();
-        });
     }
 
     var substituicaoFichaEmAndamento = false;

@@ -247,7 +247,7 @@ def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
         / "templates"
         / "base"
         / "imagens"
-        / "SEDUC.png"
+        / "SEDUC_ATUALIZADO.png"
     )
 
     if not caminho_logo.is_file():
@@ -260,16 +260,25 @@ def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
         caminho_logo.read_bytes()
     ).decode("ascii")
 
-    html = render_template(
-        "sistema_de_licenca_premio/pdf/ficha_de_analise.html",
-        dados=payload,
-        formatar_data_br=formatar_data_br,
-        logo_base64=logo_base64,
-    )
+    contexto = {
+        "dados": payload,
+        "formatar_data_br": formatar_data_br,
+        "logo_base64": logo_base64,
+    }
+    template_ficha = "sistema_de_licenca_premio/pdf/ficha_de_analise.html"
+    html = render_template(template_ficha, **contexto)
+
+    # Rodapé de cada folha: macro rodape no fim do próprio template.
+    # Vai em footer_template porque o Chromium não suporta @page @bottom-*.
+    modulo_ficha = current_app.jinja_env.get_template(template_ficha).make_module(contexto)
+    rodape = str(modulo_ficha.rodape(payload, formatar_data_br))
 
     return _html_para_pdf(
         html,
-        "Nao foi possivel gerar o PDF da ficha de analise."
+        "Nao foi possivel gerar o PDF da ficha de analise.",
+        display_header_footer=True,
+        header_template="<div></div>",
+        footer_template=rodape,
     )
 
 

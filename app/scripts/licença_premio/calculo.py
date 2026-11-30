@@ -20,9 +20,10 @@ from app.config.config import create_context
 from app.config.db import db
 from app.models.base.Servidor import Servidor
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
-    avaliar_periodo_quinquenio,
     checar_lp_meses,
+    fechar_periodo_quinquenio,
     normalizar_intervalos,
+    periodo_cabe_antes_do_marco,
 )
 
 string_de_conexao = os.getenv('DATABASE_URI')
@@ -181,65 +182,62 @@ def calcular_quinquenios(df, usuario_id):
             fim = inicio + relativedelta(years=5) - relativedelta(days=1)
             inicio_de_cargo = inicio
 
-            status_ultimo = None
-            while pd.Timestamp(fim) < pd.Timestamp(data_marco):
-                inicio_str = inicio.strftime("%Y-%m-%d")
-                fim_str = fim.strftime("%Y-%m-%d")
-                
-                try:
-                    response = requests_session.post(
-                        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
-                        json={
-                            'vinculo_id': vinculo_id,
-                            'inicio': inicio_str,
-                            'fim': fim_str
-                        },
-                        timeout=API_TIMEOUT
-                    )
-                    response.raise_for_status()
+            afastamentos = []
+            busca_afastamentos_ok = True
+            try:
+                response = requests_session.post(
+                    f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+                    json={'vinculo_id': vinculo_id},
+                    timeout=API_TIMEOUT
+                )
+                response.raise_for_status()
 
-                    resposta = response.json()
-                    # Verificação da resposta
-                    if resposta.get("status") == "error":
-                        msg = resposta.get("message", "") or resposta.get("traceback", "")
-                        registrar_erro("afastamentos", msg, vinculo_id=vinculo_id, traceback=resposta.get("traceback"))
-                        print(f"Erro na busca de afastamentos (vinculo {vinculo_id}): {resposta.get('traceback', '')}", flush=True)
-                        break
-
+                resposta = response.json()
+                if resposta.get("status") == "error":
+                    msg = resposta.get("message", "") or resposta.get("traceback", "")
+                    registrar_erro("afastamentos", msg, vinculo_id=vinculo_id, traceback=resposta.get("traceback"))
+                    print(f"Erro na busca de afastamentos (vinculo {vinculo_id}): {resposta.get('traceback', '')}", flush=True)
+                    busca_afastamentos_ok = False
+                else:
                     afastamentos_data = resposta.get('data', [])
-                except (RequestException, Timeout, Exception) as e:
-                    registrar_erro("afastamentos", str(e), vinculo_id=vinculo_id, traceback=traceback.format_exc())
-                    print(f"Erro ao buscar afastamentos (vinculo {vinculo_id}): {e}", flush=True)
-                    break
+                    afastamentos = normalizar_intervalos(afastamentos_data) if afastamentos_data else []
+            except (RequestException, Timeout, Exception) as e:
+                registrar_erro("afastamentos", str(e), vinculo_id=vinculo_id, traceback=traceback.format_exc())
+                print(f"Erro ao buscar afastamentos (vinculo {vinculo_id}): {e}", flush=True)
+                busca_afastamentos_ok = False
 
-                afastamentos = normalizar_intervalos(afastamentos_data) if afastamentos_data else []
-                avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
-                status = avaliacao["status"]
-                fim = avaliacao["fim"]
-                justificativa = avaliacao["justificativa"]
+            status_ultimo = None
+            if busca_afastamentos_ok:
+                while pd.Timestamp(fim) < pd.Timestamp(data_marco):
+                    avaliacao = fechar_periodo_quinquenio(inicio, afastamentos)
+                    status = avaliacao["status"]
+                    fim = avaliacao["fim"]
+                    if not periodo_cabe_antes_do_marco(fim, data_marco):
+                        break
+                    justificativa = avaliacao["justificativa"]
 
-                # Se não for o primeiro quinquenio, verificar o status do último: se for diferente de "INTERROMPIDO", somar no contador
-                if not status_ultimo or status_ultimo != "INTERROMPIDO":
-                    ordem += 1
+                    # Se não for o primeiro quinquenio, verificar o status do último: se for diferente de "INTERROMPIDO", somar no contador
+                    if not status_ultimo or status_ultimo != "INTERROMPIDO":
+                        ordem += 1
 
-                inicio_str = inicio.strftime("%Y-%m-%d")
-                fim_str = fim.strftime("%Y-%m-%d")
+                    inicio_str = inicio.strftime("%Y-%m-%d")
+                    fim_str = fim.strftime("%Y-%m-%d")
 
-                status_ultimo = status
-                nova_linha = {
-                    'ordem_quinquenio': ordem,
-                    'inicio': inicio_str,
-                    'fim': fim_str,
-                    'status_q': status,
-                    'justificativa': justificativa,
-                    'usufruida': False,
-                    'tipo_cargo': tipo_cargo
-                }
-                resultado = pd.concat([resultado, pd.DataFrame([nova_linha])], ignore_index=True)
-                lista_quinquenios.append(nova_linha)
+                    status_ultimo = status
+                    nova_linha = {
+                        'ordem_quinquenio': ordem,
+                        'inicio': inicio_str,
+                        'fim': fim_str,
+                        'status_q': status,
+                        'justificativa': justificativa,
+                        'usufruida': False,
+                        'tipo_cargo': tipo_cargo
+                    }
+                    resultado = pd.concat([resultado, pd.DataFrame([nova_linha])], ignore_index=True)
+                    lista_quinquenios.append(nova_linha)
 
-                inicio = fim + relativedelta(days=1)
-                fim += relativedelta(years=5) 
+                    inicio = fim + relativedelta(days=1)
+                    fim += relativedelta(years=5) 
 
             # ========== MARCAR SE AVERBAÇÃO COMPLETOU ==========
             if dias_de_averbacao > 0:
