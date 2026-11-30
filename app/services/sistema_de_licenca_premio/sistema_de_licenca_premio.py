@@ -1385,6 +1385,24 @@ def buscar_conflitos_afastamentos_service(processo) -> Dict[str, Any]:
     response.raise_for_status()
     return response.json() or {}
 
+def atualizar_registro_mensagem_de_conflito_service(id_processo, alerta):
+
+    resposta_lancamento = {
+        "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "resposta_lancamento": alerta,
+        "resultado": "erro",
+        "usuario": session["usuario"]["id"],
+    }
+
+    requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/atualizar_status_lancamento",
+        headers={"Content-Type": "application/json"},
+        json={
+            "id": id_processo,
+            "resposta_lancamento": resposta_lancamento
+        }
+    )
+
 def buscar_lp_usufruidas_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
     """Encaminha a busca de LP usufruídas para a API SGDP."""
     vinculo_id_int = _vinculo_id_int(vinculo_id)

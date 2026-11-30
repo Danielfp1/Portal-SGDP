@@ -116,7 +116,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     encaminhar_docs_blocos_service,
     retornar_ficha_analise_service,
     listar_blocos_assinaturas_service,
-    buscar_conflitos_afastamentos_service
+    buscar_conflitos_afastamentos_service,
+    atualizar_registro_mensagem_de_conflito_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -2722,7 +2723,6 @@ def automacoes_page():
                     processo["quinquenios"] = response.get("data")
 
                     response = buscar_conflitos_afastamentos_service(processo)
-                    
 
                     if response.get("message") != "Sem Conflito":
                         data = response.get("data")
@@ -2741,6 +2741,9 @@ def automacoes_page():
                             )
 
                         flash(f"Processo {num_processo} não lançado: {alerta}", "warning")
+
+                        atualizar_registro_mensagem_de_conflito_service(processo.get("id"), alerta)
+
                         continue
 
                     processos_validos.append(processo)
