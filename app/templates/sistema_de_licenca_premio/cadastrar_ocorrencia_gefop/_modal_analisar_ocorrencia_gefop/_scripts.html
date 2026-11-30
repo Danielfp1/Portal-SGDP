@@ -1,99 +1,20 @@
 <script>
-// Quanto do modal (em px) fica sempre dentro da janela ao arrastar, para não perdê-lo de vista
-const MARGEM_VISIVEL_MODAL = 120;
-
-// 1. ABRE O PDF NO MODAL (usado também pelo modal Cadastrar no RHNet).
-//    Com o PDF já aberto, só troca o documento.
+// 1. ABRE O PDF NUMA JANELA PRÓPRIA, que pode ir para outro monitor (usado também pelo modal Cadastrar no RHNet).
+//    No Portal instalado, a janela é do PyWebView (abrir_janela_pdf, em app/config/config.py): é uma só,
+//    troca de documento se já estiver aberta e reabre onde foi deixada. No navegador (dev), abre um popup.
 function abrirPdfGevan(idAfastamento) {
     if (!idAfastamento) return;
 
-    document.getElementById('framePdfGevan').src = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVisualizarPdf')).show();
-}
+    const caminho = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
+    const api = window.pywebview && window.pywebview.api;
 
-// Põe o modal arrastável clicado (ou recém-aberto) na frente dos outros arrastáveis
-function trazerModalParaFrente(modalEl) {
-    document.querySelectorAll('.modal-arrastavel.modal-na-frente').forEach(el => el.classList.remove('modal-na-frente'));
-    modalEl.classList.add('modal-na-frente');
-}
-
-// Deixa o modal ser arrastado pelo cabeçalho. O clique duplo no cabeçalho
-// volta à posição e ao tamanho originais. A posição fica até recarregar a página.
-function tornarModalArrastavel(modalEl) {
-    const dialogo = modalEl.querySelector('.modal-dialog');
-    const conteudo = modalEl.querySelector('.modal-content');
-    const alca = modalEl.querySelector('.modal-header');
-    // Tamanho do HTML (o do PDF tem altura fixa), para o clique duplo desfazer o redimensionamento
-    const tamanhoOriginal = { width: conteudo.style.width, height: conteudo.style.height };
-    let arrasto = null;
-
-    modalEl.addEventListener('show.bs.modal', () => trazerModalParaFrente(modalEl));
-    conteudo.addEventListener('pointerdown', (e) => {
-        trazerModalParaFrente(modalEl);
-
-        // Só o canto de redimensionar cai no próprio .modal-content (cabeçalho e corpo cobrem o resto).
-        // Durante o gesto o iframe do PDF não pode capturar o ponteiro, senão não dá para encolher.
-        if (e.target !== conteudo) return;
-        document.body.classList.add('modal-arrastando');
-        const terminar = () => {
-            document.body.classList.remove('modal-arrastando');
-            window.removeEventListener('pointerup', terminar);
-            window.removeEventListener('pointercancel', terminar);
-        };
-        window.addEventListener('pointerup', terminar);
-        window.addEventListener('pointercancel', terminar);
-    });
-
-    alca.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.target.closest('button, a, input, select, textarea')) return;
-
-        const caixa = conteudo.getBoundingClientRect();
-        const caixaAlca = alca.getBoundingClientRect();
-        // Limites do deslocamento: o cabeçalho não sai por cima nem por baixo,
-        // e sobra sempre um pedaço do modal dos lados
-        arrasto = {
-            id: e.pointerId,
-            x: e.clientX,
-            y: e.clientY,
-            left: parseFloat(dialogo.style.left) || 0,
-            top: parseFloat(dialogo.style.top) || 0,
-            minX: MARGEM_VISIVEL_MODAL - caixa.right,
-            maxX: window.innerWidth - MARGEM_VISIVEL_MODAL - caixa.left,
-            minY: -caixaAlca.top,
-            maxY: window.innerHeight - caixaAlca.bottom,
-        };
-        alca.setPointerCapture(e.pointerId);
-        document.body.classList.add('modal-arrastando');
-        e.preventDefault();
-    });
-
-    alca.addEventListener('pointermove', (e) => {
-        if (!arrasto || e.pointerId !== arrasto.id) return;
-
-        const dx = Math.min(Math.max(e.clientX - arrasto.x, arrasto.minX), arrasto.maxX);
-        const dy = Math.min(Math.max(e.clientY - arrasto.y, arrasto.minY), arrasto.maxY);
-        dialogo.style.left = `${arrasto.left + dx}px`;
-        dialogo.style.top = `${arrasto.top + dy}px`;
-    });
-
-    // lostpointercapture cobre o ponteiro solto fora da janela ou perdido no meio do arrasto,
-    // para a página não ficar presa no modo "arrastando"
-    const soltar = (e) => {
-        if (!arrasto || e.pointerId !== arrasto.id) return;
-        arrasto = null;
-        document.body.classList.remove('modal-arrastando');
-    };
-    alca.addEventListener('pointerup', soltar);
-    alca.addEventListener('pointercancel', soltar);
-    alca.addEventListener('lostpointercapture', soltar);
-
-    alca.addEventListener('dblclick', (e) => {
-        if (e.target.closest('button')) return;
-        dialogo.style.left = '';
-        dialogo.style.top = '';
-        conteudo.style.width = tamanhoOriginal.width;
-        conteudo.style.height = tamanhoOriginal.height;
-    });
+    if (api && api.abrir_janela_pdf) {
+        api.abrir_janela_pdf(caminho)
+            .then(aberta => { if (!aberta) alert('Não foi possível abrir a janela do PDF.'); })
+            .catch(() => alert('Não foi possível abrir a janela do PDF.'));
+        return;
+    }
+    window.open(caminho, 'janelaPdfGevan', 'popup,width=1000,height=900');
 }
 
 // 2. CARGA DE DADOS
@@ -298,13 +219,6 @@ window.validarOcorrencia = async function(idOcorrencia) {
 document.addEventListener('DOMContentLoaded', function() {
     const modalAnalise = new bootstrap.Modal(document.getElementById('modalAnalisarOcorrencia'));
 
-    // Modais de Análise e de PDF arrastáveis
-    document.querySelectorAll('.modal-arrastavel').forEach(tornarModalArrastavel);
-
-    // Ao fechar o PDF, descarrega o documento
-    document.getElementById('modalVisualizarPdf').addEventListener('hidden.bs.modal', () => {
-        document.getElementById('framePdfGevan').src = '';
-    });
 
     document.addEventListener('click', function(e) {
         const btn = e.target.closest('.btn-abrir-analise');
