@@ -83,6 +83,8 @@ def cadastrar_ocorrencia_lp_rhnet_service(data):
                         codigo = "1099"
                     elif tipo in ("Disposição de Servidor sem Ônus para Origem - Órgãos e Entidades do Poder Executivo", "Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo"):
                         codigo = "1114"
+                    elif tipo in ("Cessão de Servidor sem Ônus para o Estado Mediante Ressarcimento pelo Cessionário - Órgão Externo"):
+                        codigo = "1116"
                     elif tipo == "Licença para Tratar de Interesses Particulares":
                         codigo = "1124"
                     elif tipo == "Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração":
