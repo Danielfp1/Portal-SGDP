@@ -12,10 +12,21 @@ document.addEventListener("DOMContentLoaded", function () {
     const hiddenUnidade = document.getElementById("filtro-unidade");
 
     const inputBusca = document.getElementById("filtro-busca");
+    const checkApenasAtraso = document.getElementById("filtro-apenas-com-atraso");
     const checkApenasFalta = document.getElementById("filtro-apenas-com-falta");
+    const checkSoAtraso = document.getElementById("filtro-so-atraso");
+    const checkSoFalta = document.getElementById("filtro-so-falta");
     const btnLimpar = document.getElementById("btn-limpar-filtros");
     const tbody = document.getElementById("tabela-servidores-body");
     const contadorResultados = document.getElementById("contador-resultados");
+
+    // Cards-botão de filtro
+    const btnCardTodos = document.getElementById("btn-card-todos-servidores");
+    const btnCardAtraso = document.getElementById("btn-card-servidores-atraso");
+    const btnCardFalta = document.getElementById("btn-card-servidores-falta");
+    const badgeCardTodos = document.getElementById("badge-card-todos");
+    const badgeCardAtraso = document.getElementById("badge-card-atraso");
+    const badgeCardFalta = document.getElementById("badge-card-falta");
 
     let chartCoordInstance = null;
     let chartUnidInstance = null;
@@ -522,7 +533,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const ctx = canvas.getContext("2d");
 
-        // Ordena pelo maior num_servidores no 1º registro (início do mês) e limita às 15 primeiras
         const historicoTop15 = [...(payload.historico_coordenacoes || [])]
             .sort((a, b) => (b.inicial?.num_servidores || 0) - (a.inicial?.num_servidores || 0))
             .slice(0, 15);
@@ -633,6 +643,34 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
+    // ESTADO VISUAL DOS CARDS-BOTÃO DE FILTRO
+    // =========================================================================
+
+    function atualizarEstadoVisualCardsFiltro() {
+        const apenasAtraso = checkApenasAtraso.checked;
+        const apenasFalta = checkApenasFalta.checked;
+        const soAtraso = checkSoAtraso.checked;
+        const soFalta = checkSoFalta.checked;
+
+        const nenhumFiltroEspecifico = !apenasAtraso && !apenasFalta && !soAtraso && !soFalta;
+        const modoTodosAtivo = nenhumFiltroEspecifico || (apenasAtraso && apenasFalta);
+        const modoAtrasoAtivo = apenasAtraso && !apenasFalta;
+        const modoFaltaAtivo = apenasFalta && !apenasAtraso;
+
+        btnCardTodos.classList.toggle("active-secondary", modoTodosAtivo);
+        btnCardTodos.setAttribute("aria-pressed", String(modoTodosAtivo));
+        badgeCardTodos.classList.toggle("d-none", !modoTodosAtivo);
+
+        btnCardAtraso.classList.toggle("active-info", modoAtrasoAtivo);
+        btnCardAtraso.setAttribute("aria-pressed", String(modoAtrasoAtivo));
+        badgeCardAtraso.classList.toggle("d-none", !modoAtrasoAtivo);
+
+        btnCardFalta.classList.toggle("active-warning", modoFaltaAtivo);
+        btnCardFalta.setAttribute("aria-pressed", String(modoFaltaAtivo));
+        badgeCardFalta.classList.toggle("d-none", !modoFaltaAtivo);
+    }
+
+    // =========================================================================
     // FILTRAGEM DE KPIs E TABELA
     // =========================================================================
 
@@ -641,29 +679,64 @@ document.addEventListener("DOMContentLoaded", function () {
         const modoCoord = hiddenModoCoord.value || "todos";
         const unidadeId = hiddenUnidade.value;
         const termoBusca = inputBusca.value.trim().toLowerCase();
-        const apenasComFalta = checkApenasFalta.checked;
+        const termoNormalizado = normalizarTexto(termoBusca);
 
-        const filtrados = payload.registros.filter(r => {
+        const apenasComAtraso = checkApenasAtraso.checked;
+        const apenasComFalta = checkApenasFalta.checked;
+        const soComAtraso = checkSoAtraso.checked;
+        const soComFalta = checkSoFalta.checked;
+
+        atualizarEstadoVisualCardsFiltro();
+
+        // 1. Base filtrada por localização e busca (alimenta os totais dos 3 cards-botão)
+        const baseFiltrados = payload.registros.filter(r => {
             if (coordId && String(r.coordenacao_regional_id) !== String(coordId)) return false;
             if (modoCoord === "escolas" && r.eh_sede) return false;
             if (modoCoord === "sede" && !r.eh_sede) return false;
             if (unidadeId && String(r.unidade_id) !== String(unidadeId)) return false;
-            if (apenasComFalta && r.falta <= 0) return false;
+
             if (termoBusca) {
-                const matchNome = r.servidor_nome.toLowerCase().includes(termoBusca);
-                const matchCpf = r.servidor_cpf.toLowerCase().includes(termoBusca);
-                if (!matchNome && !matchCpf) return false;
+                const matchNome = normalizarTexto(r.servidor_nome).includes(termoNormalizado);
+                const matchCpf = String(r.servidor_cpf || "").toLowerCase().includes(termoBusca);
+                const matchVinculo = String(r.vinculo_num ?? "").toLowerCase().includes(termoBusca);
+                if (!matchNome && !matchCpf && !matchVinculo) return false;
             }
             return true;
         });
 
-        const somaFaltas = filtrados.reduce((acc, r) => acc + r.falta, 0);
-        const servComFalta = filtrados.filter(r => r.falta > 0).length;
+        // 2. Aplica os filtros de atraso e/ou falta para a tabela
+        const filtrados = baseFiltrados.filter(r => {
+            const temAtraso = (r.atraso_minutos || 0) > 0;
+            const temFalta = (r.falta || 0) > 0;
+
+            if (soComAtraso) {
+                return temAtraso && !temFalta;
+            }
+            if (soComFalta) {
+                return temFalta && !temAtraso;
+            }
+            if (apenasComAtraso && apenasComFalta) {
+                return temAtraso || temFalta;
+            }
+            if (apenasComAtraso) {
+                return temAtraso;
+            }
+            if (apenasComFalta) {
+                return temFalta;
+            }
+            return true;
+        });
+
+        // Atualiza KPIs
+        const servComAtrasoBase = baseFiltrados.filter(r => (r.atraso_minutos || 0) > 0).length;
+        const servComFaltaBase = baseFiltrados.filter(r => (r.falta || 0) > 0).length;
+        const somaFaltas = filtrados.reduce((acc, r) => acc + (r.falta || 0), 0);
         const unidadesUnicas = new Set(filtrados.map(r => r.unidade_id)).size;
 
+        document.getElementById("kpi-total-registros").textContent = formatarMilhar(baseFiltrados.length);
+        document.getElementById("kpi-servidores-atraso").textContent = formatarMilhar(servComAtrasoBase);
+        document.getElementById("kpi-servidores-falta").textContent = formatarMilhar(servComFaltaBase);
         document.getElementById("kpi-total-faltas").textContent = formatarMilhar(somaFaltas);
-        document.getElementById("kpi-servidores-falta").textContent = formatarMilhar(servComFalta);
-        document.getElementById("kpi-total-registros").textContent = formatarMilhar(filtrados.length);
         document.getElementById("kpi-total-unidades").textContent = formatarMilhar(unidadesUnicas);
 
         contadorResultados.textContent =
@@ -704,6 +777,36 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
+    // EVENTOS DOS CARDS-BOTÃO DE FILTRO
+    // =========================================================================
+
+    btnCardTodos.addEventListener("click", () => {
+        checkApenasAtraso.checked = false;
+        checkApenasFalta.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        aplicarFiltros();
+    });
+
+    btnCardAtraso.addEventListener("click", () => {
+        const jaEstavaApenasAtraso = checkApenasAtraso.checked && !checkApenasFalta.checked;
+        checkApenasAtraso.checked = !jaEstavaApenasAtraso;
+        checkApenasFalta.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        aplicarFiltros();
+    });
+
+    btnCardFalta.addEventListener("click", () => {
+        const jaEstavaApenasFalta = checkApenasFalta.checked && !checkApenasAtraso.checked;
+        checkApenasFalta.checked = !jaEstavaApenasFalta;
+        checkApenasAtraso.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        aplicarFiltros();
+    });
+
+    // =========================================================================
     // INICIALIZAÇÃO
     // =========================================================================
 
@@ -715,11 +818,47 @@ document.addEventListener("DOMContentLoaded", function () {
     const coordInicialId = payload.coordenacao_filtrada_id ? String(payload.coordenacao_filtrada_id) : "";
 
     inputBusca.addEventListener("input", aplicarFiltros);
-    checkApenasFalta.addEventListener("change", aplicarFiltros);
+
+    checkApenasAtraso.addEventListener("change", () => {
+        if (checkApenasAtraso.checked) {
+            checkSoAtraso.checked = false;
+            checkSoFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    checkApenasFalta.addEventListener("change", () => {
+        if (checkApenasFalta.checked) {
+            checkSoAtraso.checked = false;
+            checkSoFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    checkSoAtraso.addEventListener("change", () => {
+        if (checkSoAtraso.checked) {
+            checkSoFalta.checked = false;
+            checkApenasAtraso.checked = false;
+            checkApenasFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    checkSoFalta.addEventListener("change", () => {
+        if (checkSoFalta.checked) {
+            checkSoAtraso.checked = false;
+            checkApenasAtraso.checked = false;
+            checkApenasFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
 
     btnLimpar.addEventListener("click", () => {
         inputBusca.value = "";
+        checkApenasAtraso.checked = false;
         checkApenasFalta.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
         definirCoordenacaoProgramaticamente(coordInicialId, "todos");
     });
 
@@ -728,6 +867,196 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
         atualizarSecaoGraficos("", "todos");
         aplicarFiltros();
+    }
+
+    // =========================================================================
+    // UPLOAD ASSÍNCRONO E BARRA DE PROGRESSO DA PLANILHA DE FALTAS
+    // =========================================================================
+
+    const formAtualizarFaltas = document.getElementById("form-atualizar-faltas");
+
+    if (formAtualizarFaltas) {
+        const etapaUpload = document.getElementById("etapa-upload-arquivo");
+        const etapaProgresso = document.getElementById("etapa-progresso-atualizacao");
+        const textoStatus = document.getElementById("texto-status-atualizacao");
+        const percentualBadge = document.getElementById("percentual-atualizacao");
+        const barraProgresso = document.getElementById("barra-progresso-atualizacao");
+        const alertaErroModal = document.getElementById("alerta-erro-modal-faltas");
+
+        const btnEnviar = document.getElementById("btn-enviar-planilha");
+        const btnCancelarModal = document.getElementById("btn-cancelar-modal-faltas");
+        const btnFecharModal = document.getElementById("btn-fechar-modal-faltas");
+        const btnInterromper = document.getElementById("btn-interromper-atualizacao");
+        const modalEl = document.getElementById("modalAtualizarFaltas");
+
+        let intervaloPolling = null;
+        let urlCancelarAtual = null;
+        let emProcessamento = false;
+
+        function atualizarBarraUI(progresso, mensagem) {
+            const pct = Math.max(0, Math.min(100, Number(progresso || 0)));
+            barraProgresso.style.width = `${pct}%`;
+            barraProgresso.setAttribute("aria-valuenow", String(pct));
+            percentualBadge.textContent = `${pct}%`;
+            if (mensagem) {
+                textoStatus.textContent = mensagem;
+            }
+        }
+
+        function resetarModalUpload() {
+            if (intervaloPolling) {
+                clearInterval(intervaloPolling);
+                intervaloPolling = null;
+            }
+            urlCancelarAtual = null;
+            emProcessamento = false;
+
+            etapaUpload.classList.remove("d-none");
+            etapaProgresso.classList.add("d-none");
+            alertaErroModal.classList.add("d-none");
+            alertaErroModal.textContent = "";
+
+            btnEnviar.classList.remove("d-none");
+            btnEnviar.disabled = false;
+            btnEnviar.innerHTML = `<i class="bi bi-upload me-1"></i>Enviar e Atualizar`;
+
+            btnCancelarModal.classList.remove("d-none");
+            btnFecharModal.classList.remove("d-none");
+
+            btnInterromper.classList.add("d-none");
+            btnInterromper.disabled = false;
+            btnInterromper.innerHTML = `<i class="bi bi-stop-circle me-1"></i>Interromper Atualização`;
+
+            atualizarBarraUI(0, "Iniciando processamento...");
+        }
+
+        function exibirErroModal(mensagem) {
+            if (intervaloPolling) {
+                clearInterval(intervaloPolling);
+                intervaloPolling = null;
+            }
+            emProcessamento = false;
+            urlCancelarAtual = null;
+
+            alertaErroModal.textContent = mensagem || "Ocorreu um erro durante a atualização.";
+            alertaErroModal.classList.remove("d-none");
+
+            btnInterromper.classList.add("d-none");
+            btnCancelarModal.classList.remove("d-none");
+            btnFecharModal.classList.remove("d-none");
+
+            btnEnviar.classList.remove("d-none");
+            btnEnviar.disabled = false;
+            btnEnviar.innerHTML = `<i class="bi bi-arrow-repeat me-1"></i>Tentar Novamente`;
+        }
+
+        function iniciarPollingStatus(statusUrl) {
+            intervaloPolling = setInterval(async () => {
+                try {
+                    const resp = await fetch(statusUrl, {
+                        method: "GET",
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+                    const data = await resp.json();
+
+                    if (!resp.ok) {
+                        exibirErroModal(data.mensagem || "Erro ao consultar progresso da tarefa.");
+                        return;
+                    }
+
+                    atualizarBarraUI(data.progresso, data.mensagem);
+
+                    if (data.status === "concluido") {
+                        clearInterval(intervaloPolling);
+                        intervaloPolling = null;
+                        emProcessamento = false;
+                        atualizarBarraUI(100, "Atualização concluída! Recarregando painel...");
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 600);
+                    } else if (data.status === "cancelado") {
+                        exibirErroModal(data.mensagem || "Atualização interrompida pelo usuário.");
+                    } else if (data.status === "erro") {
+                        exibirErroModal(data.erro || data.mensagem || "Falha ao processar a planilha.");
+                    }
+                } catch (err) {
+                    exibirErroModal("Falha de comunicação com o servidor ao verificar o progresso.");
+                }
+            }, 1000);
+        }
+
+        formAtualizarFaltas.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            if (emProcessamento) return;
+
+            emProcessamento = true;
+            alertaErroModal.classList.add("d-none");
+            btnEnviar.disabled = true;
+            btnEnviar.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Enviando...`;
+
+            try {
+                const formData = new FormData(formAtualizarFaltas);
+                const response = await fetch(formAtualizarFaltas.action, {
+                    method: "POST",
+                    body: formData,
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "iniciado") {
+                    exibirErroModal(data.mensagem || "Não foi possível iniciar a atualização.");
+                    return;
+                }
+
+                // Alterna o modal para a visualização da barra de progresso
+                urlCancelarAtual = data.cancelar_url;
+                etapaUpload.classList.add("d-none");
+                etapaProgresso.classList.remove("d-none");
+
+                btnEnviar.classList.add("d-none");
+                btnCancelarModal.classList.add("d-none");
+                btnFecharModal.classList.add("d-none");
+                btnInterromper.classList.remove("d-none");
+
+                atualizarBarraUI(2, "Planilha enviada. Iniciando processamento...");
+                iniciarPollingStatus(data.status_url);
+
+            } catch (err) {
+                exibirErroModal("Erro de rede ao enviar o arquivo para o servidor.");
+            }
+        });
+
+        btnInterromper.addEventListener("click", async function () {
+            if (!urlCancelarAtual) return;
+
+            btnInterromper.disabled = true;
+            btnInterromper.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Interrompendo...`;
+
+            const csrfInput = formAtualizarFaltas.querySelector("input[name='csrf_token']");
+            const headers = { "X-Requested-With": "XMLHttpRequest" };
+            if (csrfInput) {
+                headers["X-CSRFToken"] = csrfInput.value;
+            }
+
+            try {
+                await fetch(urlCancelarAtual, {
+                    method: "POST",
+                    headers: headers
+                });
+            } catch (err) {
+                // O polling exibirá o resultado ou falha caso a rede oscile
+            }
+        });
+
+        if (modalEl) {
+            modalEl.addEventListener("hidden.bs.modal", function () {
+                if (!emProcessamento) {
+                    formAtualizarFaltas.reset();
+                    resetarModalUpload();
+                }
+            });
+        }
     }
 });
 </script>
