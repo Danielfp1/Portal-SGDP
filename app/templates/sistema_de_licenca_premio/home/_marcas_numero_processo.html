@@ -9,7 +9,7 @@ function anexarMarcasNumeroProcesso(td, row) {
     }
     if (row.marca_outro_processo) {
         var outro = document.createElement('i');
-        outro.className = 'bi bi-files text-primary ms-1';
+        outro.className = 'bi bi-files text-danger ms-1';
         outro.title = 'Há outro processo válido, ainda não finalizado, com este vínculo.';
         outro.setAttribute('aria-label', outro.title);
         td.appendChild(outro);
