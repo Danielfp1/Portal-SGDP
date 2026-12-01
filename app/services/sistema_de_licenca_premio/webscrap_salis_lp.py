@@ -8,6 +8,7 @@ import re
 import shutil
 import tempfile
 import time
+import unicodedata
 from datetime import datetime
 
 import fitz  # PyMuPDF
@@ -30,27 +31,38 @@ from app.utils.selenium_utils import (
 
 BASE_DIR_PDF_SALIS = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Licença-Prêmio\pdf_salis"
 
+TIPOS_LICENCA_PERMITIDOS = ("A", "B", "C", "D", "R")
+
 MAPA_TIPOS_SALIS = {
     "A": {
         "tipo_de_ocorrencia": "Licença para Tratamento de Saúde",
+        "tipo_de_ocorrencia_prorrogacao": "Prorrogação de Licença para Tratamento de Saúde",
         "tipos_equivalentes": (
             "Licença para Tratamento de Saúde",
+            "Prorrogação de Licença para Tratamento de Saúde",
             "TRATAMENTO DE SAÚDE",
             "TRATAMENTO DE SAUDE",
+            "PRORROGAÇÃO DE LICENÇA PARA TRATAMENTO DE SAÚDE",
+            "PRORROGACAO DE LICENCA PARA TRATAMENTO DE SAUDE",
         ),
         "tipo_afastamento": "LMA",
     },
     "B": {
         "tipo_de_ocorrencia": "Licença por Motivo de Doença em Pessoa da Família com Remuneração",
+        "tipo_de_ocorrencia_prorrogacao": "Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração",
         "tipos_equivalentes": (
             "Licença por Motivo de Doença em Pessoa da Família com Remuneração",
+            "Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração",
             "DOENÇA EM PESSOA DA FAMÍLIA",
             "DOENCA EM PESSOA DA FAMILIA",
+            "PRORROGAÇÃO DE LICENÇA POR MOTIVO DE DOENÇA EM PESSOA DA FAMÍLIA COM REMUNERAÇÃO",
+            "PRORROGACAO DE LICENCA POR MOTIVO DE DOENCA EM PESSOA DA FAMILIA COM REMUNERACAO",
         ),
         "tipo_afastamento": "LMB",
     },
     "C": {
         "tipo_de_ocorrencia": "Maternidade",
+        "tipo_de_ocorrencia_prorrogacao": "Maternidade",
         "tipos_equivalentes": (
             "Maternidade",
             "MATERNIDADE",
@@ -62,6 +74,7 @@ MAPA_TIPOS_SALIS = {
     },
     "D": {
         "tipo_de_ocorrencia": "Acidente de Trabalho",
+        "tipo_de_ocorrencia_prorrogacao": "Acidente de Trabalho",
         "tipos_equivalentes": (
             "Acidente de Trabalho",
             "ACIDENTE DE TRABALHO",
@@ -71,29 +84,43 @@ MAPA_TIPOS_SALIS = {
         ),
         "tipo_afastamento": "LMD",
     },
+    "R": {
+        "tipo_de_ocorrencia": "Readaptação",
+        "tipo_de_ocorrencia_prorrogacao": "Readaptação",
+        "tipos_equivalentes": (
+            "Readaptação",
+            "READAPTAÇÃO",
+            "READAPTACAO",
+            "Readaptação de Função",
+            "READAPTAÇÃO DE FUNÇÃO",
+            "READAPTACAO DE FUNCAO",
+        ),
+        "tipo_afastamento": "READAPT",
+    },
 }
 
 PADRAO_LINHA_LICENCA = re.compile(
     r"(?P<data_digitacao>\d{2}/\d{2}/\d{4})\s+"
-    r"(?P<num_licenca>\d+)\s+"
+    r"(?:(?P<num_licenca>\d+)\s+)?"
     r"(?P<licenca>[A-Z])\s+"
     r"(?P<dias>\d+)\s+"
     r"(?P<data_inicio>\d{2}/\d{2}/\d{4})\s+"
     r"(?P<data_fim>\d{2}/\d{2}/\d{4})\s+"
-    r"(?P<status>\S+)"
-    r"(?:\s+(?P<retificada>[A-Z]))?",
+    r"(?P<status>.+?)"
+    r"(?=\s+[SN](?:\s|$)|\s+\d{2}/\d{2}/\d{4}|\s+Total\b|$)"
+    r"(?:\s+(?P<retificada>[SN])(?=\s|$))?",
     re.IGNORECASE,
 )
 
 STATUS_INVALIDOS_SALIS = (
-    "indeferida",
-    "indeferido",
-    "cancelado",
-    "cancelada",
-    "excluido",
-    "excluído",
-    "excluida",
-    "excluída",
+    "indeferid",
+    "cancelad",
+    "excluid",
+)
+
+STATUS_VALIDOS_SALIS = (
+    "deferid",
+    "prorrog",
 )
 
 
@@ -319,21 +346,45 @@ def procurar_cpf(
         return (None, motivo) if retornar_motivo else None
 
 
-def _status_licenca_invalido(status: str) -> bool:
+def _normalizar_status_salis(status: str) -> str:
+    """Remove acentos, normaliza espaços e converte para minúsculas."""
+    texto = unicodedata.normalize("NFKD", str(status or ""))
+    texto = "".join(ch for ch in texto if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", texto).strip().lower()
+
+
+def _eh_status_prorrogacao(status: str) -> bool:
+    """Retorna True se o status indicar Prorrogação (tolerando quebras/acentos)."""
+    status_compacto = _normalizar_status_salis(status).replace(" ", "")
+    return "prorrog" in status_compacto
+
+
+def _status_licenca_valido(status: str) -> bool:
     """
-    Retorna True se o status da licença no PDF do SALIS for inválido para cadastro:
-    Indeferida/Indeferido, Cancelado/Cancelada, Excluido/Excluído/Excluida/Excluída.
+    Retorna True somente se o status da licença no PDF do SALIS for
+    Deferida/Deferido ou Prorrogação/Prorrogada, rejeitando explicitamente
+    Indeferida, Cancelada ou Excluída.
     """
-    status_norm = (status or "").strip().lower()
+    status_norm = _normalizar_status_salis(status)
     if not status_norm:
-        return True
-    return any(status_norm.startswith(inv) or status_norm == inv for inv in STATUS_INVALIDOS_SALIS)
+        return False
+
+    status_compacto = status_norm.replace(" ", "")
+    if any(inv in status_compacto for inv in STATUS_INVALIDOS_SALIS):
+        return False
+
+    return any(val in status_compacto for val in STATUS_VALIDOS_SALIS)
+
+
+def _status_licenca_invalido(status: str) -> bool:
+    """Compatibilidade: retorna True se o status não for Deferida nem Prorrogação."""
+    return not _status_licenca_valido(status)
 
 
 def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
     """
     Lê o conteúdo de TODAS as páginas do PDF baixado do SALIS e extrai as ocorrências
-    dos tipos 'A', 'B', 'C' e 'D' que não estejam Indeferida, Cancelado/a ou Excluído/a.
+    dos tipos 'A', 'B', 'C', 'D' e 'R' com Status 'Deferida' ou 'Prorrogação'.
     As datas são serializadas em formato ISO (YYYY-MM-DD) para envio via JSON à API.
     """
     if not caminho_pdf or not os.path.exists(caminho_pdf):
@@ -373,11 +424,11 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
 
         for match in PADRAO_LINHA_LICENCA.finditer(texto_normalizado):
             tipo_licenca = (match.group("licenca") or "").strip().upper()
-            if tipo_licenca not in ("A", "B", "C", "D"):
+            if tipo_licenca not in TIPOS_LICENCA_PERMITIDOS:
                 continue
 
             status = (match.group("status") or "").strip()
-            if _status_licenca_invalido(status):
+            if not _status_licenca_valido(status):
                 continue
 
             try:
@@ -387,7 +438,7 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
             except ValueError:
                 continue
 
-            num_licenca = match.group("num_licenca")
+            num_licenca = (match.group("num_licenca") or "").strip()
             dias = int(match.group("dias"))
             retificada = (match.group("retificada") or "").strip().upper()
 
@@ -397,10 +448,17 @@ def extrair_conteudo_pdf(caminho_pdf: str) -> list[dict]:
             chaves_vistas.add(chave)
 
             info_tipo = MAPA_TIPOS_SALIS[tipo_licenca]
+            eh_prorrogacao = _eh_status_prorrogacao(status)
+            tipo_ocorrencia = (
+                info_tipo["tipo_de_ocorrencia_prorrogacao"]
+                if eh_prorrogacao
+                else info_tipo["tipo_de_ocorrencia"]
+            )
+
             ocorrencias.append(
                 {
                     "licenca": tipo_licenca,
-                    "tipo_de_ocorrencia": info_tipo["tipo_de_ocorrencia"],
+                    "tipo_de_ocorrencia": tipo_ocorrencia,
                     "tipo_afastamento": info_tipo["tipo_afastamento"],
                     "tipos_equivalentes": list(info_tipo["tipos_equivalentes"]),
                     "data_de_inicio": dt_inicio.isoformat(),
@@ -543,7 +601,7 @@ def executar_webscrap_salis_individual_service(
         if not ocorrencias:
             return {
                 "status": "success",
-                "message": "Consulta SALIS concluída: nenhuma licença válida dos tipos A, B, C ou D foi encontrada no PDF.",
+                "message": "Consulta SALIS concluída: nenhuma licença dos tipos A, B, C, D ou R com status Deferida ou Prorrogação foi encontrada no PDF.",
                 "extraidas": 0,
                 "inseridos": 0,
             }
@@ -567,12 +625,12 @@ def executar_webscrap_salis_individual_service(
         elif inseridos > 0:
             msg = (
                 f"Consulta SALIS concluída com sucesso! "
-                f"{len(ocorrencias)} licença(s) A/B/C/D encontrada(s) no PDF e "
+                f"{len(ocorrencias)} licença(s) A/B/C/D/R (Deferida/Prorrogação) encontrada(s) no PDF e "
                 f"{inseridos} nova(s) ocorrência(s) inserida(s) para este vínculo."
             )
         else:
             msg = (
-                f"Consulta SALIS concluída: {len(ocorrencias)} licença(s) A/B/C/D encontrada(s) no PDF, "
+                f"Consulta SALIS concluída: {len(ocorrencias)} licença(s) A/B/C/D/R (Deferida/Prorrogação) encontrada(s) no PDF, "
                 f"mas nenhuma nova ocorrência precisou ser inserida (já cadastradas ou anteriores à data de início do vínculo)."
             )
 
