@@ -170,6 +170,7 @@ def consulta_processo_lp_service(
     filtro_status: Optional[str] = None,
     filtro_cre: Any = None,
     filtro_unidade: Any = None,
+    termo_servidor: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Encaminha a listagem da Consulta de Processo (linha vigente de ProcessoLP).
@@ -180,6 +181,7 @@ def consulta_processo_lp_service(
         "filtro_status": _texto_filtro_listagem_lp(filtro_status),
         "filtro_cre": _texto_filtro_listagem_lp(filtro_cre),
         "filtro_unidade": _texto_filtro_listagem_lp(filtro_unidade),
+        "termo_servidor": _texto_filtro_listagem_lp(termo_servidor),
     }
 
     response = requests_session.post(
@@ -439,6 +441,7 @@ def listar_analise_final_service(
     numero_processo: Any = None,
     filtro_cre: Any = None,
     filtro_unidade: Any = None,
+    termo_servidor: Any = None,
 ) -> Dict[str, Any]:
     """Fila do status 6 (Análise Final), sem filtro de analista."""
     response = requests_session.post(
@@ -448,6 +451,7 @@ def listar_analise_final_service(
             "numero_processo": numero_processo,
             "filtro_cre": filtro_cre,
             "filtro_unidade": filtro_unidade,
+            "termo_servidor": termo_servidor,
         },
         timeout=60,
     )

@@ -78,7 +78,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
 | Filtro | Sem `analista_id` no corpo, `Usuario.id` do caller. Para 3 e 11, o id pedido quando a pessoa existe. Fora desta lista: status 11 (Finalizado) e 12 (Finalizado Indeferido). Outra linha ativa do mesmo número, em outro status, continua. 9 e 10 continuam |
 | Invalidado | `invalidado = false` |
 | Status | Join com `SGDP_SISTEMA_LP_PROCESSOS_STATUS` |
-| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. `interessados` e `cpf` vêm do servidor do vínculo gravado (`ProcessoLP.vinculo_id`, senão o de `RegistroInteressados`); sem vínculo, texto SEI e CPF vazio. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
+| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. `interessados`, `cpf` e `cargo` vêm do servidor do vínculo gravado (`ProcessoLP.vinculo_id`, senão o de `RegistroInteressados`); sem vínculo, texto SEI, CPF vazio e cargo vazio. `cargo` é `Cargo.descricao` | Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
 
 ## Resposta da API
 
@@ -107,6 +107,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "cpf": "000.000.000-00",
       "assunto": "...",
       "interessados": "Nome do Servidor",
+      "cargo": "Professor",
       "marcadores": "",
       "data_autuacao": "01/01/2026",
       "data_envio": "15/01/2026",
@@ -149,9 +150,9 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 
 ### Colunas da tabela
 
-Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, **Vínculo**, Assunto, Observação, **Ação**. Cada linha ativa do analista entra, mesmo com número repetido, exceto status 11 e 12. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. Ao lado do número, duas marcas calculadas em todas as linhas ativas, fora do filtro desta tela: triângulo de aviso quando o número tem mais de um vínculo (`Este número de processo tem mais de um vínculo.`); ícone de arquivos quando outro processo válido, ainda não finalizado, tem o mesmo vínculo (`Há outro processo válido, ainda não finalizado, com este vínculo.`). Sem vínculo, a segunda não aparece. A célula do número chama `anexarMarcasNumeroProcesso` no mesmo ponto em que o botão do SEI entra na célula. Atribuir Processo não tem essas marcas. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar.
+Processo (abre no SEI), Status, **Posição**, Data início, Interessados, **Cargo**, CPF, **Vínculo**, Assunto, Observação, **Ação**. O nome e o cargo ficam à esquerda; os cabeçalhos continuam no centro. Cada linha ativa do analista entra, mesmo com número repetido, exceto status 11 e 12. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. Ao lado do número, duas marcas calculadas em todas as linhas ativas, fora do filtro desta tela: triângulo de aviso quando o número tem mais de um vínculo (`Este número de processo tem mais de um vínculo.`); ícone de arquivos vermelho quando outro processo válido, ainda não finalizado, tem o mesmo vínculo (`Há outro processo válido, ainda não finalizado, com este vínculo.`). O triângulo continua amarelo. Sem vínculo, a segunda não aparece. A célula do número chama `anexarMarcasNumeroProcesso` no mesmo ponto em que o botão do SEI entra na célula. Atribuir Processo não tem essas marcas. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar.
 
-**Interessados** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados` e o CPF fica vazio. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
+**Interessados**, **Cargo** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome, cargo e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados`, o CPF fica vazio e o cargo mostra **—**. Nome e cargo longos ficam em duas linhas, com **ver mais** e **ver menos**. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
 
 **Posição** é o `posicao_rank` já usado em Atribuir Processo e Consulta de Processo: a ordem de pontos do ranking do painel, numerada só entre os vínculos com processo no snapshot atual, incluindo concluídos. O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
@@ -165,6 +166,7 @@ A API devolve os processos do analista, sem status 11 nem 12 (`POST /processos_a
 |----------|----------|
 | Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id), sem 11 e sem 12. Valor 11 ou 12 cai em Todos. Sem “Sem status LP”. |
 | Número do processo | Só dígitos (até 15). Se preenchido, a linha entra se o número (só dígitos) **contém** o termo. Debounce e botão lupa, mesmo visual de Atribuir Processo. |
+| Nome ou CPF | No mesmo ponto do número, em `rowsVisiveisFromAll`. Casa o nome exibido (minúsculas, sem acento) ou os dígitos do CPF. O campo é mais largo, com a mesma lupa e o mesmo debounce. Não grava na URL. Cargo não entra. Vazio ou só pontuação não filtra. Combina em E com status e número. |
 
 **Atualizar**, na mesma barra, recarrega a página.
 

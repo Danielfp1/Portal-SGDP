@@ -519,6 +519,7 @@ def consulta_processo_listar():
             filtro_status=payload.get("filtro_status"),
             filtro_cre=payload.get("filtro_cre"),
             filtro_unidade=payload.get("filtro_unidade"),
+            termo_servidor=payload.get("termo_servidor"),
         )
         status_code = resultado.pop("http_status", None)
         if status_code is None:
@@ -717,6 +718,7 @@ def despachos_concessorios_listar():
             "filtro_status": payload.get("filtro_status"),
             "filtro_cre": payload.get("filtro_cre"),
             "filtro_unidade": payload.get("filtro_unidade"),
+            "termo_servidor": payload.get("termo_servidor"),
         })
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
@@ -1209,6 +1211,7 @@ def analise_final_listar():
             numero_processo=payload.get("numero_processo"),
             filtro_cre=payload.get("filtro_cre"),
             filtro_unidade=payload.get("filtro_unidade"),
+            termo_servidor=payload.get("termo_servidor"),
         )
         return jsonify(resultado), _http_bff_lp(resultado)
     except Exception as error:

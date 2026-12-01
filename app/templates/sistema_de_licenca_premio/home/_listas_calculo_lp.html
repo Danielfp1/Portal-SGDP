@@ -2,6 +2,12 @@
 .lp-col-confirmar { display: none; }
 .lp-modo-confirmar .lp-col-confirmar { display: table-cell; }
 .lp-fora-calculo td { text-decoration: line-through; }
+.lp-separador-quinquenio td {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    text-align: left;
+    font-size: 0.8125rem;
+}
 </style>
 <div class="mb-4">
     <h6 class="fw-semibold text-primary mb-2">Averbações</h6>
@@ -41,7 +47,10 @@
                         <th class="fw-medium">Data término</th>
                         <th class="fw-medium">Dias</th>
                         <th class="fw-medium">Tipo ocorrência</th>
-                        <th class="fw-medium lp-col-confirmar">Confirmar</th>
+                        <th class="fw-medium lp-col-confirmar">
+                            Confirmar
+                            <input type="checkbox" class="form-check-input d-none ms-1 lp-check-confirmar-todas" data-lista="afastamentos" aria-label="Marcar todas as ocorrências sujeitas a confirmação">
+                        </th>
                     </tr>
                 </thead>
                 <tbody id="afastamentos-tbody"></tbody>
@@ -66,7 +75,10 @@
                     <tr>
                         <th class="fw-medium">Data início</th>
                         <th class="fw-medium">Data término</th>
-                        <th class="fw-medium lp-col-confirmar">Confirmar</th>
+                        <th class="fw-medium lp-col-confirmar">
+                            Confirmar
+                            <input type="checkbox" class="form-check-input d-none ms-1 lp-check-confirmar-todas" data-lista="lp" aria-label="Marcar todas as licenças prêmio sujeitas a confirmação">
+                        </th>
                     </tr>
                 </thead>
                 <tbody id="lp-usufruidas-tbody"></tbody>
