@@ -99,16 +99,27 @@ def selecionar_averbacoes(
     return [mais_antiga] if mais_antiga else []
 
 
+_SIGLAS_EXIGEM_CONFIRMACAO = {"DISP", "CESS"}
+
+
+def _sigla_afastamento(item: Dict[str, Any]) -> str:
+    return str(item.get("tipo_afastamento") or "").strip()
+
+
 def ocorrencia_entra_no_calculo(
     item: Dict[str, Any],
     ids_confirmados: Optional[Set[int]] = None,
 ) -> bool:
-    """Quinquênios e LP usufruídas ignoram pendentes de confirmação.
+    """Quinquênios e LP usufruídas ignoram o que o analista deixou de fora.
 
     Item amarelo (`sujeito_confirmacao`) entra se o `id` estiver em `ids_confirmados`
-    (Recalcular da ficha).
+    (Recalcular da ficha). DISP e CESS entram só com o id nessa lista, com flag
+    0, 1 ou vazio.
     """
     ids = ids_confirmados or set()
+    if _sigla_afastamento(item) in _SIGLAS_EXIGEM_CONFIRMACAO:
+        item_id = _id_do_item(item)
+        return item_id is not None and item_id in ids
     if _eh_sujeito_confirmacao(item.get("sujeito_confirmacao")):
         item_id = _id_do_item(item)
         return item_id is not None and item_id in ids
@@ -123,12 +134,14 @@ def filtrar_ocorrencias_do_calculo(
     return [item for item in lista if ocorrencia_entra_no_calculo(item, ids)]
 
 
+# Zero: um dia já interrompe, e esses dias não empurram o fim.
 _LIMITES_LICENCA = {
-    "LIP": 30,
-    "LAC": 30,
+    "LIP": 0,
+    "LAC": 0,
     "LMB": 60,
     "LMA": 90,
-    "DISP": 30,
+    "DISP": 0,
+    "CESS": 0,
 }
 
 
@@ -277,10 +290,11 @@ def fechar_periodo_quinquenio(
 ) -> Dict[str, Any]:
     """Fecha um quinquênio com a lista de afastamentos já em memória.
 
-    Interrompe quando um bloco contínuo da mesma sigla passa do limite:
-    o fim é o último dia desse bloco. Sem estouro, a soma dos blocos
-    empurra o fim nominal e a janela é relida. VERIFICAR não entra.
-    Prorrogação segue a sigla já gravada no item.
+    DISP, CESS, LIP e LAC interrompem com um dia ou mais: o fim é o último
+    dia do bloco e esses dias não empurram o fim. LMB estoura acima de 60
+    e LMA acima de 90. Sem estouro, a soma dos blocos empurra o fim nominal
+    e a janela é relida. VERIFICAR não entra. Prorrogação segue a sigla já
+    gravada no item.
     """
     inicio_periodo = _parse_data(inicio)
     if inicio_periodo is None:
@@ -317,6 +331,25 @@ def fechar_periodo_quinquenio(
         fim_limite = fim_novo
 
 
+def _inicio_disp_cess_sem_termino(afastamentos: List[Dict[str, Any]]) -> Optional[date]:
+    """Menor início de DISP ou CESS sem término já presente na lista.
+
+    A confirmação acontece antes, na montagem. LIP e LAC sem término não param.
+    """
+    marco = None
+    for item in afastamentos or []:
+        if _sigla_afastamento(item) not in _SIGLAS_EXIGEM_CONFIRMACAO:
+            continue
+        if _parse_data(item.get("data_de_termino")) is not None:
+            continue
+        inicio_aberto = _parse_data(item.get("data_de_inicio"))
+        if inicio_aberto is None:
+            continue
+        if marco is None or inicio_aberto < marco:
+            marco = inicio_aberto
+    return marco
+
+
 def listar_quinquenios(
     inicio: date,
     data_marco: date,
@@ -325,19 +358,24 @@ def listar_quinquenios(
     """Lista os quinquênios que fecham antes do marco.
 
     O fim definitivo, já com a soma dos blocos ou o último dia do bloco
-    que estourou, no marco ou depois deixa o período de fora.
+    que estourou, no marco ou depois deixa o período de fora. DISP ou CESS
+    sem término: o período que chega nesse início não entra e a lista para,
+    sem gravar INTERROMPIDO. Quem fecha inteiro antes permanece.
     """
     inicio_periodo = _parse_data(inicio)
     marco = _parse_data(data_marco)
     if inicio_periodo is None or marco is None:
         raise ValueError("Início ou marco do quinquênio sem data.")
 
+    marco_aberto = _inicio_disp_cess_sem_termino(afastamentos)
     lista: List[Dict[str, Any]] = []
     ordem = 0
     fim_nominal = _fim_nominal_quinquenio(inicio_periodo)
     while fim_nominal < marco:
         avaliacao = fechar_periodo_quinquenio(inicio_periodo, afastamentos)
         fim = avaliacao["fim"]
+        if marco_aberto is not None and fim >= marco_aberto:
+            break
         if not periodo_cabe_antes_do_marco(fim, marco):
             break
         status = avaliacao["status"]
@@ -360,11 +398,21 @@ def normalizar_intervalos(
 ) -> List[Dict[str, Any]]:
     def parse(a):
         a = dict(a)
-        a["_inicio"] = datetime.strptime(a["data_de_inicio"], "%Y-%m-%d").date()
-        a["_fim"] = datetime.strptime(a["data_de_termino"], "%Y-%m-%d").date()
+        inicio_item = _parse_data(a.get("data_de_inicio"))
+        fim_item = _parse_data(a.get("data_de_termino"))
+        if inicio_item is None or fim_item is None or fim_item < inicio_item:
+            return None
+        a["_inicio"] = inicio_item
+        a["_fim"] = fim_item
         return a
 
-    itens = [parse(a) for a in filtrar_ocorrencias_do_calculo(lista, ids_confirmados)]
+    itens = [
+        item
+        for item in (
+            parse(a) for a in filtrar_ocorrencias_do_calculo(lista, ids_confirmados)
+        )
+        if item is not None
+    ]
     itens.sort(key=lambda x: (x.get("tipo_afastamento") or "", x["_inicio"], x["_fim"]))
     resultado_final = []
 
@@ -423,6 +471,31 @@ def _parse_data(valor: Any) -> Optional[date]:
     if isinstance(valor, str):
         return datetime.strptime(valor[:10], "%Y-%m-%d").date()
     return None
+
+
+def juntar_afastamentos_do_calculo(
+    lista: List[Dict[str, Any]],
+    ids_confirmados: Optional[Set[int]] = None,
+) -> List[Dict[str, Any]]:
+    """Intervalos do fechamento mais DISP ou CESS confirmada sem término.
+
+    Sem término, LIP e LAC saem. DISP e CESS confirmadas permanecem para
+    a lista parar no período que cruza o início.
+    """
+    ids = ids_confirmados if isinstance(ids_confirmados, set) else _ids_confirmados_set(ids_confirmados)
+    abertos: List[Dict[str, Any]] = []
+    demais: List[Dict[str, Any]] = []
+    for item in lista or []:
+        if not isinstance(item, dict):
+            continue
+        sem_termino = _parse_data(item.get("data_de_termino")) is None
+        if _sigla_afastamento(item) in _SIGLAS_EXIGEM_CONFIRMACAO and sem_termino:
+            if ocorrencia_entra_no_calculo(item, ids):
+                abertos.append(item)
+            continue
+        demais.append(item)
+    fechados = normalizar_intervalos(demais, ids) if demais else []
+    return fechados + abertos
 
 
 def checar_lp_meses(
@@ -583,7 +656,7 @@ def montar_payload_calculo_vinculo(
         afastamentos_data = resposta.get("data") or []
     afastamentos = []
     if afastamentos_data:
-        afastamentos = normalizar_intervalos(afastamentos_data, ids_afastamentos)
+        afastamentos = juntar_afastamentos_do_calculo(afastamentos_data, ids_afastamentos)
 
     lista_quinquenios: List[Dict[str, Any]] = []
     for linha in listar_quinquenios(inicio, data_marco, afastamentos):

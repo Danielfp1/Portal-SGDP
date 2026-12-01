@@ -261,6 +261,22 @@
         return false;
     }
 
+    function siglaDispOuCess(item) {
+        var sigla = String((item && item.tipo_afastamento) || "").trim().toUpperCase();
+        return sigla === "DISP" || sigla === "CESS";
+    }
+
+    function telaDeCalculo() {
+        return !!document.getElementById("lp-calculo-boot")
+            && !document.getElementById("lp-ficha-boot");
+    }
+
+    function caixaEditavel(item, lista) {
+        if (lista === "afastamentos" && siglaDispOuCess(item)) return true;
+        if (lista === "afastamentos" && telaDeCalculo()) return false;
+        return estaSujeitoConfirmacao(item.sujeito_confirmacao);
+    }
+
     function chaveConfirmados(vinculoId) {
         return "lp-confirmados-" + vinculoId;
     }
@@ -370,7 +386,9 @@
     }
 
     function ocorrenciaEntraNoCalculo(item, idsMarcados) {
+        if (siglaDispOuCess(item)) return idEstaMarcado(idsMarcados, item.id);
         if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            if (telaDeCalculo()) return true;
             return idEstaMarcado(idsMarcados, item.id);
         }
         return true;
@@ -595,6 +613,7 @@
             grupo.itens.forEach(function (a) {
                 var tr = document.createElement("tr");
                 var sujeitoConfirmacao = estaSujeitoConfirmacao(a.sujeito_confirmacao);
+                var editavel = caixaEditavel(a, "afastamentos");
                 tr.className = classesDaLinha(a, marcados);
                 if (sujeitoConfirmacao) temConfirmacao = true;
                 tr.innerHTML =
@@ -602,7 +621,7 @@
                     "<td>" + formatarDataBr(a.data_de_termino) + "</td>" +
                     "<td>" + textoOuTraco(a.dias) + "</td>" +
                     "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>" +
-                    celulaConfirmar(a.id, "afastamentos", sujeitoConfirmacao, idEstaMarcado(marcados, a.id));
+                    celulaConfirmar(a.id, "afastamentos", editavel, idEstaMarcado(marcados, a.id));
                 tbody.appendChild(tr);
             });
         });
@@ -749,6 +768,23 @@
             afastamentos: idsSujeitoConfirmacao(cacheAfastamentos),
             lp: idsSujeitoConfirmacao(cacheLpUsufruidas),
         };
+    };
+    window.licencaPremioColetarAfastamentosDaTelaCalculo = function () {
+        var marcados = coletarConfirmados().afastamentos;
+        var outros = (cacheAfastamentos || []).filter(function (item) {
+            if (siglaDispOuCess(item)) return false;
+            return estaSujeitoConfirmacao(item.sujeito_confirmacao);
+        }).map(function (item) {
+            return Number(item.id);
+        }).filter(function (n) { return n > 0; });
+        var vistos = {};
+        var saida = [];
+        marcados.concat(outros).forEach(function (id) {
+            if (vistos[id]) return;
+            vistos[id] = true;
+            saida.push(id);
+        });
+        return saida;
     };
     window.licencaPremioSalvarConfirmados = function () {
         gravarConfirmados(vinculoIdAtual());
