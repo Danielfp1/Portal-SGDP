@@ -537,6 +537,13 @@ async function finalizarCessao(idCessao) {
         return;
     }
 
+    // Cessão que já tem dados de retorno não pode ser finalizada
+    // de novo (o back também bloqueia).
+    if (formulario.dataset.finalizada === "1") {
+        alert("Esta cessão já foi finalizada. Não é possível confirmar a finalização novamente.");
+        return;
+    }
+
     // Executa as validações HTML, incluindo campos required.
     if (!formulario.reportValidity()) {
         return;
@@ -1139,6 +1146,700 @@ document.addEventListener("DOMContentLoaded", function () {
         valoresOriginais = {};
     });
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ========================================================
+ * RENOVAÇÃO DE CESSÃO
+ *
+ * Reaproveita a rota já existente:
+ * /consultar_cessao_modal/<id>
+ *
+ * Carrega os dados da cessão selecionada e preenche
+ * o modal #modalRenovarCessao.
+ * ======================================================== */
+
+// Estado das datas do modal de renovação (usado no preenchimento
+// e na confirmação, que ficam em blocos diferentes do script)
+const renovacaoEstado = {
+    encerramento: "",           // retorno ou data fim da cessão anterior (AAAA-MM-DD)
+    origemEncerramento: "",     // "retorno" | "fim" | ""
+    semEncerramento: false,     // anterior sem retorno e sem data fim
+    dataFimVeioDaAnterior: false
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modalElemento = document.getElementById("modalRenovarCessao");
+
+    if (!modalElemento) {
+        console.error("Modal #modalRenovarCessao não encontrado.");
+        return;
+    }
+
+    if (typeof bootstrap === "undefined") {
+        console.error("Bootstrap não foi carregado.");
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElemento);
+
+    // ----------------------------------------------------
+    // CONVERTE DATA PARA O FORMATO AAAA-MM-DD
+    // ----------------------------------------------------
+
+    function normalizarDataInput(valor) {
+
+        if (!valor) {
+            return "";
+        }
+
+        const texto = String(valor).trim();
+
+        // Data já está no formato ISO: AAAA-MM-DD.
+        if (/^\d{4}-\d{2}-\d{2}/.test(texto)) {
+            return texto.slice(0, 10);
+        }
+
+        // Data no formato DD/MM/AAAA.
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
+
+            const [dia, mes, ano] = texto.split("/");
+
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        // Datas retornadas pela API, por exemplo:
+        // Fri, 04 Sep 2026 00:00:00 GMT
+        const data = new Date(texto);
+
+        if (!Number.isNaN(data.getTime())) {
+
+            const ano = data.getUTCFullYear();
+
+            const mes = String(data.getUTCMonth() + 1)
+                .padStart(2, "0");
+
+            const dia = String(data.getUTCDate())
+                .padStart(2, "0");
+
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        console.warn("Data em formato não reconhecido:", valor);
+
+        return "";
+    }
+
+    // ----------------------------------------------------
+    // PREENCHE INPUTS, SELECTS E ELEMENTOS DE TEXTO
+    // ----------------------------------------------------
+
+    function preencherCampo(id, valor) {
+
+        const campo = document.getElementById(id);
+
+        if (!campo) {
+            console.warn(`Campo #${id} não encontrado.`);
+            return;
+        }
+
+        const valorFinal = valor ?? "";
+
+        // SELECT
+        if (campo.tagName === "SELECT") {
+
+            const valorNormalizado = String(valorFinal)
+                .trim()
+                .toUpperCase();
+
+            const opcao = Array.from(campo.options).find(item =>
+                item.value.trim().toUpperCase() === valorNormalizado
+            );
+
+            campo.value = opcao ? opcao.value : "";
+
+            if (valorFinal && !opcao) {
+                console.warn(
+                    `Valor "${valorFinal}" não encontrado em #${id}.`
+                );
+            }
+
+            return;
+        }
+
+        // INPUT DATE
+        if (campo.tagName === "INPUT" && campo.type === "date") {
+
+            campo.value = normalizarDataInput(valorFinal);
+
+            return;
+        }
+
+        // INPUT E TEXTAREA
+        if (
+            campo.tagName === "INPUT" ||
+            campo.tagName === "TEXTAREA"
+        ) {
+
+            campo.value = String(valorFinal);
+
+            return;
+        }
+
+        // DIV E OUTROS ELEMENTOS DE TEXTO
+        campo.textContent = String(valorFinal || "-");
+    }
+
+    // ----------------------------------------------------
+    // ESTADO DAS DATAS DA RENOVAÇÃO
+    // ----------------------------------------------------
+
+    function mostrarDicaRenovacao(texto, alerta = false) {
+        const dica = document.getElementById("renovarDicaDataFim");
+        if (!dica) return;
+
+        dica.hidden = !texto;
+        dica.classList.toggle("rc-dica-alerta", alerta);
+        dica.innerHTML = texto
+            ? `<i class="bi bi-${alerta ? "exclamation-triangle" : "info-circle"} me-1"></i>${texto}`
+            : "";
+    }
+
+    // Data de início alterada: se a Data de fim ainda é a da
+    // cessão anterior, troca por 31/12 do ano da nova data.
+    document.getElementById("renovarDataInicio")
+        ?.addEventListener("change", function () {
+
+            if (!renovacaoEstado.dataFimVeioDaAnterior) return;
+
+            const inicio = this.value;
+
+            // Data incompleta (ano parcial enquanto digita): espera
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return;
+            if (Number(inicio.slice(0, 4)) < 1900) return;
+
+            // Só ajusta quando a nova data já é válida
+            if (renovacaoEstado.encerramento && inicio <= renovacaoEstado.encerramento) return;
+
+            const campoFim = document.getElementById("renovarDataFim");
+            campoFim.value = `${inicio.slice(0, 4)}-12-31`;
+            renovacaoEstado.dataFimVeioDaAnterior = false;
+
+            mostrarDicaRenovacao(
+                `Data de fim ajustada para 31/12/${inicio.slice(0, 4)}. ` +
+                `Confira o ano e altere se necessário.`
+            );
+
+            campoFim.classList.add("rc-destaque");
+            setTimeout(() => campoFim.classList.remove("rc-destaque"), 2500);
+        });
+
+    // Usuário mexeu na Data de fim: respeita o valor dele
+    document.getElementById("renovarDataFim")
+        ?.addEventListener("change", function () {
+            renovacaoEstado.dataFimVeioDaAnterior = false;
+            if (!renovacaoEstado.semEncerramento) mostrarDicaRenovacao("");
+        });
+
+    // ----------------------------------------------------
+    // PREENCHE OS DADOS DA CESSÃO SELECIONADA
+    // ----------------------------------------------------
+
+    function preencherModalRenovacao(cessao, idCessao) {
+
+    // -----------------------------------------------
+    // IDENTIFICAÇÃO DA CESSÃO ORIGINAL
+    // -----------------------------------------------
+
+    preencherCampo("renovarIdCessaoOriginal", idCessao);
+
+        // -----------------------------------------------
+        // DADOS DO SERVIDOR
+        // -----------------------------------------------
+
+        preencherCampo("renovarCpf", cessao.cpf);
+        preencherCampo("renovarNome", String(cessao.nome ?? "").toUpperCase());
+        preencherCampo("renovarVinculo", String(cessao.vinculo ?? "").toUpperCase());
+        preencherCampo("renovarCargoOrigem", String(cessao.cargo ?? "").toUpperCase());
+        preencherCampo("renovarLotacaoOrigem",String(cessao.lotacao ?? "").toUpperCase());
+
+        // -----------------------------------------------
+        // DADOS INSTITUCIONAIS DA CESSÃO
+        // -----------------------------------------------
+
+        preencherCampo("renovarTipoCessao", cessao.tipo_cessao);
+        preencherCampo("renovarModalidade", cessao.onus);
+        preencherCampo("renovarProcesso", cessao.processo_cessao);
+        preencherCampo("renovarVinculoCessao", cessao.vinculo);
+
+        preencherCampo("renovarCessionario", cessao.cessionario);
+        preencherCampo("renovarCedente", cessao.origem);
+
+        preencherCampo("renovarCargoCessao", cessao.cargo_cadastro);
+        preencherCampo("renovarLotacaoCessao", cessao.lotacao_cadastro);
+
+        preencherCampo("renovarDataInicioCessao", cessao.data_inicio_cessao);
+        preencherCampo("renovarDataFimCessao", cessao.data_fim_cessao);
+
+        // -----------------------------------------------
+        // ATO DA CESSÃO ORIGINAL
+        // -----------------------------------------------
+
+        preencherCampo("renovarTipoAto", cessao.ato);
+        preencherCampo("renovarNumeroAto", cessao.ato_numero);
+        preencherCampo("renovarDataAto", cessao.ato_data);
+
+        // -----------------------------------------------
+        // CASA CIVIL
+        // -----------------------------------------------
+
+        preencherCampo("renovarNumeroCasaCivil", cessao.numero_casa_civil);
+        preencherCampo("renovarDataCasaCivil", cessao.data_casa_civil);
+
+        // -----------------------------------------------
+        // DIÁRIO OFICIAL DA CESSÃO ORIGINAL
+        // -----------------------------------------------
+
+        preencherCampo("renovarTipoPublicacao", cessao.tipo_publicacao_cadastro);
+        preencherCampo("renovarNumeroDiario", cessao.numero_diario_oficial);
+        preencherCampo("renovarDataDiario", cessao.data_diario_oficial);
+
+        // -----------------------------------------------
+        // OBSERVAÇÃO
+        // -----------------------------------------------
+
+        preencherCampo("renovarObservacao", cessao.observacao_diario_oficial);
+
+        // -----------------------------------------------
+        // VIGÊNCIA DA NOVA CESSÃO
+        // -----------------------------------------------
+
+        /*
+         * Prioridade (mesma regra do back):
+         * 1. data_retorno;
+         * 2. data_fim_cessao, caso não exista data_retorno.
+         */
+
+        const retornoISO = normalizarDataInput(cessao.data_retorno);
+        const fimAnteriorISO = normalizarDataInput(cessao.data_fim_cessao);
+        const dataLimiteISO = retornoISO || fimAnteriorISO;
+
+        // Guarda a data de encerramento anterior no campo hidden.
+        preencherCampo("renovarDataFimAnterior", dataLimiteISO);
+
+        renovacaoEstado.encerramento = dataLimiteISO;
+        renovacaoEstado.origemEncerramento = retornoISO ? "retorno" : (fimAnteriorISO ? "fim" : "");
+        renovacaoEstado.semEncerramento = !dataLimiteISO;
+
+        /*
+         * Igual ao cadastro: traz a data de início da cessão
+         * anterior e, na Data de fim, o retorno (ou a data fim).
+         * Quando o usuário trocar a Data de início, a Data de fim
+         * passa para 31/12 do ano da nova data.
+         */
+        preencherCampo("renovarDataInicio", cessao.data_inicio_cessao);
+        preencherCampo("renovarDataFim", dataLimiteISO);
+
+        renovacaoEstado.dataFimVeioDaAnterior = Boolean(dataLimiteISO);
+
+        if (retornoISO) {
+            mostrarDicaRenovacao(
+                `Data de retorno da cessão anterior. Altere a Data de início ` +
+                `para depois dela; a Data de fim passará para 31/12.`
+            );
+        } else if (fimAnteriorISO) {
+            mostrarDicaRenovacao(
+                `Data de fim da cessão anterior (sem retorno registrado). ` +
+                `Altere a Data de início para depois dela; a Data de fim passará para 31/12.`
+            );
+        } else {
+            mostrarDicaRenovacao(
+                `A cessão anterior não tem data de retorno nem data de fim. ` +
+                `Regularize a cessão anterior antes de renovar.`,
+                true
+            );
+        }
+
+        // -----------------------------------------------
+        // DEFINE A DATA MÍNIMA DA NOVA CESSÃO
+        // -----------------------------------------------
+
+        const campoDataInicio = document.getElementById(
+            "renovarDataInicio"
+        );
+
+        if (campoDataInicio) {
+
+            campoDataInicio.removeAttribute("min");
+
+            if (dataLimiteISO) {
+
+                const [ano, mes, dia] = dataLimiteISO
+                    .split("-")
+                    .map(Number);
+
+                // Calcula o dia seguinte à data anterior.
+                const proximoDia = new Date(
+                    Date.UTC(ano, mes - 1, dia + 1)
+                );
+
+                const anoMin = proximoDia.getUTCFullYear();
+
+                const mesMin = String(
+                    proximoDia.getUTCMonth() + 1
+                ).padStart(2, "0");
+
+                const diaMin = String(
+                    proximoDia.getUTCDate()
+                ).padStart(2, "0");
+
+                const dataMinima = `${anoMin}-${mesMin}-${diaMin}`;
+
+                campoDataInicio.min = dataMinima;
+
+                console.log(
+                    "Data mínima para a nova cessão:",
+                    dataMinima
+                );
+            }
+        }
+
+        // -----------------------------------------------
+        // DOCUMENTOS DA NOVA CESSÃO
+        // -----------------------------------------------
+
+       
+         /* Os documentos anteriores não são reaproveitados.
+         * Devem ser preenchidos novamente na renovação.
+         */
+
+         /*preencherCampo("renovarTipoAto", "");
+        preencherCampo("renovarNumeroAto", "");
+        preencherCampo("renovarDataAto", "");
+
+        preencherCampo("renovarNumeroCasaCivil", "");
+        preencherCampo("renovarDataCasaCivil", "");
+
+        preencherCampo("renovarTipoPublicacao", "");
+        preencherCampo("renovarNumeroDiario", "");
+        preencherCampo("renovarDataDiario", "");
+
+        preencherCampo("renovarObservacao", "");
+
+        console.log("Modal de renovação preenchido com sucesso.");*/
+    }
+
+    // ----------------------------------------------------
+    // EVENTO DE CLIQUE NO BOTÃO RENOVAR
+    // ----------------------------------------------------
+
+    document.addEventListener("click", async function (event) {
+
+        const botaoRenovar = event.target.closest(
+            ".btn-abrir-renovacao"
+        );
+
+        if (!botaoRenovar) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const idCessao = botaoRenovar.dataset.id;
+
+        if (!idCessao) {
+
+            alert(
+                "Não foi possível identificar a cessão selecionada."
+            );
+
+            return;
+        }
+
+        const textoOriginal = botaoRenovar.innerHTML;
+
+        botaoRenovar.disabled = true;
+
+        try {
+
+            console.log(
+                "Consultando cessão para renovação:",
+                idCessao
+            );
+
+            // -------------------------------------------
+            // CONSULTA A CESSÃO NA ROTA EXISTENTE
+            // -------------------------------------------
+
+            const resposta = await fetch(
+                `/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}?t=${Date.now()}`,
+                {
+                    method: "GET",
+                    cache: "no-store"
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok || resultado.status === "error") {
+
+                throw new Error(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    `Erro HTTP: ${resposta.status}`
+                );
+            }
+
+            /*
+             * A rota front já retorna diretamente os dados
+             * da cessão, sem o envelope "data".
+             */
+
+            const cessao = resultado;
+
+            if (
+                !cessao ||
+                typeof cessao !== "object" ||
+                !cessao.id
+            ) {
+
+                throw new Error(
+                    "Os dados da cessão não foram encontrados."
+                );
+            }
+
+            console.log(
+                "Dados carregados para renovação:",
+                cessao
+            );
+
+            // -------------------------------------------
+            // PREENCHE O MODAL
+            // -------------------------------------------
+
+            preencherModalRenovacao(cessao, idCessao);
+
+            // -------------------------------------------
+            // EXIBE O MODAL APÓS O PREENCHIMENTO
+            // -------------------------------------------
+
+            modal.show();
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao carregar a cessão para renovação:",
+                erro
+            );
+
+            alert(
+                erro.message ||
+                "Não foi possível carregar os dados para renovação."
+            );
+
+        } finally {
+
+            botaoRenovar.disabled = false;
+
+            botaoRenovar.innerHTML = textoOriginal;
+        }
+    });
+
+});
+
+
+
+
+
+
+
+
+// ========================================================
+// CONFIRMAR RENOVAÇÃO DA CESSÃO
+//
+// Fluxo:
+// Formulário HTML
+//      ↓
+// JavaScript (fetch)
+//      ↓
+// Rota Flask do frontend
+//      ↓
+// Service do frontend
+//      ↓
+// Rota da API
+//      ↓
+// Banco de dados
+// ========================================================
+
+const formularioRenovacao = document.getElementById(
+    "formRenovarCessao"
+);
+
+const botaoConfirmarRenovacao = document.getElementById(
+    "btnConfirmarRenovacao"
+);
+
+if (formularioRenovacao && botaoConfirmarRenovacao) {
+
+    formularioRenovacao.addEventListener("submit", async function (event) {
+
+        // Impede o envio tradicional do formulário.
+        event.preventDefault();
+
+        // Executa as validações HTML, incluindo required e min.
+        if (!formularioRenovacao.reportValidity()) {
+            return;
+        }
+
+        // Recupera o ID da cessão original.
+        const idCessaoOriginal = document.getElementById(
+            "renovarIdCessaoOriginal"
+        ).value;
+
+        if (!idCessaoOriginal) {
+            alert("Não foi possível identificar a cessão original.");
+            return;
+        }
+
+        // Recupera as datas para validar a vigência.
+        const dataInicio = document.getElementById(
+            "renovarDataInicio"
+        ).value;
+
+        const dataFimAnterior = document.getElementById(
+            "renovarDataFimAnterior"
+        ).value;
+
+        // Cessão anterior sem retorno e sem data fim: o back bloqueia,
+        // então avisa antes de enviar.
+        if (renovacaoEstado.semEncerramento) {
+            alert(
+                "Não é possível renovar: a cessão anterior não tem " +
+                "data de retorno nem data de fim. Regularize a cessão " +
+                "anterior antes de renovar."
+            );
+            return;
+        }
+
+        // A nova data de início precisa ser posterior ao retorno
+        // (ou, sem retorno, à data de fim) da cessão anterior.
+        if (dataFimAnterior && dataInicio <= dataFimAnterior) {
+
+            const [a, m, d] = dataFimAnterior.split("-");
+            const referencia = renovacaoEstado.origemEncerramento === "retorno"
+                ? "data de retorno"
+                : "data de fim";
+
+            alert(
+                "A data de início da nova cessão deve ser posterior " +
+                `à ${referencia} da cessão anterior (${d}/${m}/${a}).`
+            );
+
+            document.getElementById("renovarDataInicio").focus();
+            return;
+        }
+
+        // Data de fim antes da data de início
+        const dataFimNova = document.getElementById("renovarDataFim").value;
+
+        if (dataFimNova && dataFimNova < dataInicio) {
+            alert("A data de fim não pode ser anterior à data de início.");
+            document.getElementById("renovarDataFim").focus();
+            return;
+        }
+
+        // Captura os dados do formulário.
+        // O campo readonly renovarVinculoCessao será incluído.
+        const dados = new FormData(formularioRenovacao);
+
+        const textoOriginal = botaoConfirmarRenovacao.innerHTML;
+
+        botaoConfirmarRenovacao.disabled = true;
+
+        botaoConfirmarRenovacao.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>' +
+            "Processando renovação...";
+
+        try {
+
+            // Envia os dados para a rota Flask do frontend.
+            const resposta = await fetch(
+                "/sistema_de_ressarcimentos/renovar_cessao",
+                {
+                    method: "POST",
+                    body: dados
+                }
+            );
+
+            // Converte a resposta para JSON.
+            const resultado = await resposta.json();
+
+            console.log(
+                "Resposta da renovação:",
+                resultado
+            );
+
+            // Trata erros retornados pela rota.
+            if (
+                !resposta.ok ||
+                resultado.status !== "success"
+            ) {
+
+                throw new Error(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    "Não foi possível renovar a cessão."
+                );
+            }
+
+            // Informa que a nova cessão foi criada.
+            alert(
+                resultado.message ||
+                "Nova cessão criada com sucesso."
+            );
+
+            // Fecha o modal. ("modal" só existe dentro do bloco
+            // DOMContentLoaded; aqui é preciso buscar a instância,
+            // senão dava erro depois de renovar com sucesso.)
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById("modalRenovarCessao")
+            ).hide();
+
+            // Atualiza a tabela para exibir o novo registro.
+            window.location.reload();
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao renovar a cessão:",
+                erro
+            );
+
+            alert(
+                erro.message ||
+                "Ocorreu um erro ao processar a renovação."
+            );
+
+        } finally {
+
+            botaoConfirmarRenovacao.disabled = false;
+
+            botaoConfirmarRenovacao.innerHTML = textoOriginal;
+        }
+    });
+}
 
 
 </script>

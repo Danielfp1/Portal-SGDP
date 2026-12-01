@@ -21,6 +21,16 @@
             .getElementById("btnLimpar")
             .addEventListener("click", limparFiltros);
 
+        document
+            .getElementById("btnExportar")
+            ?.addEventListener("click", exportarExcel);
+
+        // Abre sempre no ano atual (antes vinha fixo "2026" no HTML)
+        const campoAno = document.getElementById("selectAno");
+        if (campoAno && !campoAno.value.trim()) {
+            campoAno.value = String(new Date().getFullYear());
+        }
+
         pesquisar();
 
     });
@@ -91,10 +101,7 @@
 
             console.log("STATUS:", resposta.status);
             console.log("URL:", resposta.url);
-            console.log(
-                "CONTENT-TYPE:",
-                resposta.headers.get("content-type")
-            );
+            console.log("CONTENT-TYPE:", resposta.headers.get("content-type"));
 
             if (!resposta.ok) {
                 throw new Error(
@@ -364,9 +371,11 @@
 
                         <br>
 
+                        <!-- CPF · Vínculo: diferencia o mesmo servidor
+                             com mais de um vínculo de ressarcimento -->
                         <small class="text-muted">
 
-                            ${servidor.cpf ?? ""}
+                            ${servidor.cpf ?? ""}${servidor.vinculo ? ` · Vínculo ${servidor.vinculo}` : ""}
 
                         </small>
 
@@ -839,9 +848,11 @@
 
     function limparFiltros() {
 
+        // Volta para o ano atual (com o ano vazio, o pesquisar()
+        // mostrava o alerta "Informe o ano")
         document
             .getElementById("selectAno")
-            .value = "";
+            .value = String(new Date().getFullYear());
 
 
         document
@@ -863,12 +874,70 @@
     // EXPORTAR
     // ============================================================
 
-    function exportarExcel() {
+    // Baixa o Excel com os MESMOS filtros da tela
+    // (ano, situação e pesquisa). A rota usa a mesma consulta
+    // da tabela, então o arquivo traz o que está sendo exibido.
+    async function exportarExcel() {
 
-        console.log(
-            "Exportar Excel"
-        );
+        const campoAno = document.getElementById("selectAno");
+        const ano = campoAno.value.trim();
+        const situacao = document.getElementById("selectSituacao").value;
+        const pesquisa = document.getElementById("txtPesquisar").value.trim();
 
+        if (!/^\d{4}$/.test(ano)) {
+            alert("Informe um ano válido (4 dígitos) para exportar.");
+            campoAno.focus();
+            return;
+        }
+
+        if (!listaServidoresGlobal.length) {
+            alert("Não há servidores na lista para exportar.");
+            return;
+        }
+
+        const botao = document.getElementById("btnExportar");
+        const htmlOriginal = botao.innerHTML;
+
+        botao.disabled = true;
+        botao.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>Exportando...';
+
+        try {
+            const params = new URLSearchParams({ ano, situacao, pesquisa });
+
+            const resposta = await fetch(
+                `/sistema_de_ressarcimentos/exportar_servidores_ressarcidos?${params}`
+            );
+
+            if (!resposta.ok) {
+                let mensagem = `Erro HTTP ${resposta.status}`;
+                try {
+                    const erro = await resposta.json();
+                    mensagem = erro.erro || erro.mensagem || mensagem;
+                } catch (_) { /* resposta não é JSON */ }
+                throw new Error(mensagem);
+            }
+
+            const blob = await resposta.blob();
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `acompanhamento_ressarcimentos_${ano}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        } catch (erro) {
+            console.error("Erro ao exportar:", erro);
+            alert(erro.message || "Não foi possível exportar a planilha.");
+
+        } finally {
+            botao.disabled = false;
+            botao.innerHTML = htmlOriginal;
+        }
     }
 
 

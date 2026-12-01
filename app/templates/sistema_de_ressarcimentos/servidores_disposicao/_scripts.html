@@ -52,7 +52,8 @@ function carregarDados() {
             // KPIs
             // ======================
 
-            document.getElementById("kpiNoPrazo").textContent = data.prazo ?? 0;
+            // Card "Cessões Ativas": vigentes hoje
+            document.getElementById("kpiNoPrazo").textContent = data.processos_ativos ?? 0;
             document.getElementById("kpiVencendo").textContent = data.vencendo ?? 0;
             document.getElementById("kpiVencidos").textContent = data.vencidos ?? 0;
             document.getElementById("kpiTotal").textContent = data.total_geral ?? 0;
@@ -63,7 +64,8 @@ function carregarDados() {
             // ======================
 
             document.getElementById("taxaRegularidade").textContent = `${data.taxa_regularidade ?? 0}%`;
-            document.getElementById("processosAtivos").textContent = data.processos_ativos ?? 0;
+            // Indicador "Cessões no Prazo" (antes ficava no card principal)
+            document.getElementById("processosAtivos").textContent = data.prazo ?? 0;
             document.getElementById("processosFinalizados").textContent = data.processos_finalizados ?? 0;
             document.getElementById("vencimentosProximos").textContent = data.vencimentos_proximos ?? 0;
 
@@ -81,10 +83,10 @@ function carregarDados() {
 
             listaServidoresGlobal = data.servidores || [];
 
-            console.log(
+            //console.log(
                 "Registros recebidos da API:",
-                listaServidoresGlobal.length
-            );
+            //    listaServidoresGlobal.length
+            //);
 
             // Volta para a primeira página
             // quando aplicar filtro
@@ -636,8 +638,55 @@ function exportarExcel() {
 
     const url =`/sistema_de_ressarcimentos/exportar_excel?${params.toString()}`;
 
+    // Baixa via fetch: se der erro, mostra a mensagem em vez de
+    // abrir uma página com o JSON do erro.
+    const botao = document.getElementById("btnExportarExcel");
+    const htmlOriginal = botao ? botao.innerHTML : "";
 
-    window.location.href = url;
+    if (botao) {
+        botao.disabled = true;
+        botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Exportando...';
+    }
+
+    fetch(url)
+        .then(async resposta => {
+            if (!resposta.ok) {
+                let mensagem = `Erro HTTP ${resposta.status}`;
+                try {
+                    const erro = await resposta.json();
+                    mensagem = erro.erro || erro.mensagem || mensagem;
+                } catch (_) { /* resposta não é JSON */ }
+                throw new Error(mensagem);
+            }
+            return resposta.blob();
+        })
+        .then(blob => {
+            const link = document.createElement("a");
+            const href = URL.createObjectURL(blob);
+            link.href = href;
+            link.download = "servidores_a_disposicao.xlsx";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(href), 1000);
+        })
+        .catch(erro => {
+            console.error("Erro ao exportar:", erro);
+            alert(erro.message || "Não foi possível exportar a planilha.");
+        })
+        .finally(() => {
+            if (botao) {
+                botao.disabled = false;
+                botao.innerHTML = htmlOriginal;
+            }
+        });
 }
+
+// O botão existia, mas nunca foi ligado à função
+document.addEventListener("DOMContentLoaded", function () {
+    document
+        .getElementById("btnExportarExcel")
+        ?.addEventListener("click", exportarExcel);
+});
 
 </script>
