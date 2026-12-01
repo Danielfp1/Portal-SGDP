@@ -142,7 +142,7 @@ def iniciar_driver():
             driver = iniciar_chrome()
             driver.maximize_window()
 
-            realizar_login(driver, goias_prev=True)
+            realizar_login(driver)
             acessar_rhnet(driver, portal="Portal Goiás")
             login_sucesso = True
 
