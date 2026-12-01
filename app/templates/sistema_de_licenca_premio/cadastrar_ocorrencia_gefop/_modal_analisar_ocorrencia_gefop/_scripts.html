@@ -219,7 +219,6 @@ window.validarOcorrencia = async function(idOcorrencia) {
 document.addEventListener('DOMContentLoaded', function() {
     const modalAnalise = new bootstrap.Modal(document.getElementById('modalAnalisarOcorrencia'));
 
-
     document.addEventListener('click', function(e) {
         const btn = e.target.closest('.btn-abrir-analise');
         if (!btn) return;

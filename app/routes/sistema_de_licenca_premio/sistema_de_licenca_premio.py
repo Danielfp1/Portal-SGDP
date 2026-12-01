@@ -74,6 +74,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     validar_evento_documento_lp_service,
     listar_documentos_processo_lp_service,
     detalhar_documentos_processo_lp_service,
+    verificar_assinaturas_e_encaminhar,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
     recomendar_template_despacho_lp_bff_service,
@@ -518,6 +519,7 @@ def consulta_processo_listar():
             filtro_status=payload.get("filtro_status"),
             filtro_cre=payload.get("filtro_cre"),
             filtro_unidade=payload.get("filtro_unidade"),
+            termo_servidor=payload.get("termo_servidor"),
         )
         status_code = resultado.pop("http_status", None)
         if status_code is None:
@@ -716,6 +718,7 @@ def despachos_concessorios_listar():
             "filtro_status": payload.get("filtro_status"),
             "filtro_cre": payload.get("filtro_cre"),
             "filtro_unidade": payload.get("filtro_unidade"),
+            "termo_servidor": payload.get("termo_servidor"),
         })
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
@@ -1208,6 +1211,7 @@ def analise_final_listar():
             numero_processo=payload.get("numero_processo"),
             filtro_cre=payload.get("filtro_cre"),
             filtro_unidade=payload.get("filtro_unidade"),
+            termo_servidor=payload.get("termo_servidor"),
         )
         return jsonify(resultado), _http_bff_lp(resultado)
     except Exception as error:
@@ -2746,7 +2750,13 @@ def automacoes_page():
 
         if acao == "DESPACHO":
             ids = dados["ids"]
-            response = inlcuir_despachos_e_prints(ids)
+            bloco = dados["bloco"]
+            response = inlcuir_despachos_e_prints(ids, bloco)
+            return response
+
+        if acao == "ENCAMINHAMENTO":
+            ids = dados["ids"]
+            response = verificar_assinaturas_e_encaminhar(ids)
             return response
         
         else:
@@ -2801,6 +2811,7 @@ def automacoes_page():
     response = buscar_registros_automaçoes()
 
     if response["status"] != "success":
+        flash(response["message"], response["status"])
         return redirect(url_for('sistema_de_licenca_premio.home_page', **request.args))
 
     processos = response["processos"]

@@ -109,6 +109,10 @@
         width: 18%;
     }
 
+    #lp-processo-tabela col.lp-col-cargo {
+        width: 16%;
+    }
+
     #lp-processo-tabela col.lp-col-cpf {
         width: 8.75rem;
     }
@@ -171,6 +175,7 @@
     }
 
     #lp-processo-tabela .lp-cell-interessados,
+    #lp-processo-tabela .lp-cell-cargo,
     #lp-processo-tabela .lp-cell-marcadores {
         word-break: break-word;
         hyphens: auto;
@@ -215,7 +220,8 @@
         width: 7.25rem;
     }
 
-    .lp-cell-interessados {
+    .lp-cell-interessados,
+    .lp-cell-cargo {
         max-width: 0;
     }
 
@@ -307,6 +313,13 @@
         width: 15ch;
         max-width: 9rem;
         min-width: 9rem;
+        flex: 0 0 auto;
+    }
+
+    .lp-input-busca-servidor {
+        width: 28ch;
+        max-width: 18rem;
+        min-width: 14rem;
         flex: 0 0 auto;
     }
 
@@ -636,6 +649,15 @@
                         </button>
                     </div>
                 </div>
+                <div class="lp-filtro-busca">
+                    <label for="lp-processo-busca-servidor" class="form-label small mb-0 text-muted">Nome ou CPF</label>
+                    <div class="lp-busca-processo-wrap justify-content-center">
+                        <input type="text" class="form-control form-control-sm lp-input-busca-servidor" id="lp-processo-busca-servidor" placeholder="Parte do nome ou do CPF" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-processo-btn-buscar-servidor" title="Buscar" aria-label="Buscar nome ou CPF">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="lp-processo-btn-limpar" title="Limpar filtros" aria-label="Limpar filtros">
                         Limpar
@@ -652,6 +674,7 @@
                             <col class="lp-col-status" />
                             <col class="lp-col-posicao" />
                             <col class="lp-col-interessados" />
+                            <col class="lp-col-cargo" />
                             <col class="lp-col-cpf" />
                             <col class="lp-col-marcadores" />
                             <col class="lp-col-atribuir" />
@@ -667,6 +690,7 @@
                                     <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
                                 </th>
                                 <th class="text-center" scope="col">Servidor</th>
+                                <th class="text-center" scope="col">Cargo</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-center" scope="col">Atribuição</th>
@@ -678,7 +702,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(9) %}
+                                {% for j in range(10) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -728,6 +752,7 @@
         <td class="text-center lp-cell-status"></td>
         <td class="text-center lp-cell-posicao"></td>
         <td class="lp-cell-interessados"></td>
+        <td class="lp-cell-cargo"></td>
         <td class="text-center lp-cell-cpf"></td>
         <td class="lp-cell-marcadores small"></td>
         <td class="text-center lp-cell-atribuir"></td>
@@ -1004,10 +1029,12 @@
         var totalUnidadeLotacao = 0;
         var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
+        var inputBuscaServidor = document.getElementById('lp-processo-busca-servidor');
+        var btnBuscarServidor = document.getElementById('lp-processo-btn-buscar-servidor');
         var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 9;
+        var NUM_COLS_TABELA = 10;
         var STATUS_PADRAO = 'todos';
         var urlPreparar = boot ? (boot.getAttribute('data-url-preparar') || '') : '';
         var urlPreviewDespacho = boot ? (boot.getAttribute('data-url-preview') || '') : '';
@@ -1146,6 +1173,55 @@
             return String(val != null ? val : '').replace(/\D/g, '').slice(0, MAX_BUSCA_DIGITOS);
         }
 
+        function textoServidorAtual() {
+
+            return inputBuscaServidor ? String(inputBuscaServidor.value || '').trim() : '';
+        }
+
+        function preencherTextoDuasLinhas(td, texto) {
+
+            var LIMITE = 80;
+            var container = document.createElement('div');
+            container.className = 'lp-interessados-container';
+
+            if (texto.length > LIMITE) {
+                var span = document.createElement('span');
+                span.className = 'lp-interessados-texto';
+                span.textContent = texto;
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'lp-interessados-expandir d-block';
+                btn.textContent = 'ver mais';
+                btn.addEventListener('click', function() {
+                    span.classList.toggle('lp-interessados-texto');
+                    var expandido = !span.classList.contains('lp-interessados-texto');
+                    container.classList.toggle('expandido', expandido);
+                    btn.textContent = expandido ? 'ver menos' : 'ver mais';
+                });
+                container.appendChild(span);
+                container.appendChild(btn);
+            } else {
+                container.textContent = texto;
+            }
+
+            td.appendChild(container);
+        }
+
+        function preencherCargo(td, cargo) {
+
+            var texto = cargo != null ? String(cargo).trim() : '';
+
+            if (!texto) {
+                var dash = document.createElement('span');
+                dash.className = 'text-muted';
+                dash.textContent = '—';
+                td.appendChild(dash);
+                return;
+            }
+
+            preencherTextoDuasLinhas(td, texto);
+        }
+
         function aplicarSoDigitosNoCampoBusca() {
 
             if (!inputBuscaProcesso) return;
@@ -1231,6 +1307,7 @@
                 filtro_cre: normalizarLotacaoUrl(params.get('cre')),
                 filtro_unidade: normalizarLotacaoUrl(params.get('unidade')),
                 numero_processo: soDigitosBusca(params.get('processo') || ''),
+                termo_servidor: String(params.get('servidor') || '').trim(),
                 filtro_certo: normalizarCertoUrl(params.get('certo'))
             };
         }
@@ -1242,6 +1319,7 @@
                 && a.filtro_cre === b.filtro_cre
                 && a.filtro_unidade === b.filtro_unidade
                 && a.numero_processo === b.numero_processo
+                && a.termo_servidor === b.termo_servidor
                 && a.filtro_certo === b.filtro_certo;
         }
 
@@ -1252,6 +1330,7 @@
                 || filtros.filtro_cre !== 'todos'
                 || filtros.filtro_unidade !== 'todos'
                 || !!filtros.numero_processo
+                || !!filtros.termo_servidor
                 || filtros.filtro_certo !== 'todos';
         }
 
@@ -1279,6 +1358,10 @@
                 params.set('processo', filtros.numero_processo);
             }
 
+            if (filtros.termo_servidor) {
+                params.set('servidor', filtros.termo_servidor);
+            }
+
             if (filtros.filtro_certo === 'sim' || filtros.filtro_certo === 'nao') {
                 params.set('certo', filtros.filtro_certo);
             }
@@ -1304,6 +1387,10 @@
 
         if (filtroRestaurado && inputBuscaProcesso) {
             inputBuscaProcesso.value = filtroRestaurado.numero_processo;
+        }
+
+        if (filtroRestaurado && inputBuscaServidor) {
+            inputBuscaServidor.value = filtroRestaurado.termo_servidor;
         }
 
         if (
@@ -1366,6 +1453,7 @@
                 filtro_cre: valorFiltroLotacao(selFiltroCre),
                 filtro_unidade: valorFiltroLotacao(selFiltroUnidade),
                 numero_processo: inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : '',
+                termo_servidor: textoServidorAtual(),
                 filtro_certo: selFiltroCerto ? normalizarCertoUrl(selFiltroCerto.value) : 'todos'
             };
         }
@@ -2437,45 +2525,16 @@
 
                 // Servidor
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
-                var LIMITE_CHARS_INT = 80;
-
-                var containerInt = document.createElement('div');
-                containerInt.className = 'lp-interessados-container';
-
-                if (textoInt.length > LIMITE_CHARS_INT) {
-
-                    var spanInt = document.createElement('span');
-                    spanInt.className = 'lp-interessados-texto';
-                    spanInt.textContent = textoInt;
-
-                    var btnExpandir = document.createElement('button');
-                    btnExpandir.type = 'button';
-                    btnExpandir.className = 'lp-interessados-expandir d-block';
-                    btnExpandir.textContent = 'ver mais';
-
-                    btnExpandir.addEventListener('click', function() {
-                        spanInt.classList.toggle('lp-interessados-texto');
-                        var expandido = !spanInt.classList.contains('lp-interessados-texto');
-                        containerInt.classList.toggle('expandido', expandido);
-                        btnExpandir.textContent = expandido ? 'ver menos' : 'ver mais';
-                    });
-
-                    containerInt.appendChild(spanInt);
-                    containerInt.appendChild(btnExpandir);
-
-                } else {
-                    containerInt.textContent = textoInt;
-                }
-
-                tds[3].appendChild(containerInt);
+                preencherTextoDuasLinhas(tds[3], textoInt);
+                preencherCargo(tds[4], r.cargo);
 
                 // CPF
-                tds[4].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
 
-                tds[5].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
+                tds[6].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
                 // Atribuição
-                var tdAtrib = tds[6];
+                var tdAtrib = tds[7];
                 var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
                     ? String(r.atribuicao_nome).trim()
                     : '';
@@ -2488,14 +2547,14 @@
                     spanAtrib.textContent = nomeAtrib;
                     tdAtrib.appendChild(spanAtrib);
                 }
-                tds[7].textContent = r.certo ? 'Sim' : 'Não';
+                tds[8].textContent = r.certo ? 'Sim' : 'Não';
                 if (procRaw) {
                     var acaoLinha = r.acao_despacho || { id: 'analisar', rotulo: 'Despacho' };
                     if (acaoLinha.id === 'aguardando_assinatura') {
                         var textoAssinatura = document.createElement('span');
                         textoAssinatura.className = 'small text-muted';
                         textoAssinatura.textContent = acaoLinha.rotulo || 'Aguardando assinatura';
-                        tds[8].appendChild(textoAssinatura);
+                        tds[9].appendChild(textoAssinatura);
                     } else if (acaoLinha.id === 'incluir_no_bloco') {
                         var btnBloco = document.createElement('button');
                         btnBloco.type = 'button';
@@ -2510,7 +2569,7 @@
                                 });
                             }
                         });
-                        tds[8].appendChild(btnBloco);
+                        tds[9].appendChild(btnBloco);
                     } else {
                         var btnDespacho = document.createElement('button');
                         btnDespacho.type = 'button';
@@ -2519,7 +2578,7 @@
                         btnDespacho.addEventListener('click', function() {
                             abrirDespachoNaLinha(r);
                         });
-                        tds[8].appendChild(btnDespacho);
+                        tds[9].appendChild(btnDespacho);
                     }
                 }
 
@@ -2744,7 +2803,8 @@
                         filtro_status: filtros.filtro_status,
                         filtro_cre: filtros.filtro_cre,
                         filtro_unidade: filtros.filtro_unidade,
-                        numero_processo: filtros.numero_processo
+                        numero_processo: filtros.numero_processo,
+                        termo_servidor: filtros.termo_servidor
                     }),
                 })
 
@@ -2820,6 +2880,7 @@
             if (selFiltroCerto) selFiltroCerto.value = 'todos';
             if (selFiltroCre) selFiltroCre.value = 'todos';
             if (inputBuscaProcesso) inputBuscaProcesso.value = '';
+            if (inputBuscaServidor) inputBuscaServidor.value = '';
             preencherSelectLotacao(
                 selFiltroUnidade,
                 unidadeOpcoesLotacao,
@@ -2961,6 +3022,41 @@
                 }
 
                 aplicarSoDigitosNoCampoBusca();
+                recarregarPeloUsuario();
+            });
+        }
+
+        if (inputBuscaServidor) {
+
+            inputBuscaServidor.addEventListener('input', function() {
+                agendarRecarregarPorBusca();
+            });
+
+            inputBuscaServidor.addEventListener('keydown', function(ev) {
+
+                if (ev.key === 'Enter') {
+
+                    ev.preventDefault();
+
+                    if (debounceBuscaTimer) {
+                        clearTimeout(debounceBuscaTimer);
+                        debounceBuscaTimer = null;
+                    }
+
+                    recarregarPeloUsuario();
+                }
+            });
+        }
+
+        if (btnBuscarServidor) {
+
+            btnBuscarServidor.addEventListener('click', function() {
+
+                if (debounceBuscaTimer) {
+                    clearTimeout(debounceBuscaTimer);
+                    debounceBuscaTimer = null;
+                }
+
                 recarregarPeloUsuario();
             });
         }

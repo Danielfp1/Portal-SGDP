@@ -38,7 +38,7 @@ O número do processo abre o SEI pelo BFF `POST /sistema_de_licenca_premio/get_l
 
 `status_id = 6` e `invalidado = false`. Não filtra `analista_id`: o processo aparece mesmo se o analista for outra pessoa.
 
-Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, **Vínculo**, Assunto, Observação, Ação. Cada linha ativa no status 6 entra, mesmo com número repetido. Ao lado do número, as mesmas duas marcas de Consulta de Processo (mais de um vínculo no número; outro processo válido não finalizado com este vínculo), mesmo que o filtro desta tela esconda o outro processo. Linha sem vínculo não mostra a segunda marca. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. A ordem padrão é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. A coluna Ação é o botão **Analisar**, com `processo` e `processo_lp_id` na URL. Sem id e com mais de uma linha ativa, a página não abre e o flash `warning` mostra `Há mais de uma linha ativa para este processo. Escolha a linha na listagem.` Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
+Colunas: Processo, Status, **Posição**, Data início, Interessados, **Cargo**, CPF, **Vínculo**, Assunto, Observação, Ação. O nome e o cargo ficam à esquerda; os cabeçalhos continuam no centro. Cada linha ativa no status 6 entra, mesmo com número repetido. Ao lado do número, as mesmas duas marcas de Consulta de Processo (mais de um vínculo no número; outro processo válido não finalizado com este vínculo; o ícone de arquivos é vermelho e o triângulo continua amarelo), mesmo que o filtro desta tela esconda o outro processo. Linha sem vínculo não mostra a segunda marca. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. A ordem padrão é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. A coluna Ação é o botão **Analisar**, com `processo` e `processo_lp_id` na URL. Sem id e com mais de uma linha ativa, a página não abre e o flash `warning` mostra `Há mais de uma linha ativa para este processo. Escolha a linha na listagem.` Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
 
 ### Filtros (combinam entre si)
 
@@ -51,12 +51,13 @@ Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status 
 | Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | trecho dos dígitos; não exige o número inteiro |
+| Nome ou CPF | `termo_servidor` | trecho do nome ou dígitos do CPF, na API, na mesma base do número. O campo é mais largo, com a mesma lupa e o mesmo debounce. Não grava na URL. Cargo não entra. Vazio ou só pontuação não filtra |
 
-Coordenação, Unidade, atribuição e número disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
+Coordenação, Unidade, atribuição, número e nome ou CPF disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
 
 Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de coordenação e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável. A cascata Coordenação → Unidade permanece: o select de unidade lista só as da coordenação escolhida, e o `total` de cada unidade já veio na resposta. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
 
-O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa número + coordenação + unidade. Coordenação usa número + atribuição (solta coordenação e unidade). Unidade usa número + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa número + nome ou CPF + coordenação + unidade. Coordenação usa número + nome ou CPF + atribuição (solta coordenação e unidade). Unidade usa número + nome ou CPF + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
 
 Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
 
@@ -64,7 +65,7 @@ Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
 
 Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 
-**Interessados** e **CPF** seguem a lista atribuída: com vínculo gravado no processo, nome e CPF do servidor; sem vínculo, o texto de `ProcessosSEI.interessados` e CPF vazio. Assunto e data de autuação continuam o snapshot SEI local. A fila não consulta assinatura no SEI.
+**Interessados**, **Cargo** e **CPF** seguem a lista atribuída: com vínculo gravado no processo, nome, `Cargo.descricao` e CPF do servidor; sem vínculo, o texto de `ProcessosSEI.interessados`, cargo **—** e CPF vazio. Nome e cargo longos ficam em duas linhas, com **ver mais** e **ver menos**. Assunto e data de autuação continuam o snapshot SEI local. A fila não consulta assinatura no SEI.
 
 ## Página do processo
 
