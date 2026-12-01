@@ -8,7 +8,7 @@ import os
 import traceback
 from datetime import datetime
 
-from flask import flash, jsonify, render_template, request, send_file, session
+from flask import flash, jsonify, render_template, request, send_file, session, url_for
 from werkzeug.utils import secure_filename
 
 from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
@@ -30,6 +30,7 @@ from app.services.sistema_de_licenca_premio.ocorrencias_lp import (
 )
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.formatacoes_utils import formatar_cpf
+from app.utils.pywebview_utils import abrir_janela_pdf
 
 
 def _normalizar_termo_busca_cpf(query: str | None) -> str | None:
@@ -369,6 +370,29 @@ def ver_pdf_gevan(id_afastamento):
         )
     except Exception as e:
         return f"Erro interno: {str(e)}", 500
+
+@sistema_de_licenca_premio_blueprint.route("/abrir_janela_pdf_gevan/<int:id_afastamento>", methods=["POST"])
+@login_requerido()
+def abrir_janela_pdf_gevan(id_afastamento):
+    """
+    Abre o PDF da GEVAN (rota ver_pdf_gevan) numa janela própria do PyWebView, que pode ir para outro monitor.
+    Usada pela GEFOP e pela GEVAN no Portal instalado; no navegador o JavaScript abre um popup.
+
+    Returns:
+        JSON: "aberta" é False quando não existe janela do PyWebView (navegador).
+    """
+
+    try:
+        url = url_for("sistema_de_licenca_premio.ver_pdf_gevan", id_afastamento=id_afastamento, _external=True)
+
+        if not abrir_janela_pdf(url):
+            return jsonify({"status": "error", "aberta": False, "message": "A janela do PDF só abre no Portal instalado."}), 200
+
+        return jsonify({"status": "success", "aberta": True}), 200
+
+    except Exception as e:
+        logging.error('Erro ao abrir a janela do PDF: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "aberta": False, "message": "Não foi possível abrir a janela do PDF."}), 500
 
 @sistema_de_licenca_premio_blueprint.route("/concluir_gefop")
 @login_requerido()
