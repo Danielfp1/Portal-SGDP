@@ -189,9 +189,8 @@
 
 
     .sidebar {
-
-        width:80px;
-
+        width: 80px;
+        min-width: 80px;
     }
 
 
@@ -220,4 +219,106 @@
 
 }
 
+
+
+
+
+
+
+
+/* =====================================================
+   LOADER DE NAVEGAÇÃO
+===================================================== 
+
+.loader-pagina {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 290px;              /* largura da sidebar 
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+
+    background: rgba(255, 255, 255, .75);
+    backdrop-filter: blur(2px);
+
+    z-index: 2000;
+
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .2s ease, visibility .2s ease;
+}
+
+.loader-pagina.ativo {
+    opacity: 1;
+    visibility: visible;
+}
+
+.loader-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid rgba(20, 179, 28, .15);
+    border-top-color: var(--primary, #14b31c);
+    border-radius: 50%;
+    animation: girarLoader .8s linear infinite;
+}
+
+.loader-texto {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary, #14b31c);
+}
+
+@keyframes girarLoader {
+    to { transform: rotate(360deg); }
+}
+
+/* Sidebar reduzida no responsivo 
+@media (max-width: 998px) {
+    .loader-pagina {
+        left: 80px;
+    }
+}
+
+*/
+
+
+
+
+
+
+
+
+/* =====================================================
+   TRANSIÇÃO ENTRE PÁGINAS
+===================================================== */
+
+/* Fade-in ao carregar (só CSS, não depende do JS) */
+main {
+    animation: entrarPagina .25s ease;
+}
+
+@keyframes entrarPagina {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* Fade-out ao clicar num link */
+main.pagina-saindo {
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+/* Transição nativa (navegadores que suportam) 
+@view-transition {
+    navigation: auto;
+}*/
+
+.sidebar {
+    view-transition-name: sidebar;
+}
 </style>

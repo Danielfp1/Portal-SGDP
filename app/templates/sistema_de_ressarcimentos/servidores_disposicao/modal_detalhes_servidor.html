@@ -1,0 +1,74 @@
+
+<!-- =====================================================
+     MODAL DETALHES DO SERVIDOR
+===================================================== -->
+<div class="modal fade" id="modalServidor" tabindex="-1" aria-labelledby="modalServidorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div class="pe-modal-icon" aria-hidden="true">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="modal-title" id="modalServidorLabel">Detalhes do Servidor</h5>
+                    <span class="pe-modal-sub">Informações da cessão selecionada</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <section class="pe-modal-secao">
+                    <h6><span class="pe-step">01</span><i class="bi bi-person-badge"></i> Servidor</h6>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <div class="pe-info"><strong>Nome</strong><span id="modalNome"></span></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="pe-info"><strong>CPF</strong><span id="modalCpf" class="pe-mono"></span></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="pe-info"><strong>Vínculo</strong><span id="modalVinculo"></span></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="pe-info"><strong>Cargo</strong><span id="modalCargo"></span></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="pe-info"><strong>Status</strong><span id="modalStatus"></span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="pe-modal-secao">
+                    <h6><span class="pe-step">02</span><i class="bi bi-arrow-left-right"></i> Órgãos</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="pe-info"><strong>Origem</strong><span id="modalOrigem"></span></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="pe-info"><strong>Cessionário</strong><span id="modalCessionario"></span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="pe-modal-secao">
+                    <h6><span class="pe-step">03</span><i class="bi bi-calendar-range"></i> Período</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="pe-info"><strong>Início</strong><span id="modalInicio" class="pe-mono"></span></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="pe-info"><strong>Fim</strong><span id="modalFim" class="pe-mono"></span></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="pe-info"><strong>Retorno</strong><span id="modalRetorno" class="pe-mono"></span></div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+    </div>
+</div>
