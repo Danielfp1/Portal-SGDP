@@ -101,6 +101,14 @@ df_TODOS = pd.read_sql_query(
     engine
 )
 
+def _descartar_disp_e_cess(lista):
+    """O lote não marca caixa. DISP e CESS ficam de fora; LIP e LAC permanecem."""
+    return [
+        item for item in lista
+        if str((item or {}).get("tipo_afastamento") or "").strip() not in ("DISP", "CESS")
+    ]
+
+
 def batched(iterable, n):
     it = iter(iterable)
     while True:
@@ -199,7 +207,7 @@ def calcular_quinquenios(df, usuario_id):
                     print(f"Erro na busca de afastamentos (vinculo {vinculo_id}): {resposta.get('traceback', '')}", flush=True)
                     busca_afastamentos_ok = False
                 else:
-                    afastamentos_data = resposta.get('data', [])
+                    afastamentos_data = _descartar_disp_e_cess(resposta.get('data', []) or [])
                     afastamentos = normalizar_intervalos(afastamentos_data) if afastamentos_data else []
             except (RequestException, Timeout, Exception) as e:
                 registrar_erro("afastamentos", str(e), vinculo_id=vinculo_id, traceback=traceback.format_exc())

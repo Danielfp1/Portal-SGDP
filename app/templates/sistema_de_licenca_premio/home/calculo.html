@@ -98,6 +98,8 @@
     var btn = document.getElementById('btn-calcular-vinculo');
     var select = document.getElementById('select-vinculo');
     if (wrap) wrap.classList.remove('d-none');
+    var tabelaAfastamentos = document.getElementById('afastamentos-tabela-wrap');
+    if (tabelaAfastamentos) tabelaAfastamentos.classList.add('lp-modo-confirmar');
     if (!boot || !btn) return;
 
     var url = boot.getAttribute('data-url-calcular-vinculo') || '';
@@ -117,6 +119,9 @@
         var sujeitos = typeof window.licencaPremioColetarSujeitosConfirmacao === 'function'
             ? window.licencaPremioColetarSujeitosConfirmacao()
             : { afastamentos: [], lp: [] };
+        var afastamentosMarcados = typeof window.licencaPremioColetarAfastamentosDaTelaCalculo === 'function'
+            ? window.licencaPremioColetarAfastamentosDaTelaCalculo()
+            : (sujeitos.afastamentos || []);
         if (typeof window.licencaPremioSalvarConfirmados === 'function') {
             window.licencaPremioSalvarConfirmados();
         }
@@ -139,7 +144,7 @@
             body: JSON.stringify({
                 vinculo_id: Number(vinculoId),
                 averbacoes_ids: confirmados.averbacoes || [],
-                afastamentos_confirmados: sujeitos.afastamentos || [],
+                afastamentos_confirmados: afastamentosMarcados || [],
                 lp_confirmadas: sujeitos.lp || [],
             }),
         })

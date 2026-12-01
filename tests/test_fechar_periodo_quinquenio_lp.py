@@ -1,4 +1,4 @@
-"""O bloco contínuo interrompe. Blocos separados só empurram o fim."""
+"""DISP, CESS, LIP e LAC interrompem com um dia. LMB e LMA seguem o limite."""
 
 import unittest
 from datetime import date
@@ -231,14 +231,89 @@ class FecharPeriodoQuinquenioTest(unittest.TestCase):
         self.assertEqual(avaliacao["fim"], date(2015, 3, 2))
         self.assertEqual(avaliacao["justificativa"], "LMB")
 
-    def test_bloco_abaixo_do_limite_nao_empurra_o_fim_interrompido(self):
+    def test_dez_dias_de_lip_interrompem(self):
         avaliacao = _fechar("2014-09-01", [
             _licenca("2015-01-01", "2015-01-10", "LIP"),
             _licenca("2015-03-01", "2015-06-08"),
         ])
         self.assertEqual(avaliacao["status"], "INTERROMPIDO")
-        self.assertEqual(avaliacao["fim"], date(2015, 6, 8))
-        self.assertEqual(avaliacao["justificativa"], "LMA")
+        self.assertEqual(avaliacao["fim"], date(2015, 1, 10))
+        self.assertEqual(avaliacao["justificativa"], "LIP")
+
+    def test_um_dia_de_disp_cess_e_lac_interrompe(self):
+        for sigla in ("DISP", "CESS", "LAC"):
+            avaliacao = _fechar("2014-09-01", [
+                _licenca("2015-02-01", "2015-02-01", sigla),
+            ])
+            self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+            self.assertEqual(avaliacao["fim"], date(2015, 2, 1))
+            self.assertEqual(avaliacao["justificativa"], sigla)
+
+    def test_bloco_da_mesma_sigla_usa_o_ultimo_dia(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-02-01", "2015-02-01", "DISP"),
+            _licenca("2015-02-02", "2015-02-03", "DISP"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 2, 3))
+        self.assertEqual(avaliacao["justificativa"], "DISP")
+
+    def test_disp_no_dia_seguinte_a_cess_nao_junta(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-03-02", "2015-03-05", "DISP"),
+            _licenca("2015-03-01", "2015-03-01", "CESS"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 3, 1))
+        self.assertEqual(avaliacao["justificativa"], "CESS")
+
+    def test_cess_sem_termino_para_a_lista(self):
+        quinquenios = mod.listar_quinquenios(
+            date(2010, 1, 1),
+            date(2020, 7, 30),
+            [_licenca("2016-03-01", None, "CESS")],
+        )
+        self.assertEqual(
+            [(q["inicio"], q["fim"], q["status_q"], q["justificativa"]) for q in quinquenios],
+            [("2010-01-01", "2014-12-31", "ADQUIRIDO", "")],
+        )
+
+    def test_lip_sem_termino_nao_para_a_lista(self):
+        quinquenios = mod.listar_quinquenios(
+            date(2010, 1, 1),
+            date(2020, 7, 30),
+            [_licenca("2012-01-01", None, "LIP")],
+        )
+        self.assertEqual(
+            [(q["inicio"], q["fim"], q["status_q"]) for q in quinquenios],
+            [
+                ("2010-01-01", "2014-12-31", "ADQUIRIDO"),
+                ("2015-01-01", "2019-12-31", "ADQUIRIDO"),
+            ],
+        )
+
+    def test_lmb_de_sessenta_suspende_e_sessenta_e_um_interrompe(self):
+        sessenta = _fechar("2014-09-01", [_licenca("2015-01-01", "2015-03-01", "LMB")])
+        self.assertEqual(sessenta["status"], "SUSPENSO - ADQUIRIDO")
+        self.assertEqual(sessenta["justificativa"], "")
+
+        sessenta_e_um = _fechar("2014-09-01", [_licenca("2015-01-01", "2015-03-02", "LMB")])
+        self.assertEqual(sessenta_e_um["status"], "INTERROMPIDO")
+        self.assertEqual(sessenta_e_um["fim"], date(2015, 3, 2))
+        self.assertEqual(sessenta_e_um["justificativa"], "LMB")
+
+    def test_disp_so_entra_quando_o_id_esta_confirmado(self):
+        item = _licenca("2015-02-01", "2015-02-01", "DISP")
+        item["id"] = 7
+        for flag in (0, 1, None, ""):
+            item["sujeito_confirmacao"] = flag
+            self.assertFalse(mod.ocorrencia_entra_no_calculo(item, set()))
+            self.assertTrue(mod.ocorrencia_entra_no_calculo(item, {7}))
+
+        lip = _licenca("2015-02-01", "2015-02-01", "LIP")
+        lip["id"] = 8
+        lip["sujeito_confirmacao"] = 0
+        self.assertTrue(mod.ocorrencia_entra_no_calculo(lip, set()))
 
 
 class BuscaUnicaAfastamentosTest(unittest.TestCase):
