@@ -215,7 +215,7 @@
                     </div>
                 </div>
 
-                <!-- ========== 03 · ATO ========== -->
+                <!-- ========== 03 · ATO ADMINISTRATIVO + DIÁRIO OFICIAL ========== -->
                 <div class="modal-section">
                     <div class="modal-section-title">
                         <span class="vc-step">03</span>
@@ -223,7 +223,8 @@
                         Ato administrativo
                     </div>
 
-                    <div class="row g-3">
+                    <div class="vc-subtitulo">Ato</div>
+                    <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <div class="info-caixa">
                                 <span>Tipo do Ato</span>
@@ -266,133 +267,8 @@
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- ========== 04 · ATO DE RETORNO ========== -->
-                <div class="modal-section">
-                    <div class="modal-section-title">
-                        <span class="vc-step">04</span>
-                        <i class="bi bi-arrow-return-left"></i>
-                        Ato de retorno administrativo
-                    </div>
-
-                    <div class="vc-subtitulo">Ato</div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-3">
-                            <div class="info-caixa">
-                                <span>Tipo do Ato</span>
-                                <strong id="modalTipoAtoRetorno">-</strong>
-                                <select id="editTipoAtoRetorno"
-                                        name="ato_retorno"
-                                        class="form-select form-select-sm d-none"
-                                        data-edit="true"
-                                        data-field="ato_retorno">
-                                    <option value="">Selecione</option>
-                                    <option value="DECRETO">DECRETO</option>
-                                    <option value="OFÍCIO">OFÍCIO</option>
-                                    <option value="PORTARIA">PORTARIA</option>
-                                    <option value="DESPACHO">DESPACHO</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <div class="info-caixa">
-                                <span>Número do Ato</span>
-                                <strong id="modalNumeroAtoRetorno" class="vc-mono">-</strong>
-                                <input type="text"
-                                       id="editNumeroAtoRetorno"
-                                       name="numero_ato_retorno"
-                                       class="form-control form-control-sm d-none"
-                                       data-edit="true"
-                                       data-field="numero_ato_retorno">
-                            </div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <div class="info-caixa">
-                                <span>Data do Documento</span>
-                                <strong id="modalDataAtoRetorno" class="vc-mono">-</strong>
-                                <input type="date"
-                                       id="editDataAtoRetorno"
-                                       name="data_retorno"
-                                       class="form-control form-control-sm d-none"
-                                       data-edit="true"
-                                       data-field="data_retorno">
-                            </div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <div class="info-caixa">
-                                <span>Processo de Retorno</span>
-                                <strong id="modalProcessoRetorno" class="vc-mono">-</strong>
-                                <input type="text"
-                                       id="editProcessoRetorno"
-                                       name="processo_retorno"
-                                       maxlength="15"
-                                       class="form-control form-control-sm d-none"
-                                       data-edit="true"
-                                       data-field="processo_retorno">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="vc-subtitulo">Publicação do retorno</div>
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-                                <span>Tipo da Publicação</span>
-                                <strong id="modalTipoPublicacaoRetorno">-</strong>
-                                <select id="editTipoPublicacaoRetorno"
-                                        name="tipo_publicacao_retorno"
-                                        class="form-select form-select-sm d-none"
-                                        data-edit="true"
-                                        data-field="tipo_publicacao_retorno">
-                                    <option value="">Selecione</option>
-                                    <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
-                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">DIÁRIO OFICIAL SUPLEMENTO</option>
-                                    <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-                                <span>Número do Diário Oficial</span>
-                                <strong id="modalNumeroDiarioRetorno" class="vc-mono">-</strong>
-                                <input type="text"
-                                       id="editNumeroDiarioRetorno"
-                                       name="numero_diario_retorno"
-                                       maxlength="30"
-                                       class="form-control form-control-sm d-none"
-                                       data-edit="true"
-                                       data-field="numero_diario_retorno">
-                            </div>
-                        </div>
-
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-                                <span>Data da Publicação</span>
-                                <strong id="modalDataPublicacaoRetorno" class="vc-mono">-</strong>
-                                <input type="date"
-                                       id="editDataPublicacaoRetorno"
-                                       name="data_publicacao_retorno"
-                                       class="form-control form-control-sm d-none"
-                                       data-edit="true"
-                                       data-field="data_publicacao_retorno">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ========== 05 · DIÁRIO OFICIAL ========== -->
-                <div class="modal-section">
-                    <div class="modal-section-title">
-                        <span class="vc-step">05</span>
-                        <i class="bi bi-newspaper"></i>
-                        Diário oficial
-                    </div>
-
+                    <div class="vc-subtitulo">Diário oficial</div>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="info-caixa">
@@ -456,10 +332,10 @@
                     </div>
                 </div>
 
-                <!-- ========== 06 · CASA CIVIL ========== -->
-                <div class="modal-section mb-0">
+                <!-- ========== 04 · CASA CIVIL ========== -->
+                <div class="modal-section">
                     <div class="modal-section-title">
-                        <span class="vc-step">06</span>
+                        <span class="vc-step">04</span>
                         <i class="bi bi-building"></i>
                         Casa civil
                     </div>
@@ -486,6 +362,136 @@
                                        class="form-control form-control-sm d-none"
                                        data-edit="true"
                                        data-field="data_casa_civil">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 05 · ATO DE RETORNO ========== -->
+                <div class="modal-section mb-0">
+                    <div class="modal-section-title">
+                        <span class="vc-step">05</span>
+                        <i class="bi bi-arrow-return-left"></i>
+                        Ato de retorno administrativo
+                    </div>
+
+                    <div class="vc-subtitulo">Ato</div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-2">
+                            <div class="info-caixa">
+                                <span>Tipo do Ato</span>
+                                <strong id="modalTipoAtoRetorno">-</strong>
+                                <select id="editTipoAtoRetorno"
+                                        name="ato_retorno"
+                                        class="form-select form-select-sm d-none"
+                                        data-edit="true"
+                                        data-field="ato_retorno">
+                                    <option value="">Selecione</option>
+                                    <option value="DECRETO">DECRETO</option>
+                                    <option value="OFÍCIO">OFÍCIO</option>
+                                    <option value="PORTARIA">PORTARIA</option>
+                                    <option value="DESPACHO">DESPACHO</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-2">
+                            <div class="info-caixa">
+                                <span>Número do Ato</span>
+                                <strong id="modalNumeroAtoRetorno" class="vc-mono">-</strong>
+                                <input type="text"
+                                       id="editNumeroAtoRetorno"
+                                       name="numero_ato_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="numero_ato_retorno">
+                            </div>
+                        </div>
+
+                        <div class="col-md-2">
+                            <div class="info-caixa">
+                                <span>Data do Ato</span>
+                                <strong id="modalDataAtoRetorno" class="vc-mono">-</strong>
+                                <input type="date"
+                                       id="editDataAtoRetorno"
+                                       name="data_ato_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_ato_retorno">
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="info-caixa">
+                                <span>Processo de Retorno</span>
+                                <strong id="modalProcessoRetorno" class="vc-mono">-</strong>
+                                <input type="text"
+                                       id="editProcessoRetorno"
+                                       name="processo_retorno"
+                                       maxlength="15"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="processo_retorno">
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="info-caixa">
+                                <span>Data do Retorno do Servidor</span>
+                                <strong id="modalDataRetornoServidor" class="vc-mono">-</strong>
+                                <input type="date"
+                                       id="editDataRetornoServidor"
+                                       name="data_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_retorno">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vc-subtitulo">Publicação do retorno</div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Tipo da Publicação</span>
+                                <strong id="modalTipoPublicacaoRetorno">-</strong>
+                                <select id="editTipoPublicacaoRetorno"
+                                        name="tipo_publicacao_retorno"
+                                        class="form-select form-select-sm d-none"
+                                        data-edit="true"
+                                        data-field="tipo_publicacao_retorno">
+                                    <option value="">Selecione</option>
+                                    <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
+                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">DIÁRIO OFICIAL SUPLEMENTO</option>
+                                    <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Número do Diário Oficial</span>
+                                <strong id="modalNumeroDiarioRetorno" class="vc-mono">-</strong>
+                                <input type="text"
+                                       id="editNumeroDiarioRetorno"
+                                       name="numero_diario_retorno"
+                                       maxlength="30"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="numero_diario_retorno">
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Data da Publicação</span>
+                                <strong id="modalDataPublicacaoRetorno" class="vc-mono">-</strong>
+                                <input type="date"
+                                       id="editDataPublicacaoRetorno"
+                                       name="data_publicacao_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_publicacao_retorno">
                             </div>
                         </div>
                     </div>

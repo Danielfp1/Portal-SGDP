@@ -390,6 +390,7 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
+    from app.models.servidores_complementares.servidores_complementares import ServidorComplementar
     from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
