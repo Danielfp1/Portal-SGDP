@@ -5,6 +5,7 @@
         const tbody = document.getElementById('lp-auto-tbody');
         const btn1 = document.getElementById("lp-auto-btn-1");
         const btn2 = document.getElementById("lp-auto-btn-2");
+        const btn3 = document.getElementById("lp-auto-btn-3");
 
         function atualizarContador() {
             const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
@@ -26,6 +27,7 @@
         function atualizarBotoes(){
             btn1.disabled = !todosTemStatus('9')
             btn2.disabled = !todosTemStatus('10')
+            btn3.disabled = !todosTemStatus('10')
         }
 
         function pegarIdsSelecionados() {
@@ -35,6 +37,7 @@
 
         async function rodarAutomacao(acao) {
             const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
+            const bloco = document.getElementById("lp-auto-bloco").value;
             
             if (checkboxes.length === 0) {
                 modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
@@ -57,7 +60,7 @@
                 const resposta = await fetch('/sistema_de_licenca_premio/automacoes', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: ids, acao: acao, processos: processos }),
+                    body: JSON.stringify({ ids: ids, acao: acao, processos: processos, bloco: bloco }),
                 });
                 
                 data = await resposta.json();
@@ -81,6 +84,7 @@
 
         btn1.addEventListener('click', () => rodarAutomacao("RHNET"));
         btn2.addEventListener('click', () => rodarAutomacao("DESPACHO"));
+        btn3.addEventListener('click', () => rodarAutomacao("ENCAMINHAMENTO"));
 
         // Lida com o clique no checkbox do topo (Selecionar Todos)
         if (checkTodos) {

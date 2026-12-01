@@ -28,7 +28,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
-from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_retirar_documento_bloco, requisicao_consultar_processo
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_consultar_documento
 from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.cargo_ficha import (
@@ -47,7 +47,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
     calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_reabrir_processo
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_reabrir_processo, requisicao_retirar_documento_bloco, requisicao_incluir_documento_bloco
 
 ################################################################################################################################################################################################
 # Globais
@@ -1676,7 +1676,7 @@ def buscar_registros_automaçoes():
         return {"status": "error", "message": f"Não foi possível buscar os registros da página de automações. - Erro no portal: {str(e)}"}
 
 
-def inlcuir_despachos_e_prints(ids: list):
+def inlcuir_despachos_e_prints(ids: list, bloco: str):
     """
     Função responsável por incluir os prints, despachos e encaminhar os processos selecionados
     """
@@ -1688,7 +1688,7 @@ def inlcuir_despachos_e_prints(ids: list):
         return data
 
     caminho_base = Path(r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints")
-    idUnidade = 12479
+    idUnidade = 11159 # GEFOP
 
     for processo in data["dados_processos"]:
         try:
@@ -1699,15 +1699,15 @@ def inlcuir_despachos_e_prints(ids: list):
             prints = processo["eventos_json"]["rhnet"]["prints"]
 
             # Verifica se o processo está aberto
-            response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
+            response_consultar = requisicao_consultar_processo(idUnidade, numero_processo, SinRetornarUnidadesProcedimentoAberto='S')
             aberto = False
             
             response_consultar_processo = response_consultar.json()
-            status_consultar_processo = resposta_anexo_data.get("status", "").lower()
+            status_consultar_processo = response_consultar_processo.get("status", "").lower()
 
             # Verifica se deu certo
             if status_consultar_processo not in ["success", "sucesso"]:
-                mensagem_erro = resposta_anexo_data.get("message")
+                mensagem_erro = response_consultar_processo.get("message")
                 processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Erro ao consultar o processo - {mensagem_erro}"
                 raise Exception(f"Erro ao consultar processo: {mensagem_erro}")
             
@@ -1718,7 +1718,7 @@ def inlcuir_despachos_e_prints(ids: list):
                 
             # Se não está aberto, ele reabre na unidade
             if not aberto:
-                requisicao_reabrir_processo(idUnidade, processo['processo'])            
+                requisicao_reabrir_processo(idUnidade, numero_processo)            
             
             # ------------------ Inserir os prints ------------------
 
@@ -1753,10 +1753,6 @@ def inlcuir_despachos_e_prints(ids: list):
             # Exclui a pasta dos prints após todos terem sido inseridos no SEI
             pasta = caminho_base / numero_processo / str(processo['vinculo'])
             if pasta.exists():
-                shutil.rmtree(pasta)
-
-            pasta = caminho_base / numero_processo 
-            if not any(pasta.iterdir()):
                 shutil.rmtree(pasta)
 
             #------------------ Inserir o documento ------------------
@@ -1807,7 +1803,7 @@ def inlcuir_despachos_e_prints(ids: list):
             corpoTextoProcessado = corpoTextoProcessado.replace("@prints@", tags_prints)
 
             # Inlcui o documento no processo
-            response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], "", corpoTextoProcessado, "")
+            response_incluir = requisicao_incluir_despacho(idUnidade, numero_processo, processo['nome'], "", corpoTextoProcessado, "")
             response_incluir_data = response_incluir.json()
             status_incluir = response_incluir_data.get("status", "").lower()
 
@@ -1816,35 +1812,25 @@ def inlcuir_despachos_e_prints(ids: list):
                 processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível gerar o despacho conclusivo - {mensagem_erro}"
                 raise Exception(f"Não foi possível gerar o despacho conclusivo - {mensagem_erro}")    
 
+            # Incluir em bloco de assinatura
+            response_incluir_doc_bloco = requisicao_incluir_documento_bloco(idUnidade, bloco, response_incluir_data['data']['DocumentoFormatado'])
+            response_incluir_bloco = response_incluir_doc_bloco.json()
+            status_incluir_bloco = response_incluir_bloco.get("status", "").lower()
+
+            if not status_incluir_bloco in ["success", "sucesso"]:
+                mensagem_erro = response_incluir_bloco.get("message", "Erro ao incluir documento no bloco.")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível incluir o despacho conclusivo no bloco {bloco} - {mensagem_erro}"
+                raise Exception(f"Não foi possível incluir o despacho conclusivo no bloco {bloco} - {mensagem_erro}")
+            
             # Define os valores no JSON
-            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = "O despacho foi criado com êxito!"
+            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"O despacho foi criado e inserido no bloco {bloco} com sucesso!"
             processo["eventos_json"]["conclusivo"]["resultado"] = "sucesso"
             processo["eventos_json"]["conclusivo"]["usuario"] = session["usuario"]["id"]
-            processo["eventos_json"]["conclusivo"]["lancado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            processo["eventos_json"]["conclusivo"]["gerado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             processo["eventos_json"]["conclusivo"]["link"] = response_incluir_data['data']['LinkAcesso']
-                
-            atualizar_registro(processo['id'], processo["eventos_json"])
-
-            # ------------------ Encaminhar o processo ------------------
-            unidades = ['06627'] # SUCA
-
-            # Se a unidade superior for o gabinete, encaminha para a regional:
-            if processo["mdl_superior"] == '405' or processo["cre"] == "CENTRALIZADA":
-                unidades.append(f'{processo['mdl']:05}')
-            else:
-                unidades.append(f'{processo["mdl_superior"]:05}')
+            processo["eventos_json"]["conclusivo"]["evento"] = response_incluir_data['data']['DocumentoFormatado']
+            processo["eventos_json"]["conclusivo"]["bloco"] = bloco
             
-            # Faz o encaminhamento do processo para as unidades respectivas
-            response_enviar = requisicao_enviar_processo(idUnidade, processo["processo"], unidades, SinManterAbertoUnidade="N")
-            response_enviar_data = response_enviar.json()
-            status_enviar = response_enviar_data.get("status", "").lower()
-
-            if not status_enviar in ["success", "sucesso"]:
-                mensagem_erro = response_enviar_data.get("message", "Erro ao encaminhar o processo.")
-                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível encaminhar o processo - {mensagem_erro}"
-                raise Exception(f"Não foi possível encaminhar o processo - {mensagem_erro}")
-
-            processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = "O despacho foi criado e encaminhado com sucesso!"
             atualizar_registro(processo['id'], processo["eventos_json"])
             
         except Exception as e:
@@ -1853,6 +1839,112 @@ def inlcuir_despachos_e_prints(ids: list):
             continue
 
     return {"status": "success", "message": "Automação do despacho conclusivo finalizada com sucesso!"}
+
+
+def verificar_assinaturas_e_encaminhar(ids: list):
+    """
+    Serviço responsável por verificar se o documento está assinado e encaminhar para ciência
+    """
+    # Busca os dados dos processos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_licenca_premio/dados_processos_automacao', headers={"Content-Type": "application/json"}, json={"ids": ids})
+    data = response.json()
+
+    if data["status"] == "error":
+        return data
+
+    idUnidade = 11159 # GEFOP
+
+    for processo in data["dados_processos"]:
+        try:
+            if not processo["eventos_json"]["rhnet"]["resultado"] == "sucesso" and not processo["eventos_json"]["conclusivo"]["resultado"] == "sucesso":
+                continue
+
+            numero_processo = processo["processo"]
+            evento_conclusivo = processo["eventos_json"]["conclusivo"]["evento"]
+            bloco = processo["eventos_json"]["conclusivo"]["bloco"]
+            assinatura = processo["eventos_json"]["conclusivo"].setdefault("assinatura", {})
+
+            # Verifica se o processo está aberto
+            response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
+            aberto = False
+            
+            response_consultar_processo = response_consultar.json()
+            status_consultar_processo = response_consultar_processo.get("status", "").lower()
+
+            # Verifica se deu certo
+            if status_consultar_processo not in ["success", "sucesso"]:
+                mensagem_erro = response_consultar_processo.get("message")
+                assinatura["resposta_assinatura"] = f"Erro ao consultar o processo - {mensagem_erro}"
+                raise Exception(f"Erro ao consultar processo: {mensagem_erro}")
+            
+            for unidade in response_consultar_processo['data']['UnidadesProcedimentoAberto']:
+                if str(idUnidade) == unidade['Unidade']['IdUnidade']:
+                    aberto = True
+                    break
+                
+            # Se não está aberto, ele reabre na unidade
+            if not aberto:
+                requisicao_reabrir_processo(idUnidade, numero_processo)
+
+            response_consultar_documento = requisicao_consultar_documento(idUnidade, processo["eventos_json"]["conclusivo"]["evento"], sinRetornarAssinaturas="S")
+            dados_documento = response_consultar_documento.json()
+            status_consultar_documento = dados_documento.get("status", "").lower()
+            
+            # Verifica se deu certo
+            if status_consultar_documento not in ["success", "sucesso"]:
+                mensagem_erro = dados_documento.get("message")
+                assinatura["resposta_assinatura"] = f"Erro ao consultar o documento - {mensagem_erro}"
+                raise Exception(f"Erro ao consultar documento: {mensagem_erro}")
+            
+            if len(dados_documento["data"]["Assinaturas"]) == 0:
+                assinatura["resposta_assinatura"] = f"Documento conclusivo não está assinado!"
+                atualizar_registro(processo['id'], processo["eventos_json"])
+                continue
+
+            assinaturas= dados_documento["data"]["Assinaturas"]
+
+            assinatura["resposta_assinatura"] = f"Documento assinado, porém ainda não encaminhado."
+            assinatura["assinaturas"] = assinaturas
+
+            # Retira o processo do bloco
+            retirar_documento_bloco = requisicao_retirar_documento_bloco(idUnidade, bloco, evento_conclusivo)
+            response_retirar_documento_bloco = retirar_documento_bloco.json()
+            status_retirar_documento_bloco = response_retirar_documento_bloco.get("status", "").lower()
+
+            if not status_retirar_documento_bloco in ["success", "sucesso"]:
+                if not "não consta no bloco" in response_retirar_documento_bloco["traceback"]:
+                    mensagem_erro = response_retirar_documento_bloco.get("message", f"Erro ao retirar o documento do bloco")
+                    assinatura["resposta_assinatura"] = f"Documento assinado, porém erro ao retirar o documento conclusivo do bloco {bloco} - {mensagem_erro}"
+                    raise Exception(f"Erro ao retirar o documento conclusivo do bloco {bloco} - {mensagem_erro}")
+            
+            # Encaminha o processo 
+            unidades = ['6627'] # SUCA
+
+            # Se a unidade superior for o gabinete, encaminha para a regional:
+            if processo["mdl_superior"] == '405' or processo["cre"] == "CENTRALIZADA":
+                unidades.append(f'{int(processo['mdl'])}')
+            else:
+                unidades.append(f'{int(processo["mdl_superior"])}')
+            
+            # Faz o encaminhamento do processo para as unidades respectivas
+            response_enviar = requisicao_enviar_processo(idUnidade, numero_processo, unidades, SinManterAbertoUnidade="N")
+            response_enviar_data = response_enviar.json()
+            status_enviar = response_enviar_data.get("status", "").lower()
+
+            if not status_enviar in ["success", "sucesso"]:
+                mensagem_erro = response_enviar_data.get("message", "Erro ao encaminhar o processo.")
+                assinatura["resposta_assinatura"] = f"Documento assinado, porém ainda não encaminhado - {mensagem_erro}"
+                raise Exception(f"Não foi possível encaminhar o processo - {mensagem_erro}")
+
+            assinatura["resposta_assinatura"] = "O despacho foi assinado e encaminhado com sucesso!"
+            atualizar_registro(processo['id'], processo["eventos_json"])
+
+        except Exception as e:
+            logging.error(f"{str(e)} \n {traceback.format_exc()}")
+            atualizar_registro(processo['id'], processo["eventos_json"])
+            continue
+
+    return {"status": "success", "message": "Conferência de assinatura e encaminhamento de processos concluído."}
 
 def atualizar_registro(id: str, evento_json: str):
     try:

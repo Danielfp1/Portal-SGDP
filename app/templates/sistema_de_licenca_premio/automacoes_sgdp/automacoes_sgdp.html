@@ -156,7 +156,8 @@
                                     <span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>Qtd Concedido
                                 </th>
                                 <th class="text-center" scope="col">Resposta RhNet</th>
-                                <th class="text-center" scope="col">Resposta SEI</th>
+                                <th class="text-center" scope="col">Criação Despacho</th>
+                                <th class="text-center" scope="col">Assinatura</th>
                             </tr>
                         </thead>
                         <tbody id="lp-auto-tbody">
@@ -171,12 +172,12 @@
                                 <td class="text-center"><span {% if processo.status == "RH NET" %} class="badge bg-primary fs-6" {% else %} class="badge bg-success fs-6" {% endif %}>{{ processo.status or processo.status_id }}</span></td>
                                 <td class="text-center fs-6">{{ processo.data_inicio_gozo }}</td>
                                 <td class="text-center fs-6">{{ processo.qtd_meses_concedidos }}</td>
-                                {% for resposta in [processo.respostas_automacoes.rhnet.resposta_lancamento, processo.respostas_automacoes.conclusivo.resposta_lancamento] %}
+                                {% for resposta in [processo.respostas_automacoes.rhnet.resposta_lancamento, processo.respostas_automacoes.conclusivo.resposta_lancamento, (processo.respostas_automacoes.conclusivo.assinatura or {}).resposta_assinatura] %}
                                     {# Verde quando a resposta contém "sucesso", vermelho caso contrário #}
                                     {% if resposta %}
-                                <td class="text-center fw-semibold {{ 'text-success' if 'sucesso' in resposta | string | lower else 'text-danger' }}">{{ resposta }}</td>
+                                        <td class="text-center fw-semibold {{ 'text-success' if 'sucesso' in resposta | string | lower else 'text-danger' }}">{{ resposta }}</td>
                                     {% else %}
-                                <td class="text-center">—</td>
+                                        <td class="text-center">—</td>
                                     {% endif %}
                                 {% endfor %}
                             </tr>
@@ -195,8 +196,13 @@
                 <div class="container">
                     <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm bg-white" style="background-color: #f8f9fa !important;">
                         
-                        <!-- Espaço reservado na esquerda (Pode adicionar paginação aqui futuramente) -->
-                        <div class="d-flex flex-wrap align-items-center gap-2 text-muted small"></div>
+                        <!-- Esquerda: Bloco de assinatura em que os documentos serão inseridos (valor fixo, não editável) -->
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label for="lp-auto-bloco" class="text-muted fw-bold fs-6 mb-0">Bloco:</label>
+                            <select class="form-select form-select-sm w-auto" id="lp-auto-bloco" name="bloco" disabled>
+                                <option value="1961093" selected>1961093 - 	Bloco de Licença Prêmio - Gerente assinar</option>
+                            </select>
+                        </div>
 
                         <!-- Direita: Contador de Selecionados e Botões -->
                         <div class="d-flex align-items-center gap-3 ms-auto">
@@ -205,7 +211,8 @@
                             </span>
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-auto-btn-1" disabled>LANÇAR NO RHNET</button>
-                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2" onclick="gerarDespachos()" disabled>DESPACHO</button>
+                                <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" id="lp-auto-btn-2" disabled>DESPACHO</button>
+                                <button type="button" class="btn btn-sm btn-success border-0" id="lp-auto-btn-3" disabled>ENCAMINHAR ASSINADOS</button>
                             </div>
                         </div>
 
