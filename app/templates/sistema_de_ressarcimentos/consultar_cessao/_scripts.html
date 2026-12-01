@@ -246,7 +246,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 preencherTexto("modalTipoAtoRetorno", cessao.ato_retorno);
                 preencherTexto("modalNumeroAtoRetorno", cessao.numero_ato_retorno);
-                preencherTexto("modalDataAtoRetorno",cessao.data_retorno, formatarData);
+                preencherTexto("modalDataAtoRetorno", cessao.data_ato_retorno, formatarData);
+                preencherTexto("modalDataRetornoServidor", cessao.data_retorno, formatarData);
                 preencherTexto("modalProcessoRetorno", cessao.processo_retorno);
 
                 preencherTexto("modalNumeroDiarioRetorno", cessao.numero_diario_retorno);
@@ -866,8 +867,11 @@ document.addEventListener("DOMContentLoaded", function () {
             // Ato de retorno
             ato_retorno: "modalTipoAtoRetorno",
             numero_ato_retorno: "modalNumeroAtoRetorno",
-            data_retorno: "modalDataAtoRetorno",
+            data_ato_retorno: "modalDataAtoRetorno",
             processo_retorno: "modalProcessoRetorno",
+
+            // Retorno do servidor
+            data_retorno: "modalDataRetornoServidor",
 
             // Publicação do retorno
             tipo_publicacao_retorno: "modalTipoPublicacaoRetorno",
@@ -1053,10 +1057,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 campoDataRetorno.value <= inicioISO
             ) {
                 alert(
-                    "A data de retorno deve ser posterior à data de início."
+                    "A data do retorno do servidor deve ser posterior à data de início."
                 );
                 return;
             }
+        }
+
+        // A data do ato de retorno não pode ser posterior à
+        // data em que o servidor efetivamente retornou.
+        const campoDataAtoRetorno = modal.querySelector(
+            '[data-field="data_ato_retorno"]'
+        );
+
+        if (
+            campoDataAtoRetorno?.value &&
+            campoDataRetorno?.value &&
+            campoDataAtoRetorno.value > campoDataRetorno.value
+        ) {
+            alert(
+                "A data do documento de retorno não pode ser posterior à data do retorno do servidor."
+            );
+            return;
         }
 
         const textoOriginal = botaoSalvar.innerHTML;
