@@ -9,7 +9,7 @@ from app.models.base.Vinculo import Vinculo
 from app.models.servidores_complementares.servidores_complementares import ServidorComplementar
 
 # FALSE: SÓ MOSTRA O QUE SERIA CADASTRADO | TRUE: GRAVA NO BANCO
-GRAVAR = False
+GRAVAR = True
 
 
 def tratar_texto(valor):
