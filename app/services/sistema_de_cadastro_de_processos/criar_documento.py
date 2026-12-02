@@ -77,9 +77,6 @@ def inserir_documento_service(
     Gera o documento (Diligência ou Corset) no SEI.
     """
     try:
-        if isinstance(numero_processo, str):
-            numero_processo = numero_processo.strip()
-
         # ==============================================================================
         # 1. PREPARAÇÃO DE TEXTOS COMUNS E LINKS
         # ==============================================================================
