@@ -27,6 +27,10 @@ Com processo, `buscar_dados_ficha` devolve `status_id`: **Recalcular**, a coluna
 
 `voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
 
+**Atualizar** fica ao lado do título **Análise**, em qualquer status. O clique recarrega a mesma URL. **Confirmar**, **Considerar** e os campos da ficha ainda não gravados saem da tela, sem confirmação. Não recalcula quinquênios nem licenças usufruídas.
+
+Na abertura, se o SQL Server devolver deadlock (1205), a API repete até 3 vezes a busca da ficha e as quatro listas (quinquênios, licenças usufruídas, afastamentos e averbações). Se as três falharem, a seção mostra o mesmo texto de erro de hoje. **Recalcular**, **Emitir PDF**, **Enviar ao SEI** e gravar a ficha continuam com uma tentativa.
+
 Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise**) e, nos modais **Despacho** e preview do PDF, abaixo do título com o rótulo **Processo:**. Clique abre o processo no SEI (`POST /get_link_processo` com `"inline": true` — sem flash/reload). Falha: alerta na página, no modal Despacho ou no header do PDF, conforme o contexto. O input readonly **Nº Processo SEI** do card (status 1 e 5) permanece.
 
 ## Vínculo no status 1

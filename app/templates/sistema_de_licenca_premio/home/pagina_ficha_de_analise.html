@@ -276,7 +276,12 @@
         </a>
     </p>
 
-    <h1 class="fs-5 fw-semibold mb-1">Análise</h1>
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <h1 class="fs-5 fw-semibold mb-0">Análise</h1>
+        <button id="btn-atualizar-ficha" type="button" class="btn btn-sm btn-outline-secondary">
+            Atualizar
+        </button>
+    </div>
     {% if processo %}
     <p class="mb-1">
         <span class="small text-muted me-1">Processo</span>
@@ -755,6 +760,13 @@
 <script>
 (function () {
     'use strict';
+
+    var btnAtualizarFicha = document.getElementById('btn-atualizar-ficha');
+    if (btnAtualizarFicha) {
+        btnAtualizarFicha.addEventListener('click', function () {
+            window.location.reload();
+        });
+    }
 
     var boot          = document.getElementById('lp-ficha-boot');
     var form          = document.getElementById('form-ficha-de-analise');
