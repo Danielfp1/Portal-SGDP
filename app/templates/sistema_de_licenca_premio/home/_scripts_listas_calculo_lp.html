@@ -263,7 +263,7 @@
 
     function siglaDispOuCess(item) {
         var sigla = String((item && item.tipo_afastamento) || "").trim().toUpperCase();
-        return sigla === "DISP" || sigla === "CESS";
+        return sigla === "DISP" || sigla === "CESS" || sigla === "MAND";
     }
 
     function telaDeCalculo() {
