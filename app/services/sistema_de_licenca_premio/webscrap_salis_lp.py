@@ -18,7 +18,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from app.config.requests import requests_session
-from app.utils.expresso_utils import realizar_login_portal_antigo
+from app.utils.expresso_utils import realizar_login_portal_antigo, realizar_login_superintendente
 from app.utils.selenium_utils import (
     click_on_invisible_element,
     iniciar_chrome,
@@ -562,7 +562,8 @@ def executar_webscrap_salis_individual_service(
         except Exception:
             pass
 
-        if not realizar_login_portal_antigo(driver):
+        # if not realizar_login_portal_antigo(driver):
+        if not realizar_login_superintendente(driver):
             return {
                 "status": "error",
                 "message": "Falha ao realizar login no Expresso.",
