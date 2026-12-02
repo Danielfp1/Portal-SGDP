@@ -42,20 +42,9 @@ async function executarBotSalisIndividual(btn) {
     const htmlOriginal = btn ? btn.innerHTML : '<i class="bi bi-robot me-1"></i>Buscar no SALIS';
 
     try {
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Autenticando...';
-        }
-
-        if (typeof getCredentials === 'function') {
-            const loginOk = await getCredentials('Expresso');
-            if (!loginOk) {
-                return;
-            }
-        }
-
         if (typeof travarPagina === 'function') travarPagina();
         if (btn) {
+            btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Consultando SALIS...';
         }
 
