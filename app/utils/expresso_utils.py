@@ -321,7 +321,7 @@ def realizar_login_portal_antigo_with_credentials(driver: webdriver, username: s
 
 def realizar_login_superintendente(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     """
-    Realiza o login no sistema Expresso.
+    Realiza o login no sistema Expresso com as credenciais do superintendente.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
@@ -331,88 +331,58 @@ def realizar_login_superintendente(driver: webdriver, exception: bool = True, so
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
+    usuario = os.getenv("USUARIO_RHNET_SUPERINTENDENTE_SGDP")
+    senha = os.getenv("SENHA_RHNET_SUPERINTENDENTE_SGDP")
+
+    if not usuario or not senha:
+        msg = "Credenciais do superintendente não configuradas no ambiente."
+        if socket:
+            socketio.emit('login_error', {'sistema': 'Expresso', 'message': msg})
+        if exception:
+            raise Exception(msg)
+        return False
 
     # Acessa a página de login
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    max_tentativas = 2
-    for tentativa in range(1, max_tentativas + 1):
-        try:
-            # Garante que os campos de usuário/senha estão visíveis
-            WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.ID, "usernameUserInput"))
-            )
+    mensagem_erro = "Tempo de espera excedido."
 
-            # Envia o usuário
-            clear(driver, (By.ID, "usernameUserInput"))
-            send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("USUARIO_RHNET_SUPERINTENDENTE_SGDP"))
+    try:
+        # Garante que os campos de usuário/senha estão visíveis
+        WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.ID, "usernameUserInput"))
+        )
 
-            # Envia a senha
-            clear(driver, (By.ID, "password"))
-            send_keys(driver, (By.ID, "password"), os.getenv("SENHA_RHNET_SUPERINTENDENTE_SGDP"))
+        # Envia o usuário
+        clear(driver, (By.ID, "usernameUserInput"))
+        send_keys(driver, (By.ID, "usernameUserInput"), usuario)
 
-            # Clica no botão de login
-            click(driver, (By.ID, "sign-in-button"))
+        # Envia a senha
+        clear(driver, (By.ID, "password"))
+        send_keys(driver, (By.ID, "password"), senha)
 
-            # Aguarda o resultado (Termos, Erro ou Sucesso)
-            WebDriverWait(driver, 15).until(EC.any_of(
-                EC.presence_of_element_located((By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')),
-                EC.presence_of_element_located((By.XPATH, '//*[contains(text(), "Falha na autenticação")]')),
-                EC.presence_of_element_located((By.XPATH, '//*[contains(text(), "Login falhou")]')),
-                EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))
-            ))
+        # Clica no botão de login
+        click(driver, (By.ID, "sign-in-button"))
 
-            # Verifica se deu erro de autenticação
-            erro_auth = driver.find_elements(By.XPATH, '//*[contains(text(), "Falha na autenticação") or contains(text(), "Login falhou")]')
-            if len(erro_auth) > 0:
-                if tentativa < max_tentativas:
-                    print(f"Tentativa {tentativa} falhou por autenticação. Tentando novamente...")
-                    continue
-                else:
-                    break
+        # Aguarda o resultado (Erro de autenticação ou Sucesso)
+        WebDriverWait(driver, 15).until(EC.any_of(
+            EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+        ))
 
-            # Se os Termos de Uso aparecerem, rola e clica
-            termos = driver.find_elements(By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]')
-            if len(termos) > 0:
-                try:
-                    driver.execute_script("""
-                        const scrollableDiv = document.querySelector('.texto-termos');
-                        if (scrollableDiv) {
-                            scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
-                        }
-                    """)
-                    time.sleep(1)
-                except Exception as e:
-                    print(f"Erro ao rolar os termos de uso: {e}")
+        # Verifica se o login foi realizado com sucesso
+        if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+            return True
 
-                click(driver, (By.XPATH, '//*[text()="Li e concordo com os termos de Uso"]'))
-
-            # Aguarda confirmação final de sucesso
-            WebDriverWait(driver, 15).until(
-                EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))
-            )
-            # Verifica se o login foi realizado com sucesso
-            if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-                # Retorna True se o login foi realizado com sucesso
-                return True
-
-        except Exception as e:
-            print(f"Tentativa {tentativa} encontrou exceção: {e}")
-            if tentativa == max_tentativas:
-                break
-
-            # Recarrega a página para reiniciar o fluxo limpo na 2ª tentativa
-            driver.get("https://aplicacoes.expresso.go.gov.br/")
-            time.sleep(2)
+    except Exception as e:
+        print(f"Erro ao realizar login do superintendente no Expresso: {e}")
 
     # Envia mensagem de erro para o frontend de acordo com a flag socket
     if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+        socketio.emit('login_error', {'sistema': 'Expresso', 'message': mensagem_erro})
 
     # Se o login falhou, lança exceção
     if exception:
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
+        raise Exception(f"Erro ao realizar login no sistema Expresso: {mensagem_erro}")
+
     # Retorna False se o login falhou
     return False

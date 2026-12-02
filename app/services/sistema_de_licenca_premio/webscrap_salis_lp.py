@@ -554,6 +554,7 @@ def executar_webscrap_salis_individual_service(
 
     try:
         driver = iniciar_chrome(download_path=download_folder)
+        driver.maximize_window()
         try:
             driver.execute_cdp_cmd(
                 "Page.setDownloadBehavior",
@@ -569,7 +570,7 @@ def executar_webscrap_salis_individual_service(
                 "message": "Falha ao realizar login no Expresso.",
             }
 
-        click_on_invisible_element(driver, (By.XPATH, '//*[text()="SALIS"]'))
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Sistema de Acompanhamento a Licença do Servidor"]'))
 
         if not navigate_to_relatorio_individual(driver):
             return {
