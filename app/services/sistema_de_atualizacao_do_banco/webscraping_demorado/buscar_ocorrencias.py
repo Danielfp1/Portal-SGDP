@@ -21,18 +21,19 @@ try:
     from app.config.db import db
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.utils.selenium_utils import iniciar_chrome
+    from app.utils.selenium_utils import iniciar_chrome, click_on_invisible_element
     from app.utils.expresso_utils import realizar_login
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
     from app.utils.db_utils import set_ultima_atualizacao
+    from selenium.webdriver.common.by import By
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
     from app.config.config import create_context
     from app.config.db import db
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.utils.selenium_utils import iniciar_chrome
+    from app.utils.selenium_utils import iniciar_chrome, click_on_invisible_element
     from app.utils.expresso_utils import realizar_login
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
@@ -143,7 +144,8 @@ def iniciar_driver():
             driver.maximize_window()
 
             realizar_login(driver)
-            acessar_rhnet(driver, portal="Portal Goiás")
+
+            acessar_rhnet(driver, portal="Expresso")
             login_sucesso = True
 
         except Exception as e:
@@ -204,7 +206,7 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
 
                 # Reinicia o driver para uma nova tentativa
                 try:
-                    acessar_rhnet(driver, portal="Portal Goiás")
+                    acessar_rhnet(driver, portal="Expresso")
                 except:
                     driver = finalizar_driver()
 
