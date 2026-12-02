@@ -26,6 +26,7 @@ from app.utils.acessos_utils import save_user_data
 from app.services.sistema_de_cadastro_de_processos.suap.lote import executar_lote
 from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import finalizar_vinculo_rhnet
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
+from ...services.sistema_de_cadastro_de_processos.gefop.bot_contra_cheques import bot_contracheques_service, visualizar_pdf_contra_cheques_service
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
 from app.config.db import db
@@ -1962,6 +1963,36 @@ def gefop_processos():
         tem_processo_novo=tem_processo_novo,
         hide_btn_voltar=True
     )
+
+
+# ==============================================================================
+# GEFOP: Contracheques
+# ==============================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/contracheque", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def contracheque():
+    if request.method == "POST":
+        request_data = request.get_json()
+
+        response = bot_contracheques_service(request_data=request_data)
+
+    elif request.method == "GET":
+        request_data = request.args
+        id_registro = request_data.get("id_registro")
+        mes_referencia = request_data.get("mes_referencia")
+        dt_inicio_vinculo = request_data.get("dt_inicio_vinculo")
+        cpf_servidor = request_data.get("cpf_servidor")
+
+        if not id_registro or not mes_referencia or not dt_inicio_vinculo or not cpf_servidor:
+            return {"status": "error", "message": "Dados para a consulta não enviados ou inválidos. Consulta não realizada."}, 400
+
+        response = visualizar_pdf_contra_cheques_service(id_registro=id_registro, mes_referencia=mes_referencia, dt_inicio_vinculo=dt_inicio_vinculo, cpf_servidor=cpf_servidor)
+
+    if response.get("status") != "success":
+        return response, 500
+    return response, 200
+
 
 # ==============================================================================
 # GEFOP: Finalizar Status da Tarefa
