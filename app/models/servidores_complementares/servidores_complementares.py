@@ -23,7 +23,7 @@ class ServidorComplementar(db.Model):
 
     # Define as colunas da tabela
     id:                           Mapped[int] = mapped_column(primary_key=True)
-    cpf:                          Mapped[str] = mapped_column(String(11)) # CPF do servidor (somente números).
+    cpf:                          Mapped[str] = mapped_column(String(14)) # CPF do servidor (somente números).
     nome:                         Mapped[str] = mapped_column(String(255)) # Nome completo do servidor.
     vinculo:                      Mapped[Optional[int]] = mapped_column() # Número do vínculo.
     situacao_funcional:           Mapped[Optional[str]] = mapped_column(String(100)) # Situação funcional do servidor.
