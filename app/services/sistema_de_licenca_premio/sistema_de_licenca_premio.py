@@ -28,7 +28,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
-from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_consultar_documento
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_consultar_documento, requisicao_disponibilizar_bloco
 from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.cargo_ficha import (
@@ -53,6 +53,9 @@ from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_c
 # Globais
 ################################################################################################################################################################################################
 UNIDADE_SUPLIC = 12479
+UNIDADE_GABINETE = 405
+UNIDADE_GEVAN = 11158
+UNIDADE_GEFOP = 11159
 
 ################################################################################################################################################################################################
 # Serviços
@@ -2364,28 +2367,60 @@ def lista_filtros_requerimentos_lp_service() -> dict:
 
 def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
     try:
-        unidade_suplic = UNIDADE_SUPLIC
         bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
         bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
         anotacao = encaminhar_docs_bloco_data.get("anotacao")
 
-        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=unidade_suplic, unidade_destino=unidade_suplic, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
+        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=UNIDADE_SUPLIC, unidade_destino=UNIDADE_SUPLIC, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
         if response[0]:
             raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
 
-        data = ""
-        if response[1]:
-            data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
-        if response[2]:
-            data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
-        if data:
-            raise ConnectionError(data)
+        # data = ""
+        # if response[1]:
+            # data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
+        # if response[2]:
+            # data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
+        # if data:
+            # raise ConnectionError(data)
 
     except Exception as e:
         logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
-        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
+        tentativa = 1
+        unidade = ""
+        gabinete = False
+        gevan = False
+        while tentativa <= 5:
+            try:
+                if not gabinete:
+                    response = requisicao_disponibilizar_bloco(idUnidade=UNIDADE_GABINETE, idBloco=bloco_destino)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GABINETE}\".")
+                        unidade = UNIDADE_GABINETE
+                        raise ConnectionError(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GABINETE}\".")
+                    else:
+                        gabinete = True
+
+                if not gevan:
+                    response = requisicao_disponibilizar_bloco(idUnidade=UNIDADE_GEVAN, idBloco=bloco_destino)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GEVAN}\".")
+                        unidade = UNIDADE_GEVAN
+                        raise ConnectionError(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GEVAN}\".")
+                    else:
+                        gevan = True
+
+            except Exception as e:
+                logging.error(f"Não foi possível disponibilizar o bloco na unidade(s) requisitada. Tentativa: {tentativa}; unidade: {unidade}.")
+                tentativa = tentativa + 1
+                if tentativa > 5:
+                    return {"status": "error", "message": f"{str(e)}", "data": ""}
+                time.sleep(1)
+        else:
+            return {"status": "success", "message": "Ação completada com sucesso!", "data": ""}
 
 
 def retornar_ficha_analise_service(id_requerimento: int, nro_processo: int, status_requerimento: int = 5) -> dict:
