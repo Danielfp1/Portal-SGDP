@@ -1,4 +1,4 @@
-"""DISP, CESS, LIP e LAC interrompem com um dia. LMB e LMA seguem o limite."""
+"""DISP, CESS, MAND, LIP e LAC interrompem com um dia. LMB e LMA seguem o limite."""
 
 import unittest
 from datetime import date
@@ -301,6 +301,45 @@ class FecharPeriodoQuinquenioTest(unittest.TestCase):
         self.assertEqual(sessenta_e_um["status"], "INTERROMPIDO")
         self.assertEqual(sessenta_e_um["fim"], date(2015, 3, 2))
         self.assertEqual(sessenta_e_um["justificativa"], "LMB")
+
+    def test_um_dia_de_mand_interrompe(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca("2015-02-01", "2015-02-01", "MAND"),
+        ])
+        self.assertEqual(avaliacao["status"], "INTERROMPIDO")
+        self.assertEqual(avaliacao["fim"], date(2015, 2, 1))
+        self.assertEqual(avaliacao["justificativa"], "MAND")
+
+    def test_mand_sem_termino_para_a_lista(self):
+        quinquenios = mod.listar_quinquenios(
+            date(2010, 1, 1),
+            date(2020, 7, 30),
+            [_licenca("2016-03-01", None, "MAND")],
+        )
+        self.assertEqual(
+            [(q["inicio"], q["fim"], q["status_q"], q["justificativa"]) for q in quinquenios],
+            [("2010-01-01", "2014-12-31", "ADQUIRIDO", "")],
+        )
+
+    def test_com_opcao_nao_interrompe(self):
+        avaliacao = _fechar("2014-09-01", [
+            _licenca(
+                "2015-02-01",
+                "2015-02-01",
+                "MANUAL_GEVAN",
+                "Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo",
+            ),
+        ])
+        self.assertEqual(avaliacao["status"], "ADQUIRIDO")
+        self.assertEqual(avaliacao["justificativa"], "")
+
+    def test_mand_so_entra_quando_o_id_esta_confirmado(self):
+        item = _licenca("2015-02-01", "2015-02-01", "MAND")
+        item["id"] = 9
+        for flag in (0, 1, None, ""):
+            item["sujeito_confirmacao"] = flag
+            self.assertFalse(mod.ocorrencia_entra_no_calculo(item, set()))
+            self.assertTrue(mod.ocorrencia_entra_no_calculo(item, {9}))
 
     def test_disp_so_entra_quando_o_id_esta_confirmado(self):
         item = _licenca("2015-02-01", "2015-02-01", "DISP")

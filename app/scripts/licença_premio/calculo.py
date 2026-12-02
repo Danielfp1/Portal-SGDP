@@ -102,10 +102,10 @@ df_TODOS = pd.read_sql_query(
 )
 
 def _descartar_disp_e_cess(lista):
-    """O lote não marca caixa. DISP e CESS ficam de fora; LIP e LAC permanecem."""
+    """O lote não marca caixa. DISP, CESS e MAND ficam de fora; LIP e LAC permanecem."""
     return [
         item for item in lista
-        if str((item or {}).get("tipo_afastamento") or "").strip() not in ("DISP", "CESS")
+        if str((item or {}).get("tipo_afastamento") or "").strip() not in ("DISP", "CESS", "MAND")
     ]
 
 

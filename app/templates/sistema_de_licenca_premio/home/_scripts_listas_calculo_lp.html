@@ -23,6 +23,52 @@
         return partes[2] + "/" + partes[1] + "/" + partes[0];
     }
 
+    var dataCorteAfastamentos = "";
+
+    function isoDiaAnterior(iso) {
+        var partes = String(iso || "").slice(0, 10).split("-");
+        if (partes.length !== 3) return "";
+        var data = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+        if (isNaN(data.getTime())) return "";
+        data.setDate(data.getDate() - 1);
+        var mes = String(data.getMonth() + 1);
+        var dia = String(data.getDate());
+        if (mes.length < 2) mes = "0" + mes;
+        if (dia.length < 2) dia = "0" + dia;
+        return data.getFullYear() + "-" + mes + "-" + dia;
+    }
+
+    function fraseCorteAfastamentos(isoCorte) {
+        var corte = formatarDataBr(isoCorte);
+        var anterior = formatarDataBr(isoDiaAnterior(isoCorte));
+        if (corte === "-" || anterior === "-") return "";
+        return "* Término posterior à data de corte do cargo (" + corte + "). A data fim e os dias consideram só até " + anterior + ".";
+    }
+
+    function textoDataFimAfastamento(item) {
+        var texto = formatarDataBr(item && item.data_de_termino);
+        if (item && item.termino_posterior_a_data_corte === true && texto !== "-") {
+            return texto + "*";
+        }
+        return texto;
+    }
+
+    function atualizarNotaCorte(lista) {
+        var nota = document.getElementById("afastamentos-corte");
+        if (!nota) return;
+        var tem = (lista || []).some(function (item) {
+            return item && item.termino_posterior_a_data_corte === true;
+        });
+        var frase = tem ? fraseCorteAfastamentos(dataCorteAfastamentos) : "";
+        if (!frase) {
+            nota.textContent = "";
+            nota.classList.add("d-none");
+            return;
+        }
+        nota.textContent = frase;
+        nota.classList.remove("d-none");
+    }
+
     function textoOuTraco(valor) {
         if (valor === null || valor === undefined) return "-";
         var t = String(valor).trim();
@@ -72,6 +118,8 @@
         cacheAverbacoes = null;
         dataNomeacaoIso = null;
         renderIntervaloAverbacao(null);
+        dataCorteAfastamentos = "";
+        atualizarNotaCorte([]);
         ["afastamentos-legenda", "lp-usufruidas-legenda"].forEach(function (id) {
             var legenda = document.getElementById(id);
             if (legenda) {
@@ -263,7 +311,7 @@
 
     function siglaDispOuCess(item) {
         var sigla = String((item && item.tipo_afastamento) || "").trim().toUpperCase();
-        return sigla === "DISP" || sigla === "CESS";
+        return sigla === "DISP" || sigla === "CESS" || sigla === "MAND";
     }
 
     function telaDeCalculo() {
@@ -600,6 +648,7 @@
                 legenda.classList.remove("d-flex");
             }
             sincronizarCaixaTodas("afastamentos");
+            atualizarNotaCorte(lista);
             return;
         }
         var marcados = marcadosTela !== null ? marcadosTela : marcadosPersistidos("afastamentos");
@@ -618,7 +667,7 @@
                 if (sujeitoConfirmacao) temConfirmacao = true;
                 tr.innerHTML =
                     "<td>" + formatarDataBr(a.data_de_inicio) + "</td>" +
-                    "<td>" + formatarDataBr(a.data_de_termino) + "</td>" +
+                    "<td>" + textoDataFimAfastamento(a) + "</td>" +
                     "<td>" + textoOuTraco(a.dias) + "</td>" +
                     "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>" +
                     celulaConfirmar(a.id, "afastamentos", editavel, idEstaMarcado(marcados, a.id));
@@ -636,6 +685,7 @@
             }
         }
         sincronizarCaixaTodas("afastamentos");
+        atualizarNotaCorte(lista);
     }
 
     function postJson(url, body) {
@@ -705,13 +755,18 @@
             .then(function (res) {
                 if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
+                    dataCorteAfastamentos = "";
+                    atualizarNotaCorte([]);
                     setEstadoSecao("afastamentos", "erro", res.data.message || "Erro ao carregar afastamentos");
                     return;
                 }
+                dataCorteAfastamentos = res.data.data_corte || "";
                 renderAfastamentos(res.data.data || []);
             })
             .catch(function () {
                 if (seq !== listaSeq) return;
+                dataCorteAfastamentos = "";
+                atualizarNotaCorte([]);
                 setEstadoSecao("afastamentos", "erro", "Erro ao carregar afastamentos");
             });
 
