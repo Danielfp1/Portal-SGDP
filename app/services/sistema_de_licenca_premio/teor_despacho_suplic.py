@@ -470,3 +470,358 @@ def trecho_quinquenios_interrompidos(ordinais: Any, evento_ficha: Any) -> str:
         "por mais de 90 dias de Licenças médicas, conforme disciplina a Lei n° 13.910/01 "
         f"e ficha de análise evento&nbsp;{ficha}"
     )
+
+
+def _quantidade_por_extenso(quantidade: int, singular: str, plural: str) -> str:
+    if quantidade == 1:
+        return f"1 (um) {singular}"
+    return f"{quantidade} ({numero_extenso(quantidade)}) {plural}"
+
+
+def contar_usufruidos(quinquenios: Any) -> int:
+    """Quinquênios com a fruição marcada. Lista ausente devolve -1."""
+    if not isinstance(quinquenios, list):
+        return -1
+    return sum(
+        1
+        for item in quinquenios
+        if isinstance(item, dict) and item.get("usufruida")
+    )
+
+
+def listar_pendentes_prorrogacao(quinquenios: Any) -> list[dict[str, Any]]:
+    """
+    Pendentes do concessório, com os meses que ainda cabem no quinquênio.
+    O filtro é o de `listar_quinquenios_pendentes`.
+    """
+    meses_por_ordem: dict[int, int] = {}
+    if isinstance(quinquenios, list):
+        for item in quinquenios:
+            if not isinstance(item, dict):
+                continue
+            ordem = _ordem_quinquenio_gozo(item)
+            if ordem is None:
+                continue
+            meses_por_ordem[ordem] = _meses_usufruidos_quinquenio(item)
+
+    pendentes: list[dict[str, Any]] = []
+    for item in listar_quinquenios_pendentes(quinquenios):
+        usados = meses_por_ordem.get(item["ordem"], 0)
+        restantes = 0 if usados >= 3 else 3 - usados
+        pendentes.append({**item, "meses_restantes": restantes})
+    return pendentes
+
+
+def ordens_usufruidas(quinquenios: Any) -> Optional[list[int]]:
+    """
+    Ordinais dos quinquênios já usufruídos.
+    None quando algum usufruído não tem ordem.
+    """
+    if not isinstance(quinquenios, list):
+        return None
+    ordens: list[int] = []
+    for item in quinquenios:
+        if not isinstance(item, dict) or not item.get("usufruida"):
+            continue
+        ordem = _ordem_quinquenio_gozo(item)
+        if ordem is None:
+            return None
+        ordens.append(ordem)
+    ordens.sort()
+    return ordens
+
+
+def repartir_lastro_prorrogacao(
+    pendentes: list[dict[str, Any]],
+    qtd_meses: int,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """
+    Consome os meses do mais antigo ao mais novo.
+    Lastro é quem cedeu mês. Remanescente é quem ainda sobra mês.
+    """
+    a_consumir = qtd_meses
+    lastro: list[dict[str, Any]] = []
+    remanescentes: list[dict[str, Any]] = []
+    for item in pendentes:
+        sobra = int(item.get("meses_restantes") or 0)
+        if a_consumir <= 0:
+            if sobra > 0:
+                remanescentes.append(item)
+            continue
+        toma = min(sobra, a_consumir)
+        if toma > 0:
+            lastro.append(item)
+            a_consumir -= toma
+        if sobra - toma > 0:
+            remanescentes.append(item)
+    return lastro, remanescentes
+
+
+def texto_interregno_gozo(inicio_gozo: Any, qtd_meses: Any, quinquenios: Any = None) -> str:
+    """
+    Do primeiro dia da primeira fatia ao último dia da última.
+    A conta das fatias é `duracoes_periodos_gozo`. Sem data ou sem meses, vazio.
+    """
+    inicio = _parse_data(inicio_gozo)
+    if inicio is None:
+        return ""
+    periodos = _periodos_calendario(inicio, duracoes_periodos_gozo(qtd_meses, quinquenios))
+    if not periodos:
+        return ""
+    return f"{periodos[0][0].strftime('%d/%m/%Y')} a {periodos[-1][1].strftime('%d/%m/%Y')}"
+
+
+def frase_quantidade_quinquenios(quantidade: int) -> str:
+    return _quantidade_por_extenso(quantidade, "quinquênio", "quinquênios")
+
+
+def frase_implementados(quantidade: int) -> str:
+    if quantidade == 1:
+        return "1 (um) quinquênio implementado"
+    return f"{quantidade} ({numero_extenso(quantidade)}) quinquênios implementados"
+
+
+def frase_integralmente_usufruidos(quantidade: int) -> str:
+    if quantidade == 1:
+        return "1 (um) integralmente usufruído"
+    return f"{quantidade} ({numero_extenso(quantidade)}) integralmente usufruídos"
+
+
+def frase_ja_usufruidos(quantidade: int) -> str:
+    if quantidade == 1:
+        return "1 (um) já usufruído"
+    return f"{quantidade} ({numero_extenso(quantidade)}) já usufruídos"
+
+
+def frase_ainda_nao_concedidos(quantidade: int) -> str:
+    if quantidade == 1:
+        return "1 (um) adquirido e ainda não concedido"
+    return (
+        f"{quantidade} ({numero_extenso(quantidade)}) adquiridos "
+        "e ainda não concedidos"
+    )
+
+
+def frase_correspondente_meses(meses: int) -> str:
+    extenso = meses_concessao_extenso(meses)
+    if meses == 1:
+        return f"correspondente a {extenso}"
+    return f"correspondentes a {extenso}"
+
+
+def frase_ordinal_periodo(ordens: list[int]) -> str:
+    """`ao 4º período aquisitivo` ou `aos 4º e 5º períodos aquisitivos`."""
+    if not ordens:
+        return ""
+    numeros = [_ordinal(ordem) for ordem in ordens]
+    if len(numeros) == 1:
+        return f"ao {numeros[0]} período aquisitivo"
+    return f"aos {_juntar_pt(numeros)} períodos aquisitivos"
+
+
+def frase_remanescentes_agora(pendentes: list[dict[str, Any]]) -> str:
+    if not pendentes:
+        return "remanescendo 0 (zero) períodos adquiridos e não concedidos"
+    partes = [
+        f"o {_ordinal(item['ordem'])} (de {item['inicio']} a {item['fim']})"
+        for item in pendentes
+    ]
+    lista = _juntar_pt(partes)
+    if len(pendentes) == 1:
+        return f"remanescendo adquirido e não concedido {lista}"
+    return f"remanescendo adquiridos e não concedidos {lista}"
+
+
+def _juntar_periodos_lastro(partes: list[str]) -> str:
+    if len(partes) == 1:
+        return partes[0]
+    return f"{', '.join(partes[:-1])}, e {partes[-1]}"
+
+
+def frase_lastro(lastro: list[dict[str, Any]]) -> str:
+    """`lastreado no 4º período aquisitivo, implementado em 19/05/2008`."""
+    if not lastro:
+        return ""
+    partes = [
+        (
+            f"no {_ordinal(item['ordem'])} período aquisitivo, "
+            f"implementado em {item['fim']}"
+        )
+        for item in lastro
+    ]
+    nucleo = _juntar_periodos_lastro(partes)
+    if len(lastro) == 1:
+        return f"lastreado {nucleo}"
+    return f"lastreados {nucleo}"
+
+
+def frase_lastro_curto(lastro: list[dict[str, Any]]) -> str:
+    """`lastreada no 4º período aquisitivo`."""
+    if not lastro:
+        return ""
+    numeros = [_ordinal(item["ordem"]) for item in lastro]
+    if len(numeros) == 1:
+        return f"lastreada no {numeros[0]} período aquisitivo"
+    return f"lastreada nos {_juntar_pt(numeros)} períodos aquisitivos"
+
+
+def frase_saldo_apos(remanescentes: list[dict[str, Any]]) -> str:
+    quantidade = len(remanescentes)
+    if quantidade == 0:
+        return "não remanescendo período adquirido e não concedido"
+    if quantidade == 1:
+        return "remanescendo 1 (um) período adquirido e não concedido"
+    return (
+        f"remanescendo {quantidade} ({numero_extenso(quantidade)}) "
+        "períodos adquiridos e não concedidos"
+    )
+
+
+def contas_texto_prorrogacao(
+    quinquenios: Any,
+    meses_estoque: Any,
+    inicio_gozo: Any,
+    meses_concessao: Any,
+) -> dict[str, str]:
+    """
+    Frases azuis do concessório de prorrogação.
+    String vazia é o lugar do colchete, quando o dado falta.
+    """
+    vazio = {
+        "qtd_quinquenios": "",
+        "qtd_implementados": "",
+        "trecho_usufruidos": "",
+        "ja_usufruidos": "",
+        "ainda_nao_concedidos": "",
+        "trecho_remanescentes_agora": "",
+        "ordinal_gozo_curso": "",
+        "trecho_meses_estoque": "",
+        "interregno_prorrogacao": "",
+        "trecho_meses_prorrogacao": "",
+        "trecho_lastro": "",
+        "trecho_lastro_curto": "",
+        "trecho_saldo_apos": "",
+    }
+    if not isinstance(quinquenios, list):
+        vazio["trecho_meses_estoque"] = _frase_meses_estoque(meses_estoque)
+        return vazio
+
+    usufruidos = contar_usufruidos(quinquenios)
+    pendentes = listar_pendentes_prorrogacao(quinquenios)
+    implementados = usufruidos + len(pendentes)
+    frases = {
+        "qtd_quinquenios": frase_quantidade_quinquenios(implementados),
+        "qtd_implementados": frase_implementados(implementados),
+        "trecho_usufruidos": frase_integralmente_usufruidos(usufruidos),
+        "ja_usufruidos": frase_ja_usufruidos(usufruidos),
+        "ainda_nao_concedidos": frase_ainda_nao_concedidos(len(pendentes)),
+        "trecho_remanescentes_agora": frase_remanescentes_agora(pendentes),
+        "ordinal_gozo_curso": _frase_ordinal_gozo(ordens_usufruidas(quinquenios)),
+        "trecho_meses_estoque": _frase_meses_estoque(meses_estoque),
+    }
+    frases.update(_frases_extensao_prorrogacao(
+        quinquenios, pendentes, inicio_gozo, meses_concessao,
+    ))
+    return frases
+
+
+def _frase_meses_ja_usufruidos(meses: int) -> str:
+    """`2 (dois) meses já usufruídos`. Um mês fica no singular."""
+    if meses == 1:
+        return "1 (um) mês já usufruído"
+    return f"{meses} ({numero_extenso(meses)}) meses já usufruídos"
+
+
+def _situacao_discriminacao_quinquenio(item: dict[str, Any]) -> str:
+    """
+    Oração da discriminação de um quinquênio.
+    Vazia quando o status não cabe na tabela do concessório de prorrogação.
+    """
+    status = str(item.get("status_q") or "").casefold()
+    if "interrompido" in status:
+        return "interrompido"
+    if item.get("usufruida"):
+        return "integralmente usufruído"
+    meses = _meses_usufruidos_quinquenio(item)
+    com_meses = meses in (1, 2)
+    if "suspens" in status:
+        if com_meses:
+            return f"com suspensão da contagem e {_frase_meses_ja_usufruidos(meses)}"
+        return "com suspensão da contagem, adquirido e não usufruído"
+    if "adquirido" in status:
+        if com_meses:
+            return f"adquirido e não usufruído, com {_frase_meses_ja_usufruidos(meses)}"
+        return "adquirido e não usufruído"
+    return ""
+
+
+def texto_discriminacao_quinquenios(quinquenios: Any) -> str:
+    """
+    Discriminação na ordem do quinquênio, separada por ponto e vírgula.
+    Sem item completo, string vazia — o colchete fica no HTML.
+    """
+    if not isinstance(quinquenios, list):
+        return ""
+    itens: list[tuple[int, str]] = []
+    for item in quinquenios:
+        if not isinstance(item, dict):
+            continue
+        ordem = _ordem_quinquenio_gozo(item)
+        if ordem is None:
+            continue
+        inicio = formatar_data_br(item.get("inicio"))
+        fim = formatar_data_br(item.get("fim"))
+        situacao = _situacao_discriminacao_quinquenio(item)
+        if not inicio or not fim or not situacao:
+            continue
+        if len(inicio) != 10 or inicio[2] != "/" or len(fim) != 10 or fim[2] != "/":
+            continue
+        itens.append((ordem, f"o {_ordinal(ordem)}, de {inicio} a {fim}, {situacao}"))
+    itens.sort(key=lambda par: par[0])
+    return "; ".join(texto for _ordem, texto in itens)
+
+
+def _frase_ordinal_gozo(ordens: Optional[list[int]]) -> str:
+    if not ordens:
+        return ""
+    return frase_ordinal_periodo(ordens)
+
+
+def _frase_meses_estoque(meses_estoque: Any) -> str:
+    if meses_estoque is None or meses_estoque == "":
+        return ""
+    try:
+        meses = int(meses_estoque)
+    except (TypeError, ValueError):
+        return ""
+    if meses < 0:
+        return ""
+    return frase_correspondente_meses(meses)
+
+
+def _frases_extensao_prorrogacao(
+    quinquenios: Any,
+    pendentes: list[dict[str, Any]],
+    inicio_gozo: Any,
+    meses_concessao: Any,
+) -> dict[str, str]:
+    try:
+        meses = int(meses_concessao or 0)
+    except (TypeError, ValueError):
+        meses = 0
+    if meses <= 0:
+        return {
+            "interregno_prorrogacao": "",
+            "trecho_meses_prorrogacao": "",
+            "trecho_lastro": "",
+            "trecho_lastro_curto": "",
+            "trecho_saldo_apos": "",
+        }
+    lastro, remanescentes = repartir_lastro_prorrogacao(pendentes, meses)
+    return {
+        "interregno_prorrogacao": texto_interregno_gozo(inicio_gozo, meses, quinquenios),
+        "trecho_meses_prorrogacao": frase_correspondente_meses(meses),
+        "trecho_lastro": frase_lastro(lastro),
+        "trecho_lastro_curto": frase_lastro_curto(lastro),
+        "trecho_saldo_apos": frase_saldo_apos(remanescentes),
+    }
