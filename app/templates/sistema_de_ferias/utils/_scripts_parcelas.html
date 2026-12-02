@@ -166,6 +166,29 @@ function definirAvisoParcelas(mensagem) {
 }
 
 /**
+ * Pede confirmação quando o gozo começa antes de hoje, o que costuma ser o ano digitado errado. Só confere a parcela
+ * nova e a gravada cujo início mudou; a travada e a gravada com o mesmo início não perguntam. False: o usuário desistiu.
+ */
+function confirmarGozoNoPassado(parcelas) {
+    const hoje = hojeIso();
+    const gravadas = periodoEmEdicao?.parcelas || [];
+
+    const noPassado = parcelas.filter((p) => {
+        if (p.bloqueada || !p.pg_inicio || p.pg_inicio >= hoje) return false;
+
+        const gravada = p.id && gravadas.find((g) => Number(g.id) === p.id);
+        return !gravada || dataDoRegistro(gravada, 'inicio_gozo') !== p.pg_inicio;
+    });
+
+    if (!noPassado.length) return true;
+
+    const dataBr = (iso) => iso.split('-').reverse().join('/');
+    const lista = noPassado.map((p) => `• ${p.parcela}ª parcela: ${dataBr(p.pg_inicio)} a ${dataBr(p.pg_fim)}`).join('\n');
+
+    return confirm(`O gozo começa antes de hoje:\n\n${lista}\n\nConfira as datas, principalmente o ano. Salvar mesmo assim?`);
+}
+
+/**
  * Mostra o total de dias distribuído, esconde o botão de adicionar quando o período
  * se esgota e atualiza a crítica: o usuário vê a regra quebrada na hora, e não só ao salvar.
  */
@@ -338,6 +361,12 @@ function descartarParcelasLancadas() {
 /** Período sem lugar para parcela nova: as 3 parcelas ou os 30 dias já usados. */
 function periodoEsgotado(quantidade, dias) {
     return quantidade >= 3 || dias >= 30;
+}
+
+/** Hoje no formato do <input type="date">, pelo relógio local: o toISOString() é UTC e já vira o dia às 21h. */
+function hojeIso() {
+    const agora = new Date();
+    return [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
 /* ===========================================================================
