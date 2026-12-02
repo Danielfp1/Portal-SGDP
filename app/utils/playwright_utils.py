@@ -42,7 +42,7 @@ async def acessar_rhnet(page: Page) -> Frame:
     await page.get_by_role("button", name=re.compile(r"^Entrar$", re.IGNORECASE)).click()
     # await expect(page.get_by_role("heading", name="RHNet")).to_be_visible()
     await page.locator("a").filter(has_text="RHNetSistema de Recursos").click()
-    await page.locator("frame[name=\"menu\"]").wait_for(timeout=0)
+    await page.locator("frame[name=\"menu\"]").wait_for(timeout=15000)
 
     return page
 
