@@ -36,6 +36,16 @@ class Configs_blocos_assinaturas(FlaskForm):
     )
 
 
+class Finaliza_blocos_assinaturas(FlaskForm):
+    lista_blocos = SelectField(
+        label="Bloco de assinaturas:",
+        choices=BLOCOS_ASSINATURAS,
+        validators=[
+            validators.input_required()
+        ]
+    )
+
+
 class Encaminhar_documentos_bloco(FlaskForm):
     bloco_origem = SelectField(
         label="Documentos originários do bloco:",

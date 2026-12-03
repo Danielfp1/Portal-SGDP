@@ -844,7 +844,7 @@
                     </div>
                     <div class="modal-body">
                         <form id="form-incluir-docs-bloco" method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}" hidden>{{ encaminhar_docs_bloco.hidden_tag() }}</form>
-                        <div style="margin-bottom: 50px;">
+                        <div style="margin-bottom: 30px;">
                             <h5 class="modal-title mb-2">Transferir documentos</h5>
                             <p class="mb-3 ms-3" style="font-size: small;">Transferir todos os documentos <b>assinados</b> de um bloco ao outro.</p>
                             <div class="d-flex flex-row w-100 justify-content-center mb-3 ms-3">
@@ -864,7 +864,22 @@
                                 </div>
                             </div>
                         </div>
-                        <div style="margin-top: 50px; margin-bottom: 50px;">
+                        <div style="margin-top: 30px; margin-bottom: 30px;">
+                            <h5 class="modal-title mb-2">Tramitar Documentos</h5>
+                            <p class="mb-3 ms-3" style="font-size: small;">Remove todos os documentos do bloco de assinatura e disponibiliza na GEFOP.</p>
+                            <div class="d-flex flex-row w-100 justify-content-center mb-3 ms-3">
+                                <div class="d-flex flex-column w-50">
+                                    {{ finaliza_blocos_assinaturas.lista_blocos.label }}
+                                    <div class="d-flex flex-row w-100">
+                                        {{ finaliza_blocos_assinaturas.lista_blocos(class="form-select w-75", form="form-incluir-docs-bloco") }}
+                                        <button id="btn-tramitar-docs-blocos-assinaturas" type="button" class="btn btn-primary bg-custom-green-1 border-0 ms-2" disabled>Tramitar</button>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-column w-50">
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 30px; margin-bottom: 30px;">
                             <h5 class="modal-title mb-2">Bloco Padrão</h5>
                             <p class="mb-3 ms-3" style="font-size: small;">Bloco padrão para inclusão do documento durante as análises individuais.</p>
                             <div class="d-flex flex-row w-100 justify-content-center mb-3">
@@ -878,7 +893,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div style="margin-top: 50px;">
+                        <div style="margin-top: 30px;">
                             <h5 class="modal-title mb-2">Lista de blocos:</h5>
                             <div class="d-flex flex-row w-100">
                                 <div class="w-50">
@@ -1187,6 +1202,11 @@
     btn_controle_blocos_assinaturas.addEventListener("click", () => {
         const element_modal_filtros = document.getElementById("lp-blocos-assinaturas-modal");
         const modal_filtros = bootstrap.Modal.getOrCreateInstance(element_modal_filtros);
+        const btn_tramitar = document.getElementById("btn-tramitar-docs-blocos-assinaturas");
+        const select_tramitar = document.getElementById("lista_blocos");
+
+        btn_tramitar.disabled = true;
+        select_tramitar.value = 0;
         modal_filtros.show();
     })
 
@@ -1321,6 +1341,69 @@
         else {
             select_blocos_assinaturas.style.color = "blue";
             select_blocos_assinaturas.classList.add("bg-info-subtle");
+        }
+    })
+
+    const select_lista_blocos = document.getElementById("lista_blocos");
+    select_lista_blocos.addEventListener("change", async () => {
+        try {
+            travarPagina();
+
+            const valor_select_bloco = parseInt(select_lista_blocos.value.trim());
+            const btn_tramitar = document.getElementById("btn-tramitar-docs-blocos-assinaturas");
+
+            const params = new URLSearchParams({bloco_assinatura: valor_select_bloco})
+            const response = await fetch(`/sistema_de_licenca_premio/tramitar_sgdp?${params}`, {
+                method: 'GET',
+                headers: {'Accept': 'application/json'}
+            });
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                btn_tramitar.disabled = true;
+                modalAviso("error", "Erro", data["message"] || `Não foi possível buscar os detalhes do bloco de assinatura, tente novamente.`);
+                return;
+            }
+            else {
+                btn_tramitar.disabled = false;
+                return;
+            }
+        }
+        finally {
+            destravarPagina();
+        }
+    })
+
+    const btn_tramitar = document.getElementById("btn-tramitar-docs-blocos-assinaturas");
+    btn_tramitar.addEventListener("click", async () => {
+        try {
+            travarPagina();
+
+            const valor_select_bloco = parseInt(select_lista_blocos.value.trim());
+            const btn_tramitar = document.getElementById("btn-tramitar-docs-blocos-assinaturas");
+
+            const response = await fetch(`/sistema_de_licenca_premio/tramitar_sgdp`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    bloco_assinatura: valor_select_bloco
+                })
+            });
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                btn_tramitar.disabled = true;
+                select_lista_blocos.value = 0;
+                modalAviso("error", "Erro", data["message"] || `Não foi possível executar a ação, tente novamente.`);
+                return;
+            }
+            else {
+                modalAviso("success", "Sucesso", data["message"] || `Ação executada com sucesso!`);
+                return;
+            }
+        }
+        finally {
+            destravarPagina();
         }
     })
 
