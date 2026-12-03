@@ -2795,6 +2795,9 @@ def automacoes_page():
                                 f"com duração de {data.get('inicio_gozo')} a {data.get('fim_gozo')}."
                             )
 
+                        elif "Erro" in response.get("message"):
+                            alerta = response.get("message")
+
                         flash(f"Processo {num_processo} não lançado: {alerta}", "warning")
 
                         atualizar_registro_mensagem_de_conflito_service(processo.get("id"), alerta)
