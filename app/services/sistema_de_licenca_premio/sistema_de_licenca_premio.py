@@ -2493,22 +2493,17 @@ def checar_assinaturas_bloco_service(bloco_assinatura: int):
         protocolocos = response.get("data").get("Protocolos")
 
         for documento in protocolocos:
-            gerente = False
-            superintendente = False
-            secretaria = False
-            for assinatura in documento.get("Assinaturas"):
-                lista_ausentes = list()
-                if not gerente:
-                    gerente = True if assinatura.get("CargoFuncao").lower() == "Gerente".lower() else False
-                    lista_ausentes.append("Gerente")
-                if not superintendente:
-                    superintendente = True if assinatura.get("CargoFuncao").lower() == "Superintendente".lower() else False
-                    lista_ausentes.append("Superintendente")
-                if not secretaria:
-                    secretaria = True if assinatura.get("CargoFuncao").lower() == "Secretário(a) de Estado".lower() else False
-                    lista_ausentes.append("Secretário(a) de Estado")
+            lista_ausentes = set()
+            lista_assinaturas = [assinatura.get("CargoFuncao") for assinatura in documento.get("Assinaturas")]
+            gerente = True if "Gerente" in lista_assinaturas else False
+            superintendente = True if "Superintendente" in lista_assinaturas else False
+            secretaria = True if "Secretário(a) de Estado" in lista_assinaturas else False
+
+            if not gerente: lista_ausentes.add("Gerente")
+            if not superintendente: lista_ausentes.add("Superintendente")
+            if not secretaria: lista_ausentes.add("Secretário(a) de Estado")
             
-            if not gerente or not superintendente or not secretaria:
+            if lista_ausentes:
                 ausente = ", ".join(lista_ausentes)
                 return {"status": "erro", "message": f"Pelo menos um documento presente no bloco encontra-se sem uma das assinaturas; Documento: \"{documento.get("ProtocoloFormatado")}\" Assinatura ausente: \"{ausente}\"", "data": ""}
         else:

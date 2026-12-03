@@ -1347,10 +1347,16 @@
     const select_lista_blocos = document.getElementById("lista_blocos");
     select_lista_blocos.addEventListener("change", async () => {
         try {
-            travarPagina();
-
             const valor_select_bloco = parseInt(select_lista_blocos.value.trim());
             const btn_tramitar = document.getElementById("btn-tramitar-docs-blocos-assinaturas");
+            
+            if (valor_select_bloco === 0) {
+                btn_tramitar.disabled = true;
+                return;
+            }
+
+            travarPagina();
+
 
             const params = new URLSearchParams({bloco_assinatura: valor_select_bloco})
             const response = await fetch(`/sistema_de_licenca_premio/tramitar_sgdp?${params}`, {
