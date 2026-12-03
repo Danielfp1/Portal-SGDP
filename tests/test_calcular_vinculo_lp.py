@@ -239,5 +239,57 @@ class MarcoAfastamentoTest(unittest.TestCase):
         self.assertEqual(payload["quinquenios"], [])
 
 
+class ExclusaoVinculoTest(unittest.TestCase):
+    """A exclusão encurta o limite só quando cai no marco ou antes."""
+
+    def test_limite_inclui_o_dia_da_exclusao(self):
+        marco = date(2020, 7, 30)
+        exclusao = date(2018, 6, 15)
+        self.assertEqual(mod.limite_contagem_quinquenio(marco, exclusao), date(2018, 6, 16))
+
+    def test_exclusao_no_dia_do_marco_inclui_esse_dia(self):
+        marco = date(2020, 4, 28)
+        self.assertEqual(mod.limite_contagem_quinquenio(marco, marco), date(2020, 4, 29))
+
+    def test_exclusao_depois_do_marco_mantem_o_marco(self):
+        marco = date(2020, 7, 30)
+        self.assertEqual(
+            mod.limite_contagem_quinquenio(marco, date(2024, 1, 1)),
+            marco,
+        )
+
+    def test_sem_exclusao_mantem_o_marco(self):
+        self.assertEqual(
+            mod.limite_contagem_quinquenio(date(2020, 7, 30), None),
+            date(2020, 7, 30),
+        )
+
+    def test_tempo_de_servico_inclui_os_dois_dias(self):
+        inicio = date(2010, 1, 1)
+        self.assertEqual(mod.tempo_de_servico_ate(inicio, inicio), 1)
+        self.assertEqual(mod.tempo_de_servico_ate(inicio, date(2010, 1, 10)), 10)
+
+    def test_tempo_de_servico_sem_exclusao_nao_soma_hoje(self):
+        self.assertEqual(mod.tempo_de_servico_ate(date.today(), None), 0)
+
+    def test_quinquenio_que_termina_na_exclusao_entra(self):
+        with patch.object(mod, "_post_json", _post_calculo([])):
+            payload = mod.montar_payload_calculo_vinculo(
+                vinculo_id=1,
+                cpf="000.000.000-00",
+                cargo="Analista",
+                data_inicio=date(2010, 1, 2),
+                data_nascimento=date(1970, 1, 1),
+                usuario_id=1,
+                averbacoes_ids=[],
+                data_fim_vinculo=date(2015, 1, 1),
+            )
+        self.assertEqual(
+            [(q["inicio"], q["fim"]) for q in payload["quinquenios"]],
+            [("2010-01-02", "2015-01-01")],
+        )
+        self.assertEqual(payload["tempo_de_servico"], (date(2015, 1, 1) - date(2010, 1, 2)).days + 1)
+
+
 if __name__ == "__main__":
     unittest.main()
