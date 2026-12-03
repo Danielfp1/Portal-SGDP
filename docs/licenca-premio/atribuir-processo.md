@@ -45,7 +45,7 @@ Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado =
 
 O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`, **sem** o id 0), mais **Todos** e **Sem status LP**. Status e número do processo **não** mostram contador no rótulo.
 
-Coordenação e Unidade ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (a mesma escolha da ficha: modulação ativa com `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). Coordenação é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
+Coordenação e Unidade ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (ativa com `data_retirada` nula ou posterior a hoje e `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). Coordenação é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
 
 Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de coordenação e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável.
 
