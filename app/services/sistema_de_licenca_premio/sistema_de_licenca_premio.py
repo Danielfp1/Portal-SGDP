@@ -2597,6 +2597,7 @@ def tramitar_documentos_bloco_service(bloco_assinatura: int):
                         if requerimento_concessorio:
                             if int(requerimento_concessorio) == int(nro_documento):
                                 processo_data = data[ui]
+                                break
                 else:
                     processo_data = data[0]
 
