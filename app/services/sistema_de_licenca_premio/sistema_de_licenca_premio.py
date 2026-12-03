@@ -1221,20 +1221,21 @@ def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
     return resposta
 
 
-def buscar_servidor_por_termo_lp_api(termo: str):
+def buscar_servidor_por_termo_lp_api(termo: str, buscar_ativos: bool = True):
     """
     Proxy BFF: busca servidor por CPF ou nome na API LP.
 
     Request para SGDP:
         POST /api/sistema_de_licenca_premio/buscar_servidor_por_termo
-        {"termo": "<termo>"}
+        {"termo": "<termo>", "buscar_ativos": true}
 
+    buscar_ativos false pede só vínculo com exclusão anterior a hoje.
     Returns:
         requests.Response: resposta HTTP bruta da API SGDP.
     """
     return requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_servidor_por_termo",
-        json={"termo": termo},
+        json={"termo": termo, "buscar_ativos": buscar_ativos},
         timeout=60,
     )
 
