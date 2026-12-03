@@ -530,7 +530,7 @@ Outros `status_id` receberão botões em entregas futuras.
 31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 32. Status **Ficha de análise** (`status_id = 5`) → **Gerar ficha de análise**, com ou sem ficha no SEI e com ou sem vínculo.
 33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. Com vínculo, a página mostra os cards da ficha e **Emitir PDF**, sem botão **Enviar ao SEI** na página. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
-34. **Emitir PDF** só abre o preview e não muda o status. No status 5, **Enviar ao SEI** do modal, aceito pelo SEI, inclui o PDF, flash com link e a ida para a Análise Final, grava `evento_ficha_analise` e passa `status_id` de 5 para 6. Recusa do SEI deixa a linha no 5. No status 1 o envio aceito grava a ficha e mantém o status.
+34. **Emitir PDF** só abre o preview e não muda o status. **Baixar** grava o arquivo e permanece na ficha. No status 5, **Enviar ao SEI** do modal, aceito pelo SEI, inclui o PDF, recarrega a ficha com flash e o link, grava `evento_ficha_analise` e passa `status_id` de 5 para 6. A volta à listagem é pelo link **Voltar**. Recusa do SEI deixa a linha no 5 e a ficha aberta. No status 1 o envio aceito grava a ficha, mantém o status e recarrega a mesma página.
 35. Após o envio aceito, a linha sai do status 5: em Processos Atribuídos a Mim a coluna Ação mostra `—` e a linha aparece na Análise Final.
 36. Segundo **Enviar ao SEI** → alerta inline (HTTP 409); banco e SEI sem documento duplicado.
 

@@ -2656,7 +2656,6 @@ def enviar_ficha_de_analise():
                 "status": "success",
                 "message": mensagem_base,
                 "reload": True,
-                "redirect": url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"),
             })
 
         mensagem = resultado.get("message") or "Erro ao enviar a ficha de análise."

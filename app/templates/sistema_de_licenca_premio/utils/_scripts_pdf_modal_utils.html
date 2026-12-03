@@ -1,6 +1,22 @@
 <script>
     (function() {
         let limparPdfPreviewModalLicencaPremio = null;
+        let urlDownloadPdf = '';
+        let nomeDownloadPdf = 'documento.pdf';
+
+        function baixarPdfSemSairDaPagina() {
+            if (!urlDownloadPdf) return;
+            var ancora = document.createElement('a');
+            ancora.href = urlDownloadPdf;
+            ancora.setAttribute('download', nomeDownloadPdf || 'documento.pdf');
+            ancora.rel = 'noopener';
+            ancora.style.display = 'none';
+            document.body.appendChild(ancora);
+            ancora.click();
+            setTimeout(function () {
+                ancora.remove();
+            }, 0);
+        }
 
         function extrairMensagemErro(response, text) {
             var msg = 'Não foi possível carregar o PDF.';
@@ -68,7 +84,9 @@
             function cleanup() {
                 modalPdfEl.removeEventListener('hidden.bs.modal', onHidden);
                 iframe.removeAttribute('src');
-                dl.removeAttribute('href');
+                urlDownloadPdf = '';
+                nomeDownloadPdf = 'documento.pdf';
+                dl.onclick = null;
                 URL.revokeObjectURL(objectUrl);
                 if (btnEnviarSei) {
                     btnEnviarSei.classList.add('d-none');
@@ -83,8 +101,12 @@
             }
             limparPdfPreviewModalLicencaPremio = cleanup;
             iframe.src = objectUrl;
-            dl.href = objectUrl;
-            dl.setAttribute('download', nome);
+            urlDownloadPdf = objectUrl;
+            nomeDownloadPdf = nome;
+            dl.onclick = function (evento) {
+                if (evento) evento.preventDefault();
+                baixarPdfSemSairDaPagina();
+            };
             if (btnEnviarSei) {
                 var temEnvio = typeof opcoes.onEnviarSei === 'function';
                 btnEnviarSei.classList.toggle('d-none', !temEnvio);
