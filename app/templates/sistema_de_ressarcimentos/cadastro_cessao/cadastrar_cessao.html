@@ -594,17 +594,18 @@
             </div>
         </section>
 
-    </main>
 
-    <footer class="page-footer">
-        <a href="/sistema_de_ressarcimentos/"
-           class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center"
-           style="max-width: 120px;"
-           id="btn-voltar">
-            <img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar" height="20">
-            <span>Voltar</span>
-        </a>
-    </footer>
+        <footer class="page-footer mt-4">
+            <a href="/sistema_de_ressarcimentos/"
+               class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center"
+               style="max-width: 120px;"
+               id="btn-voltar">
+                <img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar" height="20">
+                <span>Voltar</span>
+            </a>
+        </footer>
+
+    </main>
 </div>
 
 <style>
@@ -636,8 +637,8 @@
     border: 0;
     border-radius: 18px;
     background:
-        radial-gradient(circle at 85% -40%, rgba(81, 197, 13, 0.55), transparent 55%),
-        linear-gradient(135deg, var(--cc-grafite) 0%, #1e6b44 60%, #6ed310 140%);
+        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
 }
 
 .cc-page .cc-hero::before {
@@ -724,6 +725,15 @@
 .cc-page .cc-legenda {
     font-size: 13px;
     color: var(--cc-muted);
+}
+
+/* ---------- Lista de sugestões ---------- */
+/* Sem opções, some. Com opções, a seção não corta a lista. */
+.cc-page .autocomplete-container:empty { display: none; }
+
+.cc-page .cc-item:has(.autocomplete-opcao) {
+    overflow: visible;
+    z-index: 5;
 }
 
 /* ---------- Itens do accordion ---------- */
@@ -938,8 +948,87 @@
     box-shadow: 0 6px 16px rgba(30,136,229,.25);
 }
 
+/* ---------- Padrão da tela de consulta ---------- */
+.wrapper > .cc-page { min-width: 0; padding: 30px; }
+
+.cc-page .cc-hero { box-shadow: none; }
+.cc-page .cc-hero .row { min-height: 150px; }
+.cc-page .cc-hero::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+.cc-page .cc-hero-icon { font-size: 26px; backdrop-filter: none; }
+.cc-page .cc-hero-bg { margin-right: 30px; }
+
+/* Sem a caixa cinza em volta: cada seção já é uma caixa */
+.cc-page .cc-form-card { background: transparent; box-shadow: none; }
+.cc-page .cc-form-card > .card-body-sgdp { padding: 0; }
+
+.cc-page .cc-topo,
+.cc-page .cc-item,
+.cc-page .cc-item .accordion-button {
+    background: var(--surface);
+}
+
+.cc-page .cc-topo { border: 1px solid var(--border); }
+.cc-page .cc-item { border-color: var(--border) !important; color: var(--text); }
+.cc-page .cc-item::before { display: none; }
+
+.cc-page .cc-item .accordion-button {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+}
+
+.cc-page .cc-item .accordion-button:not(.collapsed) { border-bottom-color: var(--border); }
+.cc-page .cc-item .accordion-button > .bi { color: #188514; }
+
+/* A seta era branca no fundo branco e não aparecia */
+.cc-page .cc-item .accordion-button::after { filter: none; opacity: .6; }
+
+.cc-page .cc-step { background: #188514; }
+
+.cc-page .cc-legenda,
+.cc-page .cc-acoes-info,
+.cc-page .form-floating > label { color: var(--text-light); }
+
+.cc-page .cc-acoes {
+    background: var(--surface);
+    border-color: var(--border);
+    backdrop-filter: none;
+}
+
+.cc-page .cc-btn-salvar,
+.cc-page .cc-btn-salvar:hover { background: #188514; box-shadow: none; }
+.cc-page .cc-btn-salvar:hover { background: #126b0f; }
+
+.cc-page .cc-btn-doc,
+.cc-page .cc-btn-doc:hover {
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+body.dark-mode .cc-page .form-control,
+body.dark-mode .cc-page .form-select {
+    color: var(--text);
+    background-color: var(--input-bg);
+    border-color: var(--input-border);
+}
+
+body.dark-mode .cc-page .form-control { color-scheme: dark; }
+body.dark-mode .cc-page .form-floating > .form-control ~ label,
+body.dark-mode .cc-page .form-floating > .form-select ~ label { color: var(--text-light); }
+body.dark-mode .cc-page .form-floating > label::after { background-color: transparent !important; }
+body.dark-mode .cc-page .cc-item .accordion-button::after { filter: brightness(0) invert(1); }
+body.dark-mode .cc-page .cc-item .accordion-button > .bi,
+body.dark-mode .cc-page .cc-subtitulo,
+body.dark-mode .cc-page .cc-periodo-label { color: #4ade80; }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 767.98px) {
+    .wrapper > .cc-page { padding: 18px; }
+    .cc-page .cc-hero .row { min-height: 120px; }
     .cc-page .cc-hero-title { font-size: 24px; }
     .cc-page .cc-hero-icon { width: 48px; height: 48px; font-size: 22px; }
     .cc-page .cc-acoes { justify-content: center; }
@@ -948,6 +1037,23 @@
 </style>
 
 <script>
+/* Campo obrigatório vazio em seção fechada: abre a seção para o aviso aparecer */
+document.getElementById("formCessao").addEventListener("invalid", function (event) {
+
+    const secao = event.target.closest(".accordion-collapse:not(.show)");
+
+    if (!secao) return;
+
+    // Abre na hora (sem animação), antes de o navegador focar o campo.
+    secao.classList.remove("collapsing");
+    secao.classList.add("collapse", "show");
+    secao.style.height = "";
+
+    const botao = document.querySelector(`[data-bs-target="#${secao.id}"]`);
+    botao?.classList.remove("collapsed");
+    botao?.setAttribute("aria-expanded", "true");
+}, true);
+
 /* Contador de caracteres da observação */
 document.addEventListener("DOMContentLoaded", function () {
     const obs = document.getElementById("inputObservacao");

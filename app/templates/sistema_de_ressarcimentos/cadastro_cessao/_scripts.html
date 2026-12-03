@@ -6,7 +6,7 @@
 <script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.responsive.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/cadastro_cessao/responsive.bootstrap5.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/cadastro_cessao/chart.umd.min.js') }}"></script> -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{# O Bootstrap já vem do template base. Carregar de novo faz as seções abrirem e fecharem no mesmo clique. #}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
@@ -503,6 +503,11 @@ function criarAutocomplete({
 
                 const dados = await response.json();
 
+                // Já saiu do campo ou mudou o texto: ignora.
+                if (document.activeElement !== input || input.value !== valor) {
+                    return;
+                }
+
                 container.innerHTML = "";
 
                 if (!dados.length) {
@@ -518,6 +523,9 @@ function criarAutocomplete({
 
                     opcao.className =
                         "autocomplete-opcao";
+
+                    // Tab vai para o próximo campo, não para a lista.
+                    opcao.tabIndex = -1;
 
                     opcao.textContent = item;
 
@@ -550,6 +558,18 @@ function criarAutocomplete({
 
         }, 300);
     });
+
+    // Saiu do campo pelo teclado: fecha a lista.
+    input.addEventListener("blur", function (event) {
+
+        if (!container.contains(event.relatedTarget)) {
+            clearTimeout(timeout);
+            container.innerHTML = "";
+        }
+    });
+
+    // Clicar ou rolar a lista não tira o cursor do campo.
+    container.addEventListener("mousedown", event => event.preventDefault());
 
     document.addEventListener("click", function (event) {
 
@@ -622,6 +642,30 @@ criarAutocomplete({
 
 
 
+
+
+// Entrada: sugere cargos e lotações da tabela de vínculos externos.
+// Se não houver a opção, vale o texto digitado.
+[
+    ["inputCargoOrigem", "cargo_origem", textoCargo],
+    ["inputLotacaoOrigem", "lotacao_origem", textoMaiusculo]
+].forEach(([id, campo, formatarInput]) => {
+
+    const input = document.getElementById(id);
+
+    if (!input) return;
+
+    input.autocomplete = "off";
+
+    criarAutocomplete({
+        input,
+        url: "/sistema_de_ressarcimentos/sugestoes_cargo_lotacao",
+        tipo: campo,
+        tipoCessao: () =>
+            selectTipoCessao.value === "Entrada" ? "Entrada" : null,
+        formatarInput
+    });
+});
 
 
 // FUNÇÃO QUE COLETA DADOS DO FORMULARIO E PREENCHE O MODAL
@@ -1403,6 +1447,14 @@ camposNumericos.forEach(id => {
                 return;
             }
 
+            // SAÍDA - SERVIDOR NÃO É EFETIVO
+            if (data.status === "nao_efetivo") {
+                limparFormularioAutopreenchido();
+                ultimoCpfPesquisado = "";
+                avisarServidorNaoEfetivo(data.message);
+                return;
+            }
+
             // SAÍDA - SERVIDOR NÃO ENCONTRADO
             if (tipoCessao === "Saída" && (data.status === "warning" || !data.nome)) {
                 // inputCpf.value = "";
@@ -1655,6 +1707,19 @@ camposNumericos.forEach(id => {
 
 });
 
+// Avisa e devolve o cursor ao CPF para tentar outro.
+function avisarServidorNaoEfetivo(mensagem) {
+
+    Swal.fire({
+        icon: "warning",
+        title: "Servidor não efetivo",
+        text: mensagem,
+        confirmButtonText: "Entendi",
+        didClose: () => document.getElementById("inputCpf").focus()
+    });
+}
+
+
 function pegarVinculoFinal() {
 
     const tipoCessao = document.getElementById("selectTipoCessao")?.value;
@@ -1904,6 +1969,11 @@ form.addEventListener("submit", async function (e) {
             data.status === "erro"
         ) {
             console.error("Erro retornado pela API:",data);
+
+            if (data.codigo === "nao_efetivo") {
+                avisarServidorNaoEfetivo(data.message);
+                return;
+            }
 
             alert(
                 data.erro ||

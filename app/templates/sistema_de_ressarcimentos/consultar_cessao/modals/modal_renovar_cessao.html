@@ -500,7 +500,6 @@
     font-size: 22px;
     background: rgba(255,255,255,.10);
     border: 1px solid rgba(255,255,255,.18);
-    backdrop-filter: blur(6px);
 }
 
 #modalRenovarCessao .rc-header-text { flex: 1; }
@@ -805,6 +804,21 @@
     #modalRenovarCessao .rc-header-sub { display: none; }
     .renovacao-secao { padding: 16px; }
     #modalRenovarCessao .rc-tag { display: none; }
+}
+
+/* Só aparência: o valor enviado segue o padrão do banco */
+#modalRenovarCessao #renovarTipoCessao,
+#modalRenovarCessao #renovarLotacaoOrigem,
+#modalRenovarCessao #renovarCessionario,
+#modalRenovarCessao #renovarCedente,
+#modalRenovarCessao #renovarLotacaoCessao {
+    text-transform: uppercase;
+}
+
+/* Cargo aparece como está no banco */
+#modalRenovarCessao #renovarCargoOrigem,
+#modalRenovarCessao #renovarCargoCessao {
+    text-transform: none;
 }
 </style>
 

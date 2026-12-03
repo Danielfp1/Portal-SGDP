@@ -616,7 +616,6 @@
     border-radius: 12px;
     background: rgba(255,255,255,.14);
     border: 1px solid rgba(255,255,255,.22);
-    backdrop-filter: blur(6px);
 }
 
 #modalVisualizarConsulta .cabecalho-cessao h5 {
@@ -765,6 +764,17 @@
     font-weight: 600;
     color: var(--vc-texto);
     text-transform: uppercase;
+}
+
+/* Só aparência: o valor enviado segue o padrão do banco */
+#modalVisualizarConsulta #editLotacaoCessao {
+    text-transform: uppercase;
+}
+
+/* Cargo aparece como está no banco */
+#modalVisualizarConsulta #modalCargoOrigem,
+#modalVisualizarConsulta #modalCargoCessao {
+    text-transform: none;
 }
 
 #modalVisualizarConsulta .info-caixa > strong.res-badge {

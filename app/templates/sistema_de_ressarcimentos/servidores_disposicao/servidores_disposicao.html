@@ -811,6 +811,283 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
 }
 
 /* =====================================================
+   PADRÃO DA TELA DE CONSULTA
+===================================================== */
+.pe-hero { box-shadow: none; }
+
+.pe-hero .card-body-sgdp { padding: 24px; }
+
+.pe-hero .row { min-height: 150px; }
+
+.pe-hero-icon {
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.10);
+    border-color: rgba(255,255,255,.18);
+    backdrop-filter: none;
+    font-size: 26px;
+    color: #fff;
+}
+
+.pe-hero-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.pe-hero-title { margin: 2px 0 4px; }
+
+.pe-hero-bg { margin-right: 30px; font-size: 90px; opacity: .15; }
+
+.pe-secao,
+.kpi-card {
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+
+.pe-secao::before,
+.kpi-card::before { display: none; }
+
+.kpi-card:hover { transform: none; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+
+.kpi-label,
+.pe-ind small {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.kpi-number { font-family: inherit; font-size: 34px; font-weight: 700; letter-spacing: 0; }
+
+.kpi-card .text-warning,
+.pe-ind .text-warning { color: #b45309 !important; }
+
+body.dark-mode .kpi-card .text-warning,
+body.dark-mode .pe-ind .text-warning { color: #fbbf24 !important; }
+
+.pe-secao-topo { padding: 14px 18px; }
+
+.pe-secao-topo .pe-chip { padding: 5px 8px; }
+
+.pe-secao-topo > div { flex: 1 1 320px; }
+
+.pe-secao-titulo {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.2px;
+    text-transform: none;
+    color: var(--text);
+}
+
+/* Indicadores em lista simples */
+.pe-secao:has(.pe-ind-lista) { display: flex; flex-direction: column; }
+
+.pe-ind-lista { flex: 1; gap: 0; padding: 4px 18px 8px; }
+
+.pe-ind {
+    flex: 1;
+    padding: 14px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+}
+
+.pe-ind:last-child { border-bottom: 0; }
+
+.pe-ind > div {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pe-ind h2 { margin: 0; font-family: inherit; font-size: 22px; }
+
+.pe-secao-sub { font-size: 13px; }
+
+.pe-ind-dica {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+/* Filtros em uma linha */
+.pe-filtros-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+}
+
+.pe-filtro-busca { flex: 1 1 auto; min-width: 0; }
+.pe-filtro-status { flex: 0 0 180px; }
+.pe-filtro-orgao { flex: 0 1 260px; min-width: 0; }
+
+.pe-filtros-linha .form-select,
+.pe-filtros-linha .form-control,
+.pe-btn-buscar { min-height: 0; height: 40px; }
+
+.pe-btn-buscar,
+.pe-btn-buscar:hover {
+    flex: 0 0 auto;
+    color: #fff;
+    background: #188514;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.pe-btn-buscar:hover { background: #126b0f; }
+
+.pe-btn-exportar,
+.pe-btn-exportar:hover {
+    flex: 0 0 auto;
+    color: var(--text);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.pe-btn-exportar:hover { background: var(--hover-bg); }
+
+/* Tabela */
+#tabelaServidores { table-layout: fixed; min-width: 760px; }
+
+#tabelaServidores .pe-col-periodo { width: 120px; }
+#tabelaServidores .pe-col-status { width: 230px; }
+#tabelaServidores .pe-col-acoes { width: 76px; }
+
+#tabelaServidores thead th {
+    padding: 10px 12px;
+    background: #e5f4e4;
+    color: #1a6b16;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+body.dark-mode #tabelaServidores thead th { background: #17301f; color: #86efac; }
+
+#tabelaServidores tbody td { padding: 7px 12px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+#tabelaServidores tbody td:first-child { font-weight: 400; }
+
+/* Uma linha branca e outra cinza-claro, para acompanhar melhor */
+#tabelaServidores tbody tr:nth-child(even) td { background-color: #f1f4f7; }
+body.dark-mode #tabelaServidores tbody tr:nth-child(even) td { background-color: #1a2436; }
+#tabelaServidores tbody tr:nth-child(n):hover td { background-color: #e3f1e2; }
+body.dark-mode #tabelaServidores tbody tr:nth-child(n):hover td { background-color: #26344a; }
+#tabelaServidores { --bs-table-hover-bg: transparent; }
+
+.pe-nome { display: block; font-weight: 600; text-transform: uppercase; }
+.pe-orgao { text-transform: uppercase; }
+
+.pe-linha2 {
+    display: block;
+    margin-top: 1px;
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.pe-status {
+    --pe-cor: #475569;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-transform: uppercase;
+    color: var(--pe-cor);
+    background: color-mix(in srgb, var(--pe-cor) 10%, transparent);
+}
+
+.pe-status::before {
+    content: "";
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.pe-status-success { --pe-cor: #15803d; }
+.pe-status-warning { --pe-cor: #b45309; }
+.pe-status-danger { --pe-cor: #dc2626; }
+.pe-status-primary,
+.pe-status-info { --pe-cor: #1d4ed8; }
+
+body.dark-mode .pe-status { --pe-cor: #cbd5e1; }
+body.dark-mode .pe-status-success { --pe-cor: #4ade80; }
+body.dark-mode .pe-status-warning { --pe-cor: #fbbf24; }
+body.dark-mode .pe-status-danger { --pe-cor: #f87171; }
+body.dark-mode .pe-status-primary,
+body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
+
+.pe-btn-ver {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.pe-btn-ver:hover { color: #1d4ed8; border-color: currentColor; }
+
+.pe-paginacao-wrap { background: var(--surface); }
+.pe-paginacao-wrap:has(#paginacaoServidores:empty) { display: none; }
+#paginacaoServidores { flex-wrap: wrap; }
+#paginacaoServidores .page-link { font-family: inherit; }
+#paginacaoServidores .page-item.active .page-link { background: #188514; }
+
+/* Abertura suave do modal */
+#modalServidor.fade { transition: opacity .45s ease-in-out; }
+.modal-backdrop.fade { transition: opacity .3s ease-in-out; }
+
+#modalServidor.fade .modal-dialog {
+    transform: translateY(8px);
+    transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+}
+
+#modalServidor.fade.show .modal-dialog { transform: none; }
+
+/* Ajuda */
+.content .ajuda-tela {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+}
+
+.content .ajuda-tela summary { color: var(--titulo-secao); }
+
+@media (max-width: 1150px) {
+    .pe-filtro-status { flex-basis: 150px; }
+    .pe-filtro-orgao { flex-basis: 170px; }
+}
+
+@media (max-width: 767.98px) {
+    .pe-filtros-linha { flex-direction: column; align-items: stretch; }
+    .pe-filtro-status,
+    .pe-filtro-orgao { flex: 0 0 auto; }
+    .pe-hero .row { min-height: 120px; }
+    .pe-hero-icon { width: 48px; height: 48px; font-size: 20px; }
+}
+
+/* =====================================================
    RESPONSIVO
 ===================================================== */
 @media (max-width: 991px) {
@@ -851,22 +1128,22 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                             <div class="row align-items-center">
 
                                 <div class="col-lg-8">
-                                    <header>
-                                        <span class="pe-hero-badge">
-                                            <i class="bi bi-speedometer2"></i>
-                                            SGDP · Visão geral
-                                        </span>
+                                    <header class="d-flex align-items-center gap-3">
+                                    <span class="pe-hero-icon" aria-hidden="true">
+                                        <i class="bi bi-speedometer2"></i>
+                                    </span>
+                                    <div>
+                                        <span class="pe-hero-kicker">SGDP · Servidores à Disposição</span>
                                         <h2 class="pe-hero-title">Painel Executivo</h2>
                                         <p class="pe-hero-sub">
                                             Monitoramento de cessões, requisições, devoluções e prazos dos servidores.
                                         </p>
-                                    </header>
+                                    </div>
+                                </header>
                                 </div>
 
                                 <div class="col-lg-4 text-end d-none d-lg-block">
-                                    <span class="pe-hero-icon" aria-hidden="true">
-                                        <i class="bi bi-graph-up-arrow"></i>
-                                    </span>
+                                    <i class="bi bi-graph-up-arrow pe-hero-bg" aria-hidden="true"></i>
                                 </div>
 
                             </div>
@@ -940,9 +1217,6 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                                     <!-- vigentes hoje: já começaram e ainda não terminaram -->
                                     <div id="kpiNoPrazo" class="kpi-number text-success">0</div>
                                 </div>
-                                <div class="kpi-icon bg-soft-success" aria-hidden="true">
-                                    <i class="bi bi-people"></i>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -953,11 +1227,8 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                         <div class="kpi-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="kpi-label">30 dias até o encerramento</div>
+                                    <div class="kpi-label">30 dias para data fim</div>
                                     <div id="kpiVencendo" class="kpi-number text-warning">0</div>
-                                </div>
-                                <div class="kpi-icon bg-soft-warning" aria-hidden="true">
-                                    <i class="bi bi-hourglass-split"></i>
                                 </div>
                             </div>
                         </div>
@@ -972,9 +1243,6 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                                     <div class="kpi-label">Cessões Encerradas</div>
                                     <div id="kpiVencidos" class="kpi-number text-danger">0</div>
                                 </div>
-                                <div class="kpi-icon bg-soft-danger" aria-hidden="true">
-                                    <i class="bi bi-patch-check-fill"></i>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -988,9 +1256,6 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                                     <div class="kpi-label">Total Geral de Cessões</div>
                                     <div id="kpiTotal" class="kpi-number text-primary">0</div>
                                 </div>
-                                <div class="kpi-icon bg-soft-primary" aria-hidden="true">
-                                    <i class="bi bi-bar-chart-fill"></i>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -999,7 +1264,7 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
             </div>
 
             <!-- =====================================================
-                 01 · RESUMO EXECUTIVO
+                 RESUMO EXECUTIVO
             ===================================================== -->
             <div class="row g-4 mb-4">
 
@@ -1008,9 +1273,7 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                     <div class="card-sgdp pe-secao h-100">
                         <div class="pe-secao-topo">
                             <h5 class="pe-secao-titulo">
-                                <span class="pe-step">01</span>
-                                <i class="bi bi-activity"></i>
-                                Evolução dos Processos - SEDUC - Cédidos para outros órgãos
+                                Evolução dos Processos - SEDUC - Cedidos para outros órgãos
                             </h5>
                             <span class="pe-chip">Últimos meses</span>
                         </div>
@@ -1028,14 +1291,12 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                     <div class="card-sgdp pe-secao h-100">
                         <div class="pe-secao-topo">
                             <h5 class="pe-secao-titulo">
-                                <i class="bi bi-clipboard-data"></i>
                                 Indicadores
                             </h5>
                         </div>
 
                         <div class="pe-ind-lista">
                             <div class="pe-ind pe-ind-success">
-                                <div class="pe-ind-icone" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
                                 <div>
                                     <small class="text-secondary">Taxa de Regularidade</small>
                                     <h2 id="taxaRegularidade" class="text-success">0%</h2>
@@ -1043,7 +1304,6 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                             </div>
 
                             <div class="pe-ind pe-ind-primary">
-                                <div class="pe-ind-icone" aria-hidden="true"><i class="bi bi-play-circle"></i></div>
                                 <div>
                                     <small class="text-secondary" title="Não encerradas e sem vencimento nos próximos 30 dias (inclui as que ainda vão começar)">Cessões no Prazo</small>
                                     <h2 id="processosAtivos" class="text-primary">0</h2>
@@ -1051,7 +1311,6 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                             </div>
 
                             <div class="pe-ind pe-ind-danger">
-                                <div class="pe-ind-icone" aria-hidden="true"><i class="bi bi-stop-circle"></i></div>
                                 <div>
                                     <small class="text-secondary">Cessões Finalizadas</small>
                                     <h2 id="processosFinalizados" class="text-danger">0</h2>
@@ -1059,9 +1318,11 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                             </div>
 
                             <div class="pe-ind pe-ind-warning">
-                                <div class="pe-ind-icone" aria-hidden="true"><i class="bi bi-calendar-event"></i></div>
                                 <div>
-                                    <small class="text-secondary">Vencimentos Próximos</small>
+                                    <small class="text-secondary">
+                                        Vencimentos Próximos
+                                        <span class="pe-ind-dica">Faltam até 30 dias para a data fim</span>
+                                    </small>
                                     <h2 id="vencimentosProximos" class="text-warning">0</h2>
                                 </div>
                             </div>
@@ -1072,66 +1333,53 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
             </div>
 
             <!-- =====================================================
-                 02 · FILTROS
+                 FILTROS
             ===================================================== -->
             <div class="card-sgdp pe-secao mb-4">
-                <div class="pe-secao-topo">
-                    <h5 class="pe-secao-titulo">
-                        <span class="pe-step">02</span>
-                        <i class="bi bi-funnel"></i>
-                        Filtros
-                    </h5>
-                </div>
+                <div class="pe-filtros-linha">
 
-                <div class="card-body-sgdp">
-                    <div class="row g-3">
-
-                        <div class="col-lg-3 col-md-6">
-                            <label for="filtroStatus" class="form-label">Status Prazo</label>
-                            <select id="filtroStatus" class="form-select">
-                                <option value="">Todos</option>
-                                <option value="ativo">Ativo</option>
-                                <option value="emAndamento">Em andamento</option>
-                                <option value="encerrado">Encerrado</option>
-                            </select>
+                    <div class="pe-filtro-busca">
+                        <label for="filtroPesquisa" class="visually-hidden">Pesquisar</label>
+                        <div class="pe-search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input id="filtroPesquisa" type="text" class="form-control"
+                                   placeholder="Nome ou CPF" autocomplete="off">
                         </div>
-
-                        <div class="col-lg-3 col-md-6">
-                            <label for="filtroCessionario" class="form-label">Órgão Destino</label>
-                            <select id="filtroCessionario" class="form-select">
-                                <option value="">Todos</option>
-                            </select>
-                        </div>
-
-                        <div class="col-lg-3 col-md-6">
-                            <label class="form-label">Situação</label>
-                            <select class="form-select">
-                                <option>Todos</option>
-                            </select>
-                        </div>
-
-                        <div class="col-lg-3 col-md-6">
-                            <label for="filtroPesquisa" class="form-label">Pesquisar</label>
-                            <div class="pe-search">
-                                <i class="bi bi-search" aria-hidden="true"></i>
-                                <input id="filtroPesquisa" type="text" class="form-control" placeholder="Nome ou CPF" autocomplete="off">
-                            </div>
-                        </div>
-
                     </div>
+
+                    <div class="pe-filtro-status">
+                        <label for="filtroStatus" class="visually-hidden">Status do prazo</label>
+                        <select id="filtroStatus" class="form-select">
+                            <option value="">Todos os prazos</option>
+                            <option value="ativo">Ativo</option>
+                            <option value="emAndamento">Em andamento</option>
+                            <option value="encerrado">Encerrado</option>
+                        </select>
+                    </div>
+
+                    <div class="pe-filtro-orgao">
+                        <label for="filtroCessionario" class="visually-hidden">Órgão destino</label>
+                        <select id="filtroCessionario" class="form-select">
+                            <option value="">Todos os órgãos</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="btn pe-btn-buscar" onclick="carregarDados()">
+                        <i class="bi bi-search me-1"></i>
+                        Buscar
+                    </button>
+
                 </div>
             </div>
 
             <!-- =====================================================
-                 03 · TABELA PRINCIPAL
+                 TABELA PRINCIPAL
             ===================================================== -->
             <div class="card-sgdp pe-secao">
 
                 <div class="pe-secao-topo">
                     <div>
                         <h5 class="pe-secao-titulo">
-                            <span class="pe-step">03</span>
-                            <i class="bi bi-table"></i>
                             Servidores Cedidos e à Disposição
                         </h5>
                         <small class="pe-secao-sub">
@@ -1151,13 +1399,11 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
                     <table id="tabelaServidores" class="table table-hover align-middle">
                         <thead>
                             <tr>
-                                <th style="width: 25%;">Servidor</th>
-                                <th style="width: 13%;">Vínculo</th>
-                                <th style="width: 25%;">Órgão Destino</th>
-                                <th style="width: 8%;">Início</th>
-                                <th style="width: 8%;">Fim</th>
-                                <th style="width: 8%;">Status</th>
-                                <th style="width: 2%;">Ações</th>
+                                <th>Servidor</th>
+                                <th>Órgão destino</th>
+                                <th class="pe-col-periodo">Período</th>
+                                <th class="pe-col-status">Status</th>
+                                <th class="pe-col-acoes text-center">Ações</th>
                             </tr>
                         </thead>
 
