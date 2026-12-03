@@ -2592,9 +2592,13 @@ def tramitar_documentos_bloco_service(bloco_assinatura: int):
                 data = response.get("data")
 
                 if len(data) > 1:
-                    logging.error(f"Service error: checar_assinaturas_bloco_service. Erro: Foram encontrados mais de um processo para o documento em questão, verifique o erro no banco de dados; Documento: \"{processo}\".")
-                    raise ConnectionError(f"Foram encontrados mais de um processo para o documento em questão, verifique o erro no banco de dados; Documento: \"{processo}\".")
-                processo_data = data[0]
+                    for ui, requerimento in enumerate(data):
+                        requerimento_concessorio = requerimento.get("eventos_json").get("evento_despacho_concessorio")
+                        if requerimento_concessorio:
+                            if int(requerimento_concessorio) == int(nro_documento):
+                                processo_data = data[ui]
+                else:
+                    processo_data = data[0]
 
                 if not processo_data.get("eventos_json").get("rhnet"):
                     response = update_eventos_json_processos_service(id_requerimento=processo_data.get("id"), nro_processo=processo_data.get("processo"), rhnet={"lancado_em": None, "resposta_lancamento": None, "resultado": None, "usuario": None, "prints": []})
