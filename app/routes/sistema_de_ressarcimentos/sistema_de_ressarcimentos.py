@@ -69,6 +69,7 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     salvar_alteracao_cessao_service,
     salvar_vinculo_service,
     autocomplete_service,
+    sugestoes_cargo_lotacao_service,
     exportar_servidores_excel_service,
     exportar_servidores_ressarcidos_excel_service
 )
@@ -332,6 +333,7 @@ def cadastrar_cessao_route():
 
             return jsonify({
                 "status": "error",
+                "codigo": resultado.get("codigo"),
                 "message": resultado.get("message")}), 400
 
         registrar_log(
@@ -410,6 +412,24 @@ def autocomplete():
     )
 
     return jsonify(resultado)
+
+
+@sistema_de_ressarcimentos_blueprint.route("/sugestoes_cargo_lotacao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def sugestoes_cargo_lotacao():
+    """Sugere cargos ou lotações já gravados no banco."""
+
+    try:
+        return jsonify(sugestoes_cargo_lotacao_service(
+            campo=request.args.get("campo") or request.args.get("tipo", ""),
+            termo=request.args.get("q", "")
+        ))
+
+    except Exception:
+        logging.exception("Erro ao buscar sugestões de cargo ou lotação")
+
+        return jsonify([]), 500
 
 
 @sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar/<id_cessao>", methods=['GET', "POST"])

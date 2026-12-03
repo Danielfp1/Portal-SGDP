@@ -15,6 +15,11 @@
     ) }}
 {%- endmacro %}
 
+{# Mostra o texto em maiúsculas somente na tela #}
+{% macro texto_orgao(valor) -%}
+    {{ (valor or '-')|string|trim|upper }}
+{%- endmacro %}
+
 {% include 'sistema_de_ressarcimentos/navbar/style.html' %}
 
 <div class="wrapper">
@@ -61,24 +66,35 @@
             ================================================== -->
             <section class="filtros-bg">
                 <div class="res-container filtros-container">
-                    <div class="card res-card cs-filtros">
-                        <div class="card-body py-3">
-
-                            <div class="cs-bloco-titulo">
-                                <span class="cs-step">01</span>
-                                <i class="bi bi-funnel me-2"></i>
-                                Filtros
-                            </div>
+                    <div class="cs-filtros-simples">
+                        <div>
 
                             <form
-                                class="row g-3 align-items-end"
+                                class="cs-filtros-linha"
                                 action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
                                 method="GET"
                             >
 
+                                <!-- BUSCA -->
+                                <div class="cs-filtro-busca">
+                                    <label for="query" class="visually-hidden">Buscar</label>
+                                    <div class="cs-search">
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                        <input
+                                            type="text"
+                                            name="query"
+                                            id="query"
+                                            class="form-control res-input"
+                                            value="{{ request.args.get('query', '') }}"
+                                            placeholder="Nome, CPF ou processo"
+                                            autocomplete="off"
+                                        >
+                                    </div>
+                                </div>
+
                                 <!-- MÊS -->
-                                <div class="col-md-2">
-                                    <label for="opcao_meses" class="form-label">Mês</label>
+                                <div class="cs-filtro-mes">
+                                    <label for="opcao_meses" class="visually-hidden">Mês</label>
                                     <select name="opcao_meses" id="opcao_meses" class="form-select res-input">
                                         <option value="0">Todos os meses</option>
                                         {% for mes in meses %}
@@ -91,8 +107,8 @@
                                 </div>
 
                                 <!-- ANO -->
-                                <div class="col-md-2">
-                                    <label for="opcao_anos" class="form-label">Ano</label>
+                                <div class="cs-filtro-ano">
+                                    <label for="opcao_anos" class="visually-hidden">Ano</label>
                                     <select name="opcao_anos" id="opcao_anos" class="form-select res-input">
                                         <option value="0">Todos os anos</option>
                                         {% for ano in anos %}
@@ -104,40 +120,37 @@
                                     </select>
                                 </div>
 
-                                <!-- BUSCA -->
-                                <div class="col-md-5">
-                                    <label for="query" class="form-label">Buscar</label>
-                                    <div class="cs-search">
-                                        <i class="bi bi-search" aria-hidden="true"></i>
-                                        <input
-                                            type="text"
-                                            name="query"
-                                            id="query"
-                                            class="form-control res-input"
-                                            value="{{ request.args.get('query', '') }}"
-                                            placeholder="Nome, CPF ou número do processo..."
-                                            autocomplete="off"
-                                        >
-                                    </div>
-                                </div>
-
                                 <!-- BOTÕES -->
-                                <div class="col-md-3">
+                                <div class="cs-filtro-botoes">
                                     <div class="d-flex gap-2">
-                                        <button type="submit" class="btn btn-buscar btn-sm w-100 btn-custom cs-btn cs-btn-verde">
+                                        <button type="submit" class="btn btn-buscar btn-sm btn-custom cs-btn cs-btn-verde">
                                             <i class="bi bi-search me-1"></i>
                                             Buscar
                                         </button>
 
-                                        <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
-                                           class="btn btn-limpar btn-sm w-100 btn-custom cs-btn cs-btn-claro">
-                                            <i class="bi bi-x-circle me-1"></i>
-                                            Limpar
-                                        </a>
                                     </div>
                                 </div>
 
                             </form>
+
+                            {% set filtros_ativos = [] %}
+                            {% for mes in meses %}
+                                {% if request.args.get('opcao_meses')|int == mes.numero %}
+                                    {% set _ = filtros_ativos.append('mês ' ~ mes.nome) %}
+                                {% endif %}
+                            {% endfor %}
+                            {% if request.args.get('opcao_anos')|int %}
+                                {% set _ = filtros_ativos.append('ano ' ~ request.args.get('opcao_anos')) %}
+                            {% endif %}
+                            {% if request.args.get('query') %}
+                                {% set _ = filtros_ativos.append('busca "' ~ request.args.get('query') ~ '"') %}
+                            {% endif %}
+                            {% if filtros_ativos %}
+                                <div class="cs-filtros-ativos">
+                                    Filtro ativo: {{ filtros_ativos|join(', ') }} ·
+                                    <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}">limpar</a>
+                                </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -149,33 +162,23 @@
             <section class="res-container mt-3">
                 <div class="card res-card cs-tabela-card">
 
-                    <div class="cs-tabela-topo">
-                        <div class="cs-bloco-titulo mb-0">
-                            <span class="cs-step">02</span>
-                            <i class="bi bi-table me-2"></i>
-                            Cessões cadastradas
-                        </div>
-
-                        {% if processos %}
-                            <span class="cs-contagem">
-                                {{ processos|length }} registro(s) nesta página
-                                {% if total_pages > 1 %} · página {{ page }} de {{ total_pages }}{% endif %}
-                            </span>
-                        {% endif %}
-                    </div>
-
                     <div class="table-responsive">
-                        <table class="table res-table align-middle mb-0">
+                        <table class="table res-table tabela-consulta align-middle mb-0">
+
+                            <colgroup>
+                                <col class="col-servidor">
+                                <col class="col-origem">
+                                <col class="col-cessao">
+                                <col class="col-status">
+                                <col class="col-acoes">
+                            </colgroup>
 
                             <thead>
                                 <tr>
-                                    <th class="text-center">Processo</th>
-                                    <th class="text-center">Nome</th>
-                                    <th class="text-center">CPF</th>
-                                    <th class="text-center">Origem / Cessionário</th>
-                                    <th class="text-center">Vínculo</th>
+                                    <th>Servidor</th>
+                                    <th>Origem / Cessionário</th>
+                                    <th>Cessão</th>
                                     <th class="text-center">Status</th>
-                                    <th class="text-center">Tipo</th>
                                     <th class="text-center">Ações</th>
                                 </tr>
                             </thead>
@@ -184,7 +187,7 @@
                                 {% if not processos %}
 
                                     <tr>
-                                        <td colspan="8" class="text-center text-muted cs-vazio">
+                                        <td colspan="5" class="text-center text-muted cs-vazio">
                                             <i class="bi bi-inbox"></i>
                                             <strong>Nenhum processo encontrado</strong>
                                             <span>Ajuste os filtros ou limpe a busca.</span>
@@ -196,51 +199,57 @@
                                     {% for processo in processos %}
                                         <tr class="linha-servidor" data-id="{{ processo.id }}">
 
-                                            <!-- PROCESSO -->
-                                            <td class="text-truncate fw-semibold coluna-processo cs-mono">
-                                                {{ processo.processo_cessao }}
+                                            <!-- SERVIDOR: nome, CPF e vínculo -->
+                                            <td>
+                                                <span class="cs-nome">{{ texto_orgao(processo.nome) }}</span>
+                                                <span class="cs-linha2 cs-mono">{{ processo.cpf }}</span>
+                                                <div class="cs-linha2 cs-vinculo">
+                                                    <span>Vínculo:</span>
+                                                    <span class="coluna-vinculo">
+                                                        {% if processo.vinculo %}
+                                                            {{ processo.vinculo }}
+                                                        {% else %}
+                                                            <input
+                                                                type="text"
+                                                                class="form-control form-control-sm input-vinculo"
+                                                                id="vinculo_{{ processo.id }}"
+                                                                name="vinculo_{{ processo.id }}"
+                                                                placeholder="Digite o vínculo"
+                                                                aria-label="Vínculo de {{ processo.nome }}"
+                                                            >
+                                                        {% endif %}
+                                                    </span>
+                                                </div>
                                             </td>
 
-                                            <!-- NOME -->
-                                            <td class="text-truncate coluna-nome">
-                                                {{ processo.nome }}
+                                            <!-- ORIGEM / CESSIONÁRIO e tipo -->
+                                            <td>
+                                                {{ texto_orgao(processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario) }}
+                                                <span class="cs-linha2">{{ texto_orgao(processo.tipo_cessao) }}</span>
                                             </td>
 
-                                            <!-- CPF -->
-                                            <td class="text-truncate coluna-cpf cs-mono">
-                                                {{ processo.cpf }}
-                                            </td>
-
-                                            <!-- ORIGEM / CESSIONÁRIO -->
-                                            <td class="text-truncate">
-                                                {{ processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario }}
-                                            </td>
-
-                                            <!-- VÍNCULO -->
-                                            <td class="text-center coluna-vinculo">
-                                                {% if processo.vinculo %}
-                                                    {{ processo.vinculo }}
-                                                {% else %}
-                                                    <input
-                                                        type="text"
-                                                        class="form-control form-control-sm input-vinculo"
-                                                        id="vinculo_{{ processo.id }}"
-                                                        name="vinculo_{{ processo.id }}"
-                                                        placeholder="Digite o vínculo"
-                                                    >
-                                                {% endif %}
+                                            <!-- CESSÃO: data de início (AAAA-MM-DD, data GMT da API ou DD/MM/AAAA) e processo -->
+                                            <td>
+                                                <span class="cs-data">
+                                                    Início
+                                                    {% set di = (processo.data_inicio_cessao or '')|string|trim %}
+                                                    {% set meses_api = {'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04', 'May': '05', 'Jun': '06', 'Jul': '07', 'Aug': '08', 'Sep': '09', 'Oct': '10', 'Nov': '11', 'Dec': '12'} %}
+                                                    {% if di|length >= 10 and di[4] == '-' %}
+                                                        {{ di[8:10] }}/{{ di[5:7] }}/{{ di[0:4] }}
+                                                    {% elif di[8:11] in meses_api %}
+                                                        {{ di[5:7] }}/{{ meses_api[di[8:11]] }}/{{ di[12:16] }}
+                                                    {% else %}
+                                                        {{ di or '-' }}
+                                                    {% endif %}
+                                                </span>
+                                                <span class="cs-linha2 cs-mono">{{ processo.processo_cessao }}</span>
                                             </td>
 
                                             <!-- STATUS -->
-                                            <td class="text-center coluna-status">
-                                                <span class="res-badge {% if processo.finalizado %}danger{% else %}success{% endif %}">
+                                            <td class="text-center">
+                                                <span class="res-badge {% if processo.finalizado %}cs-inativo{% else %}success{% endif %}">
                                                     {% if processo.finalizado %}INATIVO{% else %}ATIVO{% endif %}
                                                 </span>
-                                            </td>
-
-                                            <!-- TIPO -->
-                                            <td class="text-start text-capitalize">
-                                                {{ processo.tipo_cessao }}
                                             </td>
 
                                             <!-- AÇÕES -->
@@ -269,12 +278,12 @@
                                                     <a
                                                         href="sistema_de_ressarcimento/confirmar_finalizacao_consulta"
                                                         class="res-btn-icon danger"
-                                                        title="Finalizar cessão"
-                                                        aria-label="Finalizar cessão de {{ processo.nome }}"
+                                                        title="{{ 'Ver finalização' if processo.data_retorno else 'Finalizar cessão' }}"
+                                                        aria-label="{{ 'Ver finalização' if processo.data_retorno else 'Finalizar cessão' }} de {{ processo.nome }}"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#modalFinalizar{{ processo.id }}"
                                                     >
-                                                        <i class="bi bi-check-circle"></i>
+                                                        <i class="bi {{ 'bi-eye' if processo.data_retorno else 'bi-check-lg' }}"></i>
                                                     </a>
 
                                                 </div>
@@ -294,6 +303,8 @@
                     ================================================== -->
                     {% if processos %}
                         <div class="d-flex justify-content-between align-items-center w-100 res-paginacao cs-rodape-tabela">
+
+                            <span class="cs-nao-salvos">Página {{ page }} de {{ total_pages }}</span>
 
                             <div class="d-flex justify-content-center gap-1 flex-grow-1 res-botoes-paginacao">
                                 {% if total_pages > 1 %}
@@ -323,8 +334,9 @@
                                 {% endif %}
                             </div>
 
-                            <div class="d-flex justify-content-end">
-                                <button type="button" class="btn btn-primary btn-salvar-vinculos cs-btn cs-btn-azul">
+                            <div class="cs-salvar-vinculos" hidden>
+                                <span class="cs-nao-salvos cs-aviso" aria-live="polite"></span>
+                                <button type="button" class="btn btn-salvar-vinculos cs-btn cs-btn-verde">
                                     <i class="bi bi-floppy me-1"></i>
                                     Salvar Vínculo(s)
                                 </button>
@@ -478,7 +490,6 @@
 }
 
 /* ---------- Cards ---------- */
-.cs-page .cs-filtros,
 .cs-page .cs-tabela-card {
     position: relative;
     border: 1px solid var(--cs-borda);
@@ -487,13 +498,131 @@
     box-shadow: 0 1px 2px rgba(15,23,42,.04);
 }
 
-.cs-page .cs-filtros::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 14px; bottom: 14px;
-    width: 4px;
-    border-radius: 0 4px 4px 0;
-    background: linear-gradient(180deg, #34b314, #0d9b09);
+/* ---------- Linhas da tabela ---------- */
+.cs-page .cs-tabela-card { padding: 0; background: var(--surface); }
+.cs-page .res-table.tabela-consulta { border: 0; border-radius: 0; }
+.cs-page .res-table.tabela-consulta thead { background: rgba(33,165,27,.12); }
+
+.cs-page .res-table.tabela-consulta thead th {
+    padding: 11px 16px;
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #1a6b16;
+    background: transparent;
+}
+
+body.dark-mode .cs-page .res-table.tabela-consulta thead th { color: #86efac; }
+.cs-page .res-table.tabela-consulta thead th.text-center { text-align: center !important; }
+
+.cs-page .res-table.tabela-consulta th,
+.cs-page .res-table.tabela-consulta td { border-right: 0; }
+
+.cs-page .res-table.tabela-consulta tbody td {
+    padding: 12px 16px;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.cs-page .cs-nome,
+.cs-page .cs-data { font-weight: 600; }
+.cs-page .cs-nome { display: block; }
+
+.cs-page .cs-linha2 {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--text-light);
+}
+
+.cs-page .cs-vinculo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cs-page .cs-vinculo .coluna-vinculo {
+    width: auto;
+    min-width: 0;
+}
+
+.cs-page .cs-vinculo .input-vinculo { width: 100%; max-width: 150px; min-width: 0; }
+
+.cs-page .res-badge.cs-inativo {
+    color: #475569;
+    background: #eef2f6;
+}
+
+body.dark-mode .cs-page .res-badge.cs-inativo {
+    color: #cbd5e1;
+    background: rgba(148,163,184,.18);
+}
+
+.cs-page .res-btn-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.cs-page .res-btn-icon.primary:hover { color: #1d4ed8; border-color: currentColor; }
+.cs-page .res-btn-icon.danger:hover { color: #dc2626; border-color: currentColor; }
+
+/* ---------- Salvar vínculos: só aparece quando há algo digitado ---------- */
+.cs-page .cs-salvar-vinculos {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cs-page .cs-salvar-vinculos[hidden] { display: none; }
+.cs-page .cs-nao-salvos { font-size: 13px; color: var(--text-light); }
+
+.cs-page .cs-filtros-ativos a { color: var(--cs-verde-escuro); text-decoration: underline; }
+
+.cs-page .cs-filtros-ativos {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-light);
+}
+
+.cs-page .cs-btn-verde { background: #188514; box-shadow: none; }
+.cs-page .cs-btn-verde:hover { background: #126b0f; }
+
+/* ---------- Filtros em uma linha ---------- */
+.cs-page .cs-filtros-linha {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.cs-page .cs-filtro-mes { flex: 0 0 180px; }
+.cs-page .cs-filtro-ano { flex: 0 0 170px; }
+.cs-page .cs-filtro-busca { flex: 1 1 auto; min-width: 0; }
+.cs-page .cs-filtro-botoes { flex: 0 0 auto; }
+
+.cs-page .cs-filtros-linha .res-input,
+.cs-page .cs-filtros-linha .cs-btn {
+    height: 40px;
+    white-space: nowrap;
+}
+
+.cs-page .cs-filtros-linha .cs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Devolve a seta do select, apagada pelo background do .res-input */
+.cs-page .cs-filtros-linha .form-select.res-input {
+    background-image: var(--bs-form-select-bg-img);
+    background-repeat: no-repeat;
+    background-position: right .75rem center;
+    background-size: 16px 12px;
 }
 
 /* ---------- Campos ---------- */
@@ -548,8 +677,6 @@
 
 .cs-page .cs-btn-verde {
     color: #fff;
-    background: linear-gradient(135deg, #0d9b09, #34b314);
-    box-shadow: 0 6px 16px rgba(33,165,27,.28);
 }
 
 .cs-page .cs-btn-claro {
@@ -641,8 +768,8 @@
 .cs-page .cs-rodape-tabela {
     gap: 12px;
     padding: 12px 18px;
-    border-top: 1px solid var(--cs-borda);
-    background: #f8fafc;
+    border-top: 0;
+    background: var(--surface);
 }
 
 /* ---------- Modal de finalização ---------- */
@@ -782,11 +909,24 @@
     box-shadow: 0 6px 16px rgba(220,53,69,.28);
 }
 
+@media (min-width: 768px) and (max-width: 1150px) {
+    .cs-page .cs-filtros-linha { gap: 8px; }
+    .cs-page .cs-filtro-mes { flex-basis: 152px; }
+    .cs-page .cs-filtro-ano { flex-basis: 142px; }
+    .cs-page .cs-filtros-linha .cs-btn i { display: none; }
+    .cs-page .cs-filtros-linha .cs-btn { padding: 8px 10px; }
+    .cs-page .cs-filtros-linha .form-select.res-input { font-size: 14px; padding-right: 30px; }
+}
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 767.98px) {
     .cs-page .cs-hero .hero-title { font-size: 24px; }
     .cs-page .cs-hero-icon { width: 48px; height: 48px; font-size: 20px; }
     .cs-page .cs-rodape-tabela { flex-direction: column; }
+    .cs-page .cs-filtros-linha { flex-direction: column; align-items: stretch; }
+    .cs-page .cs-filtro-mes,
+    .cs-page .cs-filtro-ano { flex: 0 0 auto; }
+    .cs-page .cs-filtros-linha .cs-btn { flex: 1; }
     .cs-modal .cs-tag { display: none; }
 }
 </style>
@@ -800,5 +940,43 @@
 {% include 'sistema_de_ressarcimentos/consultar_cessao/modals/modal_finalizar_cessao.html' %}
 {% include 'sistema_de_ressarcimentos/consultar_cessao/_styles.html' %}
 {% include 'sistema_de_ressarcimentos/consultar_cessao/_scripts.html' %}
+
+<script>
+// Mostra o botão de salvar somente quando há vínculo digitado.
+document.addEventListener("DOMContentLoaded", function () {
+
+    const area = document.querySelector(".cs-salvar-vinculos");
+    const tabela = document.querySelector(".tabela-consulta");
+
+    if (!area || !tabela) {
+        return;
+    }
+
+    function atualizarAviso() {
+
+        const total = Array.from(
+            tabela.querySelectorAll(".input-vinculo")
+        ).filter(campo => campo.value.trim() !== "").length;
+
+        area.hidden = total === 0;
+        area.querySelector(".cs-aviso").textContent =
+            total === 1 ? "1 vínculo não salvo" : `${total} vínculos não salvos`;
+    }
+
+    tabela.addEventListener("input", atualizarAviso);
+
+    // O modal também pode preencher ou limpar o vínculo da linha.
+    document.addEventListener("shown.bs.modal", atualizarAviso);
+    document.addEventListener("hidden.bs.modal", atualizarAviso);
+
+    // Depois de salvar, o campo é trocado por texto.
+    new MutationObserver(atualizarAviso).observe(tabela, {
+        childList: true,
+        subtree: true
+    });
+
+    atualizarAviso();
+});
+</script>
 
 {% endblock %}

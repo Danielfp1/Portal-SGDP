@@ -7,7 +7,7 @@ sem SQL no import. Scripts de lote reutilizam as funções daqui.
 from __future__ import annotations
 
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from itertools import groupby
 from typing import Any, Callable, Dict, List, Optional, Set
 
@@ -161,6 +161,29 @@ def interrompido_conta(inicio, fim) -> bool:
         return False
     fim_fechado = inicio_data + relativedelta(years=5) - relativedelta(days=1)
     return fim_data >= fim_fechado
+
+
+def limite_contagem_quinquenio(data_marco: date, data_fim_vinculo: Optional[date]) -> date:
+    """
+    Limite exclusivo passado a listar_quinquenios.
+
+    Sem exclusão, ou exclusão depois do marco, o limite continua o marco.
+    Exclusão no dia do marco ou antes: esse dia entra, e o limite é o dia seguinte.
+    """
+    if data_fim_vinculo is None or data_fim_vinculo > data_marco:
+        return data_marco
+    return data_fim_vinculo + timedelta(days=1)
+
+
+def tempo_de_servico_ate(inicio: date, data_fim_vinculo: Optional[date]) -> int:
+    """
+    Dias de serviço do início até a exclusão, os dois dias incluídos.
+
+    Sem exclusão, conta até ontem: (hoje − início), sem somar o dia de hoje.
+    """
+    if data_fim_vinculo is None:
+        return (date.today() - inicio).days
+    return max(0, (data_fim_vinculo - inicio).days + 1)
 
 
 def periodo_cabe_antes_do_marco(fim: date, data_marco: date) -> bool:
@@ -585,6 +608,7 @@ def montar_payload_calculo_vinculo(
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
     averbacoes_ids: Optional[List[Any]] = None,
+    data_fim_vinculo: Optional[date] = None,
 ) -> Optional[Dict[str, Any]]:
     """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py).
 
@@ -594,8 +618,9 @@ def montar_payload_calculo_vinculo(
 
     Os afastamentos são buscados uma vez, sem recortar o período. O fim
     definitivo, depois de repetir a soma ou alongar a mesma sigla, precisa
-    cair antes do marco. Se esse fim chega ao marco ou passa dele, o período
-    não entra.
+    cair antes do limite. O limite é o marco, salvo quando a exclusão do
+    vínculo cai nesse dia ou antes: aí o dia da exclusão entra. Se esse fim
+    chega ao limite ou passa dele, o período não entra.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     cargo = _cargo_para_marco(cargo)
@@ -660,7 +685,8 @@ def montar_payload_calculo_vinculo(
         afastamentos = juntar_afastamentos_do_calculo(afastamentos_data, ids_afastamentos)
 
     lista_quinquenios: List[Dict[str, Any]] = []
-    for linha in listar_quinquenios(inicio, data_marco, afastamentos):
+    limite = limite_contagem_quinquenio(data_marco, data_fim_vinculo)
+    for linha in listar_quinquenios(inicio, limite, afastamentos):
         linha["usufruida"] = False
         linha["tipo_cargo"] = tipo_cargo
         lista_quinquenios.append(linha)
@@ -692,7 +718,7 @@ def montar_payload_calculo_vinculo(
     meses_adquiridos = len(
         [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
     ) * 3
-    tempo_de_servico = (date.today() - inicio_de_cargo).days
+    tempo_de_servico = tempo_de_servico_ate(inicio_de_cargo, data_fim_vinculo)
     idade_dias = None
     if data_nascimento:
         idade_dias = (date.today() - data_nascimento).days
@@ -776,6 +802,7 @@ def calcular_vinculo_lp_service(
         cargo=dados_servidor.get("cargo_atual"),
         data_inicio=data_inicio,
         data_nascimento=_parse_data(dados_servidor.get("data_nascimento")),
+        data_fim_vinculo=_parse_data(dados_servidor.get("data_fim_vinculo")),
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,

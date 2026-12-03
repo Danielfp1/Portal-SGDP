@@ -4,7 +4,7 @@
      O <style> do documento fica DENTRO de #previewDocumento, para que o
      visual acompanhe o conteúdo se ele for copiado, impresso ou exportado.
 ===================================================== -->
-<div class="modal" id="modalDocumento" tabindex="-1" aria-labelledby="modalDocumentoLabel" aria-hidden="true">
+<div class="modal fade" id="modalDocumento" tabindex="-1" aria-labelledby="modalDocumentoLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content md-content">
 
@@ -121,7 +121,22 @@
               .pd-grid { grid-template-columns: 1fr; }
               .pd-emissao { text-align: left; }
             }
-          </style>
+          
+        /* Impressão em uma folha A4 */
+        @media print {
+          #previewDocumento { padding: 0 !important; border-radius: 0 !important; }
+          .pd-topo { padding: 12px 16px; margin-bottom: 10px; box-shadow: none; }
+          .pd-titulo { font-size: 18px; }
+          .pd-emissao { text-align: right; }
+          .pd-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+          .pd-card { padding: 10px 14px; box-shadow: none; }
+          .pd-card-titulo { padding-bottom: 6px; margin-bottom: 4px; }
+          .pd-nome { font-size: 15px; margin-bottom: 4px; }
+          .pd-linha, .pd-bloco { padding: 4px 0; }
+          .pd-linha, .pd-linha span, .pd-bloco span, .pd-obs { font-size: 12.5px; }
+          .pd-data { padding: 6px 8px; }
+        }
+      </style>
 
           <!-- ================= TOPO DO DOCUMENTO ================= -->
           <div class="pd-topo">
@@ -337,6 +352,93 @@
   #modalDocumento .md-header-sub { display: none; }
   #modalDocumento .md-body { padding: 12px; }
 }
+
+/* ---------- Padrão da página (só na tela; a impressão não muda) ---------- */
+#modalDocumento .md-header-icon { backdrop-filter: none; }
+#modalDocumento .md-body { padding: 16px; background: #f5f7fb; }
+#modalDocumento #previewDocumento { padding: 8px !important; background: transparent !important; }
+#modalDocumento .pd-topo { box-shadow: none; }
+#modalDocumento .pd-card { border-radius: 14px; }
+#modalDocumento .pd-card::before { display: none; }
+
+#modalDocumento .pd-card-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #0f172a;
+}
+
+#modalDocumento .pd-step { background: #188514; }
+
+#modalDocumento .pd-linha strong,
+#modalDocumento .pd-bloco strong {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#modalDocumento .md-footer .btn,
+#modalDocumento .md-footer .btn:hover { transform: none; }
+
+#modalDocumento .md-footer .btn-secondary {
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+#modalDocumento .md-footer .btn-secondary:hover { background: #f3f8f4; }
+
+#modalDocumento .md-btn-imprimir,
+#modalDocumento .md-btn-imprimir:hover { background: #188514; box-shadow: none; }
+#modalDocumento .md-btn-imprimir:hover { background: #126b0f; }
+
+/* ---------- Tudo em uma página, sem rolar (computador) ---------- */
+@media screen and (min-width: 992px) {
+  #modalDocumento .modal-dialog { --bs-modal-margin: 12px; max-width: min(1240px, 96vw); }
+  #modalDocumento .md-header { padding: 10px 20px; }
+  #modalDocumento .md-header-icon { width: 38px; height: 38px; font-size: 18px; }
+  #modalDocumento .md-body { padding: 8px 12px; }
+  #modalDocumento .md-footer { padding: 6px 20px; }
+  #modalDocumento .md-footer .btn { padding: 6px 16px; }
+
+  #modalDocumento #previewDocumento { padding: 0 !important; }
+  #modalDocumento .pd-topo { padding: 8px 16px; margin-bottom: 8px; }
+  #modalDocumento .pd-titulo { margin-top: 0; font-size: 17px; line-height: 1.2; }
+  #modalDocumento .pd-topo > div:last-child { display: flex; align-items: center; gap: 12px; }
+  #modalDocumento .pd-tipo { padding: 3px 14px; }
+  #modalDocumento .pd-emissao { margin-top: 0; }
+
+  #modalDocumento .pd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #modalDocumento .pd-full { grid-column: auto; }
+  #modalDocumento .pd-grid > .pd-full:last-child { grid-column: span 2; }
+
+  #modalDocumento .pd-card { padding: 8px 14px; }
+  #modalDocumento .pd-card-titulo { padding-bottom: 5px; margin-bottom: 3px; }
+  #modalDocumento .pd-nome { margin-bottom: 2px; font-size: 15px; line-height: 1.25; }
+  #modalDocumento .pd-linha,
+  #modalDocumento .pd-bloco { padding: 3px 0; line-height: 1.35; }
+  #modalDocumento .pd-linha strong { padding-top: 0; }
+  #modalDocumento .pd-linha span,
+  #modalDocumento .pd-bloco span,
+  #modalDocumento .pd-obs { font-size: 13px; line-height: 1.35; }
+  #modalDocumento .pd-bloco span { margin-top: 0; }
+  #modalDocumento .pd-data { padding: 5px 8px; line-height: 1.3; }
+  #modalDocumento .pd-data span { margin-top: 0; }
+  #modalDocumento .pd-retorno { margin-top: 4px; }
+}
+
+/* ---------- Abertura suave ---------- */
+#modalDocumento.fade { transition: opacity .45s ease-in-out; }
+.modal-backdrop.fade { transition: opacity .3s ease-in-out; }
+
+#modalDocumento.fade .modal-dialog {
+    transform: translateY(8px);
+    transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+}
+
+#modalDocumento.fade.show .modal-dialog { transform: none; }
 </style>
 
 

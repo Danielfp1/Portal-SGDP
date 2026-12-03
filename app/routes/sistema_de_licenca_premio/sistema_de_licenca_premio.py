@@ -2428,7 +2428,8 @@ def buscar_servidor_por_termo():
     if not termo:
         return jsonify({"status": "error", "message": "Termo de busca não informado."}), 400
 
-    response = buscar_servidor_por_termo_lp_api(termo)
+    buscar_ativos = payload.get("buscar_ativos", True) is not False
+    response = buscar_servidor_por_termo_lp_api(termo, buscar_ativos)
     return jsonify(response.json()), response.status_code
 
 

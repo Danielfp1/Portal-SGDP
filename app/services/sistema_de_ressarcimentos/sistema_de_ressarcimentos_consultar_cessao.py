@@ -42,7 +42,12 @@ from webview import token
 
 
 # Imports locais
+from app.config.db import db
 from app.config.requests import requests_session
+from app.models.base.Servidor import Servidor
+from app.models.base.Vinculo import Vinculo
+from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
+from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
 from app.utils.acessos_utils import (acesso_requerido, get_nivel_acesso_usuario,login_requerido,)
 from app.utils.log_utils import registrar_log
 
@@ -156,6 +161,61 @@ def consultar_cessao_ById_service(id_cessao: int) -> dict:
 # BUSCAR DADOS DO SERVIDOR
 # =================================================================================================================================================================
 
+# Situações do vínculo aceitas na cessão de Saída.
+SITUACOES_VINCULO_SAIDA = (
+    "CARGO EFETIVO",
+    "Efetivo / Empregado Público",
+    "Cedido para Órgão Externo",
+    "Cedido para Órgão do Sistema",
+    "Nomeado em Comissão com Vínculo Efetivo",
+    "Requisitado Estatutário de Órgão Externo",
+)
+
+MENSAGEM_NAO_EFETIVO = (
+    "O servidor pesquisado não é efetivo. Tente outro CPF."
+)
+
+
+def normalizar_situacao(situacao) -> str:
+    """Remove acentos, espaços e diferença de maiúsculas para comparar."""
+
+    texto = unicodedata.normalize("NFD", str(situacao or ""))
+    texto = "".join(letra for letra in texto if not unicodedata.combining(letra))
+
+    return "".join(texto.casefold().split())
+
+
+def situacao_permitida_saida(situacao) -> bool:
+    """Indica se a situação do vínculo permite cessão de Saída."""
+
+    return normalizar_situacao(situacao) in {
+        normalizar_situacao(permitida)
+        for permitida in SITUACOES_VINCULO_SAIDA
+    }
+
+
+def buscar_situacoes_vinculos(cpf) -> dict:
+    """
+    Busca a situação de cada vínculo do servidor (somente leitura).
+
+    Returns:
+        dict: id do vínculo -> situacao_vinculo.
+    """
+
+    numeros = re.sub(r"\D", "", str(cpf or ""))
+    formatado = re.sub(
+        r"^(\d{3})(\d{3})(\d{3})(\d{2})$", r"\1.\2.\3-\4", numeros
+    )
+
+    linhas = db.session.execute(
+        db.select(Vinculo.id, Vinculo.situacao_vinculo)
+        .join(Servidor, Servidor.id == Vinculo.servidor_id)
+        .where(Servidor.cpf.in_([numeros, formatado]))
+    )
+
+    return {linha.id: linha.situacao_vinculo for linha in linhas}
+
+
 def buscar_dados_servidor_service(cpf, tipo_cessao):
     
     """
@@ -181,6 +241,23 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
     }
 
     try:
+        # Saída: só servidor com vínculo em situação permitida.
+        # CPF sem vínculo no banco segue para a API, que avisa
+        # quando o servidor não foi encontrado.
+        if tipo_cessao == "Saída":
+            situacoes = buscar_situacoes_vinculos(cpf)
+
+            if situacoes and not any(
+                situacao_permitida_saida(s) for s in situacoes.values()
+            ):
+                return {
+                    "sucesso": True,
+                    "dados": {
+                        "status": "nao_efetivo",
+                        "message": MENSAGEM_NAO_EFETIVO
+                    }
+                }
+
         response = requests_session.post(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_servidor',
             headers={"Content-Type": "application/json"},
@@ -199,9 +276,19 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
                 "resposta": response.text
             }
 
+        dados = response.json()
+
+        # A API pode devolver vínculos em outras situações.
+        if tipo_cessao == "Saída" and dados.get("vinculos"):
+            dados["vinculos"] = [
+                v for v in dados["vinculos"]
+                if situacao_permitida_saida(situacoes.get(v.get("id_vinculo")))
+            ]
+            dados["quantidade_vinculos"] = len(dados["vinculos"])
+
         return {
             "sucesso": True,
-            "dados": response.json()
+            "dados": dados
         }
 
     except Exception as e:
@@ -252,6 +339,54 @@ def buscar_servidor_por_vinculo_service(vinculo, tipo_cessao):
         }
 
 
+def sugestoes_cargo_lotacao_service(campo: str, termo: str, limite: int = 50) -> list:
+    """
+    Busca cargos ou lotações já gravados no banco (somente leitura).
+
+    "cargo" e "lotacao" vêm da DadosCessao. "cargo_origem" e
+    "lotacao_origem" vêm da VinculosExternos (cessão de Entrada).
+
+    Args:
+        campo (str): "cargo", "lotacao", "cargo_origem" ou "lotacao_origem".
+        termo (str): Texto digitado pelo usuário.
+        limite (int): Quantidade máxima de sugestões.
+
+    Returns:
+        list: Textos do jeito que estão no banco, sem repetição.
+    """
+
+    coluna = {
+        "cargo": DadosCessao.cargo_cadastro,
+        "lotacao": DadosCessao.lotacao_cadastro,
+        "cargo_origem": VinculosExternos.cargo,
+        "lotacao_origem": VinculosExternos.lotacao,
+    }.get(campo)
+
+    termo = (termo or "").strip()
+
+    if coluna is None or len(termo) < 2:
+        return []
+
+    consulta = (
+        db.select(coluna)
+        .where(coluna.icontains(termo, autoescape=True))
+        .distinct()
+        .order_by(coluna)
+        .limit(limite)
+    )
+
+    sugestoes = {}
+
+    for valor in db.session.scalars(consulta):
+        texto = (valor or "").strip()
+
+        # Mesmo texto com letras diferentes aparece uma vez só.
+        if texto:
+            sugestoes.setdefault(texto.upper(), texto)
+
+    return sorted(sugestoes.values(), key=str.upper)
+
+
 def autocomplete_service(termo: str, tipo: str, tipo_cessao: str):
 
     params = {
@@ -265,9 +400,6 @@ def autocomplete_service(termo: str, tipo: str, tipo_cessao: str):
         params=params,
         timeout=5
     )
-
-    print("STATUS API:", response.status_code)
-    print("RESPOSTA API:", response.text)
 
     response.raise_for_status()
 
@@ -338,6 +470,21 @@ def cadastrar_cessao_service(data):
     }
 
     try:
+        # Saída: confere de novo a situação do vínculo escolhido.
+        if data.get("tipoCessao") == "Saída":
+            situacoes = buscar_situacoes_vinculos(data.get("cpf"))
+            situacao = {
+                str(id_vinculo): valor
+                for id_vinculo, valor in situacoes.items()
+            }.get(str(data.get("idVinculo")))
+
+            if not situacao_permitida_saida(situacao):
+                return {
+                    "sucesso": False,
+                    "codigo": "nao_efetivo",
+                    "message": MENSAGEM_NAO_EFETIVO
+                }
+
         response = requests_session.post(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao_route',
             headers={"Content-Type": "application/json"},
@@ -4048,9 +4195,6 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             timeout=30
         )
         
-        print(response.status_code)
-        print(response.text)
-
         if not response.ok:
             return {
                 "sucesso": False,
@@ -4065,6 +4209,33 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             "erro": str(e)
         }
         
+def buscar_onus_cessoes(ids_cessao) -> dict:
+    """
+    Busca o ônus (Ressarcimento ou Requisitante) das cessões (somente leitura).
+
+    Args:
+        ids_cessao: ids da DadosCessao.
+
+    Returns:
+        dict: {id da cessão: ônus}.
+    """
+
+    ids = list({int(id_cessao) for id_cessao in ids_cessao if id_cessao})
+    onus = {}
+
+    # Em partes, porque o SQL Server limita a quantidade de parâmetros.
+    for inicio in range(0, len(ids), 1000):
+        consulta = (
+            db.select(DadosCessao.id, DadosCessao.onus)
+            .where(DadosCessao.id.in_(ids[inicio:inicio + 1000]))
+        )
+
+        for id_cessao, valor in db.session.execute(consulta):
+            onus[id_cessao] = (valor or "").strip().upper()
+
+    return onus
+
+
 def exportar_servidores_excel_service(
     status=None,
     pesquisa=None,
@@ -4117,6 +4288,11 @@ def exportar_servidores_excel_service(
                 "erro": "Nenhum servidor encontrado."
             }), 404
 
+        # A API não devolve o ônus: busca na DadosCessao pelo id da cessão
+        onus_cessoes = buscar_onus_cessoes(
+            servidor.get("processo_id") for servidor in servidores
+        )
+
         # Mesmas informações da tabela do dashboard
         linhas = []
 
@@ -4128,6 +4304,7 @@ def exportar_servidores_excel_service(
                 "Cargo": servidor.get("cargo") or "-",
                 "Origem": servidor.get("origem") or "-",
                 "Cessionário": servidor.get("cessionario") or "-",
+                "Ônus": onus_cessoes.get(servidor.get("processo_id")) or "-",
                 "Data início": servidor.get("data_inicio_cessao") or "-",
                 "Data fim": servidor.get("data_fim_cessao") or "-",
                 "Data retorno": servidor.get("data_retorno") or "-",

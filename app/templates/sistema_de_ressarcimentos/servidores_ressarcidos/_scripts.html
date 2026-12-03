@@ -99,9 +99,6 @@
                 `buscar_servidores_ressarcidos?${params}`
             );
 
-            console.log("STATUS:", resposta.status);
-            console.log("URL:", resposta.url);
-            console.log("CONTENT-TYPE:", resposta.headers.get("content-type"));
 
             if (!resposta.ok) {
                 throw new Error(
@@ -115,15 +112,13 @@
 
             const retorno = await resposta.json();
 
-            console.log("RETORNO DA API:", retorno);
 
             if (
                 !retorno ||
                 typeof retorno !== "object"
             ) {
                 console.error(
-                    "Resposta inesperada:",
-                    retorno
+                    "Resposta inesperada."
                 );
 
                 throw new Error(
@@ -242,8 +237,7 @@
             } else {
 
                 console.error(
-                    "Dados recebidos pela montarTabela não são uma lista:",
-                    dados
+                    "Dados recebidos pela montarTabela não são uma lista."
                 );
 
                 listaServidores = [];

@@ -660,6 +660,10 @@
                             Procurar
                         </button>
                     </form>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="buscar-vinculos-ativos" checked>
+                        <label class="form-check-label" for="buscar-vinculos-ativos">Buscar vínculos ativos</label>
+                    </div>
                     <h6 id="nome-servidor" class="my-2 text-center"></h6>
                     <div id="bloco-vinculo" class="mb-0" style="display: none;">
                         <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
@@ -675,6 +679,7 @@
                             <span id="detalhe-vinculo-lotacao"></span>
                             <span id="detalhe-vinculo-cre"></span>
                             <span id="detalhe-vinculo-data-inicio"></span>
+                            <span id="detalhe-vinculo-data-exclusao"></span>
                             <span id="detalhe-vinculo-tempo-servico"></span>
                             <span id="detalhe-funcao-data-inicio"></span>
                             <span id="detalhe-funcao-tempo"></span>
@@ -950,10 +955,15 @@
             { rotulo: 'Lotação', valor: fmt(data.lotacao) },
             { rotulo: 'CRE',      valor: fmt(data.cre) },
             { rotulo: 'Data Início', valor: fmtData(data.data_inicio_vinculo) },
+        ];
+        if (data.data_fim_vinculo) {
+            campos.push({ rotulo: 'Data de exclusão', valor: fmtData(data.data_fim_vinculo) });
+        }
+        campos.push(
             { rotulo: 'Idade',    valor: fmt(data.idade) },
             { rotulo: 'Processo Aposentadoria', valor: fmt(data.processo_aposentadoria), destaque: !!data.processo_aposentadoria },
             { rotulo: 'Data Previsão Aposentadoria', valor: fmtData(data.data_prevista_aposentadoria), destaque: !!data.data_prevista_aposentadoria },
-        ];
+        );
 
         // Carência de LAP: só aparece quando o servidor ainda deve efetivo exercício
         var lap = data.informacoes_lap;
@@ -1007,6 +1017,7 @@
             lotacao: textoDetalhe('detalhe-vinculo-lotacao'),
             cre: textoDetalhe('detalhe-vinculo-cre'),
             data_inicio_vinculo: textoDetalhe('detalhe-vinculo-data-inicio'),
+            data_fim_vinculo: textoDetalhe('detalhe-vinculo-data-exclusao'),
             idade: textoDetalhe('detalhe-servidor-idade'),
         });
     }
