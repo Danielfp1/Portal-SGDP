@@ -107,7 +107,7 @@ Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enq
 
 Rota: `POST /sistema_de_licenca_premio/emitir_ficha_de_analise`
 
-**Emitir PDF** abre o preview no modal. Não escreve no SEI. Sem data inicial do gozo ou sem Tipo, a página nomeia cada campo que falta e não abre o PDF. A rota recusa do mesmo jeito, também na ficha sem processo, antes de gerar o arquivo. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O save aceita os status 1 e 5, exige data e tipo, e grava `qtd_meses_concedido` (em branco permanece vazio). O save e a leitura das ocorrências do PDF mandam o `processo_lp_id` da linha aberta, para o número repetido gravar na linha daquele vínculo. O footer do modal traz **Enviar ao SEI** quando a página tem processo (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
+**Emitir PDF** abre o preview no modal. Não escreve no SEI. Sem data inicial do gozo ou sem Tipo, a página nomeia cada campo que falta e não abre o PDF. A rota recusa do mesmo jeito, também na ficha sem processo, antes de gerar o arquivo. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O save aceita os status 1 e 5, exige data e tipo, e grava `qtd_meses_concedido` (em branco permanece vazio). O save e a leitura das ocorrências do PDF mandam o `processo_lp_id` da linha aberta, para o número repetido gravar na linha daquele vínculo. O footer do modal traz **Enviar ao SEI** quando a página tem processo (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. Baixar grava o arquivo e deixa o modal e a ficha abertos. O PDF em si não é editável.
 
 O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 
@@ -142,7 +142,7 @@ A API revalida perfil SUPLIC, `status_id` 1 ou 5 e `vinculo_id` da linha. Analis
 
 O envio parte só do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**), quando a página tem processo. A página não tem esse botão. Com ficha já gravada, o modal **Alerta** cita o número do documento. No status 1 a frase final é que o processo continua em Análise SUPLIC. No status 5, se o SEI aceitar, o processo vai para a Análise Final. **Cancelar** fecha só o alerta; o preview continua aberto. **Excluir e enviar** manda `substituir: true`. O primeiro envio inclui direto, sem esse alerta.
 
-Sucesso, no primeiro envio e na substituição: flash `success` com o link do documento e redirect para Processos Atribuídos a Mim. No status 5 a frase diz que o processo foi para a Análise Final. No status 1 a frase não fala em Análise Final e a listagem continua com **Analisar**. Erro: alerta no modal do PDF. Sem `alert()`.
+Sucesso, no primeiro envio e na substituição: a ficha recarrega e o flash `success` com o link do documento aparece nela. O link **Voltar para Processos Atribuídos a Mim** continua indo para a listagem. No status 5 a frase diz que o processo foi para a Análise Final; **Emitir PDF** some e **Elaborar despacho** continua quando houver processo e vínculo. No status 1 a frase não fala em Análise Final, o status permanece 1 e a ficha segue editável. Erro: alerta no modal do PDF, sem sair da ficha. Sem `alert()`.
 
 ## Endpoints BFF
 
@@ -178,7 +178,8 @@ Processos Atribuídos a Mim (status 5 Ficha de análise)
     → cards da ficha, Recalcular, Confirmar e Considerar
     → Emitir PDF → preview no modal (footer Enviar ao SEI)
     → Enviar ao SEI → se já houver ficha, alerta Excluir e enviar (exclusão e ida para a Análise Final); senão inclui direto
-    → PDF no processo + evento_ficha_analise + status 6 (Análise Final)
+    → sucesso recarrega esta ficha (flash com o link). PDF no processo + evento_ficha_analise + status 6 (Análise Final)
+    → Voltar segue para Processos Atribuídos a Mim
 Home (card Ficha de análise, sem processo)
     → GET /ficha_de_analise
     → busca CPF ou nome → escolhe vínculo (sem associar_vinculo)
