@@ -8,7 +8,7 @@
         {% set dr = (processo.data_retorno or '')|string %}
         {% set data_retorno_br = (dr[8:10] ~ '/' ~ dr[5:7] ~ '/' ~ dr[0:4]) if (dr|length >= 10 and dr[4] == '-') else dr %}
         <div
-            class="modal cs-modal"
+            class="modal fade cs-modal"
             id="modalFinalizar{{ processo.id }}"
             tabindex="-1"
             aria-labelledby="modalFinalizarLabel{{ processo.id }}"
@@ -73,7 +73,7 @@
 
                                     <div class="col-md-8">
                                         <label class="form-label fw-semibold">Nome</label>
-                                        <input type="text" class="form-control" value="{{ processo.nome }}" readonly>
+                                        <input type="text" class="form-control" value="{{ (processo.nome or '')|upper }}" readonly>
                                     </div>
 
                                     <div class="col-md-4">
@@ -83,18 +83,18 @@
 
                                     <div class="col-md-4">
                                         <label class="form-label fw-semibold">Ônus</label>
-                                        <input type="text" class="form-control" value="{{ processo.onus }}" readonly>
+                                        <input type="text" class="form-control" value="{{ (processo.onus or '')|upper }}" readonly>
                                     </div>
 
                                     <div class="col-md-4">
                                         <label class="form-label fw-semibold">Tipo</label>
-                                        <input type="text" class="form-control" value="{{ processo.tipo_cessao }}" readonly>
+                                        <input type="text" class="form-control" value="{{ (processo.tipo_cessao or '')|upper }}" readonly>
                                     </div>
 
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold">Origem/Cessionário</label>
                                         <input type="text" class="form-control"
-                                               value="{{ processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario }}" readonly>
+                                               value="{{ texto_orgao(processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario) }}" readonly>
                                     </div>
 
                                     <div class="col-md-3">

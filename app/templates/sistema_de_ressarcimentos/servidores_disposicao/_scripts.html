@@ -137,7 +137,7 @@ function renderTabela() {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" class="text-center">
+                <td colspan="5" class="text-center">
                     Nenhum registro encontrado
                 </td>
             </tr>
@@ -165,24 +165,26 @@ function renderTabela() {
         tbody.innerHTML += `
             <tr>
 
-                <td>${s.nome || "-"}</td>
-                <td>${s.vinculo || "-"}</td>
-                <td>${s.cessionario || "-"}</td>
-                <td>${s.data_inicio_cessao || "-"}</td>
-                <td>${s.data_retorno || s.data_fim_cessao || "-"}</td>
-
                 <td>
+                        <span class="pe-nome">${s.nome || "-"}</span>
+                        <span class="pe-linha2">Vínculo ${s.vinculo || "-"}</span>
+                    </td>
+                    <td class="pe-orgao">${s.cessionario || "-"}</td>
+                    <td>
+                        ${s.data_inicio_cessao || "-"}
+                        <span class="pe-linha2">até ${s.data_retorno || s.data_fim_cessao || "-"}</span>
+                    </td>
+                    <td>
+                        <span class="pe-status pe-status-${s.badge || "secondary"}">
+                            ${s.status || "Sem Status"}
+                        </span>
+                    </td>
 
-                    <span class="badge bg-${s.badge || "secondary"}">
-                        ${s.status || "Sem Status"}
-                    </span>
-
-                </td>
-
-                <td>
+                <td class="text-center">
 
                     <button
-                        class="btn btn-sm btn-outline-primary btnVisualizar"
+                        class="btn pe-btn-ver btnVisualizar"
+                            aria-label="Ver detalhes"
 
                         data-bs-toggle="modal"
                         data-bs-target="#modalServidor"
@@ -410,10 +412,10 @@ function renderGrafico(dados) {
 
                     tension: 0.4,
 
-                    borderColor: "#0d6efd",
+                    borderColor: "#188514",
 
                     backgroundColor:
-                        "rgba(13,110,253,0.2)",
+                        "rgba(24,133,20,0.12)",
 
                     fill: true,
 
@@ -470,7 +472,7 @@ function carregarCessionarios(data) {
 
 
     select.innerHTML =
-        `<option value="">Todos</option>`;
+        `<option value="">Todos os órgãos</option>`;
 
 
     data.cessionarios.forEach(nome => {
