@@ -397,6 +397,11 @@ if (btnLoteFinalizar) {
 const btn_bot_contracheque = document.getElementById("btnExecutarLoteContraCheque");
 btn_bot_contracheque.addEventListener("click", async () => {
     try {
+        const credenciais_expresso = await getCredentials("Expresso");
+        if (credenciais_expresso != true) {
+            return;
+        }
+
         travarPagina();
 
         var status = []
@@ -447,6 +452,11 @@ btn_bot_contracheque.addEventListener("click", async () => {
 
 async function carregar_pdf_contracheque(event) {
     try {
+        const credenciais_expresso = await getCredentials("Expresso");
+        if (credenciais_expresso != true) {
+            return;
+        }
+
         travarPagina();
         const row_event_target = event.target.closest("button").parentElement.parentElement.parentElement;
         const id_registro = row_event_target.cells[0].lastElementChild.value.trim();
