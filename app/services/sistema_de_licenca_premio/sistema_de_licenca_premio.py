@@ -2433,9 +2433,9 @@ def retornar_ficha_analise_service(id_requerimento: int, nro_processo: int, stat
         status_requerimento = int(status_requerimento)
 
         # Limpa o evento do Despacho concessório
-        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, evento_despacho_concessorio="")
-        if response.get("status") != "success":
-            raise ConnectionError("Não foi possível limpar o JSON do Despacho concessório.")
+        # response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, evento_despacho_concessorio="")
+        # if response.get("status") != "success":
+            # raise ConnectionError("Não foi possível limpar o JSON do Despacho concessório.")
 
     except Exception as e:
         logging.error("Service error: retornar_ficha_analise_service-01. Erro: %s", e)
