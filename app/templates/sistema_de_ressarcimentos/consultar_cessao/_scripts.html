@@ -322,7 +322,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            console.log("ID da cessão:", idCessao);
 
             try {
 
@@ -353,7 +352,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
                 }
 
-                console.log("Dados recebidos do backend:", cessao);
 
                 // ========================================================
                 // VÍNCULO DA LINHA
@@ -367,10 +365,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     // Se vier null, undefined ou vazio, limpa o campo.
                     campoVinculo.value = cessao.vinculo ?? "";
 
-                    console.log(
-                        `Vínculo da cessão ${idCessao}:`,
-                        campoVinculo.value || "(vazio)"
-                    );
 
                 } else {
 
@@ -689,11 +683,6 @@ async function restaurarDadosOriginaisCessao(idCessao) {
                 campo.value = String(valor);
             }
 
-            // Registra o resultado da restauração no console.
-            console.log(
-                `Restaurado ${nomeCampo}:`,
-                campo.value
-            );
         }
 
         // Informa que a restauração foi concluída.
@@ -806,7 +795,6 @@ async function finalizarCessao(idCessao) {
         // Converte o retorno da rota para JSON.
         const resultado = await resposta.json();
 
-        console.log("Resposta da finalização:", resultado);
 
         // TRATAMENTO DE ERRO:
         // Se a operação falhar, recupera os dados que já estão
@@ -1767,10 +1755,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 campoDataInicio.min = dataMinima;
 
-                console.log(
-                    "Data mínima para a nova cessão:",
-                    dataMinima
-                );
             }
         }
 
@@ -1796,7 +1780,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         preencherCampo("renovarObservacao", "");
 
-        console.log("Modal de renovação preenchido com sucesso.");*/
+        */
     }
 
     // ----------------------------------------------------
@@ -1832,10 +1816,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         try {
 
-            console.log(
-                "Consultando cessão para renovação:",
-                idCessao
-            );
 
             // -------------------------------------------
             // CONSULTA A CESSÃO NA ROTA EXISTENTE
@@ -1878,10 +1858,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
             }
 
-            console.log(
-                "Dados carregados para renovação:",
-                cessao
-            );
 
             // -------------------------------------------
             // PREENCHE O MODAL
@@ -2083,10 +2059,6 @@ if (formularioRenovacao && botaoConfirmarRenovacao) {
             // Converte a resposta para JSON.
             const resultado = await resposta.json();
 
-            console.log(
-                "Resposta da renovação:",
-                resultado
-            );
 
             // Trata erros retornados pela rota.
             if (

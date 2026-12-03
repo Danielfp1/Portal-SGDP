@@ -1917,7 +1917,6 @@ form.addEventListener("submit", async function (e) {
         // DADOS QUE SERÃO ENVIADOS
         // ==========================================
 
-        console.log( "DADOS QUE SERÃO ENVIADOS:", dadosParaEnviar);
 
         const response = await fetch("/sistema_de_ressarcimentos/cadastrar_cessao",
             {
@@ -1933,8 +1932,6 @@ form.addEventListener("submit", async function (e) {
 
         const texto = await response.text();
 
-        console.log("Resposta bruta da API:",texto);
-        console.log("Status HTTP:", response.status);
 
         // ==========================================
         // CONVERTE A RESPOSTA PARA JSON
@@ -1946,7 +1943,7 @@ form.addEventListener("submit", async function (e) {
             data = JSON.parse(texto);
 
         } catch (erroJson) {
-            console.error("A API não retornou JSON válido:", texto);
+            console.error("A API não retornou JSON válido.");
 
             alert(
                 "O servidor retornou uma resposta inválida. " +
@@ -1956,7 +1953,6 @@ form.addEventListener("submit", async function (e) {
             return;
         }
 
-        console.log("Resposta da API:", data);
 
         // ==========================================
         // TRATAMENTO DE ERRO
@@ -1968,7 +1964,7 @@ form.addEventListener("submit", async function (e) {
             data.status === "error" ||
             data.status === "erro"
         ) {
-            console.error("Erro retornado pela API:",data);
+            console.error("Erro retornado pela API.");
 
             if (data.codigo === "nao_efetivo") {
                 avisarServidorNaoEfetivo(data.message);
@@ -1994,7 +1990,7 @@ form.addEventListener("submit", async function (e) {
             data.sucesso === true || data.status === "success";
 
         if (!sucessoConfirmado) {
-            console.error("A API não confirmou o sucesso do cadastro:", data);
+            console.error("A API não confirmou o sucesso do cadastro.");
 
             alert(
                 data.erro ||
@@ -2010,7 +2006,6 @@ form.addEventListener("submit", async function (e) {
         // SUCESSO
         // ==========================================
 
-        console.log("Cadastro realizado com sucesso:", data);
 
         alert(
             data.mensagem ||
@@ -2148,7 +2143,6 @@ function limparCadastroCompleto() {
         campo.classList.remove("is-valid");
     });
 
-    console.log("Formulário de cadastro limpo e pronto para novo cadastro.");
 }
 
 

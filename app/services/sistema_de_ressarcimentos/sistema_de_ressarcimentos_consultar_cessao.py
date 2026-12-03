@@ -401,9 +401,6 @@ def autocomplete_service(termo: str, tipo: str, tipo_cessao: str):
         timeout=5
     )
 
-    print("STATUS API:", response.status_code)
-    print("RESPOSTA API:", response.text)
-
     response.raise_for_status()
 
     return response.json()
@@ -4198,9 +4195,6 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             timeout=30
         )
         
-        print(response.status_code)
-        print(response.text)
-
         if not response.ok:
             return {
                 "sucesso": False,
