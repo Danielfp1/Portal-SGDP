@@ -946,6 +946,40 @@
             return /[0-9A-Za-zÀ-ÖØ-öø-ÿ]/.test(String(termo || ''));
         }
 
+        function buscaTemLetra(termo) {
+
+            return /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(String(termo || ''));
+        }
+
+        function normalizarNomeBusca(texto) {
+
+            return String(texto || '')
+                .toLocaleLowerCase('pt-BR')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function linhaCasaBusca(row, termo) {
+
+            var texto = String(termo || '').trim();
+            if (!buscaRestringe(texto)) return true;
+
+            if (buscaTemLetra(texto)) {
+                var nome = normalizarNomeBusca(row && row.interessados);
+                var termoNome = normalizarNomeBusca(texto);
+                return !!termoNome && nome.indexOf(termoNome) >= 0;
+            }
+
+            var digitos = texto.replace(/\D/g, '');
+            if (!digitos) return true;
+
+            var processo = String(row && row.processo || '').replace(/\D/g, '');
+            if (processo.indexOf(digitos) >= 0) return true;
+
+            var cpf = String(row && row.cpf || '').replace(/\D/g, '');
+            return !!cpf && cpf.indexOf(digitos) >= 0;
+        }
+
         function textoBuscaDaUrl(params) {
 
             var busca = String(params.get('busca') || '').trim();
@@ -1065,13 +1099,12 @@
             };
         }
 
-        function filtrosIguais(a, b) {
+        function filtrosIguaisServidor(a, b) {
 
             return a.filtro_atribuicao === b.filtro_atribuicao
                 && a.filtro_status === b.filtro_status
                 && a.filtro_cre === b.filtro_cre
-                && a.filtro_unidade === b.filtro_unidade
-                && a.busca === b.busca;
+                && a.filtro_unidade === b.filtro_unidade;
         }
 
         function temFiltroAtivo(filtros) {
@@ -1397,6 +1430,14 @@
             selFiltroStatus.value = existe ? atual : 'todos';
         }
 
+        function aplicarBuscaLocal() {
+
+            filtroRestaurado = null;
+            gravarFiltrosNaUrl(filtrosListagem());
+            aplicarOrdemPosicao();
+            mostrarPagina(1);
+        }
+
         function agendarRecarregarPorBusca() {
 
             if (debounceBuscaTimer) {
@@ -1406,7 +1447,7 @@
             debounceBuscaTimer = setTimeout(function() {
 
                 debounceBuscaTimer = null;
-                recarregarPeloUsuario();
+                aplicarBuscaLocal();
             }, DEBOUNCE_BUSCA_MS);
         }
 
@@ -2210,7 +2251,10 @@
 
         function aplicarOrdemPosicao() {
 
-            var base = state.rowsBase || [];
+            var termo = textoBuscaAtual();
+            var base = (state.rowsBase || []).filter(function(row) {
+                return linhaCasaBusca(row || {}, termo);
+            });
             state.rowsAll = state.ordemPosicao ?
                 ordenarPorPosicao(base, state.ordemPosicao) :
                 base.slice();
@@ -2273,7 +2317,7 @@
                 filtroRestaurado = null;
                 var agora = filtrosListagem();
                 gravarFiltrosNaUrl(agora);
-                if (!filtrosIguais(pedido, agora)) {
+                if (!filtrosIguaisServidor(pedido, agora)) {
                     recarregarDoServidor();
                     return;
                 }
@@ -2313,8 +2357,7 @@
                         filtro_atribuicao: filtros.filtro_atribuicao,
                         filtro_status: filtros.filtro_status,
                         filtro_cre: filtros.filtro_cre,
-                        filtro_unidade: filtros.filtro_unidade,
-                        busca: filtros.busca
+                        filtro_unidade: filtros.filtro_unidade
                     }),
                 })
 
@@ -2474,7 +2517,7 @@
                         debounceBuscaTimer = null;
                     }
 
-                    recarregarPeloUsuario();
+                    aplicarBuscaLocal();
                 }
             });
         }
@@ -2488,7 +2531,7 @@
                     debounceBuscaTimer = null;
                 }
 
-                recarregarPeloUsuario();
+                aplicarBuscaLocal();
             });
         }
 
