@@ -823,11 +823,12 @@
     var editorDespachoFocado = null;
     var previewEhConcessorio = false;
     var previewEhCascaRevisao = false;
+    var previewTravaColchete = false;
     var idModeloRecomendado = '';
     var motivoModeloRecomendado = '';
     var OPCOES_MODELO_DESPACHO_FALLBACK = [
         { id: 'encaminhamento_gemos_corset', rotulo: 'Encaminhamento GEMOS e CORSET' },
-        { id: 'prorrogacao_sem_saldo', rotulo: 'Ciência à CRE (sem saldo)' },
+        { id: 'prorrogacao_sem_saldo', rotulo: 'Sem período aquisitivo a usufruir' },
         { id: 'ciencia_sem_direito', rotulo: 'Ciência à CRE (sem licença a usufruir)' },
         { id: 'concessorio_professor', rotulo: 'Concessório professor' },
         { id: 'concessorio_administrativo', rotulo: 'Concessório administrativo' },
@@ -843,7 +844,13 @@
 
     function modeloUsaCascaRevisaoDespacho(templateId) {
         return !!IDS_CONCESSORIO_DESPACHO[templateId]
-            || templateId === 'encaminhamento_gemos_corset';
+            || templateId === 'encaminhamento_gemos_corset'
+            || templateId === 'prorrogacao_sem_saldo';
+    }
+
+    function modeloTravaColcheteDespacho(templateId) {
+        return !!IDS_CONCESSORIO_DESPACHO[templateId]
+            || templateId === 'prorrogacao_sem_saldo';
     }
 
     var modalDespacho = document.getElementById('lp-analise-modal-despacho');
@@ -2771,7 +2778,7 @@
 
     function atualizarBotaoIncluirDespacho() {
         if (!btnIncluirDespacho) return;
-        var pendente = previewEhConcessorio && haColcheteVermelhoDespacho();
+        var pendente = previewTravaColchete && haColcheteVermelhoDespacho();
         var semBloco = previewEhConcessorio && !blocosProntosDespacho;
         btnIncluirDespacho.disabled = pendente || semBloco;
         if (avisoPendenteDespacho) {
@@ -3139,6 +3146,7 @@
             var templatePreview = String(data.template_id || campos.template_id || '').trim();
             previewEhConcessorio = !!IDS_CONCESSORIO_DESPACHO[templatePreview];
             previewEhCascaRevisao = modeloUsaCascaRevisaoDespacho(templatePreview);
+            previewTravaColchete = modeloTravaColcheteDespacho(templatePreview);
             if (toggleCoresRevisaoDespacho) toggleCoresRevisaoDespacho.checked = true;
             if (editorEnderecamento) {
                 editorEnderecamento.innerHTML = htmlDaSecaoDespacho(secoes, 'Endereçamento-assunto');
@@ -3170,7 +3178,7 @@
             setAlertaModalDespacho(campos.mensagem);
             return;
         }
-        if (previewEhConcessorio && haColcheteVermelhoDespacho()) {
+        if (previewTravaColchete && haColcheteVermelhoDespacho()) {
             setAlertaModalDespacho('Substitua os trechos em vermelho antes de incluir no SEI.');
             atualizarBotaoIncluirDespacho();
             return;
@@ -3312,6 +3320,7 @@
             editorDespachoFocado = null;
             previewEhConcessorio = false;
             previewEhCascaRevisao = false;
+            previewTravaColchete = false;
             aplicarEstadoCoresRevisaoDespacho();
         });
     }

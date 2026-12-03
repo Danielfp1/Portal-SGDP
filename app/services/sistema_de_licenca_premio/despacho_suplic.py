@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import os
 import re
+from datetime import date
 from typing import Any
 
 import requests
@@ -22,6 +23,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
 )
 from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
     contas_texto_prorrogacao,
+    frase_tempo_servico,
+    frases_usufruiu_todas,
     texto_discriminacao_quinquenios,
     html_lista_periodos,
     html_lista_periodos_fruicao,
@@ -71,6 +74,7 @@ IDS_CONCESSORIO_TEXTO_NOVO = frozenset({
 })
 ID_ENCAMINHAMENTO_GEMOS_CORSET = "encaminhamento_gemos_corset"
 ID_CONCESSORIO_PRORROGACAO = "concessorio_prorrogacao"
+ID_USUFRUIU_TODAS = "prorrogacao_sem_saldo"
 NOME_GEMOS = "Gerência de Modulação dos Servidores"
 STATUS_DESPACHO_CONCESSORIO = 8
 MENSAGEM_SEM_RANKING_CONCESSORIO = (
@@ -113,6 +117,16 @@ TOKENS_HTML_DESPACHO = frozenset({
     "citacao_gemos",
     "bloco_gemos",
     "bloco_corset",
+    "relato_quinquenios",
+    "conta_usufruidos",
+    "conta_pendente",
+    "bloco_aplicacao",
+    "aviso_cargo",
+    "conclusao",
+    "trecho_tempo",
+    "trecho_legitimidade",
+    "bloco_afastamentos",
+    "abertura_lei",
 })
 CHAVES_REVISAO_PRORROGACAO = frozenset({
     "cpf",
@@ -1174,6 +1188,299 @@ def _preencher_encaminhamento_gemos_corset(
     valores["ancora_ficha"] = ""
 
 
+def _flexao_usufruiu_todas(sexo: Any) -> dict[str, str]:
+    """
+    Concordância de quem já usufruiu todas.
+    Fica na cor do texto. Sem M ou F, a forma com (a).
+    """
+    base = _flexao_prorrogacao(sexo)
+    codigo = str(sexo or "").strip().casefold()
+    if codigo in {"f", "feminino"}:
+        extra = {
+            "jurisdicionado": "jurisdicionada",
+            "cientificado": "Cientificada a servidora",
+        }
+    elif codigo in {"m", "masculino"}:
+        extra = {
+            "jurisdicionado": "jurisdicionado",
+            "cientificado": "Cientificado o servidor",
+        }
+    else:
+        extra = {
+            "jurisdicionado": "jurisdicionado(a)",
+            "cientificado": "Cientificado(a) o(a) servidor(a)",
+        }
+    return {**base, **extra}
+
+
+def _paragrafo_usufruiu(miolo: str) -> str:
+    return f'<p class="Texto_Justificado_Recuo_Primeira_Linha">{miolo}</p>'
+
+
+def _trecho_nomeacao_usufruiu(data_inicio: Any, nomeado: str) -> str:
+    """
+    O trecho inteiro vai em azul, com a vírgula e o espaço.
+    Sem data, sai da frase e não vira colchete.
+    """
+    data = _data_dia_br(data_inicio)
+    if not data:
+        return ""
+    return _span_revisao(f"{nomeado} em {data}, ", CLASSE_REVISAO_SISTEMA)
+
+
+def _bloco_aplicacao_usufruiu(frases: dict[str, Any], artigo_servidor: str) -> str:
+    """Parágrafos da aplicação aos assentamentos. Sem relato, um colchete só."""
+    if not frases.get("relato"):
+        return _paragrafo_usufruiu(
+            _span_revisao(
+                "[quinquênios usufruídos e interrompidos]",
+                CLASSE_REVISAO_PENDENTE,
+            )
+        )
+    pessoa = html.escape(artigo_servidor, quote=True)
+    partes: list[str] = []
+    if frases.get("aplicacao_usufruidos"):
+        partes.append(_paragrafo_usufruiu(
+            "Aplicadas tais premissas aos assentamentos funcionais, tem-se que "
+            + _span_revisao(frases["aplicacao_usufruidos"], CLASSE_REVISAO_SISTEMA)
+            + "."
+        ))
+    if frases.get("fechamento_usufruidos"):
+        partes.append(_paragrafo_usufruiu(
+            _span_revisao(frases["fechamento_usufruidos"], CLASSE_REVISAO_SISTEMA)
+            + f" a que {pessoa} fez jus."
+        ))
+    if frases.get("aplicacao_interrompidos"):
+        partes.append(_paragrafo_usufruiu(
+            _span_revisao(frases["aplicacao_interrompidos"], CLASSE_REVISAO_SISTEMA)
+        ))
+    return "".join(partes)
+
+
+def _trecho_tempo_usufruiu(inicio: Any, dias_averbacao: Any, professor: bool) -> str:
+    """Tempo e averbação em azul. Sem nomeação, o colchete inteiro. Sem averbação, só esse pedaço."""
+    frase = frase_tempo_servico(inicio, dias_averbacao, professor=professor, referencia=date.today())
+    if not frase["tempo"]:
+        return _span_revisao(
+            "[tempo de serviço, prestação ao Estado e averbação]",
+            CLASSE_REVISAO_PENDENTE,
+        )
+    tempo = _span_revisao(frase["tempo"], CLASSE_REVISAO_SISTEMA)
+    if frase["averbacao"] == "desconhecida":
+        return (
+            tempo
+            + ", "
+            + _span_revisao("[prestação ao Estado e averbação]", CLASSE_REVISAO_PENDENTE)
+        )
+    if not frase["complemento"]:
+        return tempo
+    return tempo + ", " + _span_revisao(frase["complemento"], CLASSE_REVISAO_SISTEMA)
+
+
+def _trecho_legitimidade_usufruiu(modo: str, de_servidor: str) -> str:
+    """O parêntese sai quando não cabe. Licença médica conhecida entra em azul."""
+    if modo == "nao":
+        return ""
+    if modo == "medica":
+        pessoa = html.escape(de_servidor, quote=True)
+        return (
+            " - "
+            + _span_revisao("as licenças médicas", CLASSE_REVISAO_SISTEMA)
+            + f" {pessoa} "
+            + _span_revisao(
+                "são todas regulares e foram devidamente concedidas",
+                CLASSE_REVISAO_SISTEMA,
+            )
+            + " -"
+        )
+    return (
+        " - "
+        + _span_revisao("[legitimidade dos afastamentos]", CLASSE_REVISAO_PENDENTE)
+        + " -"
+    )
+
+
+def _bloco_afastamentos_usufruiu(frases: dict[str, Any]) -> str:
+    """Sem suspensão nem interrupção, o parágrafo sai. Sigla faltando deixa o colchete."""
+    modo = frases.get("afastamentos") or "vermelho"
+    if modo == "nao":
+        return ""
+    partes: list[str] = []
+    texto = str(frases.get("descricao_afastamentos") or "")
+    if texto:
+        partes.append(_paragrafo_usufruiu(
+            "<i>" + _span_revisao(texto, CLASSE_REVISAO_SISTEMA) + "</i>"
+        ))
+    if modo != "texto":
+        partes.append(_paragrafo_usufruiu(
+            "<i>"
+            + _span_revisao(
+                "[descrever os afastamentos que suspenderam ou interromperam cada período]",
+                CLASSE_REVISAO_PENDENTE,
+            )
+            + "</i>"
+        ))
+    return "".join(partes)
+
+
+def _abertura_lei_usufruiu(frases: dict[str, Any]) -> str:
+    """A frase do reinício sai quando a contagem não esbarra na lei de 2020."""
+    modo = frases.get("reinicio") or "vermelho"
+    if modo == "nao":
+        return ""
+    if modo == "data" and frases.get("reinicio_data"):
+        return _span_revisao(
+            "A contagem reiniciada em "
+            f"{frases['reinicio_data']} não teve como se completar. ",
+            CLASSE_REVISAO_SISTEMA,
+        )
+    return (
+        _span_revisao(
+            "[contagem reiniciada que não se completou antes da lei]",
+            CLASSE_REVISAO_PENDENTE,
+        )
+        + " "
+    )
+
+
+def _clausula_reinicio_usufruiu(frases: dict[str, Any]) -> str:
+    modo = frases.get("reinicio") or "vermelho"
+    if modo == "nao":
+        return ""
+    if modo == "data" and frases.get("reinicio_data"):
+        fato = _span_revisao(
+            f"a contagem reiniciada em {frases['reinicio_data']}",
+            CLASSE_REVISAO_SISTEMA,
+        )
+    else:
+        fato = _span_revisao(
+            "[contagem que não se completou antes da extinção do instituto]",
+            CLASSE_REVISAO_PENDENTE,
+        )
+    return (
+        f", sem que {fato} pudesse completar-se antes da extinção do instituto "
+        "pela Lei estadual nº 20.757/2020"
+    )
+
+
+def _conclusao_usufruiu(
+    frases: dict[str, Any],
+    *,
+    prorrogacao: bool,
+    artigo_interessado: str,
+) -> str:
+    """Conclusão. Prorrogação e concessão mudam o pedido e o fecho."""
+    objeto = "prorrogação" if prorrogacao else "concessão"
+    fecho = (
+        "nova concessão, prorrogação ou fracionamento"
+        if prorrogacao else "nova concessão"
+    )
+    ordinais = _azul_ou_pendente(frases.get("ordinais", ""), "[quinquênios usufruídos]")
+    meses = _azul_ou_pendente(frases.get("meses", ""), "[meses usufruídos]")
+    passo = ""
+    periodos = frases.get("periodos_interrompidos") or ""
+    if periodos:
+        motivo_txt = str(frases.get("motivo") or "")
+        if motivo_txt:
+            motivo = _span_revisao(motivo_txt, CLASSE_REVISAO_SISTEMA)
+        else:
+            motivo = _span_revisao("[motivo da interrupção]", CLASSE_REVISAO_PENDENTE)
+        verbo = "foi interrompido" if frases.get("um_interrompido") else "foram interrompidos"
+        passo = (
+            ", ao passo que "
+            + _span_revisao(periodos, CLASSE_REVISAO_SISTEMA)
+            + f" {verbo}, em razão de {motivo}"
+        )
+    pessoa = html.escape(artigo_interessado, quote=True)
+    return (
+        "Conclui-se pelo <b>indeferimento</b> do pedido de "
+        f"{objeto} de licença-prêmio, porquanto {pessoa} implementou e usufruiu "
+        f"integralmente {ordinais}, totalizando {meses} de afastamento{passo}, "
+        "nos termos dos arts. 112 e 113 da Lei estadual nº 13.909/2001"
+        f"{_clausula_reinicio_usufruiu(frases)}, inexistindo, portanto, saldo de período "
+        f"adquirido e não fruído apto a autorizar {fecho}."
+    )
+
+
+def _aviso_cargo_usufruiu(professor: bool) -> str:
+    """A minuta colada é a do magistério. Cargo administrativo trava o incluir."""
+    if professor:
+        return ""
+    return _paragrafo_usufruiu(
+        _span_revisao(
+            "[minuta do magistério; reescrever os fundamentos se o cargo não for de professor]",
+            CLASSE_REVISAO_PENDENTE,
+        )
+    )
+
+
+def _preencher_usufruiu_todas(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    dados: dict[str, Any],
+) -> None:
+    """
+    Teor de quem já usufruiu todas.
+    Gozo em curso escreve prorrogação. Sem gozo, concessão.
+    A concordância fica na cor do texto.
+    """
+    flexao = _flexao_usufruiu_todas(dados.get("sexo"))
+    valores.update(flexao)
+    prorrogacao = bool(_data_dia_br(tokens.get("gozo_em_curso_inicio")))
+    if prorrogacao:
+        valores["objeto_pedido"] = "prorrogação"
+        valores["deferir_objeto"] = "a prorrogação requerida"
+        valores["nome_figura"] = "A prorrogação"
+    else:
+        valores["objeto_pedido"] = "concessão"
+        valores["deferir_objeto"] = "o requerimento"
+        valores["nome_figura"] = "A concessão"
+    valores["frase_destino_cre"] = _frase_destino_prorrogacao(
+        dados.get("cre"), dados.get("lotacao"),
+    )
+    valores["trecho_nomeacao"] = _trecho_nomeacao_usufruiu(
+        dados.get("data_inicio_vinculo"),
+        flexao.get("nomeado", "nomeado(a)"),
+    )
+    professor = _eh_professor_lp(tokens.get("tipo_cargo"), dados.get("cargo_atual"))
+    frases = frases_usufruiu_todas(
+        tokens.get("quinquenios"),
+        tokens.get("meses_usufruidos"),
+    )
+    valores["trecho_tempo"] = _trecho_tempo_usufruiu(
+        dados.get("data_inicio_vinculo"),
+        tokens.get("dias_averbacao"),
+        professor,
+    )
+    valores["trecho_legitimidade"] = _trecho_legitimidade_usufruiu(
+        str(frases.get("legitimidade") or "vermelho"),
+        flexao.get("de_servidor", "do(a) servidor(a)"),
+    )
+    valores["bloco_afastamentos"] = _bloco_afastamentos_usufruiu(frases)
+    valores["abertura_lei"] = _abertura_lei_usufruiu(frases)
+    valores["relato_quinquenios"] = _azul_ou_pendente(
+        frases.get("relato", ""),
+        "[quinquênios usufruídos e interrompidos]",
+    )
+    valores["conta_usufruidos"] = _azul_ou_pendente(
+        frases.get("conta_usufruidos", ""),
+        "[quinquênios usufruídos]",
+    )
+    valores["conta_pendente"] = _azul_ou_pendente(
+        frases.get("conta_pendente", ""),
+        "[quinquênio pendente de gozo]",
+    )
+    valores["bloco_aplicacao"] = _bloco_aplicacao_usufruiu(
+        frases, flexao.get("artigo_servidor", "o(a) servidor(a)"),
+    )
+    valores["conclusao"] = _conclusao_usufruiu(
+        frases,
+        prorrogacao=prorrogacao,
+        artigo_interessado=flexao.get("artigo_interessado", "o(a) interessado(a)"),
+    )
+    valores["aviso_cargo"] = _aviso_cargo_usufruiu(professor)
+
+
 def montar_conteudo_secoes_despacho_suplic(
     vinculo_id: int | str,
     nome_analista: str | None = None,
@@ -1308,6 +1615,7 @@ def montar_conteudo_secoes_despacho_suplic(
     texto_novo = template_escolhido in IDS_CONCESSORIO_TEXTO_NOVO
     eh_encaminhamento = template_escolhido == ID_ENCAMINHAMENTO_GEMOS_CORSET
     eh_prorrogacao = template_escolhido == ID_CONCESSORIO_PRORROGACAO
+    eh_usufruiu_todas = template_escolhido == ID_USUFRUIU_TODAS
     if texto_novo:
         _preencher_concessorio_texto_novo(valores, tokens, dados)
     if eh_prorrogacao:
@@ -1323,6 +1631,8 @@ def montar_conteudo_secoes_despacho_suplic(
                 gemos=_texto_token(tokens.get("evento_despacho_gemos")),
             ),
         )
+    if eh_usufruiu_todas:
+        _preencher_usufruiu_todas(valores, tokens, dados)
     if eh_encaminhamento:
         _preencher_encaminhamento_gemos_corset(
             valores,
@@ -1350,6 +1660,17 @@ def montar_conteudo_secoes_despacho_suplic(
             chaves_revisao=CHAVES_REVISAO_ENCAMINHAMENTO,
         )
     elif eh_prorrogacao:
+        enderecamento = _substituir_placeholders_concessorio(
+            enderecamento,
+            valores,
+            chaves_revisao=CHAVES_REVISAO_PRORROGACAO,
+        )
+        corpo = _substituir_placeholders_concessorio(
+            corpo,
+            valores,
+            chaves_revisao=CHAVES_REVISAO_PRORROGACAO,
+        )
+    elif eh_usufruiu_todas:
         enderecamento = _substituir_placeholders_concessorio(
             enderecamento,
             valores,
