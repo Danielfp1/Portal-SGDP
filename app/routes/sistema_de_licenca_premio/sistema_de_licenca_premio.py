@@ -108,7 +108,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     atribuir_processo_lp_portal_service,
     marcar_nao_lp_portal_service,
     buscar_registros_automaçoes,
-    inlcuir_despachos_e_prints,
+    incluir_despachos_e_prints,
     inserir_sei_documento_indeferido_service,
     read_detalhes_requerimento_indefericao_doc_service,
     lista_requerimentos_analise_sgdp_service,
@@ -2751,7 +2751,7 @@ def automacoes_page():
         if acao == "DESPACHO":
             ids = dados["ids"]
             bloco = dados["bloco"]
-            response = inlcuir_despachos_e_prints(ids, bloco)
+            response = incluir_despachos_e_prints(ids, bloco)
             return response
 
         if acao == "ENCAMINHAMENTO":

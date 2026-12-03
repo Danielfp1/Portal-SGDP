@@ -1680,7 +1680,7 @@ def buscar_registros_automaçoes():
         return {"status": "error", "message": f"Não foi possível buscar os registros da página de automações. - Erro no portal: {str(e)}"}
 
 
-def inlcuir_despachos_e_prints(ids: list, bloco: str):
+def incluir_despachos_e_prints(ids: list, bloco: str):
     """
     Função responsável por incluir os prints, despachos e encaminhar os processos selecionados
     """
@@ -1691,8 +1691,13 @@ def inlcuir_despachos_e_prints(ids: list, bloco: str):
     if data["status"] == "error":
         return data
 
-    caminho_base = Path(r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints")
-    idUnidade = 11159 # GEFOP
+    caminho_base = Path(r"Z:\SUPGDP\SISTEMA_SGDP\licenca_premio\prints").resolve()
+    caminho_template = Path(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html")
+    idUnidade = 11159  # GEFOP
+
+    # Lê o template HTML uma única vez fora do loop
+    with open(caminho_template, "r", encoding="utf-8") as f:
+        corpoTexto = f.read()
 
     for processo in data["dados_processos"]:
         try:
@@ -1729,8 +1734,7 @@ def inlcuir_despachos_e_prints(ids: list, bloco: str):
             for index, p in enumerate(prints):
                 
                 # Verifica se o print já foi inserido no SEI
-                evento = p.get("evento")
-                if evento:
+                if p.get("evento"):
                     continue
 
                 # Separa os valores mais importantes
@@ -1751,19 +1755,25 @@ def inlcuir_despachos_e_prints(ids: list, bloco: str):
                     raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
 
                 processo["eventos_json"]["rhnet"]["prints"][index]["evento"] = resposta_anexo_data["data"]["DocumentoFormatado"]
-                processo["eventos_json"]["rhnet"]["prints"][index]["link"] = resposta_anexo_data["data"]['LinkAcesso']
+                processo["eventos_json"]["rhnet"]["prints"][index]["link"] = resposta_anexo_data["data"]["LinkAcesso"]
                 atualizar_registro(processo["id"], processo["eventos_json"])
 
-            # Exclui a pasta dos prints após todos terem sido inseridos no SEI
-            pasta = caminho_base / numero_processo / str(processo['vinculo'])
-            if pasta.exists():
-                shutil.rmtree(pasta)
+            # ------------------ Remover arquivos locais após upload ------------------
 
-            #------------------ Inserir o documento ------------------
+            for p in prints:
+                arquivo_print = Path(p["caminho"]).resolve()
+                if caminho_base in arquivo_print.parents and arquivo_print.is_file():
+                    arquivo_print.unlink(missing_ok=True)
 
-            # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-            with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_sgdp_conclusivo.html", "r", encoding="utf-8") as f:
-                corpoTexto = f.read()
+            if numero_processo:
+                pasta = (caminho_base / numero_processo / str(processo['vinculo'])).resolve()
+                if caminho_base in pasta.parents and pasta.is_dir():
+                    try:
+                        pasta.rmdir()
+                    except OSError:
+                        pass
+
+            # ------------------ Inserir o documento ------------------
 
             funcao_despacho = str(processo.get("funcao") or "").strip()
             if not funcao_despacho:
@@ -1778,7 +1788,7 @@ def inlcuir_despachos_e_prints(ids: list, bloco: str):
             if not response_concessorio_data['data']:
                 raise Exception("Erro: Não foi possível obter o link do documento de concessao no SEI.")
             link_concessorio = response_concessorio_data['data']['LinkAcesso']
-            tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo['eventos_json']['evento_despacho_concessorio']}</a>'
+            tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo["eventos_json"]["evento_despacho_concessorio"]}</a>'
 
             # Substitui os placeholders
             corpoTextoProcessado = corpoTexto.replace("@nome_servidor@", processo['nome'])
