@@ -10,7 +10,7 @@ import threading
 # Imports de terceiros
 from datetime import date, datetime
 from email.utils import parsedate_to_datetime
-from flask import Blueprint, flash, redirect, request, url_for, render_template, jsonify, current_app, session
+from flask import Blueprint, flash, redirect, request, url_for, render_template, jsonify, current_app, session, send_file
 from werkzeug.utils import secure_filename
 
 # Imports locais
@@ -21,6 +21,7 @@ from app.services.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas 
     obter_status_job,
     registrar_job_atualizacao,
     solicitar_cancelamento_job,
+    gerar_excel_dashboard_faltas_service
 )
 
 ################################################################################################################################################################################################
@@ -172,3 +173,41 @@ def cancelar_atualizacao(job_id: str):
         "status": "cancelamento_solicitado",
         "mensagem": "Interrupção solicitada. Aguardando reversão segura...",
     })
+
+@sistema_de_relatorio_de_faltas_blueprint.route("/exportar_excel", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def exportar_excel_faltas():
+    hoje = date.today()
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
+
+    coordenacoes_restritas_ids = None
+    if nivel_acesso < 2:
+        modulacoes = session.get("modulacao") or []
+        if isinstance(modulacoes, dict):
+            modulacoes = [modulacoes]
+        coordenacoes_restritas_ids = [
+            mod["unidade"]["coordenacao_regional_id"]
+            for mod in modulacoes
+            if modulacao_esta_ativa(mod, hoje)
+        ]
+
+    filtros_ui = request.get_json(silent=True) or {}
+
+    try:
+        arquivo_excel, nome_arquivo = gerar_excel_dashboard_faltas_service(
+            coordenacoes_restritas_ids=coordenacoes_restritas_ids,
+            filtros_ui=filtros_ui,
+        )
+
+        return send_file(
+            arquivo_excel,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            as_attachment=True,
+            download_name=nome_arquivo,
+        )
+    except Exception as e:
+        return jsonify({
+            "status": "erro",
+            "mensagem": f"Falha ao gerar arquivo Excel: {str(e)}",
+        }), 500

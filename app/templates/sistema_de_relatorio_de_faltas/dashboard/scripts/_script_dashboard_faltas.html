@@ -370,7 +370,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 1B. Superior Esquerdo (Com coordenação selecionada): Início do Mês vs. Atual da Coordenação
+    // 1B. Superior Esquerdo (Com coordenação selecionada): Início do Mês vs. Atual lado a lado
     function renderChartHistoricoCoordenacaoUnica(coordIdSelecionada) {
         const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
         const titulo = document.getElementById("titulo-chart-coordenacoes");
@@ -388,7 +388,7 @@ document.addEventListener("DOMContentLoaded", function () {
             : (coordObj ? coordObj.nome : "Coordenação Selecionada");
 
         titulo.textContent = "Comparativo no Mês: Início do Mês vs. Atual";
-        subtitulo.textContent = `${nomeCoord} — Total de Faltas, Servidores c/ Falta e Servidores c/ Atraso`;
+        subtitulo.textContent = `${nomeCoord} — Evolução por indicador`;
 
         const inicial = histCoord
             ? histCoord.inicial
@@ -404,28 +404,45 @@ document.addEventListener("DOMContentLoaded", function () {
         chartCoordInstance = new Chart(ctx, {
             type: "bar",
             data: {
-                labels: ["Início do Mês", "Atual"],
+                labels: ["Total de Faltas", "Servidores c/ Falta", "Servidores c/ Atraso"],
                 datasets: [
                     {
-                        label: "Total de Faltas",
-                        data: [inicial.falta || 0, atual.falta || 0],
-                        backgroundColor: "#dc3545",
-                        borderRadius: 6,
-                        barPercentage: 0.65
+                        label: "Início do Mês",
+                        data: [
+                            inicial.falta || 0,
+                            inicial.num_servidores_falta || 0,
+                            inicial.num_servidores_atraso || 0
+                        ],
+                        backgroundColor: [
+                            "rgba(220, 53, 69, 0.38)",
+                            "rgba(245, 158, 11, 0.42)",
+                            "rgba(13, 110, 253, 0.38)"
+                        ],
+                        borderColor: [
+                            "#dc3545",
+                            "#f59e0b",
+                            "#0d6efd"
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        barPercentage: 0.75,
+                        categoryPercentage: 0.65
                     },
                     {
-                        label: "Servidores c/ Falta",
-                        data: [inicial.num_servidores_falta || 0, atual.num_servidores_falta || 0],
-                        backgroundColor: "#f59e0b",
-                        borderRadius: 6,
-                        barPercentage: 0.65
-                    },
-                    {
-                        label: "Servidores c/ Atraso",
-                        data: [inicial.num_servidores_atraso || 0, atual.num_servidores_atraso || 0],
-                        backgroundColor: "#0d6efd",
-                        borderRadius: 6,
-                        barPercentage: 0.65
+                        label: "Atual",
+                        data: [
+                            atual.falta || 0,
+                            atual.num_servidores_falta || 0,
+                            atual.num_servidores_atraso || 0
+                        ],
+                        backgroundColor: [
+                            "#dc3545",
+                            "#f59e0b",
+                            "#0d6efd"
+                        ],
+                        borderRadius: 5,
+                        barPercentage: 0.75,
+                        categoryPercentage: 0.65
                     }
                 ]
             },
@@ -435,7 +452,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 plugins: {
                     legend: {
                         display: true,
-                        position: "top"
+                        position: "top",
+                        labels: {
+                            // Garante uma amostra neutra na legenda já que cada barra tem sua própria cor semântica
+                            generateLabels: (chart) => {
+                                return chart.data.datasets.map((dataset, i) => ({
+                                    text: dataset.label,
+                                    fillStyle: i === 0 ? "rgba(108, 117, 125, 0.35)" : "#495057",
+                                    strokeStyle: "#495057",
+                                    lineWidth: i === 0 ? 1 : 0,
+                                    hidden: !chart.isDatasetVisible(i),
+                                    datasetIndex: i
+                                }));
+                            }
+                        }
                     },
                     tooltip: {
                         callbacks: {
@@ -1057,6 +1087,82 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             });
         }
+    }
+    
+    // =========================================================================
+    // EXPORTAÇÃO PARA EXCEL COM OS FILTROS ATIVOS
+    // =========================================================================
+
+    const btnExportarExcel = document.getElementById("btn-exportar-excel");
+
+    if (btnExportarExcel) {
+        btnExportarExcel.addEventListener("click", async function () {
+            const textoOriginal = btnExportarExcel.innerHTML;
+            btnExportarExcel.disabled = true;
+            btnExportarExcel.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Gerando Excel...</span>`;
+
+            const inputTextoCoord = dropdownCoord.querySelector(".selected-item input");
+            const inputTextoUnidade = dropdownUnidade.querySelector(".selected-item input");
+
+            const payloadFiltros = {
+                coordenacao_id: hiddenCoord.value || "",
+                coordenacao_label: inputTextoCoord ? inputTextoCoord.value.trim() : "",
+                modo_coordenacao: hiddenModoCoord.value || "todos",
+                unidade_id: hiddenUnidade.value || "",
+                unidade_label: hiddenCoord.value && inputTextoUnidade ? inputTextoUnidade.value.trim() : "Todas as unidades",
+                busca: inputBusca.value.trim(),
+                apenas_atraso: checkApenasAtraso.checked,
+                apenas_falta: checkApenasFalta.checked,
+                so_atraso: checkSoAtraso.checked,
+                so_falta: checkSoFalta.checked,
+            };
+
+            const headers = {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+            };
+
+            const csrfInput = document.querySelector("input[name='csrf_token']");
+            if (csrfInput) {
+                headers["X-CSRFToken"] = csrfInput.value;
+            }
+
+            try {
+                const response = await fetch("{{ url_for('.exportar_excel_faltas') }}", {
+                    method: "POST",
+                    headers: headers,
+                    body: JSON.stringify(payloadFiltros),
+                });
+
+                if (!response.ok) {
+                    const erroData = await response.json().catch(() => ({}));
+                    alert(erroData.mensagem || "Não foi possível exportar a planilha Excel.");
+                    return;
+                }
+
+                // Extrai o nome do arquivo vindo do header Content-Disposition
+                const disposition = response.headers.get("Content-Disposition") || "";
+                const matchNome = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                const nomeArquivo = matchNome
+                    ? matchNome[1].replace(/['"]/g, "")
+                    : "Relatorio_Faltas.xlsx";
+
+                const blob = await response.blob();
+                const urlBlob = window.URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = urlBlob;
+                link.download = nomeArquivo;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(urlBlob);
+            } catch (err) {
+                alert("Erro de comunicação ao tentar gerar o arquivo Excel.");
+            } finally {
+                btnExportarExcel.disabled = false;
+                btnExportarExcel.innerHTML = textoOriginal;
+            }
+        });
     }
 });
 </script>
