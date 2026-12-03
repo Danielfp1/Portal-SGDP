@@ -28,7 +28,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 
 # Imports locais
 from app.config.requests import requests_session
-from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_consultar_documento
+from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_consultar_documento, requisicao_disponibilizar_bloco, requisicao_consultar_bloco
 from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.cargo_ficha import (
@@ -53,6 +53,9 @@ from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_c
 # Globais
 ################################################################################################################################################################################################
 UNIDADE_SUPLIC = 12479
+UNIDADE_GABINETE = 405
+UNIDADE_GEVAN = 11158
+UNIDADE_GEFOP = 11159
 
 ################################################################################################################################################################################################
 # Serviços
@@ -2082,7 +2085,7 @@ def inserir_sei_documento_indeferido_service(id_requerimento: int | str, nro_pro
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": evento_despacho_indeferido}
 
 
-def update_eventos_json_processos_service(id_requerimento: int, nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None) -> dict:
+def update_eventos_json_processos_service(id_requerimento: int, nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None, rhnet: dict = None, conclusivo: dict = None) -> dict:
     try:
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_eventos_json_processos",
                                         json={
@@ -2096,7 +2099,9 @@ def update_eventos_json_processos_service(id_requerimento: int, nro_processo: in
                                             "evento_ficha_analise": evento_ficha_analise,
                                             "evento_despacho_concessorio": evento_despacho_concessorio,
                                             "evento_despacho_indeferido": evento_despacho_indeferido,
-                                            "evento_prints": evento_prints
+                                            "evento_prints": evento_prints,
+                                            "rhnet": rhnet,
+                                            "conclusivo": conclusivo
                                         },
                                         timeout=300
                                     )
@@ -2374,28 +2379,61 @@ def lista_filtros_requerimentos_lp_service() -> dict:
 
 def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
     try:
-        unidade_suplic = UNIDADE_SUPLIC
         bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
         bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
         anotacao = encaminhar_docs_bloco_data.get("anotacao")
 
-        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=unidade_suplic, unidade_destino=unidade_suplic, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
+        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=UNIDADE_SUPLIC, unidade_destino=UNIDADE_SUPLIC, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
         if response[0]:
             raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
 
-        data = ""
-        if response[1]:
-            data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
-        if response[2]:
-            data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
-        if data:
-            raise ConnectionError(data)
+        # data = ""
+        # if response[1]:
+            # data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
+        # if response[2]:
+            # data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
+        # if data:
+            # raise ConnectionError(data)
 
     except Exception as e:
         logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
-        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
+        tentativa = 1
+        unidade = ""
+        gabinete = False
+        gevan = False
+        while tentativa <= 5:
+            try:
+                if not gabinete:
+                    response = requisicao_disponibilizar_bloco(idUnidade=UNIDADE_GABINETE, idBloco=bloco_destino)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GABINETE}\".")
+                        unidade = UNIDADE_GABINETE
+                        raise ConnectionError(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GABINETE}\".")
+                    else:
+                        gabinete = True
+
+                if not gevan:
+                    response = requisicao_disponibilizar_bloco(idUnidade=UNIDADE_GEVAN, idBloco=bloco_destino)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        logging.error(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GEVAN}\".")
+                        unidade = UNIDADE_GEVAN
+                        raise ConnectionError(f"Não foi possível disponibilizar o bloco \"{bloco_destino}\" na unidade \"{UNIDADE_GEVAN}\".")
+                    else:
+                        gevan = True
+                tentativa = 6
+
+            except Exception as e:
+                logging.error(f"Não foi possível disponibilizar o bloco na unidade(s) requisitada. Tentativa: {tentativa}; unidade: {unidade}.")
+                tentativa = tentativa + 1
+                if tentativa > 5:
+                    return {"status": "error", "message": f"{str(e)}", "data": ""}
+                time.sleep(1)
+        else:
+            return {"status": "success", "message": "Ação completada com sucesso!", "data": ""}
 
 
 def retornar_ficha_analise_service(id_requerimento: int, nro_processo: int, status_requerimento: int = 5) -> dict:
@@ -2454,3 +2492,155 @@ def listar_blocos_assinaturas_service():
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Ação completada com sucesso!", "data": lista_blocos_assinaturas}
+
+
+def checar_assinaturas_bloco_service(bloco_assinatura: int):
+    try:
+        bloco_assinatura = int(bloco_assinatura)
+
+        response = requisicao_consultar_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco_assinatura, sinRetornarProtocolos="S")
+        response = response.json()
+        protocolocos = response.get("data").get("Protocolos")
+
+        for documento in protocolocos:
+            lista_ausentes = set()
+            lista_assinaturas = [assinatura.get("CargoFuncao") for assinatura in documento.get("Assinaturas")]
+            gerente = True if "Gerente" in lista_assinaturas else False
+            superintendente = True if "Superintendente" in lista_assinaturas else False
+            secretaria = True if "Secretário(a) de Estado" in lista_assinaturas else False
+
+            if not gerente: lista_ausentes.add("Gerente")
+            if not superintendente: lista_ausentes.add("Superintendente")
+            if not secretaria: lista_ausentes.add("Secretário(a) de Estado")
+            
+            if lista_ausentes:
+                ausente = ", ".join(lista_ausentes)
+                return {"status": "erro", "message": f"Pelo menos um documento presente no bloco encontra-se sem uma das assinaturas; Documento: \"{documento.get("ProtocoloFormatado")}\" Assinatura ausente: \"{ausente}\"", "data": ""}
+        else:
+            return {"status": "success", "message": "Todos os documentos presente no bloco encontram-se com as devidas assinaturas!", "data": ""}
+    except Exception as e:
+        logging.error("Service error: checar_assinaturas_bloco_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+
+
+def tramitar_documentos_bloco_service(bloco_assinatura: int):
+    try:
+        bloco_assinatura = int(bloco_assinatura)
+
+        response = checar_assinaturas_bloco_service(bloco_assinatura=bloco_assinatura)
+        if response.get("status") != "success":
+            return response
+
+        response = requisicao_consultar_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco_assinatura, sinRetornarProtocolos="S")
+        response = response.json()
+        protocolocos = response.get("data").get("Protocolos")
+
+        for documento in protocolocos:
+            try:
+                nro_documento = documento.get("ProtocoloFormatado")
+                dados_documento = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=nro_documento)
+                dados_processo = dados_documento.json()
+                processo = int(dados_processo["data"]["ProcedimentoFormatado"])
+
+                response = read_requerimento_byProcesso_service(processo=processo)
+                if response.get("status") != "success":
+                    logging.error(f"Service error: checar_assinaturas_bloco_service. Erro: Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{processo}\".")
+                    raise ConnectionError(f"Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{processo}\".")
+                data = response.get("data")
+
+                if len(data) > 1:
+                    logging.error(f"Service error: checar_assinaturas_bloco_service. Erro: Foram encontrados mais de um processo para o documento em questão, verifique o erro no banco de dados; Documento: \"{processo}\".")
+                    raise ConnectionError(f"Foram encontrados mais de um processo para o documento em questão, verifique o erro no banco de dados; Documento: \"{processo}\".")
+                processo_data = data[0]
+
+                if not processo_data.get("eventos_json").get("rhnet"):
+                    response = update_eventos_json_processos_service(id_requerimento=processo_data.get("id"), nro_processo=processo_data.get("processo"), rhnet={"lancado_em": None, "resposta_lancamento": None, "resultado": None, "usuario": None, "prints": []})
+                    if response.get("status") != "success":
+                        raise ConnectionError(f"Não foi possível atualizar o JSON de \"rhnet\" do requerimento em questão; Documento: \"{processo}\".")
+
+                if not processo_data.get("eventos_json").get("conclusivo"):
+                    response = update_eventos_json_processos_service(id_requerimento=processo_data.get("id"), nro_processo=processo_data.get("processo"), conclusivo={"gerado_em": None, "evento": None, "resposta_lancamento": None, "resultado": None, "usuario": None, "link": None, "bloco": None, "assinatura": {}})
+                    if response.get("status") != "success":
+                        raise ConnectionError(f"Não foi possível atualizar o JSON de \"conclusivo\" do requerimento em questão; Documento: \"{processo}\".")
+
+            except Exception as e:
+                logging.error("Service error: tramitar_documentos_bloco_service. Erro: %s", e)
+                return {"status": "error", "message": f"{str(e)}", "data": ""}
+            else:
+                try:
+                    tentativa = 1
+                    retirar_bloco = False
+                    disponibilizar_gefop = False
+                    while tentativa <= 5:
+                        try:
+                            if not retirar_bloco:
+                                response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco_assinatura, protocoloDocumento=nro_documento)
+                                response = response.json()
+                                if response.get("status") != "success":
+                                    raise ConnectionError(f"Não foi possível retirar o documento do bloco de assinatura; Bloco de assinatura: \"{bloco_assinatura}\"; Documento: \"{processo}\".")
+                                else:
+                                    retirar_bloco = True
+
+                            if not disponibilizar_gefop:
+                                response = requisicao_enviar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=processo, unidadesDestino=[str(UNIDADE_GEFOP)], SinManterAbertoUnidade="N")
+                                response = response.json()
+                                if response.get("status") != "success":
+                                    raise ConnectionError(f"Não foi possível disponibilizar o documento na GEFOP; Documento: \"{processo}\".")
+                                else:
+                                    disponibilizar_gefop = True
+                            tentativa = 6
+
+                        except Exception as e:
+                            logging.error(f"Service error: tramitar_documentos_bloco_service. Tentativa: {tentativa}; Erro: {str(e)}")
+                            tentativa = tentativa + 1
+                            if tentativa > 5:
+                                raise
+                            time.sleep(1)
+
+                except Exception as e:
+                    logging.error("Service error: tramitar_documentos_bloco_service. Erro: %s", e)
+                    return {"status": "error", "message": f"{str(e)}", "data": ""}
+                else:
+                    tentativa = 0
+                    while tentativa <= 5:
+                        try:
+                            response = update_status_requerimento_service(id_requerimento=processo_data.get("id"), nro_processo=processo, status_requerimento=9)
+                            if response.get("status") != "success":
+                                raise ConnectionError(f"Não foi possível atualizar o status do requerimento em questão; Documento: \"{processo}\".")
+                            tentativa = 6
+
+                        except Exception as e:
+                            logging.error(f"Service error: tramitar_documentos_bloco_service. Tentativa: {tentativa}; Erro: {str(e)}")
+                            tentativa = tentativa + 1
+                            if tentativa > 5:
+                                raise
+                            time.sleep(1)
+
+    except Exception as e:
+        logging.error("Service error: tramitar_documentos_bloco_service. Erro: %s", e)
+        return {"status": "error", "message": f"Não foi possível realizar a ação de tramitar os documentos do bloco de assinatura por completo. Erro: {str(e)}.", "data": ""}
+    else:
+        return {"status": "success", "message": "Todas as ações de tramitar os documentos do bloco de assinatura realizadas com sucesso por completo!", "data": ""}
+
+
+def read_requerimento_byProcesso_service(processo: str) -> dict:
+    try:
+        validacao = int(processo)
+        del validacao
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_requerimento_byProcesso",
+                                        params={
+                                            "processo": processo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError(f"Não foi possível realizar a busca de requerimento do documento em questão. Documento: {processo}")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: listar_blocos_assinaturas_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Ação completada com sucesso!", "data": data}

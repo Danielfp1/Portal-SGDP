@@ -7,6 +7,8 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
+from dateutil.relativedelta import relativedelta
+
 from app.services.sistema_de_licenca_premio.utils import formatar_data_br
 
 CLASSE_PARAGRAFO_LISTA = (
@@ -797,6 +799,524 @@ def _frase_meses_estoque(meses_estoque: Any) -> str:
     if meses < 0:
         return ""
     return frase_correspondente_meses(meses)
+
+
+def _data_br_estrita(valor: Any) -> str:
+    """DD/MM/AAAA. Outro formato volta vazio para o colchete ficar."""
+    bruto = formatar_data_br(valor)
+    if len(bruto) == 10 and bruto[2] == "/" and bruto[5] == "/":
+        return bruto
+    return ""
+
+
+def _itens_usufruiu_todas(quinquenios: Any) -> Optional[list[dict[str, Any]]]:
+    """
+    Quinquênios com ordem e as duas datas.
+    None se a lista faltar ou algum item vier incompleto — o relato não mente por omissão.
+    """
+    if not isinstance(quinquenios, list) or not quinquenios:
+        return None
+    itens: list[dict[str, Any]] = []
+    for item in quinquenios:
+        if not isinstance(item, dict):
+            return None
+        ordem = _ordem_quinquenio_gozo(item)
+        inicio = _data_br_estrita(item.get("inicio"))
+        fim = _data_br_estrita(item.get("fim"))
+        if ordem is None or not inicio or not fim:
+            return None
+        status = str(item.get("status_q") or "")
+        itens.append({
+            "ordem": ordem,
+            "inicio": inicio,
+            "fim": fim,
+            "usufruida": bool(item.get("usufruida")),
+            "interrompido": _quinquenio_interrompido(status),
+            "suspenso": "suspens" in status.casefold(),
+            "sigla": _sigla_afastamento(item.get("justificativa")),
+        })
+    itens.sort(key=lambda atual: atual["ordem"])
+    return itens
+
+
+def _clausula_usufruidos_relato(itens: list[dict[str, Any]]) -> str:
+    nucleos = [
+        (
+            f"o {_ordinal(item['ordem'])} quinquênio, apurado entre "
+            f"{item['inicio']} e {item['fim']}"
+        )
+        for item in itens
+    ]
+    if len(itens) == 1:
+        frase = f"foi implementado e integralmente usufruído {nucleos[0]}"
+    else:
+        frase = "foram implementados e integralmente usufruídos " + _juntar_pt(nucleos)
+    if not all(item["suspenso"] for item in itens):
+        return frase
+    if len(itens) == 1:
+        return frase + ", com deslocamento do termo final em razão de suspensão da contagem"
+    if len(itens) == 2:
+        return frase + ", ambos com deslocamento do termo final em razão de suspensão da contagem"
+    return frase + ", todos com deslocamento do termo final em razão de suspensão da contagem"
+
+
+def _clausula_interrompidos_relato(itens: list[dict[str, Any]]) -> str:
+    inicios = _juntar_pt([f"em {item['inicio']}" for item in itens])
+    if len(itens) == 1:
+        return f"o período aquisitivo subsequente, iniciado {inicios}, foi interrompido"
+    return f"os períodos aquisitivos subsequentes, iniciados {inicios}, foram interrompidos"
+
+
+def _fecho_pendentes_relato(pendentes: list[dict[str, Any]]) -> str:
+    if not pendentes:
+        return "inexistindo quinquênio adquirido e pendente de fruição"
+    ordens = texto_ordinais_o([item["ordem"] for item in pendentes])
+    if len(pendentes) == 1:
+        return f"remanescendo {ordens} quinquênio adquirido e pendente de fruição"
+    return f"remanescendo {ordens} quinquênios adquiridos e pendentes de fruição"
+
+
+def _relato_usufruiu_todas(itens: list[dict[str, Any]]) -> str:
+    usufruidos = [item for item in itens if item["usufruida"]]
+    interrompidos = [
+        item for item in itens if item["interrompido"] and not item["usufruida"]
+    ]
+    pendentes = [
+        item for item in itens if not item["usufruida"] and not item["interrompido"]
+    ]
+    if not usufruidos and not interrompidos:
+        return ""
+    partes: list[str] = []
+    if usufruidos:
+        partes.append(_clausula_usufruidos_relato(usufruidos))
+    if interrompidos:
+        partes.append(_clausula_interrompidos_relato(interrompidos))
+    if len(partes) == 1:
+        nucleo = partes[0]
+    else:
+        nucleo = f"{partes[0]}, ao passo que {partes[1]}"
+    return f"{nucleo}, {_fecho_pendentes_relato(pendentes)}"
+
+
+def _frase_periodo_usufruido(item: dict[str, Any]) -> str:
+    base = (
+        f"no {_ordinal(item['ordem'])} período aquisitivo, iniciado em {item['inicio']}"
+    )
+    if not item["suspenso"]:
+        return f"{base}, o quinquênio restou implementado em {item['fim']}"
+    return (
+        f"{base}, os afastamentos mantiveram-se nos limites que autorizam apenas "
+        f"a suspensão, deslocando o termo final para {item['fim']} - daí o registro "
+        'de período "suspenso - adquirido" na ficha de análise'
+    )
+
+
+def _aplicacao_interrompidos(itens: list[dict[str, Any]]) -> str:
+    if not itens:
+        return ""
+    frases = [
+        (
+            f"No período aquisitivo iniciado em {item['inicio']}, a contagem foi "
+            f"interrompida, com termo em {item['fim']}."
+        )
+        for item in itens
+    ]
+    if len(itens) == 1:
+        fecho = (
+            "Esse período não chegou, portanto, a ser implementado, inexistindo, "
+            "quanto a ele, direito adquirido à licença-prêmio."
+        )
+    else:
+        fecho = (
+            "Nenhum desses períodos chegou, portanto, a ser implementado, inexistindo, "
+            "quanto a eles, direito adquirido à licença-prêmio."
+        )
+    return (
+        "Situação diversa verifica-se quanto aos períodos subsequentes. "
+        + " ".join(frases)
+        + " "
+        + fecho
+    )
+
+
+def _conta_implementados_usufruidos(quantidade: int) -> str:
+    if quantidade == 1:
+        return "1 (um) quinquênio implementado e integralmente usufruído"
+    return (
+        f"{quantidade} ({numero_extenso(quantidade)}) quinquênios implementados "
+        "e integralmente usufruídos"
+    )
+
+
+def _conta_pendente_gozo(quantidade: int) -> str:
+    """Zero nesta frase é 'nenhum', como na minuta. Os demais números saem por extenso."""
+    if quantidade == 0:
+        return "nenhum quinquênio adquirido pendente de gozo"
+    if quantidade == 1:
+        return "1 (um) quinquênio adquirido pendente de gozo"
+    return (
+        f"{quantidade} ({numero_extenso(quantidade)}) quinquênios adquiridos "
+        "pendentes de gozo"
+    )
+
+
+def _fechamento_usufruidos(quantidade: int, meses: str) -> str:
+    if quantidade <= 0:
+        return ""
+    if quantidade == 1:
+        nucleo = "O período foi adquirido e integralmente usufruído"
+        liga = "correspondendo a"
+    elif quantidade == 2:
+        nucleo = "Ambos os períodos foram adquiridos e integralmente usufruídos"
+        liga = "correspondendo aos"
+    else:
+        nucleo = "Esses períodos foram adquiridos e integralmente usufruídos"
+        liga = "correspondendo aos"
+    if not meses:
+        return nucleo
+    return f"{nucleo}, {liga} {meses} de licença-prêmio"
+
+
+def _ordinais_quinquenios(ordens: list[int]) -> str:
+    if not ordens:
+        return ""
+    nucleo = texto_ordinais_o(ordens)
+    if len(ordens) == 1:
+        return f"{nucleo} quinquênio"
+    return f"{nucleo} quinquênios"
+
+
+def _periodos_iniciados(itens: list[dict[str, Any]]) -> str:
+    if not itens:
+        return ""
+    inicios = _juntar_pt([f"em {item['inicio']}" for item in itens])
+    if len(itens) == 1:
+        return f"o período aquisitivo iniciado {inicios}"
+    return f"os períodos aquisitivos iniciados {inicios}"
+
+
+_NOMES_AFASTAMENTO = {
+    "LMA": "licença para tratamento da própria saúde",
+    "LMB": "licença por motivo de doença em pessoa da família",
+    "LIP": "licença para tratar de interesses particulares",
+    "LAC": "licença por afastamento de cônjuge",
+    "DISP": "disposição",
+    "CESS": "cessão",
+    "MAND": "afastamento para exercício de mandato eletivo",
+}
+_MEDICAS = frozenset({"LMA", "LMB"})
+_MARCO_EXTINCAO_LP = date(2020, 4, 28)
+
+
+def _sigla_afastamento(texto: Any) -> str:
+    """Primeira sigla conhecida da justificativa. O resto do texto não entra na frase."""
+    bruto = str(texto or "").strip()
+    if not bruto:
+        return ""
+    partes = bruto.split("|", 1)[0].strip().split()
+    if not partes:
+        return ""
+    sigla = partes[0].upper()
+    if sigla in _NOMES_AFASTAMENTO:
+        return sigla
+    return ""
+
+
+def _com_afastamento(item: dict[str, Any]) -> bool:
+    if item["suspenso"]:
+        return True
+    return bool(item["interrompido"] and not item["usufruida"])
+
+
+def _frase_suspensao(item: dict[str, Any]) -> str:
+    base = f"No período aquisitivo iniciado em {item['inicio']}"
+    if item["sigla"] == "LMA":
+        return (
+            f"{base}, a licença para tratamento da própria saúde manteve-se dentro "
+            f"do limite legal de 90 (noventa) dias, deslocando o termo final para {item['fim']}."
+        )
+    if item["sigla"] == "LMB":
+        return (
+            f"{base}, a licença por motivo de doença em pessoa da família manteve-se "
+            f"dentro do limite legal de 60 (sessenta) dias, deslocando o termo final "
+            f"para {item['fim']}."
+        )
+    if item["sigla"]:
+        nome = _NOMES_AFASTAMENTO[item["sigla"]]
+        return (
+            f"{base}, houve {nome} dentro do limite que autoriza apenas a suspensão, "
+            f"deslocando o termo final para {item['fim']}."
+        )
+    return (
+        f"{base}, os afastamentos mantiveram-se dentro dos limites que autorizam "
+        f"apenas a suspensão, deslocando o termo final para {item['fim']}."
+    )
+
+
+def _frase_interrupcao(item: dict[str, Any]) -> str:
+    nome = _NOMES_AFASTAMENTO.get(item["sigla"], "")
+    if not nome:
+        return ""
+    base = f"No período aquisitivo iniciado em {item['inicio']}, houve {nome}"
+    if item["sigla"] == "LMA":
+        return (
+            f"{base} que ultrapassou o limite legal de 90 (noventa) dias, "
+            f"com termo em {item['fim']}."
+        )
+    if item["sigla"] == "LMB":
+        return (
+            f"{base} que ultrapassou o limite legal de 60 (sessenta) dias, "
+            f"com termo em {item['fim']}."
+        )
+    return f"{base}, o que interrompeu a contagem, com termo em {item['fim']}."
+
+
+def _quadro_afastamentos(itens: list[dict[str, Any]]) -> dict[str, str]:
+    """
+    Descreve suspensão e interrupção quando a ficha tem o fato.
+    Sem esses períodos, o parágrafo sai. Sem a sigla da interrupção, o colchete fica.
+    """
+    alvos = [item for item in itens if _com_afastamento(item)]
+    if not alvos:
+        return {"afastamentos": "nao", "descricao_afastamentos": ""}
+    frases: list[str] = []
+    incompleto = False
+    for item in alvos:
+        if item["interrompido"] and not item["usufruida"]:
+            frase = _frase_interrupcao(item)
+            if not frase:
+                incompleto = True
+                continue
+            frases.append(frase)
+            continue
+        frases.append(_frase_suspensao(item))
+    if incompleto:
+        return {"afastamentos": "incompleto", "descricao_afastamentos": " ".join(frases)}
+    return {"afastamentos": "texto", "descricao_afastamentos": " ".join(frases)}
+
+
+def _modo_legitimidade(itens: list[dict[str, Any]]) -> str:
+    """
+    A frase das licenças médicas só cabe quando toda suspensão ou interrupção é LMA ou LMB.
+    Outro tipo conhecido tira o parêntese. Sigla ausente deixa o colchete.
+    """
+    alvos = [item for item in itens if _com_afastamento(item)]
+    if not alvos:
+        return "nao"
+    siglas = [item["sigla"] for item in alvos]
+    if any(not sigla for sigla in siglas):
+        return "vermelho"
+    conjunto = set(siglas)
+    if conjunto <= _MEDICAS:
+        return "medica"
+    if conjunto.isdisjoint(_MEDICAS):
+        return "nao"
+    return "vermelho"
+
+
+def _rotulo_motivo(sigla: str, quantidade: int) -> str:
+    if sigla == "LMA":
+        nucleo = (
+            "licença para tratamento da própria saúde"
+            if quantidade == 1
+            else "licenças para tratamento da própria saúde"
+        )
+        ajuste = "superior" if quantidade == 1 else "superiores"
+        return f"{nucleo} {ajuste} ao limite legal de 90 (noventa) dias"
+    if sigla == "LMB":
+        nucleo = (
+            "licença por motivo de doença em pessoa da família"
+            if quantidade == 1
+            else "licenças por motivo de doença em pessoa da família"
+        )
+        ajuste = "superior" if quantidade == 1 else "superiores"
+        return f"{nucleo} {ajuste} ao limite legal de 60 (sessenta) dias"
+    return _NOMES_AFASTAMENTO[sigla]
+
+
+def _motivo_interrupcao(itens: list[dict[str, Any]]) -> str:
+    """Vazio quando não houve interrupção ou quando alguma sigla não está na ficha."""
+    alvos = [item for item in itens if item["interrompido"] and not item["usufruida"]]
+    if not alvos:
+        return ""
+    siglas = [item["sigla"] for item in alvos]
+    if any(not sigla for sigla in siglas):
+        return ""
+    partes = [
+        _rotulo_motivo(sigla, siglas.count(sigla))
+        for sigla in dict.fromkeys(siglas)
+    ]
+    return _juntar_pt(partes)
+
+
+def _reinicio_usufruiu(itens: list[dict[str, Any]]) -> tuple[str, str]:
+    """
+    Data em que a última interrupção reabriu a contagem, se ela não fechava antes de 28/04/2020.
+    Sem interrupção, ou se um período posterior fechou antes da lei, o trecho sai.
+    """
+    interrompidos = [item for item in itens if item["interrompido"] and not item["usufruida"]]
+    if not interrompidos:
+        return "nao", ""
+    ultimo = max(interrompidos, key=lambda item: item["ordem"])
+    fim = _parse_data(ultimo["fim"])
+    if fim is None:
+        return "vermelho", ""
+    reinicio = fim + timedelta(days=1)
+    if reinicio < _MARCO_EXTINCAO_LP:
+        termo = reinicio + relativedelta(years=5)
+        if termo < _MARCO_EXTINCAO_LP:
+            return "nao", ""
+        for item in itens:
+            if item["ordem"] <= ultimo["ordem"] or item["interrompido"]:
+                continue
+            inicio = _parse_data(item["inicio"])
+            fim_item = _parse_data(item["fim"])
+            if inicio and fim_item and inicio >= reinicio and fim_item < _MARCO_EXTINCAO_LP:
+                return "nao", ""
+    return "data", reinicio.strftime("%d/%m/%Y")
+
+
+def _componente_tempo(quantidade: int, singular: str, plural: str) -> str:
+    palavra = singular if quantidade == 1 else plural
+    return f"{quantidade} ({numero_extenso(quantidade)}) {palavra}"
+
+
+def _frase_anos_meses_dias(anos: int, meses: int, dias: int) -> str:
+    return _juntar_pt([
+        _componente_tempo(anos, "ano", "anos"),
+        _componente_tempo(meses, "mês", "meses"),
+        _componente_tempo(dias, "dia", "dias"),
+    ])
+
+
+def _anos_meses_dias_comerciais(dias: int) -> tuple[int, int, int]:
+    """1 ano = 365 dias e 1 mês = 30 dias, a mesma conta da averbação da ficha."""
+    anos, resto = divmod(dias, 365)
+    meses, dias_restantes = divmod(resto, 30)
+    return anos, meses, dias_restantes
+
+
+def _inteiro_nao_negativo(valor: Any) -> Optional[int]:
+    if valor is None or valor == "":
+        return None
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return None
+    if numero < 0:
+        return None
+    return numero
+
+
+def frase_tempo_servico(
+    inicio: Any,
+    dias_averbacao: Any,
+    *,
+    professor: bool,
+    referencia: Optional[date] = None,
+) -> dict[str, str]:
+    """
+    Tempo da nomeação até a data de referência, mais a averbação.
+    Sem a data de início, o tempo vem vazio e o colchete inteiro fica.
+    Averbação desconhecida deixa só esse pedaço vermelho.
+    """
+    vazio = {"tempo": "", "complemento": "", "averbacao": "desconhecida"}
+    data_inicio = _parse_data(inicio)
+    hoje = referencia or date.today()
+    if data_inicio is None or data_inicio > hoje:
+        return vazio
+    delta = relativedelta(hoje, data_inicio)
+    tempo = "tempo total de " + _frase_anos_meses_dias(delta.years, delta.months, delta.days)
+    dias = _inteiro_nao_negativo(dias_averbacao)
+    if dias is None:
+        return {"tempo": tempo, "complemento": "", "averbacao": "desconhecida"}
+    if dias == 0:
+        cargo = "cargo de professor" if professor else "cargo efetivo"
+        return {
+            "tempo": tempo,
+            "complemento": (
+                "integralmente prestado ao Estado de Goiás no "
+                f"{cargo}, sem registro de tempo averbado"
+            ),
+            "averbacao": "zero",
+        }
+    anos, meses, resto = _anos_meses_dias_comerciais(dias)
+    return {
+        "tempo": tempo,
+        "complemento": (
+            "com registro de tempo averbado de " + _frase_anos_meses_dias(anos, meses, resto)
+        ),
+        "averbacao": "registrada",
+    }
+
+
+def frases_usufruiu_todas(
+    quinquenios: Any,
+    meses_usufruidos: Any,
+) -> dict[str, Any]:
+    """
+    Frases do relato de quem já usufruiu o que implementou.
+    String vazia quando o dado não fecha — o colchete fica no HTML.
+    `meses_usufruidos` é o do ranking, não o saldo.
+    """
+    vazio: dict[str, Any] = {
+        "relato": "",
+        "aplicacao_usufruidos": "",
+        "fechamento_usufruidos": "",
+        "aplicacao_interrompidos": "",
+        "conta_usufruidos": "",
+        "conta_pendente": "",
+        "ordinais": "",
+        "meses": "",
+        "periodos_interrompidos": "",
+        "um_interrompido": False,
+        "afastamentos": "vermelho",
+        "descricao_afastamentos": "",
+        "legitimidade": "vermelho",
+        "reinicio": "vermelho",
+        "reinicio_data": "",
+        "motivo": "",
+    }
+    meses = ""
+    if meses_usufruidos is not None and meses_usufruidos != "":
+        try:
+            quantidade_meses = int(meses_usufruidos)
+        except (TypeError, ValueError):
+            quantidade_meses = -1
+        if quantidade_meses >= 0:
+            meses = meses_concessao_extenso(quantidade_meses)
+    vazio["meses"] = meses
+
+    itens = _itens_usufruiu_todas(quinquenios)
+    if itens is None:
+        return vazio
+    usufruidos = [item for item in itens if item["usufruida"]]
+    interrompidos = [
+        item for item in itens if item["interrompido"] and not item["usufruida"]
+    ]
+    pendentes = [
+        item for item in itens if not item["usufruida"] and not item["interrompido"]
+    ]
+    modo_reinicio, data_reinicio = _reinicio_usufruiu(itens)
+    return {
+        "relato": _relato_usufruiu_todas(itens),
+        "aplicacao_usufruidos": _juntar_pt(
+            [_frase_periodo_usufruido(item) for item in usufruidos]
+        ),
+        "fechamento_usufruidos": _fechamento_usufruidos(len(usufruidos), meses),
+        "aplicacao_interrompidos": _aplicacao_interrompidos(interrompidos),
+        "conta_usufruidos": _conta_implementados_usufruidos(len(usufruidos)),
+        "conta_pendente": _conta_pendente_gozo(len(pendentes)),
+        "ordinais": _ordinais_quinquenios([item["ordem"] for item in usufruidos]),
+        "meses": meses,
+        "periodos_interrompidos": _periodos_iniciados(interrompidos),
+        "um_interrompido": len(interrompidos) == 1,
+        **_quadro_afastamentos(itens),
+        "legitimidade": _modo_legitimidade(itens),
+        "motivo": _motivo_interrupcao(itens),
+        "reinicio": modo_reinicio,
+        "reinicio_data": data_reinicio,
+    }
 
 
 def _frases_extensao_prorrogacao(
