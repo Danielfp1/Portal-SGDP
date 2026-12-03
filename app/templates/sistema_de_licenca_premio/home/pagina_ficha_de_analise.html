@@ -1244,7 +1244,7 @@
         var ehDespachoEtapa = status === STATUS_INDEFERIDO || status === STATUS_DESPACHO_CONCESSORIO;
         var mostrarFicha = ((ehAnaliseSuplic || ehFichaAnalise) && temContexto) || semProcessoComVinculo;
         var mostrarRecalcular = ((ehAnaliseSuplic || ehFichaAnalise) && temContexto) || semProcessoComVinculo;
-        var mostrarElaborar = (ehAnaliseSuplic || ehDespachoEtapa) && temContexto;
+        var mostrarElaborar = temContexto;
 
         if (cardProcesso) cardProcesso.classList.toggle('d-none', !mostrarFicha);
         if (cardMovimentacoes) cardMovimentacoes.classList.toggle('d-none', !mostrarFicha);
