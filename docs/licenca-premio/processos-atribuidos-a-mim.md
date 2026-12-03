@@ -165,12 +165,11 @@ A API devolve os processos do analista, sem status 11 nem 12 (`POST /processos_a
 | Controle | Critério |
 |----------|----------|
 | Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id), sem 11 e sem 12. Valor 11 ou 12 cai em Todos. Sem “Sem status LP”. |
-| Número do processo | Só dígitos (até 15). Se preenchido, a linha entra se o número (só dígitos) **contém** o termo. Debounce e botão lupa, mesmo visual de Atribuir Processo. |
-| Nome ou CPF | No mesmo ponto do número, em `rowsVisiveisFromAll`. Casa o nome exibido (minúsculas, sem acento) ou os dígitos do CPF. O campo é mais largo, com a mesma lupa e o mesmo debounce. Não grava na URL. Cargo não entra. Vazio ou só pontuação não filtra. Combina em E com status e número. |
+| Processo, nome ou CPF | Em `rowsVisiveisFromAll`. Com letra, trecho do nome exibido (minúsculas, sem acento), no texto digitado. Só com dígito, o processo ou o CPF contém o trecho. O que não é letra nem dígito não conta na classificação. Cargo não entra. Vazio ou sem letra e sem dígito não filtra. Uma lupa, 400 ms, Enter na hora. Não grava na URL. Combina em E com o status. |
 
 **Atualizar**, na mesma barra, recarrega a página.
 
-Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo, na própria fila: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.* Na fila de outra pessoa, a lista vazia usa o nome dela.
+A busca combina com o status. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo, na própria fila: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.* Na fila de outra pessoa, a lista vazia usa o nome dela.
 
 ### Fila de outra pessoa
 
@@ -178,7 +177,7 @@ Select **Atribuído a**, à esquerda do Status. Só o Atribuidor SUPLIC (3) e o 
 
 Opções: você e quem tem pelo menos um processo na fila (mesma regra da tela, fora status 11 e 12). Nome de A a Z. O rótulo é só o nome; nomes iguais se repetem. O valor é o id. Você entra mesmo sem processo. A resposta traz `opcoes_atribuidos` e `pessoa` (`id`, `nome`, `eu`).
 
-A tela abre em você, no endereço limpo, sem id. Outra pessoa entra como `?analista_id=`. Escolher você de novo tira o parâmetro. Trocar a pessoa recarrega na hora, zera Status, número e ordenação por posição, e abre a fila inteira. Esses filtros valem só enquanto a pessoa não muda e não entram no endereço.
+A tela abre em você, no endereço limpo, sem id. Outra pessoa entra como `?analista_id=`. Escolher você de novo tira o parâmetro. Trocar a pessoa recarrega na hora, zera Status, a busca e a ordenação por posição, e abre a fila inteira. Esses filtros valem só enquanto a pessoa não muda e não entram no endereço.
 
 Título em você: **Processos Atribuídos a Mim**. Subtítulo: **Processos de Licença Prêmio atribuídos a você.** Em outra pessoa, os dois usam o nome: **Processos Atribuídos a {nome}** e **Processos de Licença Prêmio atribuídos a {nome}.**
 
