@@ -11,6 +11,8 @@ import time
 import uuid
 from collections import defaultdict
 from datetime import date
+from io import BytesIO
+import unicodedata
 
 # Imports de terceiros
 import pandas as pd
@@ -1173,3 +1175,237 @@ def executar_atualizacao_background(
                     os.remove(caminho_arquivo)
                 except OSError:
                     pass
+
+
+# ==================================================================================================================================================================
+# Exportar Dados
+# ==================================================================================================================================================================
+
+def gerar_excel_dashboard_faltas_service(coordenacoes_restritas_ids: list[int] | None = None, filtros_ui: dict | None = None) -> tuple[BytesIO, str]:
+    """
+    Reaproveita obter_dados_dashboard_faltas_service, aplica os mesmos filtros
+    ativos na interface e gera um arquivo Excel (.xlsx) contendo o resumo dos
+    filtros aplicados no topo seguido da tabela filtrada.
+    """
+    filtros_ui = filtros_ui or {}
+    dados_bi = obter_dados_dashboard_faltas_service(coordenacoes_ids=coordenacoes_restritas_ids)
+
+    mes_referencia = dados_bi.get("mes_referencia") or "Sem_Registros"
+    registros = dados_bi.get("registros") or []
+
+    coord_id = str(filtros_ui.get("coordenacao_id") or "").strip()
+    modo_coord = str(filtros_ui.get("modo_coordenacao") or "todos").strip()
+    unidade_id = str(filtros_ui.get("unidade_id") or "").strip()
+    termo_busca = str(filtros_ui.get("busca") or "").strip()
+    termo_norm = _normalizar_texto_busca(termo_busca)
+
+    apenas_atraso = bool(filtros_ui.get("apenas_atraso"))
+    apenas_falta = bool(filtros_ui.get("apenas_falta"))
+    so_atraso = bool(filtros_ui.get("so_atraso"))
+    so_falta = bool(filtros_ui.get("so_falta"))
+
+    # 1. Filtra por localização e termo de busca (mesma lógica de baseFiltrados no JS)
+    base_filtrados = []
+    for r in registros:
+        if coord_id and str(r.get("coordenacao_regional_id")) != coord_id:
+            continue
+        if modo_coord == "escolas" and r.get("eh_sede"):
+            continue
+        if modo_coord == "sede" and not r.get("eh_sede"):
+            continue
+        if unidade_id and str(r.get("unidade_id")) != unidade_id:
+            continue
+
+        if termo_busca:
+            match_nome = termo_norm in _normalizar_texto_busca(r.get("servidor_nome"))
+            match_cpf = termo_busca.lower() in str(r.get("servidor_cpf") or "").lower()
+            match_vinculo = termo_busca.lower() in str(r.get("vinculo_num") or "").lower()
+            if not (match_nome or match_cpf or match_vinculo):
+                continue
+
+        base_filtrados.append(r)
+
+    # 2. Filtra por ocorrência de atraso/falta (mesma lógica de filtrados no JS)
+    filtrados = []
+    for r in base_filtrados:
+        tem_atraso = (r.get("atraso_minutos") or 0) > 0
+        tem_falta = (r.get("falta") or 0) > 0
+
+        if so_atraso:
+            if not (tem_atraso and not tem_falta):
+                continue
+        elif so_falta:
+            if not (tem_falta and not tem_atraso):
+                continue
+        elif apenas_atraso and apenas_falta:
+            if not (tem_atraso or tem_falta):
+                continue
+        elif apenas_atraso:
+            if not tem_atraso:
+                continue
+        elif apenas_falta:
+            if not tem_falta:
+                continue
+
+        filtrados.append(r)
+
+    # Ordena alfabeticamente pelo nome do servidor (igual à tabela na tela)
+    filtrados.sort(key=lambda r: _normalizar_texto_busca(r.get("servidor_nome")))
+
+    # 3. Monta descrição legível dos filtros utilizados
+    label_coord = str(filtros_ui.get("coordenacao_label") or "").strip()
+    if not label_coord:
+        if coord_id:
+            coord_encontrada = next(
+                (c for c in dados_bi.get("coordenacoes", []) if str(c["id"]) == coord_id),
+                None,
+            )
+            label_coord = coord_encontrada["nome"] if coord_encontrada else f"ID {coord_id}"
+        else:
+            label_coord = "Todas as Coordenações"
+
+    mapa_modos = {
+        "todos": "Todas as unidades (Sede e Escolas)",
+        "sede": "Somente Sede",
+        "escolas": "Somente Escolas",
+    }
+    label_modo = mapa_modos.get(modo_coord, modo_coord)
+
+    label_unidade = str(filtros_ui.get("unidade_label") or "").strip()
+    if not label_unidade:
+        label_unidade = "Todas as unidades" if not unidade_id else f"ID {unidade_id}"
+
+    filtros_ocorrencia = []
+    if so_atraso:
+        filtros_ocorrencia.append("Somente servidores só com atraso")
+    elif so_falta:
+        filtros_ocorrencia.append("Somente servidores só com falta")
+    else:
+        if apenas_atraso:
+            filtros_ocorrencia.append("Servidores com atrasos")
+        if apenas_falta:
+            filtros_ocorrencia.append("Servidores com faltas")
+    texto_ocorrencia = ", ".join(filtros_ocorrencia) if filtros_ocorrencia else "Todos (com atraso ou falta)"
+
+    total_faltas_exportadas = sum(int(r.get("falta") or 0) for r in filtrados)
+    total_unidades_exportadas = len({r.get("unidade_id") for r in filtrados if r.get("unidade_id")})
+
+    linhas_metadados = [
+        ("Relatório", "Painel de Faltas e Atrasos (SFR)"),
+        ("Mês de Referência Desconto", mes_referencia),
+        ("Filtro — Coordenação Regional", label_coord),
+        ("Filtro — Tipo de Unidade", label_modo),
+        ("Filtro — Unidade", label_unidade),
+        ("Filtro — Busca por Servidor", termo_busca if termo_busca else "Nenhum"),
+        ("Filtro — Ocorrência", texto_ocorrencia),
+        ("Total de Registros Exportados", len(filtrados)),
+        ("Total de Unidades nos Registros", total_unidades_exportadas),
+        ("Soma de Faltas nos Registros", total_faltas_exportadas),
+    ]
+
+    # 4. Monta o DataFrame da tabela principal
+    linhas_tabela = [
+        {
+            "Coordenação Regional": r.get("coordenacao_regional_nome") or "",
+            "MDL": r.get("unidade_mdl") or "",
+            "Unidade": r.get("unidade_nome") or "",
+            "Servidor": r.get("servidor_nome") or "",
+            "CPF": r.get("servidor_cpf") or "",
+            "Cargo": r.get("cargo_descricao") or "Não informado",
+            "Vínculo": r.get("vinculo_num") if r.get("vinculo_num") is not None else "",
+            "Atrasos": r.get("atraso") or "00:00",
+            "Faltas": int(r.get("falta") or 0),
+        }
+        for r in filtrados
+    ]
+
+    colunas = [
+        "Coordenação Regional",
+        "MDL",
+        "Unidade",
+        "Servidor",
+        "CPF",
+        "Cargo",
+        "Vínculo",
+        "Atrasos",
+        "Faltas",
+    ]
+    df_export = pd.DataFrame(linhas_tabela, columns=colunas)
+
+    # 5. Gera o arquivo Excel com formatação via openpyxl
+    output = BytesIO()
+    linha_inicio_tabela = len(linhas_metadados) + 2  # 1-indexed no openpyxl (deixa 1 linha em branco)
+
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        df_export.to_excel(
+            writer,
+            sheet_name="Relatorio_Faltas",
+            index=False,
+            startrow=linha_inicio_tabela - 1,
+        )
+
+        ws = writer.sheets["Relatorio_Faltas"]
+
+        from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+        thin_side = Side(style="thin", color="D0D7DE")
+        borda = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+        fill_meta_label = PatternFill(start_color="F1F3F5", end_color="F1F3F5", fill_type="solid")
+        fill_header = PatternFill(start_color="198754", end_color="198754", fill_type="solid")
+        font_bold = Font(bold=True, color="212529")
+        font_header = Font(bold=True, color="FFFFFF")
+
+        # Escreve o bloco de filtros aplicados no topo da planilha
+        for idx_meta, (chave, valor) in enumerate(linhas_metadados, start=1):
+            cell_chave = ws.cell(row=idx_meta, column=1, value=chave)
+            cell_valor = ws.cell(row=idx_meta, column=2, value=valor)
+
+            cell_chave.font = font_bold
+            cell_chave.fill = fill_meta_label
+            cell_chave.border = borda
+            cell_valor.border = borda
+            cell_valor.alignment = Alignment(horizontal="left")
+
+        # Estiliza o cabeçalho da tabela de dados
+        for col_idx in range(1, len(colunas) + 1):
+            cell = ws.cell(row=linha_inicio_tabela, column=col_idx)
+            cell.fill = fill_header
+            cell.font = font_header
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+            cell.border = borda
+
+        # Formata células de dados (CPF como texto e alinhamentos)
+        for row_idx in range(linha_inicio_tabela + 1, linha_inicio_tabela + 1 + len(df_export)):
+            for col_idx in range(1, len(colunas) + 1):
+                cell = ws.cell(row=row_idx, column=col_idx)
+                cell.border = borda
+                if col_idx in (2, 5, 7, 8, 9):  # MDL, CPF, Vínculo, Atrasos, Faltas
+                    cell.alignment = Alignment(horizontal="center")
+                if col_idx == 5:  # Garante preservação de zeros à esquerda no CPF
+                    cell.number_format = "@"
+
+        # Ajusta largura automática das colunas
+        for col in ws.columns:
+            col_letter = col[0].column_letter
+            max_len = 0
+            for cell in col:
+                val_str = str(cell.value or "")
+                if len(val_str) > max_len:
+                    max_len = len(val_str)
+            ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), 55)
+
+        ws.freeze_panes = f"A{linha_inicio_tabela + 1}"
+
+    output.seek(0)
+    mes_arquivo = mes_referencia.replace("/", "-")
+    nome_arquivo = f"Relatorio_Faltas_{mes_arquivo}.xlsx"
+    return output, nome_arquivo
+
+def _normalizar_texto_busca(texto: str) -> str:
+    """Remove acentos e converte para minúsculas (espelha normalizarTexto do JS)."""
+    if not texto:
+        return ""
+    nfd = unicodedata.normalize("NFD", str(texto).strip())
+    sem_acentos = "".join(c for c in nfd if unicodedata.category(c) != "Mn")
+    return sem_acentos.lower()
