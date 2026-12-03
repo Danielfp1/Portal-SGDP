@@ -999,12 +999,10 @@
                     document.getElementById("id_requerimento_p_analise").value = parseInt(id_requerimento_processo);
                     // ==============================================================================================
 
-                    console.log(status_blocos_assinaturas);
                     if (requerimento_data.cargo_servidor.toLowerCase().includes("administrativo")) {
                         const select_bloco = document.getElementById("blocos_assinaturas");
                         if (select_bloco) {
                             Array.from(select_bloco.options).forEach((option) => {
-                                console.log(option.value, option.text);
                                 if (option.text.toLowerCase().includes("administrativo") | parseInt(option.value.trim()) === 0) {
                                     const valor_option = parseInt(option.value.trim());
                                     const valor_configurado = parseInt(document.getElementById("blocos_destino_administrativo").value.trim());
@@ -1033,7 +1031,6 @@
                         const select_bloco = document.getElementById("blocos_assinaturas");
                         if (select_bloco) {
                             Array.from(select_bloco.options).forEach((option) => {
-                                console.log(option.value, option.text);
                                 if (option.text.toLowerCase().includes("professor") | parseInt(option.value.trim()) === 0) {
                                     const valor_option = parseInt(option.value.trim());
                                     const valor_configurado = parseInt(document.getElementById("blocos_destino_professor").value.trim());
@@ -1098,7 +1095,6 @@
             }
             catch (err) {
                 modalAviso("error", "Erro", data["message"] || `Erro na tentativa de buscar os detalhes do requerimento de licença-prêmio, tente novamente.`);
-                console.error(err);
                 return;
             }
             finally {
