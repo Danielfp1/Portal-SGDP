@@ -42,7 +42,7 @@ Colunas: Processo, Status, **Posição**, Data início, Interessados, **Cargo**,
 
 ### Filtros (combinam entre si)
 
-Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status LP na API (a fila já é o status 6):
+Os selects são os de [Atribuir Processo](atribuir-processo.md), sem o filtro de status LP na API (a fila já é o status 6):
 
 | Controle | Payload | Valores |
 |----------|---------|---------|
@@ -50,18 +50,17 @@ Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status 
 | Status | (só no browser) | `todos` (padrão) ou `status_id` das linhas retornadas |
 | Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
 | Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
-| Número do processo | `numero_processo` | trecho dos dígitos; não exige o número inteiro |
-| Nome ou CPF | `termo_servidor` | trecho do nome ou dígitos do CPF, na API, na mesma base do número. O campo é mais largo, com a mesma lupa e o mesmo debounce. Não grava na URL. Cargo não entra. Vazio ou só pontuação não filtra |
+| Processo, nome ou CPF | `busca` | Com letra, trecho do nome no texto digitado. Só com dígito, trecho do processo ou do CPF. O que não é letra nem dígito não conta na classificação. Cargo não entra. Vazio ou sem letra e sem dígito não filtra. Uma lupa, 400 ms, Enter na hora. Não grava na URL |
 
-Coordenação, Unidade, atribuição, número e nome ou CPF disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
+Coordenação, Unidade, atribuição e a busca disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. A busca também não mostra contador.
 
 Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de coordenação e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável. A cascata Coordenação → Unidade permanece: o select de unidade lista só as da coordenação escolhida, e o `total` de cada unidade já veio na resposta. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
 
-O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa número + nome ou CPF + coordenação + unidade. Coordenação usa número + nome ou CPF + atribuição (solta coordenação e unidade). Unidade usa número + nome ou CPF + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa a busca + coordenação + unidade. Coordenação usa a busca + atribuição (solta coordenação e unidade). Unidade usa a busca + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
 
 Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
 
-**Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de atribuição, CRE, unidade, status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+**Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de atribuição, CRE, unidade, status ou busca não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 

@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
-from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
+from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM, Finaliza_blocos_assinaturas
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -108,7 +108,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     atribuir_processo_lp_portal_service,
     marcar_nao_lp_portal_service,
     buscar_registros_automaçoes,
-    inlcuir_despachos_e_prints,
+    incluir_despachos_e_prints,
     inserir_sei_documento_indeferido_service,
     read_detalhes_requerimento_indefericao_doc_service,
     lista_requerimentos_analise_sgdp_service,
@@ -119,7 +119,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     retornar_ficha_analise_service,
     listar_blocos_assinaturas_service,
     buscar_conflitos_afastamentos_service,
-    atualizar_registro_mensagem_de_conflito_service
+    atualizar_registro_mensagem_de_conflito_service,
+    checar_assinaturas_bloco_service,
+    tramitar_documentos_bloco_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -520,6 +522,7 @@ def consulta_processo_listar():
             filtro_cre=payload.get("filtro_cre"),
             filtro_unidade=payload.get("filtro_unidade"),
             termo_servidor=payload.get("termo_servidor"),
+            busca=payload.get("busca"),
         )
         status_code = resultado.pop("http_status", None)
         if status_code is None:
@@ -719,6 +722,7 @@ def despachos_concessorios_listar():
             "filtro_cre": payload.get("filtro_cre"),
             "filtro_unidade": payload.get("filtro_unidade"),
             "termo_servidor": payload.get("termo_servidor"),
+            "busca": payload.get("busca"),
         })
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
@@ -1212,6 +1216,7 @@ def analise_final_listar():
             filtro_cre=payload.get("filtro_cre"),
             filtro_unidade=payload.get("filtro_unidade"),
             termo_servidor=payload.get("termo_servidor"),
+            busca=payload.get("busca"),
         )
         return jsonify(resultado), _http_bff_lp(resultado)
     except Exception as error:
@@ -2654,7 +2659,6 @@ def enviar_ficha_de_analise():
                 "status": "success",
                 "message": mensagem_base,
                 "reload": True,
-                "redirect": url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"),
             })
 
         mensagem = resultado.get("message") or "Erro ao enviar a ficha de análise."
@@ -2751,7 +2755,7 @@ def automacoes_page():
         if acao == "DESPACHO":
             ids = dados["ids"]
             bloco = dados["bloco"]
-            response = inlcuir_despachos_e_prints(ids, bloco)
+            response = incluir_despachos_e_prints(ids, bloco)
             return response
 
         if acao == "ENCAMINHAMENTO":
@@ -2868,6 +2872,7 @@ def analise_sgdp_page():
     detalhes_requerimento = Detalhes_requerimento()
     encaminhar_docs_bloco = Encaminhar_documentos_bloco()
     configs_blocos_assinaturas = Configs_blocos_assinaturas()
+    finaliza_blocos_assinaturas = Finaliza_blocos_assinaturas()
 
     if request.method == "GET":
         request_data = request.args
@@ -2897,6 +2902,10 @@ def analise_sgdp_page():
             flash(response.get("message"), response.get("status"))
             return redirect(url_for("sistema_de_licenca_premio.home_page"))
         lista_blocos_assinaturas = response.get("data")
+        for ui, _ in enumerate(lista_blocos_assinaturas["blocos_origem"]):
+            lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"].replace("(Disponibilizado) ", "")
+        for ui, _ in enumerate(lista_blocos_assinaturas["blocos_destino"]):
+            lista_blocos_assinaturas["blocos_destino"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_destino"][ui]["rotulo_opcao"].replace("(Disponibilizado) ", "")
 
         filtros_ativos = [re.sub(r"^.*?-", "", item) for item in filtros_query]
         status_filtro_ativo = any(item.startswith("status-") for item in filtros_query)
@@ -2921,6 +2930,7 @@ def analise_sgdp_page():
             configs_blocos_assinaturas=configs_blocos_assinaturas,
             filtro_config_administrativo=filtro_config_administrativo,
             filtro_config_professor=filtro_config_professor,
+            finaliza_blocos_assinaturas=finaliza_blocos_assinaturas,
             hide_btn_voltar=True
         )
 
@@ -2986,3 +2996,27 @@ def retornar_ficha_analise():
 
     else:
         return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
+
+
+@sistema_de_licenca_premio_blueprint.route("/tramitar_sgdp", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def tramitar_sgdp():
+    if request.method == "GET":
+        request_data = request.args
+        bloco_assinatura = request_data.get("bloco_assinatura")
+
+        if not bloco_assinatura:
+            return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
+
+        response = checar_assinaturas_bloco_service(bloco_assinatura=bloco_assinatura)
+
+    if request.method == "POST":
+        request_data = request.json
+        bloco_assinatura = request_data.get("bloco_assinatura")
+
+        response = tramitar_documentos_bloco_service(bloco_assinatura=bloco_assinatura)
+
+    if response.get("status") != "success":
+        return response, 500
+    return response, 200

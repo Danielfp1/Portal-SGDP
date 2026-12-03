@@ -165,12 +165,11 @@ A API devolve os processos do analista, sem status 11 nem 12 (`POST /processos_a
 | Controle | Critério |
 |----------|----------|
 | Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id), sem 11 e sem 12. Valor 11 ou 12 cai em Todos. Sem “Sem status LP”. |
-| Número do processo | Só dígitos (até 15). Se preenchido, a linha entra se o número (só dígitos) **contém** o termo. Debounce e botão lupa, mesmo visual de Atribuir Processo. |
-| Nome ou CPF | No mesmo ponto do número, em `rowsVisiveisFromAll`. Casa o nome exibido (minúsculas, sem acento) ou os dígitos do CPF. O campo é mais largo, com a mesma lupa e o mesmo debounce. Não grava na URL. Cargo não entra. Vazio ou só pontuação não filtra. Combina em E com status e número. |
+| Processo, nome ou CPF | Em `rowsVisiveisFromAll`. Com letra, trecho do nome exibido (minúsculas, sem acento), no texto digitado. Só com dígito, o processo ou o CPF contém o trecho. O que não é letra nem dígito não conta na classificação. Cargo não entra. Vazio ou sem letra e sem dígito não filtra. Uma lupa, 400 ms, Enter na hora. Não grava na URL. Combina em E com o status. |
 
 **Atualizar**, na mesma barra, recarrega a página.
 
-Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo, na própria fila: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.* Na fila de outra pessoa, a lista vazia usa o nome dela.
+A busca combina com o status. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo, na própria fila: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.* Na fila de outra pessoa, a lista vazia usa o nome dela.
 
 ### Fila de outra pessoa
 
@@ -178,7 +177,7 @@ Select **Atribuído a**, à esquerda do Status. Só o Atribuidor SUPLIC (3) e o 
 
 Opções: você e quem tem pelo menos um processo na fila (mesma regra da tela, fora status 11 e 12). Nome de A a Z. O rótulo é só o nome; nomes iguais se repetem. O valor é o id. Você entra mesmo sem processo. A resposta traz `opcoes_atribuidos` e `pessoa` (`id`, `nome`, `eu`).
 
-A tela abre em você, no endereço limpo, sem id. Outra pessoa entra como `?analista_id=`. Escolher você de novo tira o parâmetro. Trocar a pessoa recarrega na hora, zera Status, número e ordenação por posição, e abre a fila inteira. Esses filtros valem só enquanto a pessoa não muda e não entram no endereço.
+A tela abre em você, no endereço limpo, sem id. Outra pessoa entra como `?analista_id=`. Escolher você de novo tira o parâmetro. Trocar a pessoa recarrega na hora, zera Status, a busca e a ordenação por posição, e abre a fila inteira. Esses filtros valem só enquanto a pessoa não muda e não entram no endereço.
 
 Título em você: **Processos Atribuídos a Mim**. Subtítulo: **Processos de Licença Prêmio atribuídos a você.** Em outra pessoa, os dois usam o nome: **Processos Atribuídos a {nome}** e **Processos de Licença Prêmio atribuídos a {nome}.**
 
@@ -530,7 +529,7 @@ Outros `status_id` receberão botões em entregas futuras.
 31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 32. Status **Ficha de análise** (`status_id = 5`) → **Gerar ficha de análise**, com ou sem ficha no SEI e com ou sem vínculo.
 33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. Com vínculo, a página mostra os cards da ficha e **Emitir PDF**, sem botão **Enviar ao SEI** na página. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
-34. **Emitir PDF** só abre o preview e não muda o status. No status 5, **Enviar ao SEI** do modal, aceito pelo SEI, inclui o PDF, flash com link e a ida para a Análise Final, grava `evento_ficha_analise` e passa `status_id` de 5 para 6. Recusa do SEI deixa a linha no 5. No status 1 o envio aceito grava a ficha e mantém o status.
+34. **Emitir PDF** só abre o preview e não muda o status. **Baixar** grava o arquivo e permanece na ficha. No status 5, **Enviar ao SEI** do modal, aceito pelo SEI, inclui o PDF, recarrega a ficha com flash e o link, grava `evento_ficha_analise` e passa `status_id` de 5 para 6. A volta à listagem é pelo link **Voltar**. Recusa do SEI deixa a linha no 5 e a ficha aberta. No status 1 o envio aceito grava a ficha, mantém o status e recarrega a mesma página.
 35. Após o envio aceito, a linha sai do status 5: em Processos Atribuídos a Mim a coluna Ação mostra `—` e a linha aparece na Análise Final.
 36. Segundo **Enviar ao SEI** → alerta inline (HTTP 409); banco e SEI sem documento duplicado.
 

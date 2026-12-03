@@ -81,7 +81,7 @@ async function executarBotSalisIndividual(btn) {
     }
 }
 
-function addOcorrenciaRow(dadosPrevios = null) {
+function addOcorrenciaRow(dadosPrevios = null, inserirNoInicio = true) {
     const tbody = document.getElementById('tbody_ocorrencias_manuais');
     const rowId = ++ultimoIdLinha;
     
@@ -410,7 +410,7 @@ function addOcorrenciaRow(dadosPrevios = null) {
             <td class="bg-light"></td>
         </tr>`;
     
-    tbody.insertAdjacentHTML('beforeend', html);
+    tbody.insertAdjacentHTML(inserirNoInicio ? 'afterbegin' : 'beforeend', html);
 
     // Adiciona listeners para validação em tempo real
     const novaLinha = document.getElementById(`row_data_${rowId}`);
@@ -853,7 +853,7 @@ async function carregarRascunhoGevan(vinculoId) {
     if (!linhas) return;
 
     linhas.forEach(oc => {
-        const rowId = addOcorrenciaRow(oc);
+        const rowId = addOcorrenciaRow(oc, false);
 
         // Texto livre vai pelo .value, que aceita aspas
         document.querySelector(`#row_data_${rowId} .input-numero`).value = oc.detalhes.numero_diploma;

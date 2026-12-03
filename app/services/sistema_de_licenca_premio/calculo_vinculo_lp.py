@@ -99,7 +99,7 @@ def selecionar_averbacoes(
     return [mais_antiga] if mais_antiga else []
 
 
-_SIGLAS_EXIGEM_CONFIRMACAO = {"DISP", "CESS"}
+_SIGLAS_EXIGEM_CONFIRMACAO = {"DISP", "CESS", "MAND"}
 
 
 def _sigla_afastamento(item: Dict[str, Any]) -> str:
@@ -113,7 +113,7 @@ def ocorrencia_entra_no_calculo(
     """Quinquênios e LP usufruídas ignoram o que o analista deixou de fora.
 
     Item amarelo (`sujeito_confirmacao`) entra se o `id` estiver em `ids_confirmados`
-    (Recalcular da ficha). DISP e CESS entram só com o id nessa lista, com flag
+    (Recalcular da ficha). DISP, CESS e MAND entram só com o id nessa lista, com flag
     0, 1 ou vazio.
     """
     ids = ids_confirmados or set()
@@ -142,6 +142,7 @@ _LIMITES_LICENCA = {
     "LMA": 90,
     "DISP": 0,
     "CESS": 0,
+    "MAND": 0,
 }
 
 
@@ -290,7 +291,7 @@ def fechar_periodo_quinquenio(
 ) -> Dict[str, Any]:
     """Fecha um quinquênio com a lista de afastamentos já em memória.
 
-    DISP, CESS, LIP e LAC interrompem com um dia ou mais: o fim é o último
+    DISP, CESS, MAND, LIP e LAC interrompem com um dia ou mais: o fim é o último
     dia do bloco e esses dias não empurram o fim. LMB estoura acima de 60
     e LMA acima de 90. Sem estouro, a soma dos blocos empurra o fim nominal
     e a janela é relida. VERIFICAR não entra. Prorrogação segue a sigla já
@@ -332,7 +333,7 @@ def fechar_periodo_quinquenio(
 
 
 def _inicio_disp_cess_sem_termino(afastamentos: List[Dict[str, Any]]) -> Optional[date]:
-    """Menor início de DISP ou CESS sem término já presente na lista.
+    """Menor início de DISP, CESS ou MAND sem término já presente na lista.
 
     A confirmação acontece antes, na montagem. LIP e LAC sem término não param.
     """
@@ -358,7 +359,7 @@ def listar_quinquenios(
     """Lista os quinquênios que fecham antes do marco.
 
     O fim definitivo, já com a soma dos blocos ou o último dia do bloco
-    que estourou, no marco ou depois deixa o período de fora. DISP ou CESS
+    que estourou, no marco ou depois deixa o período de fora. DISP, CESS ou MAND
     sem término: o período que chega nesse início não entra e a lista para,
     sem gravar INTERROMPIDO. Quem fecha inteiro antes permanece.
     """
@@ -477,9 +478,9 @@ def juntar_afastamentos_do_calculo(
     lista: List[Dict[str, Any]],
     ids_confirmados: Optional[Set[int]] = None,
 ) -> List[Dict[str, Any]]:
-    """Intervalos do fechamento mais DISP ou CESS confirmada sem término.
+    """Intervalos do fechamento mais DISP, CESS ou MAND confirmada sem término.
 
-    Sem término, LIP e LAC saem. DISP e CESS confirmadas permanecem para
+    Sem término, LIP e LAC saem. DISP, CESS e MAND confirmadas permanecem para
     a lista parar no período que cruza o início.
     """
     ids = ids_confirmados if isinstance(ids_confirmados, set) else _ids_confirmados_set(ids_confirmados)
