@@ -115,7 +115,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
     app.config['Sistema de Relatório de Faltas'] = '1.2.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Ressarcimentos'] = '1.1.0'
+    app.config['Sistema de Ressarcimentos'] = '1.1.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Relatório Goiasprev'] = '1.0.0'
 
