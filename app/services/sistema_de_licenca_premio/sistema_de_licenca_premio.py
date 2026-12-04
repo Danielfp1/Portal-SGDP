@@ -2316,22 +2316,42 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
 def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
     try:
         detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
-        detalhes_requerimento_data["blocos_assinaturas"] = int(detalhes_requerimento_data["blocos_assinaturas"])
         for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
             detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
 
+        nro_documento_concessorio = int(detalhes_requerimento_data.get("evento_despacho_concessorio"))
+        bloco_assinatura = int(detalhes_requerimento_data.get("blocos_assinaturas", None))
+        id_requerimento = int(detalhes_requerimento_data.get("id_requerimento", None))
+        usuario_id = int(session["usuario"]["id"])
+        datetime_now = datetime.now()
+
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
                                         json={
                                             "request_data": detalhes_requerimento_data
                                         },
-                                        timeout=300
-                                    )
+                                        timeout=300)
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível editar os detalhes do requerimento em questão.")
         data = response.get("data")
+
+        response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
+        blocos_assinaturas = response.get("data").get("Blocos")
+        nro_processo = int(response.get("data").get("ProcedimentoFormatado"))
+
+        bloco_despacho_concessorio_gerente_secretaria = {
+            "bloco_assinatura": bloco_assinatura,
+            "usuario_id": usuario_id,
+            "dt_inclusao": str(datetime_now)
+        }
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_gerente_secretaria=bloco_despacho_concessorio_gerente_secretaria)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
 
     except Exception as e:
         logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
@@ -2339,23 +2359,16 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
     else:
         try:
             if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
-
-                response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
-                response = response.json()
-                if response.get("status") != "success":
-                    raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
-                blocos_assinaturas = response.get("data").get("Blocos")
-
-                # Retira dos blocos de assinaturas que estão incluídos
+                # Retira dos blocos de assinaturas que está incluído
                 for bloco in blocos_assinaturas:
-                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=nro_documento_concessorio)
                     response = response.json()
                     if response.get("status") != "success":
-                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", nro_documento_concessorio)
                         raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
                 else:
                     # Incluí no bloco de assinatura selecionado
-                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco_assinatura, protocoloDocumento=nro_documento_concessorio, anotacao="Documento inserido no SEI via Portal-SGDP.")
                     response = response.json()
                     if response.get("status") != "success":
                         raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
