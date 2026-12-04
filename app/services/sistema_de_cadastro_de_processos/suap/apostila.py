@@ -155,15 +155,20 @@ def automate_Apostila(titulo_portaria, evento_portaria, process_number,
 
         data_doc = f"""
             <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Superintendente de Gestão e Desenvolvimento de Pessoas da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p>
-        """
-
-        format_assinaturas = f"""
             <br>
             <br>
-            <p class='Texto_Centralizado'><b>{nome_sgdp}</b></p>
+            <p class='Texto_Centralizado'>{str(nome_sgdp or '').upper()}</p>
             <p class='Texto_Centralizado'>{cargo_sgdp}</p>
             <br>
-            """
+        """
+
+        # format_assinaturas = f"""
+        #     <br>
+        #     <br>
+        #     <p class='Texto_Centralizado'><b>{nome_sgdp}</b></p>
+        #     <p class='Texto_Centralizado'>{cargo_sgdp}</p>
+        #     <br>
+        #     """
 
         payload={
             "IdUnidade": idUnidade,
@@ -182,7 +187,7 @@ def automate_Apostila(titulo_portaria, evento_portaria, process_number,
                         "Nome": "Data do documento", "Conteudo": data_doc
                     },
                     {
-                        "Nome": "Rodapé", "Conteudo": format_assinaturas
+                        "Nome": "Rodapé", "Conteudo": ""
                     }
                 ]
             }
