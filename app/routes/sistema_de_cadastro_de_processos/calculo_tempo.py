@@ -5,12 +5,17 @@ import traceback
 import requests
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
 from selenium.common.exceptions import TimeoutException, WebDriverException
-from datetime import datetime
+from datetime import date, datetime
 import json
 import re
+import secrets
+import threading
+from sqlalchemy import or_
 
 # Imports locais
 from app.config.db import db
+from app.models.base.Vinculo import Vinculo
+from app.models.base.Servidor import Servidor
 from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
 from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
 from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
@@ -138,28 +143,10 @@ ELEMENTOS_ASSINATURA_HF = (
 )
 
 
-def _carregar_assinaturas_historico_funcional() -> list:
-    """Lê os nomes/cargos de assinatura do Histórico Funcional na tabela SGDP_PARAMETRO_SISTEMA."""
-    chaves = [item[0] for item in ELEMENTOS_ASSINATURA_HF]
-    valores_db = {}
-    try:
-        registros = (
-            db.session.query(ParametroSistema)
-            .filter(ParametroSistema.elemento.in_(chaves))
-            .order_by(ParametroSistema.id.asc())
-            .all()
-        )
-        for reg in registros:
-            el = str(reg.elemento or "").strip()
-            val = str(reg.valor).strip() if reg.valor is not None else ""
-            if el:
-                valores_db[el] = val
-    except Exception as e:
-        logging.error(f"Erro ao carregar assinaturas HF de ParametroSistema: {e}")
-
+def _montar_lista_assinaturas_hf(valores_db: dict) -> list:
     resultado = []
     for elemento, nome_padrao, cargo_padrao in ELEMENTOS_ASSINATURA_HF:
-        bruto = valores_db.get(elemento, "")
+        bruto = str((valores_db or {}).get(elemento) or "").strip()
         if bruto:
             linhas = [ln.strip() for ln in bruto.splitlines() if ln.strip()]
             nome_val = linhas[0] if linhas else nome_padrao
@@ -175,37 +162,73 @@ def _carregar_assinaturas_historico_funcional() -> list:
     return resultado
 
 
+def _carregar_assinaturas_historico_funcional() -> list:
+    """Lê os nomes/cargos de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
+    api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
+    valores_db = {}
+    if api_base_url:
+        headers_nocache = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
+        rotas_get = (
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/historico_funcional/parametros_assinatura",
+            f"{api_base_url}/api/sistema_de_documentos_sei/carregar_parametros",
+        )
+        for url in rotas_get:
+            try:
+                resp = requests_session.get(url, headers=headers_nocache, timeout=15)
+                if resp.status_code == 404:
+                    continue
+                if resp.ok:
+                    data = resp.json() if resp.content else {}
+                    if isinstance(data.get("assinaturas"), list):
+                        return data["assinaturas"]
+                    bruto = data.get("parametros") or data.get("data") or data
+                    if isinstance(bruto, dict):
+                        valores_db = bruto
+                        break
+            except Exception as e:
+                logging.error(f"Erro ao carregar assinaturas HF via API ({url}): {e}")
+    return _montar_lista_assinaturas_hf(valores_db)
+
+
 def _salvar_assinaturas_historico_funcional(dados: dict, usuario_id=None) -> list:
-    """Salva/atualiza os 3 parâmetros de assinatura do Histórico Funcional em SGDP_PARAMETRO_SISTEMA."""
+    """Salva/atualiza os 3 parâmetros de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
     chaves_validas = {item[0] for item in ELEMENTOS_ASSINATURA_HF}
-    try:
-        for elemento in chaves_validas:
-            if elemento not in dados or dados[elemento] is None:
+    parametros_limpos = {
+        elemento: str(dados[elemento]).strip()
+        for elemento in chaves_validas
+        if elemento in dados and dados[elemento] is not None
+    }
+
+    api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
+    if not api_base_url:
+        raise RuntimeError("API_BASE_URL não configurada ao salvar assinaturas HF.")
+
+    payload_api = {
+        "parametros": parametros_limpos,
+        "usuario_id": usuario_id,
+    }
+    rotas_post = (
+        f"{api_base_url}/api/sistema_de_cadastro_de_processos/historico_funcional/parametros_assinatura",
+        f"{api_base_url}/api/sistema_de_documentos_sei/salvar_parametros",
+    )
+
+    ultimo_erro = "Erro ao salvar assinaturas do Histórico Funcional na API."
+    for url in rotas_post:
+        try:
+            resp = requests_session.post(url, json=payload_api, timeout=15)
+            if resp.status_code == 404:
                 continue
-            valor_str = str(dados[elemento]).strip()
-            registro = (
-                db.session.query(ParametroSistema)
-                .filter(ParametroSistema.elemento == elemento)
-                .order_by(ParametroSistema.id.desc())
-                .first()
-            )
-            if registro:
-                registro.valor = valor_str
-                if usuario_id:
-                    registro.usuario_id = usuario_id
-                registro.atualizado_em = datetime.now()
-            else:
-                db.session.add(ParametroSistema(
-                    elemento=elemento,
-                    valor=valor_str,
-                    usuario_id=usuario_id,
-                ))
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        logging.error(f"Erro ao salvar assinaturas HF em ParametroSistema: {e}")
-        raise
-    return _carregar_assinaturas_historico_funcional()
+            data = resp.json() if resp.content else {}
+            if resp.ok:
+                if isinstance(data.get("assinaturas"), list):
+                    return data["assinaturas"]
+                return _carregar_assinaturas_historico_funcional()
+            ultimo_erro = data.get("message") or data.get("error") or f"HTTP {resp.status_code}"
+        except Exception as e:
+            logging.error(f"Erro ao salvar assinaturas HF via API ({url}): {e}")
+            ultimo_erro = str(e)
+
+    raise RuntimeError(ultimo_erro)
 
 
 def _buscar_tipo_aposentadoria_processo(processo: str, vinculo_id: int) -> str:
@@ -278,6 +301,138 @@ def _buscar_tipo_aposentadoria_processo(processo: str, vinculo_id: int) -> str:
     return ""
 
 
+_PREVIEW_HF_CACHE = {}
+_PREVIEW_HF_LOCK = threading.Lock()
+_JANELA_PREVIEW_HF = None
+
+
+def _webview_esta_ativo() -> bool:
+    """Retorna True somente quando o Portal está rodando dentro do app desktop PyWebView."""
+    try:
+        import webview
+        return bool(getattr(webview, "windows", None))
+    except Exception:
+        return False
+
+
+def _salvar_cache_preview_hf(token: str, processo: str, nome_servidor: str, dados_doc: dict, html_doc: str) -> None:
+    with _PREVIEW_HF_LOCK:
+        _PREVIEW_HF_CACHE[token] = {
+            "processo": processo,
+            "nome_servidor": nome_servidor,
+            "dados": dados_doc,
+            "html": html_doc,
+            "atualizado_em": datetime.now(),
+        }
+        if len(_PREVIEW_HF_CACHE) > 50:
+            chaves_antigas = sorted(
+                _PREVIEW_HF_CACHE.keys(),
+                key=lambda k: _PREVIEW_HF_CACHE[k]["atualizado_em"],
+            )[:-40]
+            for k in chaves_antigas:
+                _PREVIEW_HF_CACHE.pop(k, None)
+
+
+def _abrir_ou_atualizar_janela_preview_webview(url_completa: str, titulo: str) -> bool:
+    """
+    Abre (maximizada) ou recarrega a janela nativa de pré-visualização no PyWebView.
+    Evita window.open('', ...) que fazia o WebView2 acionar o diálogo 'about' da Microsoft Store.
+    """
+    global _JANELA_PREVIEW_HF
+    try:
+        import webview
+        if not getattr(webview, "windows", None):
+            return False
+
+        janela_ativa = _JANELA_PREVIEW_HF
+        if janela_ativa is not None and janela_ativa in webview.windows:
+            try:
+                janela_ativa.load_url(url_completa)
+                return True
+            except Exception as e_load:
+                logging.warning(f"Falha ao recarregar janela preview existente, abrindo nova: {e_load}")
+                _JANELA_PREVIEW_HF = None
+
+        nova_janela = webview.create_window(
+            titulo,
+            url=url_completa,
+            maximized=True,
+            text_select=True,
+            confirm_close=False,
+        )
+
+        def _limpar_ref_janela():
+            global _JANELA_PREVIEW_HF
+            if _JANELA_PREVIEW_HF is nova_janela:
+                _JANELA_PREVIEW_HF = None
+
+        try:
+            nova_janela.events.closed += _limpar_ref_janela
+        except Exception:
+            pass
+
+        _JANELA_PREVIEW_HF = nova_janela
+        return True
+    except Exception as e:
+        logging.error(f"Erro ao abrir janela nativa PyWebView de pré-visualização: {e}\n{traceback.format_exc()}")
+        return False
+
+
+def _resolver_rotulo_vinculo_cpf(vinculo_id: int, cpf_raw: str = "") -> str:
+    """
+    Verifica pelo CPF/servidor se existem mais de 1 vínculo ativo.
+    - Se houver apenas 1 vínculo ativo -> 'Vínculo'
+    - Se houver > 1 vínculos ativos -> ordena por data_inicio crescente (mais antigo primeiro)
+      e retorna 'Vínculo 1', 'Vínculo 2', 'Vínculo 3', etc. conforme a posição do vínculo atual.
+    """
+    try:
+        servidor_id = None
+        if vinculo_id and vinculo_id > 0:
+            vinc_atual = db.session.query(Vinculo).filter(Vinculo.id == vinculo_id).first()
+            if vinc_atual:
+                servidor_id = vinc_atual.servidor_id
+
+        if not servidor_id and cpf_raw:
+            cpf_limpo = str(cpf_raw).strip()
+            cpf_digitos = re.sub(r"\D", "", cpf_limpo)
+            cpf_fmt = (
+                f"{cpf_digitos[:3]}.{cpf_digitos[3:6]}.{cpf_digitos[6:9]}-{cpf_digitos[9:]}"
+                if len(cpf_digitos) == 11
+                else cpf_limpo
+            )
+            srv = (
+                db.session.query(Servidor)
+                .filter(or_(Servidor.cpf == cpf_limpo, Servidor.cpf == cpf_fmt, Servidor.cpf == cpf_digitos))
+                .first()
+            )
+            if srv:
+                servidor_id = srv.id
+
+        if not servidor_id:
+            return "Vínculo"
+
+        hoje = datetime.now().date()
+        ativos = (
+            db.session.query(Vinculo)
+            .filter(
+                Vinculo.servidor_id == servidor_id,
+                or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > hoje),
+            )
+            .all()
+        )
+        if len(ativos) <= 1:
+            return "Vínculo"
+
+        ativos_ordenados = sorted(ativos, key=lambda v: (v.data_inicio or date.max, v.id))
+        for idx, v in enumerate(ativos_ordenados, start=1):
+            if v.id == vinculo_id:
+                return f"Vínculo {idx}"
+    except Exception as e:
+        logging.warning(f"Erro ao resolver rótulo do vínculo (vinculo_id={vinculo_id}): {e}")
+
+    return "Vínculo"
+
+
 @calculo_tempo_blueprint.route("/historico_funcional/<processo>/<int:vinculo_id>")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
@@ -329,6 +484,9 @@ def historico_funcional(processo, vinculo_id):
     usuario_nome = (session.get("usuario") or {}).get("nome", "")
     assinaturas_padrao = _carregar_assinaturas_historico_funcional()
     tipo_aposentadoria = _buscar_tipo_aposentadoria_processo(processo, vinculo_id)
+    vinculo_label = _resolver_rotulo_vinculo_cpf(vinculo_id, servidor.get("cpf") or "")
+    preview_token = secrets.token_urlsafe(16)
+    webview_ativo = _webview_esta_ativo()
 
     return render_template(
         "sistema_de_cadastro_de_processos/historico_funcional/historico_funcional.html",
@@ -341,6 +499,9 @@ def historico_funcional(processo, vinculo_id):
         usuario_nome=usuario_nome,
         assinaturas_padrao=assinaturas_padrao,
         tipo_aposentadoria=tipo_aposentadoria,
+        vinculo_label=vinculo_label,
+        preview_token=preview_token,
+        webview_ativo=webview_ativo,
     )
 
 
@@ -371,6 +532,7 @@ def gerar_historico_funcional_sei_portal():
         processo = payload.get("processo") or ""
         nome_servidor = payload.get("nome_servidor") or ""
         id_unidade = payload.get("id_unidade") or "06631"
+        preview_token = (payload.get("preview_token") or "").strip() or secrets.token_urlsafe(16)
 
         if acao == "enviar_sei":
             resp_dict, status_code = enviar_historico_funcional_sei_service(
@@ -382,7 +544,114 @@ def gerar_historico_funcional_sei_portal():
             return jsonify(resp_dict), status_code
 
         html_doc = gerar_html_historico_funcional_sei(dados_doc)
-        return jsonify({"status": "success", "html": html_doc}), 200
+        _salvar_cache_preview_hf(preview_token, processo, nome_servidor, dados_doc, html_doc)
+
+        preview_url = url_for(
+            "sistema_de_cadastro_de_processos_calculo_tempo.visualizar_preview_historico_funcional",
+            preview_token=preview_token,
+            _external=True,
+        )
+        preview_url_nocache = f"{preview_url}?t={int(datetime.now().timestamp() * 1000)}"
+
+        janela_nativa_aberta = False
+        if acao == "preview" and _webview_esta_ativo():
+            titulo_win = f"Pré-Visualização SEI — Histórico Funcional ({processo})"
+            janela_nativa_aberta = _abrir_ou_atualizar_janela_preview_webview(preview_url_nocache, titulo_win)
+
+        return jsonify({
+            "status": "success",
+            "html": html_doc,
+            "preview_token": preview_token,
+            "preview_url": preview_url_nocache,
+            "janela_nativa_aberta": janela_nativa_aberta,
+        }), 200
     except Exception as e:
         logging.error(f"Erro em gerar_historico_funcional_sei_portal: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@calculo_tempo_blueprint.route("/historico_funcional/preview/<preview_token>", methods=["GET"])
+def visualizar_preview_historico_funcional(preview_token):
+    aguardando = request.args.get("aguardando") == "1"
+    with _PREVIEW_HF_LOCK:
+        item = _PREVIEW_HF_CACHE.get(preview_token)
+
+    if not item:
+        return render_template(
+            "sistema_de_cadastro_de_processos/historico_funcional/preview_sei.html",
+            preview_token=preview_token,
+            aguardando=aguardando,
+            processo="",
+            nome_servidor="",
+            html_corpo="",
+        )
+
+    return render_template(
+        "sistema_de_cadastro_de_processos/historico_funcional/preview_sei.html",
+        preview_token=preview_token,
+        aguardando=False,
+        processo=item.get("processo") or "",
+        nome_servidor=item.get("nome_servidor") or "",
+        html_corpo=item.get("html") or "",
+    )
+
+
+@calculo_tempo_blueprint.route("/historico_funcional/preview/<preview_token>/enviar_sei", methods=["POST"])
+def enviar_preview_historico_funcional_sei(preview_token):
+    try:
+        with _PREVIEW_HF_LOCK:
+            item = _PREVIEW_HF_CACHE.get(preview_token)
+
+        if not item:
+            return jsonify({
+                "status": "error",
+                "message": "Pré-visualização expirada. Clique em 'Pré-visualizar (Janela)' no Histórico Funcional para atualizar.",
+            }), 404
+
+        resp_dict, status_code = enviar_historico_funcional_sei_service(
+            processo=item.get("processo") or "",
+            nome_servidor=item.get("nome_servidor") or "",
+            dados=item.get("dados") or {},
+        )
+        return jsonify(resp_dict), status_code
+    except Exception as e:
+        logging.error(f"Erro em enviar_preview_historico_funcional_sei: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@calculo_tempo_blueprint.route("/get_link_processo_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def get_link_processo_sei():
+    """Proxy: obtém LinkAcesso do processo SEI para abrir diretamente no navegador."""
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    if not processo:
+        return jsonify({"status": "error", "message": "Número do processo não informado."}), 400
+    try:
+        resultado = get_link_processo_sei_service(processo)
+        if resultado.get("status") == "success" and resultado.get("link"):
+            return jsonify({"status": "success", "link": resultado["link"]}), 200
+        return jsonify({"status": "error", "message": resultado.get("message") or "Link do processo não encontrado."}), 404
+    except Exception as e:
+        logging.error(f"Erro em get_link_processo_sei: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": "Erro ao recuperar o link do processo no SEI."}), 500
+
+
+@calculo_tempo_blueprint.route("/get_link_documento_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def get_link_documento_sei():
+    """Proxy: obtém LinkAcesso de um documento SEI pelo número do documento."""
+    dados = request.get_json(silent=True) or {}
+    protocolo_documento = (dados.get("protocolo_documento") or dados.get("documento") or "").strip()
+    if not protocolo_documento:
+        return jsonify({"status": "error", "message": "Número do documento não informado."}), 400
+    try:
+        resultado = get_link_documento_sei_service(protocolo_documento)
+        if resultado.get("status") == "success" and resultado.get("link"):
+            return jsonify({"status": "success", "link": resultado["link"]}), 200
+        return jsonify({"status": "error", "message": resultado.get("message") or "Link do documento não encontrado."}), 404
+    except Exception as e:
+        logging.error(f"Erro em get_link_documento_sei: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": "Erro ao recuperar o link do documento no SEI."}), 500

@@ -83,15 +83,23 @@
                     <div class="fw-bold" style="font-size: 0.96rem;">HISTÓRICO FUNCIONAL — APOSENTADORIA (SEI)</div>
                     <div class="small text-white-50">
                         Interessado(a): <strong class="text-white" id="hdr_nome_interessado">{{ servidor.nome_servidor or servidor.nome or '-' }}</strong>
-                        &nbsp;|&nbsp; Vínculo: <strong class="text-white">{{ servidor.numero_vinculo or vinculo_id }}</strong>
+                        &nbsp;|&nbsp; {{ vinculo_label or 'Vínculo' }}: <strong class="text-white">{{ servidor.numero_vinculo or vinculo_id }}</strong>
                     </div>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="badge bg-primary px-2 py-1">
-                    <i class="bi bi-folder2-open me-1"></i>Processo: {{ processo }}
-                </span>
+                <button type="button"
+                        id="btn_link_processo_hf_sei"
+                        onclick="abrirProcessoNoSEIHF(this)"
+                        class="badge bg-primary text-white border-0 px-2 py-1 d-inline-flex align-items-center gap-1"
+                        style="cursor: pointer;"
+                        title="Abrir processo {{ processo }} no SEI">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>Processo: {{ processo }}</span>
+                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.68rem;"></i>
+                </button>
                 <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo, vinculo_id=vinculo_id) }}"
+                   onclick="navegarComLoadingHF(this, 'Abrindo...')"
                    class="btn btn-sm btn-outline-light fw-semibold">
                     <i class="bi bi-calculator me-1"></i>Cálculo de Tempo
                 </a>
@@ -121,20 +129,32 @@
                         <option value="Abono de Permanência">Abono de Permanência</option>
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <div id="resumo_calculo_origem" class="alert alert-info py-1 px-2 mb-0 small d-flex align-items-center justify-content-between gap-2">
                         <span id="resumo_calculo_texto"><i class="bi bi-info-circle me-1"></i>Carregando dados do Cálculo de Tempo...</span>
                     </div>
                 </div>
-                <div class="col-md-3 d-flex justify-content-end gap-1 flex-wrap">
-                    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="abrirPreviewSEI()" title="Abre a pré-visualização em uma janela separada para arrastar ao segundo monitor">
-                        <i class="bi bi-window-stack me-1"></i>Pré-visualizar (Janela)
+                <div class="col-md-4 d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold px-3 rounded-pill text-nowrap" onclick="abrirPreviewSEI(false, this)" title="Abre em janela separada para arrastar ao 2º monitor">
+                        <i class="bi bi-window-stack me-1"></i>Pré-visualizar / Exportar SEI (Janela)
                     </button>
-                    <button type="button" class="btn btn-sm btn-success fw-bold" id="btn_salvar_hf_topo" onclick="salvarHistoricoFuncional()">
+                    <button type="button" class="btn btn-sm btn-success fw-bold px-3 rounded-pill shadow-sm text-nowrap" id="btn_salvar_hf_topo" onclick="salvarHistoricoFuncional()">
                         <i class="bi bi-check-circle-fill me-1"></i>Salvar
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- BANNER COM LINK DO ÚLTIMO DOCUMENTO GERADO NO SEI -->
+    <div id="banner_ultimo_doc_sei" class="alert alert-success alert-dismissible fade show d-none py-2 px-3 mb-2 shadow-sm" role="alert">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <i class="bi bi-check-circle-fill fs-6"></i>
+                <span id="banner_ultimo_doc_msg" class="fw-semibold"></span>
+                <span id="banner_ultimo_doc_links" class="d-inline-flex align-items-center gap-2 flex-wrap"></span>
+            </div>
+            <button type="button" class="btn-close py-2" onclick="document.getElementById('banner_ultimo_doc_sei').classList.add('d-none')" aria-label="Fechar"></button>
         </div>
     </div>
 
@@ -151,7 +171,7 @@
                     <input type="text" class="form-control form-control-sm fw-semibold" id="hf_cargo_unico" placeholder='Ex.: Professor, Classe IV, Nível "E"'>
                 </div>
                 <div class="col-md-3">
-                    <label class="hf-label" id="lbl_hf_vinculo">Vínculo</label>
+                    <label class="hf-label" id="lbl_hf_vinculo">{{ vinculo_label or 'Vínculo' }}</label>
                     <input type="text" class="form-control form-control-sm text-center fw-bold" id="hf_vinculo" value="{{ servidor.numero_vinculo or vinculo_id }}">
                 </div>
                 <div class="col-md-3">
@@ -176,9 +196,6 @@
                 <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="sugerirLinhaDoTempoEvolucao()" title="Gera os enquadramentos legais aplicáveis a partir da data de nomeação">
                     <i class="bi bi-magic me-1"></i>Sugerir Enquadramentos
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="recarregarEvolucaoRHNet()">
-                    <i class="bi bi-arrow-clockwise me-1"></i>RHNet
-                </button>
                 <button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick="adicionarLinhaEvolucao()">
                     <i class="bi bi-plus-lg me-1"></i>Adicionar Linha
                 </button>
@@ -189,11 +206,11 @@
                 <table class="table table-sm table-bordered table-hover mb-0 text-center">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 31%;">CARGOS</th>
-                            <th style="width: 37%;">ATOS</th>
+                            <th style="width: 30%;">CARGOS</th>
+                            <th style="width: 35%;">ATOS</th>
                             <th style="width: 12%;">REGIME JURÍDICO</th>
                             <th style="width: 11%;">A PARTIR</th>
-                            <th style="width: 9%;">AÇÕES</th>
+                            <th style="width: 12%;">AÇÕES</th>
                         </tr>
                     </thead>
                     <tbody id="tbody_evolucao_funcional"></tbody>
@@ -221,12 +238,12 @@
                     <table class="table table-sm table-bordered mb-0 text-center">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 18%;">Órgão</th>
-                                <th style="width: 22%;">Cargo/Função</th>
-                                <th style="width: 20%;">Admissão/Enquadramento/Celetista</th>
-                                <th style="width: 18%;">Demissão/Mudança Regime</th>
-                                <th style="width: 17%;">CTC/COMPREV</th>
-                                <th style="width: 5%;">Ação</th>
+                                <th style="width: 16%;">Órgão</th>
+                                <th style="width: 20%;">Cargo/Função</th>
+                                <th style="width: 19%;">Admissão/Enquadramento/Celetista</th>
+                                <th style="width: 17%;">Demissão/Mudança Regime</th>
+                                <th style="width: 16%;">CTC/COMPREV</th>
+                                <th style="width: 12%;">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tbody_periodos_celetistas"></tbody>
@@ -251,11 +268,11 @@
             <div class="card-body">
                 <div id="container_averbacoes_grupos"></div>
                 <div class="d-flex justify-content-end align-items-center gap-3 pt-2 border-top fw-bold text-success">
-                    <span>TOTAL AVERBAÇÃO:</span>
-                    <span>Dias: <span id="tot_av_dias">0</span></span>
-                    <span>Anos: <span id="tot_av_anos">0</span></span>
-                    <span>Meses: <span id="tot_av_meses">0</span></span>
-                    <span>Dias: <span id="tot_av_dias_rest">0</span></span>
+                    <span>TOTAL:</span>
+                    <span>Dias: <span id="tot_av_dias">-</span></span>
+                    <span>Anos: <span id="tot_av_anos">-</span></span>
+                    <span>Meses: <span id="tot_av_meses">-</span></span>
+                    <span>Dias: <span id="tot_av_dias_rest">-</span></span>
                 </div>
             </div>
         </div>
@@ -273,12 +290,12 @@
                     <table class="table table-sm table-bordered mb-0 text-center">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 59%;">ATO ADMINISTRATIVO</th>
-                                <th style="width: 12%;">TOTAL EM DIAS</th>
+                                <th style="width: 53%;">ATO ADMINISTRATIVO</th>
+                                <th style="width: 11%;">TOTAL EM DIAS</th>
                                 <th style="width: 8%;">ANOS</th>
                                 <th style="width: 8%;">MESES</th>
                                 <th style="width: 8%;">DIAS</th>
-                                <th style="width: 5%;">Ação</th>
+                                <th style="width: 12%;">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tbody_licenca_premio"></tbody>
@@ -318,12 +335,12 @@
                     <table class="table table-sm table-bordered mb-0 text-center">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 59%;">ATO ADMINISTRATIVO</th>
-                                <th style="width: 12%;">TOTAL EM DIAS</th>
+                                <th style="width: 53%;">ATO ADMINISTRATIVO</th>
+                                <th style="width: 11%;">TOTAL EM DIAS</th>
                                 <th style="width: 8%;">ANOS</th>
                                 <th style="width: 8%;">MESES</th>
                                 <th style="width: 8%;">DIAS</th>
-                                <th style="width: 5%;">Ação</th>
+                                <th style="width: 12%;">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tbody_afastamentos"></tbody>
@@ -360,12 +377,12 @@
                     <table class="table table-sm table-bordered mb-0 text-center">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 24%;">ATO ADMINISTRATIVO</th>
-                                <th style="width: 24%;">ÓRGÃO DE DESTINO</th>
-                                <th style="width: 15%;">COM ÔNUS PARA ORIGEM</th>
-                                <th style="width: 22%;">PERÍODO(S)</th>
+                                <th style="width: 22%;">ATO ADMINISTRATIVO</th>
+                                <th style="width: 22%;">ÓRGÃO DE DESTINO</th>
+                                <th style="width: 14%;">COM ÔNUS PARA ORIGEM</th>
+                                <th style="width: 20%;">PERÍODO(S)</th>
                                 <th style="width: 10%;">TEMPO (DIAS)</th>
-                                <th style="width: 5%;">Ação</th>
+                                <th style="width: 12%;">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tbody_disposicoes"></tbody>
@@ -403,13 +420,13 @@
                     <table class="table table-sm table-bordered mb-0 text-center">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 53%;">TEMPO QUE INFLUENCIA NA APOSENTADORIA</th>
-                                <th style="width: 12%;">TOTAL EM DIAS</th>
+                                <th style="width: 47%;">TEMPO QUE INFLUENCIA NA APOSENTADORIA</th>
+                                <th style="width: 11%;">TOTAL EM DIAS</th>
                                 <th style="width: 8%;">ANOS</th>
                                 <th style="width: 8%;">MESES</th>
                                 <th style="width: 8%;">DIAS</th>
                                 <th style="width: 6%;">Negrito</th>
-                                <th style="width: 5%;">Ação</th>
+                                <th style="width: 12%;">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tbody_tempo_apurado"></tbody>
@@ -447,12 +464,12 @@
                     <table class="table table-sm table-bordered mb-0 text-center">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 24%;">Gratificação Adicional</th>
-                                <th style="width: 26%;">Data de Implementação</th>
+                                <th style="width: 22%;">Gratificação Adicional</th>
+                                <th style="width: 24%;">Data de Implementação</th>
                                 <th style="width: 18%;">Valor do Adicional (%)</th>
-                                <th style="width: 13%;">Quant. (10%)</th>
-                                <th style="width: 13%;">Quant. (5%)</th>
-                                <th style="width: 6%;">Ação</th>
+                                <th style="width: 12%;">Quant. (10%)</th>
+                                <th style="width: 12%;">Quant. (5%)</th>
+                                <th style="width: 12%;">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tbody_quinquenios"></tbody>
@@ -618,12 +635,22 @@
 
     <!-- BARRA DE AÇÕES (RODAPÉ) -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 mb-4 pt-2 border-top">
-        <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo, vinculo_id=vinculo_id) }}"
-           class="btn btn-sm btn-outline-secondary fw-bold px-3 rounded-pill">
-            <i class="bi bi-arrow-left me-1"></i>Voltar ao Cálculo de Tempo
-        </a>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <button type="button" class="btn btn-sm btn-outline-primary fw-bold px-3 rounded-pill" onclick="abrirPreviewSEI()" title="Abre em janela separada para arrastar ao 2º monitor">
+            <a id="btn_voltar_aposentadoria_hf"
+               href="javascript:void(0)"
+               onclick="voltarParaAposentadoriaComLoading(this)"
+               class="btn btn-sm btn-outline-secondary fw-bold px-3 rounded-pill">
+                <i class="bi bi-arrow-left me-1"></i>Voltar
+            </a>
+            <a id="btn_voltar_calculo_hf"
+               href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo, vinculo_id=vinculo_id) }}"
+               onclick="navegarComLoadingHF(this, 'Abrindo Cálculo...')"
+               class="btn btn-sm btn-outline-dark fw-bold px-3 rounded-pill">
+                <i class="bi bi-calculator me-1"></i>Voltar ao Cálculo de Tempo
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-primary fw-bold px-3 rounded-pill" onclick="abrirPreviewSEI(false, this)" title="Abre em janela separada para arrastar ao 2º monitor">
                 <i class="bi bi-window-stack me-1"></i>Pré-visualizar / Exportar SEI (Janela)
             </button>
             <button type="button" class="btn btn-sm btn-success fw-bold px-4 rounded-pill shadow-sm" id="btn_salvar_hf_rodape" onclick="salvarHistoricoFuncional()">
@@ -632,6 +659,52 @@
         </div>
     </div>
 
+</div>
+
+<!-- MODAL POPUP: ADICIONAR LINHA ACIMA OU ABAIXO -->
+<div class="modal fade" id="modalPosicaoNovaLinha" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content shadow border-0">
+            <div class="modal-header bg-primary text-white py-2 px-3">
+                <h6 class="modal-title fw-bold mb-0">
+                    <i class="bi bi-plus-circle me-1"></i>Adicionar Linha
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body text-center py-3 px-3">
+                <p class="mb-3 fw-semibold text-secondary small">Deseja adicionar a nova linha acima ou abaixo?</p>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="confirmarInserirLinhaRelativa('acima')">
+                        <i class="bi bi-arrow-bar-up me-1"></i>Adicionar Acima
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="confirmarInserirLinhaRelativa('abaixo')">
+                        <i class="bi bi-arrow-bar-down me-1"></i>Adicionar Abaixo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL POPUP: SUCESSO AO GERAR DOCUMENTO NO SEI -->
+<div class="modal fade" id="modalSucessoSEI" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0">
+            <div class="modal-header bg-success text-white py-2 px-3">
+                <h6 class="modal-title fw-bold mb-0">
+                    <i class="bi bi-check-circle-fill me-1"></i>Documento Inserido no SEI
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body py-3 px-3">
+                <p id="modal_sucesso_sei_msg" class="mb-3 fw-semibold text-dark"></p>
+                <div id="modal_sucesso_sei_links" class="d-grid gap-2"></div>
+            </div>
+            <div class="modal-footer py-2 px-3 bg-light">
+                <button type="button" class="btn btn-sm btn-secondary fw-semibold" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 {% include "sistema_de_cadastro_de_processos/historico_funcional/_scripts.html" %}

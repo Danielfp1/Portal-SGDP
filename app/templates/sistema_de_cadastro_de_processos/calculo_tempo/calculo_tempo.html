@@ -2,10 +2,10 @@
 {% block content %}
 
 <style>
-    /* Mesma proporção visual da página da API (equivalente à área útil com sidebar) */
+    /* Largura confortável deixando apenas pequena margem lateral para caber Regra Específica sem espremer */
     main > .container {
-        max-width: 1540px !important;
-        width: 92% !important;
+        max-width: 1800px !important;
+        width: 96% !important;
         margin-left: auto;
         margin-right: auto;
     }
@@ -264,9 +264,16 @@
                 <i class="bi bi-calculator-fill text-warning me-1" style="font-size: 0.85rem;"></i>
                 <span class="fw-bold" style="font-size: 0.80rem;">Cálculo de Tempo Unificado</span>
             </div>
-            <span class="badge bg-primary text-white px-2 py-1" style="font-size: 0.70rem;">
-                <i class="bi bi-folder2-open me-1"></i> Processo: {{ processo }}
-            </span>
+            <button type="button"
+                    id="btn_link_processo_calculo_sei"
+                    onclick="abrirProcessoNoSEICalculo(this)"
+                    class="badge bg-primary text-white border-0 px-2 py-1 d-inline-flex align-items-center gap-1"
+                    style="font-size: 0.72rem; cursor: pointer;"
+                    title="Abrir processo {{ processo }} no SEI">
+                <i class="bi bi-folder2-open"></i>
+                <span>Processo: {{ processo }}</span>
+                <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
+            </button>
         </div>
 
         <div id="conteudo_calculo" class="card-body bg-light-subtle p-2 {% if vinculo_id == 0 %}d-none{% endif %}">
@@ -328,15 +335,15 @@
                 </div>
                 <div class="card-body p-2">
                     <div class="row g-1 align-items-end">
-                        <div class="col-md-1 px-1"> 
-                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Nomeação">Data Nomeação</label>
-                            <input type="text" class="form-control form-control-sm text-center fw-bold border-secondary-subtle py-0 px-1" id="data_nomeacao" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_inicio_vinculo }}" placeholder="DD/MM/YYYY" onchange="recalcularTudo()" readonly>
+                        <div class="col-md-1 px-1" style="flex: 0 0 9%; max-width: 9%;"> 
+                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Nomeação (editável)">Data Nomeação</label>
+                            <input type="text" class="form-control form-control-sm text-center fw-bold border-primary-subtle bg-white py-0 px-1" id="data_nomeacao" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_inicio_vinculo }}" data-original="{{ servidor.data_inicio_vinculo or '' }}" maxlength="10" placeholder="DD/MM/AAAA" oninput="mascararDataNomeacao(this)" onchange="aoEditarDataNomeacao()">
                         </div>
-                        <div class="col-md-1 px-1">
+                        <div class="col-md-1 px-1" style="flex: 0 0 10%; max-width: 10%;">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Simulação">Data Simulação</label>
                             <input type="date" class="form-control form-control-sm text-primary fw-bold border-secondary-subtle py-0 px-1" id="data_simulacao" style="font-size: 0.68rem; height: 26px;" onchange="recalcularTudo()">
                         </div>
-                        <div class="col-md-2 px-1">
+                        <div class="col-md-2 px-1" style="flex: 0 0 18%; max-width: 18%;">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Artigo Base">Artigo Base</label>
                             <select class="form-select form-select-sm border-secondary-subtle fw-semibold py-0 px-1" id="artigo_base" style="font-size: 0.68rem; height: 26px;" onchange="atualizarOpcoesArtigo()">
                                 <option value="" selected disabled>Selecione...</option>
@@ -345,7 +352,7 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-8 px-1">
+                        <div class="col-md-8 px-1" style="flex: 0 0 63%; max-width: 63%;">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-flex align-items-center justify-content-between" style="font-size: 0.62rem;" title="Regra Específica (GoiásPrevidência)">
                                 <span>Regra Específica (GoiásPrevidência)</span>
                                 <span id="badge_tipo_regra_selecionada"></span>
@@ -810,6 +817,7 @@
                 <div class="d-flex align-items-center gap-2">
                     <a id="btn_ir_historico_funcional"
                        href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.historico_funcional', processo=processo, vinculo_id=vinculo_id) }}"
+                       onclick="navegarComLoading(this, 'Abrindo...')"
                        class="btn btn-sm btn-outline-primary fw-bold shadow-sm px-3 py-1 rounded-pill"
                        style="font-size: 0.75rem;">
                         <i class="bi bi-file-earmark-text me-1"></i>Histórico Funcional

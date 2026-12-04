@@ -6,6 +6,13 @@ const HIST_RAW = {{ hist_raw | tojson | safe }} || {};
 const HISTORICO_SALVO = {{ historico_json | safe }} || {};
 const USUARIO_NOME_LOGADO = {{ usuario_nome | default('') | tojson | safe }} || "";
 const TIPO_APOSENTADORIA_DB = {{ tipo_aposentadoria | default('') | tojson | safe }} || "";
+const VINCULO_LABEL_DB = {{ vinculo_label | default('Vínculo') | tojson | safe }} || "Vínculo";
+const PREVIEW_TOKEN_HF = {{ preview_token | default('') | tojson | safe }} || "";
+const WEBVIEW_ATIVO = {{ webview_ativo | default(false) | tojson | safe }};
+const URL_PREVIEW_HF_BASE = {{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.visualizar_preview_historico_funcional', preview_token=preview_token) | tojson | safe }};
+const URL_LINK_PROCESSO_SEI_HF = {{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.get_link_processo_sei') | tojson | safe }};
+const URL_LINK_DOCUMENTO_SEI_HF = {{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.get_link_documento_sei') | tojson | safe }};
+let CACHE_LINK_PROCESSO_SEI_HF = '';
 
 function normalizarTipoAposentadoriaValor(raw) {
     const s = String(raw || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -280,7 +287,97 @@ function sugerirLinhaDoTempoEvolucao() {
     }
 }
 
-function adicionarLinhaEvolucao(ev = {}) {
+// ============================================================================
+// UTILITÁRIOS COMPARTILHADOS DE AÇÕES DE LINHA (+ ACIMA/ABAIXO, REORDENAR, REMOVER)
+// ============================================================================
+
+let contextoInsercaoLinha = null;
+
+function inserirElementoNaPosicao(container, novoEl, refInsercao = null) {
+    if (!container || !novoEl) return;
+    if (refInsercao && refInsercao.refEl && refInsercao.refEl.parentElement === container) {
+        if (refInsercao.posicao === 'acima') {
+            container.insertBefore(novoEl, refInsercao.refEl);
+        } else {
+            container.insertBefore(novoEl, refInsercao.refEl.nextElementSibling);
+        }
+    } else {
+        container.appendChild(novoEl);
+    }
+    if (refInsercao && refInsercao.refEl) {
+        const primeiroCampo = novoEl.querySelector('input:not([type="checkbox"]), select, textarea');
+        if (primeiroCampo) primeiroCampo.focus();
+    }
+}
+
+function gerarBotoesAcaoLinha(tipoSecao, extraOnDelete = '') {
+    const onDel = extraOnDelete ? `this.closest('tr').remove(); ${extraOnDelete}` : `this.closest('tr').remove();`;
+    return `
+        <button type="button" class="btn btn-sm btn-outline-success py-0 px-1" onclick="abrirModalInserirLinha(this, '${tipoSecao}')" title="Adicionar linha acima ou abaixo"><i class="bi bi-plus-lg"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverLinha(this, -1)" title="Subir"><i class="bi bi-arrow-up"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverLinha(this, 1)" title="Descer"><i class="bi bi-arrow-down"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="${onDel}" title="Remover"><i class="bi bi-trash"></i></button>
+    `;
+}
+
+function abrirModalInserirLinha(btn, tipoSecao) {
+    const refEl = tipoSecao === 'averbacao_grupo'
+        ? btn.closest('.averb-grupo-card')
+        : (tipoSecao === 'obs_livre' ? btn.closest('.obs-livre-item') : btn.closest('tr'));
+    if (!refEl) return;
+
+    contextoInsercaoLinha = {
+        tipoSecao,
+        refEl,
+        grupoCard: tipoSecao === 'averbacao_item' ? btn.closest('.averb-grupo-card') : null
+    };
+
+    const modalEl = document.getElementById('modalPosicaoNovaLinha');
+    if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    } else {
+        const acima = confirm('Clique em OK para adicionar ACIMA ou Cancelar para adicionar ABAIXO.');
+        confirmarInserirLinhaRelativa(acima ? 'acima' : 'abaixo');
+    }
+}
+
+function confirmarInserirLinhaRelativa(posicao) {
+    const modalEl = document.getElementById('modalPosicaoNovaLinha');
+    if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+    }
+    if (!contextoInsercaoLinha) return;
+
+    const { tipoSecao, refEl, grupoCard } = contextoInsercaoLinha;
+    const refInsercao = { refEl, posicao };
+    contextoInsercaoLinha = null;
+
+    if (tipoSecao === 'evolucao') adicionarLinhaEvolucao({}, refInsercao);
+    else if (tipoSecao === 'celetista') adicionarLinhaCeletista({}, refInsercao);
+    else if (tipoSecao === 'averbacao_grupo') adicionarGrupoAverbacao({}, refInsercao);
+    else if (tipoSecao === 'averbacao_item' && grupoCard) adicionarItemAverbacao(grupoCard, {}, refInsercao);
+    else if (tipoSecao === 'licenca_premio') adicionarLinhaLicencaPremio({}, refInsercao);
+    else if (tipoSecao === 'afastamento') adicionarLinhaAfastamento({}, refInsercao);
+    else if (tipoSecao === 'disposicao') adicionarLinhaDisposicao({}, refInsercao);
+    else if (tipoSecao === 'tempo_apurado') adicionarLinhaTempoApurado({}, refInsercao);
+    else if (tipoSecao === 'quinquenio') adicionarLinhaQuinquenio({}, refInsercao);
+    else if (tipoSecao === 'obs_livre') adicionarObservacaoLivre('', refInsercao);
+
+    agendarSincronizacaoPreviewHF();
+}
+
+function moverElementoIrmao(el, delta) {
+    if (!el || !el.parentElement) return;
+    if (delta < 0 && el.previousElementSibling) {
+        el.parentElement.insertBefore(el, el.previousElementSibling);
+    } else if (delta > 0 && el.nextElementSibling) {
+        el.parentElement.insertBefore(el.nextElementSibling, el);
+    }
+    agendarSincronizacaoPreviewHF();
+}
+
+function adicionarLinhaEvolucao(ev = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_evolucao_funcional');
     if (!tbody) return;
     const emptyRow = tbody.querySelector('.row-ev-empty');
@@ -303,55 +400,20 @@ function adicionarLinhaEvolucao(ev = {}) {
             </select>
         </td>
         <td><input type="text" class="form-control form-control-sm ev-data text-center" value="${escAttr(ev.data_partir || '')}" placeholder="DD/MM/AAAA"></td>
-        <td class="text-center text-nowrap">
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverLinha(this, -1)" title="Subir"><i class="bi bi-arrow-up"></i></button>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverLinha(this, 1)" title="Descer"><i class="bi bi-arrow-down"></i></button>
-            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()" title="Remover"><i class="bi bi-trash"></i></button>
-        </td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('evolucao')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
 }
 
 function moverLinha(btn, delta) {
-    const tr = btn.closest('tr');
-    if (!tr || !tr.parentElement) return;
-    if (delta < 0 && tr.previousElementSibling) {
-        tr.parentElement.insertBefore(tr, tr.previousElementSibling);
-    } else if (delta > 0 && tr.nextElementSibling) {
-        tr.parentElement.insertBefore(tr.nextElementSibling, tr);
-    }
-}
-
-async function recarregarEvolucaoRHNet() {
-    try {
-        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_get_evolucao_funcional') }}", {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ vinculo_id: VINCULO_ID_ATUAL })
-        });
-        const data = await resp.json();
-        if (resp.ok && data.status === 'success' && Array.isArray(data.evolucao)) {
-            const tbody = document.getElementById('tbody_evolucao_funcional');
-            if (tbody) tbody.innerHTML = '';
-            if (data.evolucao.length === 0) {
-                adicionarLinhaEvolucao({ cargo: '', ato: 'Decreto de XX - Nomeia', regime: 'Estatutário', data_partir: obterDataNomeacaoBase() });
-            } else {
-                data.evolucao.forEach(ev => adicionarLinhaEvolucao(ev));
-            }
-        } else {
-            alert('Não foi possível recarregar a evolução do RHNet.');
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro de comunicação ao buscar evolução funcional.');
-    }
+    moverElementoIrmao(btn.closest('tr'), delta);
 }
 
 // ============================================================================
 // 3. SEÇÃO III — PERÍODOS CELETISTAS
 // ============================================================================
 
-function adicionarLinhaCeletista(d = {}) {
+function adicionarLinhaCeletista(d = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_periodos_celetistas');
     if (!tbody) return;
     const tr = document.createElement('tr');
@@ -362,23 +424,23 @@ function adicionarLinhaCeletista(d = {}) {
         <td><input type="text" class="form-control form-control-sm cl-admissao text-center" value="${escAttr(d.admissao || '')}" placeholder="DD/MM/AAAA"></td>
         <td><input type="text" class="form-control form-control-sm cl-demissao text-center" value="${escAttr(d.demissao || '')}" placeholder="DD/MM/AAAA"></td>
         <td><input type="text" class="form-control form-control-sm cl-ctc text-center" value="${escAttr(d.ctc || '')}" placeholder="CTC / COMPREV"></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('celetista')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
 }
 
 // ============================================================================
 // 4. SEÇÃO IV — AVERBAÇÃO DE TEMPO DE SERVIÇO (AGRUPADA POR ATO ADMINISTRATIVO)
 // ============================================================================
 
-function adicionarGrupoAverbacao(grupo = {}) {
+function adicionarGrupoAverbacao(grupo = {}, refInsercao = null) {
     const container = document.getElementById('container_averbacoes_grupos');
     if (!container) return;
 
     const div = document.createElement('div');
     div.className = 'averb-grupo-card p-2';
     div.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+        <div class="d-flex justify-content-between align-items-center gap-1 mb-2 flex-wrap">
             <div class="input-group input-group-sm flex-grow-1">
                 <span class="input-group-text fw-bold bg-light">Ato Administrativo</span>
                 <input type="text" class="form-control av-grupo-ato fw-semibold" value="${escAttr(grupo.ato || '')}" placeholder="Ex.: Despacho nº XX/XXXX">
@@ -386,7 +448,16 @@ function adicionarGrupoAverbacao(grupo = {}) {
             <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" onclick="adicionarItemAverbacao(this.closest('.averb-grupo-card'))">
                 <i class="bi bi-plus-lg me-1"></i>Período
             </button>
-            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.averb-grupo-card').remove(); recalcularTotaisAverbacao();">
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1" onclick="abrirModalInserirLinha(this, 'averbacao_grupo')" title="Adicionar Ato acima ou abaixo">
+                <i class="bi bi-node-plus"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverElementoIrmao(this.closest('.averb-grupo-card'), -1)" title="Subir Ato">
+                <i class="bi bi-arrow-up"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverElementoIrmao(this.closest('.averb-grupo-card'), 1)" title="Descer Ato">
+                <i class="bi bi-arrow-down"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.averb-grupo-card').remove(); recalcularTotaisAverbacao();" title="Remover Ato">
                 <i class="bi bi-trash"></i>
             </button>
         </div>
@@ -394,28 +465,28 @@ function adicionarGrupoAverbacao(grupo = {}) {
             <table class="table table-sm table-bordered mb-0 text-center">
                 <thead class="table-light">
                     <tr>
-                        <th style="width: 20%;">Órgão</th>
-                        <th style="width: 18%;">Função</th>
-                        <th style="width: 24%;">Período(s)/Efeitos</th>
-                        <th style="width: 11%;">TOTAL DIAS</th>
+                        <th style="width: 18%;">Órgão</th>
+                        <th style="width: 17%;">Função</th>
+                        <th style="width: 22%;">Período(s)/Efeitos</th>
+                        <th style="width: 10%;">TOTAL DIAS</th>
                         <th style="width: 7%;">ANOS</th>
                         <th style="width: 7%;">MESES</th>
                         <th style="width: 7%;">DIAS</th>
-                        <th style="width: 6%;">Ação</th>
+                        <th style="width: 12%;">Ações</th>
                     </tr>
                 </thead>
                 <tbody class="tbody-av-itens"></tbody>
             </table>
         </div>
     `;
-    container.appendChild(div);
+    inserirElementoNaPosicao(container, div, refInsercao);
 
     const itens = Array.isArray(grupo.itens) && grupo.itens.length > 0 ? grupo.itens : [{}];
     itens.forEach(item => adicionarItemAverbacao(div, item));
     recalcularTotaisAverbacao();
 }
 
-function adicionarItemAverbacao(grupoCard, item = {}) {
+function adicionarItemAverbacao(grupoCard, item = {}, refInsercao = null) {
     const tbody = grupoCard.querySelector('.tbody-av-itens');
     if (!tbody) return;
     const totalDias = parseInt(item.total_dias, 10) || 0;
@@ -426,14 +497,14 @@ function adicionarItemAverbacao(grupoCard, item = {}) {
     tr.innerHTML = `
         <td><input type="text" class="form-control form-control-sm av-orgao" value="${escAttr(item.orgao || '')}" placeholder="Órgão / Empresa"></td>
         <td><input type="text" class="form-control form-control-sm av-funcao" value="${escAttr(item.funcao || '')}" placeholder="Cargo / Função"></td>
-        <td><input type="text" class="form-control form-control-sm av-periodo" value="${escAttr(item.periodo || '')}" placeholder="DD/MM/AAAA a DD/MM/AAAA"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm av-dias-totais text-center fw-bold" value="${totalDias || ''}" oninput="aoEditarDiasLinha(this, '.av-anos', '.av-meses', '.av-dias'); recalcularTotaisAverbacao();"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm av-anos text-center" value="${totalDias ? dec.anos : ''}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm av-meses text-center" value="${totalDias ? dec.meses : ''}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm av-dias text-center" value="${totalDias ? dec.dias : ''}"></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove(); recalcularTotaisAverbacao();"><i class="bi bi-trash"></i></button></td>
+        <td><input type="text" class="form-control form-control-sm av-periodo" value="${escAttr(item.periodo || '')}" placeholder="DD/MM/AAAA a DD/MM/AAAA. Para efeito de Aposentadoria"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm av-dias-totais text-center fw-bold" value="${totalDias || ''}" placeholder="-" oninput="aoEditarDiasLinha(this, '.av-anos', '.av-meses', '.av-dias'); recalcularTotaisAverbacao();"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm av-anos text-center" value="${totalDias && dec.anos ? dec.anos : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm av-meses text-center" value="${totalDias && dec.meses ? dec.meses : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm av-dias text-center" value="${totalDias && dec.dias ? dec.dias : ''}" placeholder="-"></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('averbacao_item', 'recalcularTotaisAverbacao();')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
 }
 
 function aoEditarDiasLinha(inputDias, selAnos, selMeses, selDias) {
@@ -444,9 +515,9 @@ function aoEditarDiasLinha(inputDias, selAnos, selMeses, selDias) {
     const elA = tr.querySelector(selAnos);
     const elM = tr.querySelector(selMeses);
     const elD = tr.querySelector(selDias);
-    if (elA) elA.value = d > 0 ? dec.anos : '';
-    if (elM) elM.value = d > 0 ? dec.meses : '';
-    if (elD) elD.value = d > 0 ? dec.dias : '';
+    if (elA) elA.value = d > 0 && dec.anos > 0 ? dec.anos : '';
+    if (elM) elM.value = d > 0 && dec.meses > 0 ? dec.meses : '';
+    if (elD) elD.value = d > 0 && dec.dias > 0 ? dec.dias : '';
 }
 
 function recalcularTotaisAverbacao() {
@@ -455,10 +526,10 @@ function recalcularTotaisAverbacao() {
         somaDias += parseInt(inp.value, 10) || 0;
     });
     const dec = decomporDias365HF(somaDias);
-    document.getElementById('tot_av_dias').textContent = somaDias > 0 ? somaDias.toLocaleString('pt-BR') : '0';
-    document.getElementById('tot_av_anos').textContent = dec.anos;
-    document.getElementById('tot_av_meses').textContent = dec.meses;
-    document.getElementById('tot_av_dias_rest').textContent = dec.dias;
+    document.getElementById('tot_av_dias').textContent = somaDias > 0 ? somaDias.toLocaleString('pt-BR') : '-';
+    document.getElementById('tot_av_anos').textContent = dec.anos > 0 ? dec.anos : '-';
+    document.getElementById('tot_av_meses').textContent = dec.meses > 0 ? dec.meses : '-';
+    document.getElementById('tot_av_dias_rest').textContent = dec.dias > 0 ? dec.dias : '-';
 }
 
 function sincronizarAverbacoesDoCalculo() {
@@ -466,9 +537,12 @@ function sincronizarAverbacoesDoCalculo() {
     if (!container) return;
     container.innerHTML = '';
 
-    const ocs = (HISTORICO_SALVO.ocorrencias || []).filter(oc =>
-        oc.is_incluida && (oc.categoria_hf === 'averbacao' || oc.tipo_operacao === 'soma')
-    );
+    const ocs = (HISTORICO_SALVO.ocorrencias || []).filter(oc => {
+        const dLower = (oc.descricao || '').toLowerCase();
+        const ehAverb = oc.categoria_hf === 'averbacao' || oc.tipo_operacao === 'soma' || dLower.includes('averbação') || dLower.includes('averbacao');
+        if (!ehAverb) return false;
+        return Boolean(oc.is_incluida || (oc.is_excluida && oc.incluir_no_doc_final));
+    });
 
     if (ocs.length === 0) {
         recalcularTotaisAverbacao();
@@ -480,14 +554,15 @@ function sincronizarAverbacoesDoCalculo() {
         const chave = (oc.subgrupo || '').trim() || '__PADRAO__';
         if (!porGrupo[chave]) {
             porGrupo[chave] = {
-                ato: chave === '__PADRAO__' ? '' : `Subgrupo ${chave} — Despacho nº `,
+                ato: '',
                 itens: []
             };
         }
         const temDatas = oc.data_inicio && oc.data_inicio !== '--------' && oc.data_fim && oc.data_fim !== '--------';
+        const efeitoTxt = oc.com_gratificacao ? 'Para efeito de Aposentadoria e Gratificação' : 'Para efeito de Aposentadoria';
         const periodoTxt = temDatas
-            ? `${oc.data_inicio} a ${oc.data_fim}${oc.com_gratificacao ? ' (Aposentadoria e Gratificação)' : ' (Aposentadoria)'}`
-            : `${oc.descricao || 'Averbação'}${oc.com_gratificacao ? ' (Aposentadoria e Gratificação)' : ''}`;
+            ? `${oc.data_inicio} a ${oc.data_fim}. ${efeitoTxt}`
+            : efeitoTxt;
         porGrupo[chave].itens.push({
             orgao: '',
             funcao: '',
@@ -503,7 +578,7 @@ function sincronizarAverbacoesDoCalculo() {
 // 5. SEÇÃO V — LICENÇA-PRÊMIO EM DOBRO
 // ============================================================================
 
-function adicionarLinhaLicencaPremio(d = {}) {
+function adicionarLinhaLicencaPremio(d = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_licenca_premio');
     if (!tbody) return;
     const totalDias = parseInt(d.total_dias, 10) || 0;
@@ -516,13 +591,13 @@ function adicionarLinhaLicencaPremio(d = {}) {
     tr.className = 'linha-licenca-premio';
     tr.innerHTML = `
         <td><input type="text" class="form-control form-control-sm lp-ato" value="${escAttr(atoDefault)}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm lp-dias-totais text-center fw-bold" value="${totalDias || ''}" oninput="aoEditarDiasLinha(this, '.lp-anos', '.lp-meses', '.lp-dias'); recalcularTotaisLP();"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm lp-anos text-center" value="${totalDias ? dec.anos : ''}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm lp-meses text-center" value="${totalDias ? dec.meses : ''}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm lp-dias text-center" value="${totalDias ? dec.dias : ''}"></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove(); recalcularTotaisLP();"><i class="bi bi-trash"></i></button></td>
+        <td><input type="number" min="0" class="form-control form-control-sm lp-dias-totais text-center fw-bold" value="${totalDias || ''}" placeholder="-" oninput="aoEditarDiasLinha(this, '.lp-anos', '.lp-meses', '.lp-dias'); recalcularTotaisLP();"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm lp-anos text-center" value="${totalDias && dec.anos ? dec.anos : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm lp-meses text-center" value="${totalDias && dec.meses ? dec.meses : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm lp-dias text-center" value="${totalDias && dec.dias ? dec.dias : ''}" placeholder="-"></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('licenca_premio', 'recalcularTotaisLP();')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
     recalcularTotaisLP();
 }
 
@@ -531,16 +606,16 @@ function recalcularTotaisLP() {
     document.querySelectorAll('#tbody_licenca_premio .lp-dias-totais').forEach(i => { soma += parseInt(i.value, 10) || 0; });
     const dec = decomporDias365HF(soma);
     document.getElementById('tot_lp_dias').textContent = soma > 0 ? soma.toLocaleString('pt-BR') : '-';
-    document.getElementById('tot_lp_anos').textContent = soma > 0 ? dec.anos : '-';
-    document.getElementById('tot_lp_meses').textContent = soma > 0 ? dec.meses : '-';
-    document.getElementById('tot_lp_dias_rest').textContent = soma > 0 ? dec.dias : '-';
+    document.getElementById('tot_lp_anos').textContent = dec.anos > 0 ? dec.anos : '-';
+    document.getElementById('tot_lp_meses').textContent = dec.meses > 0 ? dec.meses : '-';
+    document.getElementById('tot_lp_dias_rest').textContent = dec.dias > 0 ? dec.dias : '-';
 }
 
 // ============================================================================
 // 6. SEÇÃO VI — AFASTAMENTO
 // ============================================================================
 
-function adicionarLinhaAfastamento(d = {}) {
+function adicionarLinhaAfastamento(d = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_afastamentos');
     if (!tbody) return;
     const totalDias = parseInt(d.total_dias ?? d.dias, 10) || 0;
@@ -550,13 +625,13 @@ function adicionarLinhaAfastamento(d = {}) {
     tr.className = 'linha-afastamento';
     tr.innerHTML = `
         <td><input type="text" class="form-control form-control-sm af-ato" value="${escAttr(d.ato || '')}" placeholder="Ex.: Despacho nº 3597/2019. Concede 02 anos de Licença para Tratar de Interesse Particular a partir de 02/09/2019."></td>
-        <td><input type="number" min="0" class="form-control form-control-sm af-dias-totais text-center fw-bold" value="${totalDias || ''}" oninput="aoEditarDiasLinha(this, '.af-anos', '.af-meses', '.af-dias'); recalcularTotaisAfastamento();"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm af-anos text-center" value="${totalDias ? dec.anos : ''}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm af-meses text-center" value="${totalDias ? dec.meses : ''}"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm af-dias text-center" value="${totalDias ? dec.dias : ''}"></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove(); recalcularTotaisAfastamento();"><i class="bi bi-trash"></i></button></td>
+        <td><input type="number" min="0" class="form-control form-control-sm af-dias-totais text-center fw-bold" value="${totalDias || ''}" placeholder="-" oninput="aoEditarDiasLinha(this, '.af-anos', '.af-meses', '.af-dias'); recalcularTotaisAfastamento();"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm af-anos text-center" value="${totalDias && dec.anos ? dec.anos : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm af-meses text-center" value="${totalDias && dec.meses ? dec.meses : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm af-dias text-center" value="${totalDias && dec.dias ? dec.dias : ''}" placeholder="-"></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('afastamento', 'recalcularTotaisAfastamento();')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
     recalcularTotaisAfastamento();
 }
 
@@ -565,9 +640,9 @@ function recalcularTotaisAfastamento() {
     document.querySelectorAll('#tbody_afastamentos .af-dias-totais').forEach(i => { soma += parseInt(i.value, 10) || 0; });
     const dec = decomporDias365HF(soma);
     document.getElementById('tot_af_dias').textContent = soma > 0 ? soma.toLocaleString('pt-BR') : '-';
-    document.getElementById('tot_af_anos').textContent = soma > 0 ? dec.anos : '-';
-    document.getElementById('tot_af_meses').textContent = soma > 0 ? dec.meses : '-';
-    document.getElementById('tot_af_dias_rest').textContent = soma > 0 ? dec.dias : '-';
+    document.getElementById('tot_af_anos').textContent = dec.anos > 0 ? dec.anos : '-';
+    document.getElementById('tot_af_meses').textContent = dec.meses > 0 ? dec.meses : '-';
+    document.getElementById('tot_af_dias_rest').textContent = dec.dias > 0 ? dec.dias : '-';
 }
 
 function sincronizarAfastamentosDoCalculo() {
@@ -605,7 +680,7 @@ function sincronizarAfastamentosDoCalculo() {
 // 7. SEÇÃO VII — DISPOSIÇÃO
 // ============================================================================
 
-function adicionarLinhaDisposicao(d = {}) {
+function adicionarLinhaDisposicao(d = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_disposicoes');
     if (!tbody) return;
     const tr = document.createElement('tr');
@@ -622,9 +697,9 @@ function adicionarLinhaDisposicao(d = {}) {
         </td>
         <td><input type="text" class="form-control form-control-sm dp-periodo text-center" value="${escAttr(d.periodo || '')}" placeholder="DD/MM/AAAA a DD/MM/AAAA"></td>
         <td><input type="number" min="0" class="form-control form-control-sm dp-dias text-center" value="${escAttr(d.dias || '')}"></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('disposicao')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
 }
 
 function sincronizarDisposicoesDoCalculo() {
@@ -653,25 +728,29 @@ function sincronizarDisposicoesDoCalculo() {
 // 8. SEÇÃO VIII — TEMPO DE SERVIÇO APURADO
 // ============================================================================
 
-function adicionarLinhaTempoApurado(d = {}) {
+function adicionarLinhaTempoApurado(d = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_tempo_apurado');
     if (!tbody) return;
     const totalDias = parseInt(d.total_dias, 10) || 0;
     const dec = decomporDias365HF(totalDias);
     const hasDias = totalDias > 0;
 
+    const valAnos = hasDias ? (d.anos ?? dec.anos) : 0;
+    const valMeses = hasDias ? (d.meses ?? dec.meses) : 0;
+    const valDias = hasDias ? (d.dias ?? dec.dias) : 0;
+
     const tr = document.createElement('tr');
     tr.className = `linha-tempo-apurado ${d.negrito ? 'table-light fw-bold' : ''}`;
     tr.innerHTML = `
         <td><input type="text" class="form-control form-control-sm tp-desc ${d.negrito ? 'fw-bold' : ''}" value="${escAttr(d.descricao || '')}" placeholder="Descrição da linha de tempo"></td>
         <td><input type="number" min="0" class="form-control form-control-sm tp-dias-totais text-center fw-bold" value="${hasDias ? totalDias : ''}" placeholder="-" oninput="aoEditarDiasLinha(this, '.tp-anos', '.tp-meses', '.tp-dias')"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm tp-anos text-center" value="${hasDias ? (d.anos ?? dec.anos) : ''}" placeholder="-"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm tp-meses text-center" value="${hasDias ? (d.meses ?? dec.meses) : ''}" placeholder="-"></td>
-        <td><input type="number" min="0" class="form-control form-control-sm tp-dias text-center" value="${hasDias ? (d.dias ?? dec.dias) : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm tp-anos text-center" value="${valAnos > 0 ? valAnos : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm tp-meses text-center" value="${valMeses > 0 ? valMeses : ''}" placeholder="-"></td>
+        <td><input type="number" min="0" class="form-control form-control-sm tp-dias text-center" value="${valDias > 0 ? valDias : ''}" placeholder="-"></td>
         <td class="text-center"><input type="checkbox" class="form-check-input tp-negrito" ${d.negrito ? 'checked' : ''} onchange="this.closest('tr').classList.toggle('table-light', this.checked); this.closest('tr').querySelector('.tp-desc').classList.toggle('fw-bold', this.checked);"></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('tempo_apurado')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
 }
 
 function sincronizarTempoApuradoDoCalculo() {
@@ -701,16 +780,16 @@ function sincronizarTempoApuradoDoCalculo() {
     const adicionarLinhasExclusoes = () => {
         exclusoesMag.forEach(oc => {
             const per = (oc.data_inicio && oc.data_inicio !== '--------')
-                ? `${oc.data_inicio} a ${oc.data_fim || 'XX'}`
-                : 'XX a XX';
+                ? `${oc.data_inicio} A ${oc.data_fim || 'XX'}`
+                : 'XX A XX';
             const dLower = (oc.descricao || '').toLowerCase();
-            let rotulo = `Exclusão (${oc.descricao}): ${per}`;
+            let rotulo = `EXCLUSÃO (${oc.descricao}): ${per}`;
             if (dLower.includes('readaptação') || dLower.includes('readaptacao')) {
-                rotulo = `Exclusão de readaptação temporária de função: ${per}`;
+                rotulo = `EXCLUSÃO DE READAPTAÇÃO TEMPORÁRIA DE FUNÇÃO DE ${per}`;
             } else if (dLower.includes('função administrativa') || dLower.includes('funcao administrativa')) {
-                rotulo = `Exclusão de função não amparada pela Lei nº 11.301/2006: ${per}`;
+                rotulo = `EXCLUSÃO DE FUNÇÃO ADMINISTRATIVA DE ${per}`;
             } else if (dLower.includes('averba')) {
-                rotulo = `Exclusão de averbação em função administrativa: ${per}`;
+                rotulo = `EXCLUSÃO DE AVERBAÇÃO ADMINISTRATIVA DE ${per}`;
             }
             adicionarLinhaTempoApurado({
                 descricao: rotulo,
@@ -718,6 +797,9 @@ function sincronizarTempoApuradoDoCalculo() {
             });
         });
     };
+
+    const averbBrutaDias = (parseInt(ta.averbacao?.total_dias, 10) || 0) + (parseInt(ta.exclusao_averbacao?.total_dias, 10) || 0);
+    const averbResumoExibicao = averbBrutaDias > 0 ? decomporDias365HF(averbBrutaDias) : (ta.averbacao || {});
 
     const modoTipo = obterModoTipoAposentadoria();
     const ehCompOuIncap = (modoTipo === 'compulsoria' || modoTipo === 'incapacidade');
@@ -730,7 +812,7 @@ function sincronizarTempoApuradoDoCalculo() {
         });
         adicionarLinhaTempoApurado({
             descricao: 'AVERBAÇÃO DE TEMPO DE SERVIÇO',
-            ...(ta.averbacao || {})
+            ...averbResumoExibicao
         });
         adicionarLinhaTempoApurado({
             descricao: 'AFASTAMENTO',
@@ -780,7 +862,7 @@ function sincronizarTempoApuradoDoCalculo() {
         });
         adicionarLinhaTempoApurado({
             descricao: 'AVERBAÇÃO DE TEMPO DE SERVIÇO',
-            ...(ta.averbacao || {})
+            ...averbResumoExibicao
         });
         adicionarLinhaTempoApurado({
             descricao: 'AFASTAMENTO',
@@ -809,7 +891,7 @@ function sincronizarTempoApuradoDoCalculo() {
 // 9. SEÇÃO IX — VANTAGENS (QUINQUÊNIOS E INCENTIVO FUNCIONAL)
 // ============================================================================
 
-function adicionarLinhaQuinquenio(q = {}) {
+function adicionarLinhaQuinquenio(q = {}, refInsercao = null) {
     const tbody = document.getElementById('tbody_quinquenios');
     if (!tbody) return;
     const proxIdx = tbody.querySelectorAll('.linha-quinquenio').length + 1;
@@ -831,9 +913,9 @@ function adicionarLinhaQuinquenio(q = {}) {
         </td>
         <td class="qn-q10 fw-bold">${percNum === 10 ? '1' : '-'}</td>
         <td class="qn-q5 fw-bold">${percNum === 5 ? '1' : '-'}</td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove(); recalcularTotaisQuinquenios();"><i class="bi bi-trash"></i></button></td>
+        <td class="text-center text-nowrap">${gerarBotoesAcaoLinha('quinquenio', 'recalcularTotaisQuinquenios();')}</td>
     `;
-    tbody.appendChild(tr);
+    inserirElementoNaPosicao(tbody, tr, refInsercao);
     recalcularTotaisQuinquenios();
 }
 
@@ -992,14 +1074,6 @@ function construirCatalogoClausulas(modelo) {
             texto: `${g.artigoMaiusc} ${g.servidor} exerceu as funções de XX em Unidade Escolar.`
         },
         {
-            id: 'licenca_premio_usufruto',
-            titulo: 'Licença-Prêmio em Usufruto',
-            badge: 'Opcional',
-            badgeCls: 'bg-secondary',
-            padraoAtivo: false,
-            texto: `Informamos que consta nos assentamentos funcionais que ${g.artigo} ${g.servidor} encontra-se em usufruto de licença-prêmio no período de XX a XX, concedida por meio do Processo nº XX.`
-        },
-        {
             id: 'averb_pro_labore',
             titulo: 'Averbação Pró-Labore (Sem Certidão Previdenciária)',
             badge: 'Opcional',
@@ -1096,7 +1170,7 @@ function toggleBlocoObservacao(chk) {
     if (body) body.classList.toggle('d-none', !chk.checked);
 }
 
-function adicionarObservacaoLivre(texto = '') {
+function adicionarObservacaoLivre(texto = '', refInsercao = null) {
     const container = document.getElementById('container_observacoes_livres');
     if (!container) return;
     const div = document.createElement('div');
@@ -1104,11 +1178,16 @@ function adicionarObservacaoLivre(texto = '') {
     div.innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-1">
             <span class="fw-bold small text-primary"><i class="bi bi-pencil-square me-1"></i>Observação Adicional</span>
-            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('.obs-livre-item').remove()"><i class="bi bi-trash"></i></button>
+            <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-success py-0 px-1" onclick="abrirModalInserirLinha(this, 'obs_livre')" title="Adicionar observação acima ou abaixo"><i class="bi bi-plus-lg"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverElementoIrmao(this.closest('.obs-livre-item'), -1)" title="Subir"><i class="bi bi-arrow-up"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="moverElementoIrmao(this.closest('.obs-livre-item'), 1)" title="Descer"><i class="bi bi-arrow-down"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('.obs-livre-item').remove()" title="Remover"><i class="bi bi-trash"></i></button>
+            </div>
         </div>
         <textarea class="form-control form-control-sm obs-livre-txt" rows="2" placeholder="Digite um parágrafo adicional para a Seção X...">${escAttr(texto)}</textarea>
     `;
-    container.appendChild(div);
+    inserirElementoNaPosicao(container, div, refInsercao);
 }
 
 function reaplicarClausulasPadraoPorModelo() {
@@ -1314,7 +1393,7 @@ function aoAlterarModeloDocumento(preservarTexto = false) {
     const boxAss = document.getElementById('box_assinaturas_oficiais');
     const lblVinc = document.getElementById('lbl_hf_vinculo');
 
-    if (lblVinc) lblVinc.textContent = 'Vínculo';
+    if (lblVinc) lblVinc.textContent = VINCULO_LABEL_DB || 'Vínculo';
     if (boxAss) boxAss.classList.toggle('d-none', isTransp);
 
     if (cardTransp) {
@@ -1459,6 +1538,7 @@ function coletarDadosDocumentoHF() {
         tipo_aposentadoria: obterTipoAposentadoriaAtual(),
         identificacao: {
             cargo_unico: document.getElementById('hf_cargo_unico')?.value?.trim() || '',
+            vinculo_label: VINCULO_LABEL_DB || 'Vínculo',
             vinculo: document.getElementById('hf_vinculo')?.value?.trim() || '',
             cpf: document.getElementById('hf_cpf')?.value?.trim() || ''
         },
@@ -1500,7 +1580,12 @@ function coletarDadosDocumentoHF() {
 
 async function salvarHistoricoFuncional() {
     const botoes = [document.getElementById('btn_salvar_hf_topo'), document.getElementById('btn_salvar_hf_rodape')];
-    botoes.forEach(b => { if (b) b.disabled = true; });
+    botoes.forEach(b => {
+        if (!b) return;
+        b.dataset.origHtml = b.dataset.origHtml || b.innerHTML;
+        b.disabled = true;
+        b.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Salvando...';
+    });
 
     try {
         const docDados = coletarDadosDocumentoHF();
@@ -1533,7 +1618,11 @@ async function salvarHistoricoFuncional() {
         console.error(err);
         alert('Erro de comunicação ao salvar o Histórico Funcional.');
     } finally {
-        botoes.forEach(b => { if (b) b.disabled = false; });
+        botoes.forEach(b => {
+            if (!b) return;
+            if (b.dataset.origHtml) b.innerHTML = b.dataset.origHtml;
+            b.disabled = false;
+        });
     }
 }
 
@@ -1568,171 +1657,76 @@ async function salvarAssinaturasPadraoDB() {
     }
 }
 
-function renderizarConteudoJanelaPreview(win, htmlCorpo) {
-    const nomeInteressado = DADOS_SERVIDOR.nome_servidor || DADOS_SERVIDOR.nome || '';
+let previewAbertoAlgumaVez = false;
+let timerSyncPreviewHF = null;
 
-    const docHtml = `<!doctype html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
-    <title>Pré-visualização SEI — Histórico Funcional (${escAttr(PROCESSO_ATUAL)})</title>
-    <style>
-        @page { size: A4 portrait; margin: 14mm; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            background: #e2e8f0;
-            font-family: Calibri, Arial, sans-serif;
-            font-size: 10pt;
-            color: #1a202c;
-        }
-        .toolbar-sei {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background: #1b365d;
-            color: #fff;
-            padding: 10px 18px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.22);
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            font-size: 13px;
-        }
-        .toolbar-title {
-            font-weight: 700;
-            letter-spacing: 0.3px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .toolbar-badge {
-            background: rgba(255,255,255,0.16);
-            padding: 3px 9px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .toolbar-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .btn-tb {
-            border: 1px solid transparent;
-            border-radius: 6px;
-            padding: 6px 14px;
-            font-size: 12.5px;
-            font-weight: 600;
-            cursor: pointer;
-            color: #fff;
-            transition: opacity 0.15s ease;
-        }
-        .btn-tb:hover { opacity: 0.92; }
-        .btn-refresh { background: #38bdf8; color: #0f172a; }
-        .btn-send { background: #16a34a; }
-        .btn-tb:disabled { opacity: 0.6; cursor: wait; }
-        .folha-a4 {
-            max-width: 860px;
-            margin: 22px auto 40px auto;
-            background: #fff;
-            padding: 32px 40px;
-            box-shadow: 0 6px 24px rgba(15,23,42,0.14);
-            border: 1px solid #cbd5e1;
-        }
-        .cabecalho-oficial {
-            text-align: center;
-            margin-bottom: 14px;
-            line-height: 1.35;
-            color: #1b365d;
-            font-size: 10pt;
-        }
-        .meta-processo-sei {
-            font-size: 9.5pt;
-            color: #334155;
-            border-top: 1px solid #cbd5e1;
-            border-bottom: 1px solid #cbd5e1;
-            padding: 6px 0;
-            margin-bottom: 14px;
-        }
-        table { page-break-inside: auto; }
-        tr { page-break-inside: avoid; }
-    </style>
-</head>
-<body>
-    <div class="toolbar-sei">
-        <div class="toolbar-title">
-            <span>Pré-Visualização SEI</span>
-            <span class="toolbar-badge">Processo ${escAttr(PROCESSO_ATUAL)}</span>
-        </div>
-        <div class="toolbar-group">
-            <button type="button" class="btn-tb btn-refresh" onclick="if(window.opener){window.opener.abrirPreviewSEI(true);}">↻ Atualizar Prévia</button>
-            <button type="button" class="btn-tb btn-send" id="btn_enviar_sei_win" onclick="acionarEnvioSEI(this)">Enviar p/ SEI</button>
-        </div>
-    </div>
-    <div class="folha-a4">
-        <div class="cabecalho-oficial">
-            <strong>ESTADO DE GOIÁS</strong><br>
-            SECRETARIA DE ESTADO DA EDUCAÇÃO<br>
-            SUPERVISÃO DE APOSENTADORIA
-        </div>
-        <div class="meta-processo-sei">
-            <div><strong>Referência:</strong> Processo nº ${escAttr(PROCESSO_ATUAL)}</div>
-            <div><strong>Interessado(a):</strong> ${escAttr(nomeInteressado)}</div>
-            <div><strong>Assunto:</strong> Histórico Funcional Aposentadoria</div>
-        </div>
-        <div id="corpo_documento_sei">${htmlCorpo}</div>
-    </div>
-    <script>
-        async function acionarEnvioSEI(btn) {
-            if (!window.opener || typeof window.opener.enviarDocumentoParaSEI !== 'function') {
-                alert('A janela principal foi fechada. Reabra a pré-visualização pelo Portal.');
-                return;
-            }
-            await window.opener.enviarDocumentoParaSEI(btn, window);
-        }
-    <\/script>
-</body>
-</html>`;
-
-    win.document.open();
-    win.document.write(docHtml);
-    win.document.close();
+async function sincronizarCachePreviewHF() {
+    if (!PREVIEW_TOKEN_HF) return;
+    try {
+        const docDados = coletarDadosDocumentoHF();
+        await fetch("{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.gerar_historico_funcional_sei_portal') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                acao: 'atualizar_cache',
+                preview_token: PREVIEW_TOKEN_HF,
+                processo: PROCESSO_ATUAL,
+                nome_servidor: DADOS_SERVIDOR.nome_servidor || DADOS_SERVIDOR.nome || '',
+                dados: docDados
+            })
+        });
+    } catch (_) {}
 }
 
-async function abrirPreviewSEI(manterPosicao = false) {
+function agendarSincronizacaoPreviewHF() {
+    if (!previewAbertoAlgumaVez) return;
+    if (timerSyncPreviewHF) clearTimeout(timerSyncPreviewHF);
+    timerSyncPreviewHF = setTimeout(() => {
+        sincronizarCachePreviewHF();
+    }, 450);
+}
+
+async function abrirPreviewSEI(manterPosicao = false, btnEl = null) {
     const docDados = coletarDadosDocumentoHF();
+    const emWebview = Boolean(WEBVIEW_ATIVO || window.pywebview);
 
-    // Abre maximizada (ocupando toda a área útil da tela) ou reutiliza a janela já aberta
-    if (!janelaPreviewSEI || janelaPreviewSEI.closed) {
-        const esquerda = window.screen?.availLeft ?? 0;
-        const topo = window.screen?.availTop ?? 0;
-        const largura = window.screen?.availWidth || window.screen?.width || 1920;
-        const altura = window.screen?.availHeight || window.screen?.height || 1080;
-        janelaPreviewSEI = window.open(
-            '',
-            'preview_historico_funcional_sei',
-            `width=${largura},height=${altura},left=${esquerda},top=${topo},resizable=yes,scrollbars=yes,menubar=no,toolbar=no,location=no,status=no`
-        );
-        if (janelaPreviewSEI && !janelaPreviewSEI.closed) {
-            try {
-                janelaPreviewSEI.moveTo(esquerda, topo);
-                janelaPreviewSEI.resizeTo(largura, altura);
-            } catch (_) {}
+    if (btnEl) {
+        btnEl.dataset.origHtml = btnEl.dataset.origHtml || btnEl.innerHTML;
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Abrindo...';
+    }
+
+    // Em modo navegador comum (fora do PyWebView), abre a janela de forma síncrona com URL HTTP real
+    // (nunca '' / about:blank) para não cair no bloqueador de pop-ups nem no diálogo 'about' do Windows.
+    if (!emWebview) {
+        if (!janelaPreviewSEI || janelaPreviewSEI.closed) {
+            const esquerda = window.screen?.availLeft ?? 0;
+            const topo = window.screen?.availTop ?? 0;
+            const largura = window.screen?.availWidth || window.screen?.width || 1920;
+            const altura = window.screen?.availHeight || window.screen?.height || 1080;
+            janelaPreviewSEI = window.open(
+                URL_PREVIEW_HF_BASE + '?aguardando=1',
+                'preview_historico_funcional_sei',
+                `width=${largura},height=${altura},left=${esquerda},top=${topo},resizable=yes,scrollbars=yes,menubar=no,toolbar=no,location=no,status=no`
+            );
+            if (janelaPreviewSEI && !janelaPreviewSEI.closed) {
+                try {
+                    janelaPreviewSEI.moveTo(esquerda, topo);
+                    janelaPreviewSEI.resizeTo(largura, altura);
+                } catch (_) {}
+            }
         }
-    }
-
-    if (!janelaPreviewSEI || janelaPreviewSEI.closed) {
-        alert('O navegador bloqueou a janela de pré-visualização. Permita pop-ups para este site para poder arrastar a prévia para o segundo monitor.');
-        return;
-    }
-
-    if (!manterPosicao) {
-        janelaPreviewSEI.focus();
+        if (!janelaPreviewSEI || janelaPreviewSEI.closed) {
+            if (btnEl) {
+                if (btnEl.dataset.origHtml) btnEl.innerHTML = btnEl.dataset.origHtml;
+                btnEl.disabled = false;
+            }
+            alert('O navegador bloqueou a janela de pré-visualização. Permita pop-ups para este site para poder arrastar a prévia para o segundo monitor.');
+            return;
+        }
+        if (!manterPosicao) {
+            janelaPreviewSEI.focus();
+        }
     }
 
     try {
@@ -1741,6 +1735,7 @@ async function abrirPreviewSEI(manterPosicao = false) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 acao: 'preview',
+                preview_token: PREVIEW_TOKEN_HF,
                 processo: PROCESSO_ATUAL,
                 nome_servidor: DADOS_SERVIDOR.nome_servidor || DADOS_SERVIDOR.nome || '',
                 dados: docDados
@@ -1749,14 +1744,214 @@ async function abrirPreviewSEI(manterPosicao = false) {
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {
             ultimoHtmlPreviewSEI = data.html || '';
-            renderizarConteudoJanelaPreview(janelaPreviewSEI, ultimoHtmlPreviewSEI);
+            previewAbertoAlgumaVez = true;
+
+            if (!data.janela_nativa_aberta && janelaPreviewSEI && !janelaPreviewSEI.closed) {
+                janelaPreviewSEI.location.href = data.preview_url || (URL_PREVIEW_HF_BASE + '?t=' + Date.now());
+            }
         } else {
-            renderizarConteudoJanelaPreview(janelaPreviewSEI, `<p style="color:#b02a37;font-weight:bold;">${escAttr(data.message || 'Erro ao gerar pré-visualização.')}</p>`);
+            alert(data.message || 'Erro ao gerar pré-visualização.');
         }
     } catch (err) {
         console.error(err);
-        renderizarConteudoJanelaPreview(janelaPreviewSEI, '<p style="color:#b02a37;font-weight:bold;">Erro de comunicação ao gerar pré-visualização.</p>');
+        alert('Erro de comunicação ao gerar pré-visualização.');
+    } finally {
+        if (btnEl) {
+            if (btnEl.dataset.origHtml) btnEl.innerHTML = btnEl.dataset.origHtml;
+            btnEl.disabled = false;
+        }
     }
+}
+
+function navegarComLoadingHF(element, textoLoading = 'Abrindo...') {
+    if (!element || element.classList.contains('disabled')) return;
+    element.dataset.origHtml = element.dataset.origHtml || element.innerHTML;
+    element.classList.add('disabled');
+    element.style.pointerEvents = 'none';
+    element.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.78rem; height: 0.78rem;"></span><span>${textoLoading}</span>`;
+}
+
+function voltarParaAposentadoriaComLoading(element) {
+    if (!element || element.classList.contains('disabled')) return;
+    navegarComLoadingHF(element, 'Voltando...');
+
+    const fallbackUrl = "{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}";
+    let destino = fallbackUrl;
+    try {
+        const salvo = sessionStorage.getItem('calculo_tempo_return_url');
+        if (salvo && salvo.startsWith(window.location.origin)) {
+            const pathSalvo = new URL(salvo).pathname || '';
+            if (!pathSalvo.includes('/calculo_tempo/') && !pathSalvo.includes('/historico_funcional/')) {
+                destino = salvo;
+            }
+        }
+    } catch (_) {}
+
+    setTimeout(() => {
+        window.location.href = destino;
+    }, 100);
+}
+
+async function abrirProcessoNoSEIHF(btn = null) {
+    const nroProcesso = String(PROCESSO_ATUAL || '').trim();
+    if (!nroProcesso) return;
+
+    if (CACHE_LINK_PROCESSO_SEI_HF) {
+        window.open(CACHE_LINK_PROCESSO_SEI_HF, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width: 0.72rem; height: 0.72rem;"></span><span>Abrindo SEI...</span>`;
+    }
+
+    try {
+        const resp = await fetch(URL_LINK_PROCESSO_SEI_HF, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ processo: nroProcesso })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.status === 'success' && data.link) {
+            CACHE_LINK_PROCESSO_SEI_HF = data.link;
+            window.open(data.link, '_blank', 'noopener,noreferrer');
+        } else {
+            alert(data.message || 'Não foi possível obter o link do processo no SEI.');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Erro de comunicação ao buscar o link do processo no SEI.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+}
+
+async function abrirDocumentoNoSEIHF(protocoloDoc, btn = null) {
+    const docNum = String(protocoloDoc || '').trim();
+    if (!docNum) return;
+
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Abrindo documento...`;
+    }
+
+    try {
+        const resp = await fetch(URL_LINK_DOCUMENTO_SEI_HF, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ protocolo_documento: docNum })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.status === 'success' && data.link) {
+            window.open(data.link, '_blank', 'noopener,noreferrer');
+        } else {
+            alert(data.message || 'Não foi possível obter o link do documento no SEI.');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Erro de comunicação ao buscar o link do documento no SEI.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+}
+
+function exibirSucessoEnvioSEI(data) {
+    const msg = data.message || 'Documento inserido no SEI com sucesso!';
+    if (data.link_processo) {
+        CACHE_LINK_PROCESSO_SEI_HF = data.link_processo;
+    }
+
+    // Atualiza banner fixo no topo para reabrir o documento mesmo depois de fechar o modal
+    const banner = document.getElementById('banner_ultimo_doc_sei');
+    const bannerMsg = document.getElementById('banner_ultimo_doc_msg');
+    const bannerLinks = document.getElementById('banner_ultimo_doc_links');
+    if (banner && bannerMsg && bannerLinks) {
+        bannerMsg.textContent = msg;
+        bannerLinks.innerHTML = '';
+        if (data.link_documento) {
+            const aDoc = document.createElement('a');
+            aDoc.href = data.link_documento;
+            aDoc.target = '_blank';
+            aDoc.rel = 'noopener noreferrer';
+            aDoc.className = 'btn btn-sm btn-success py-0 px-2 fw-semibold';
+            aDoc.innerHTML = `<i class="bi bi-file-earmark-check me-1"></i>${data.documento ? `Abrir Documento ${escAttr(data.documento)} no SEI` : 'Abrir Documento no SEI'} <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            bannerLinks.appendChild(aDoc);
+        } else if (data.documento) {
+            const bDoc = document.createElement('button');
+            bDoc.type = 'button';
+            bDoc.className = 'btn btn-sm btn-success py-0 px-2 fw-semibold';
+            bDoc.innerHTML = `<i class="bi bi-file-earmark-check me-1"></i>Abrir Documento ${escAttr(data.documento)} no SEI <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            bDoc.onclick = () => abrirDocumentoNoSEIHF(data.documento, bDoc);
+            bannerLinks.appendChild(bDoc);
+        }
+        if (data.link_processo) {
+            const aProc = document.createElement('a');
+            aProc.href = data.link_processo;
+            aProc.target = '_blank';
+            aProc.rel = 'noopener noreferrer';
+            aProc.className = 'btn btn-sm btn-outline-primary py-0 px-2 fw-semibold';
+            aProc.innerHTML = `<i class="bi bi-folder2-open me-1"></i>Abrir Processo ${escAttr(PROCESSO_ATUAL)} <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            bannerLinks.appendChild(aProc);
+        }
+        banner.classList.remove('d-none');
+    }
+
+    // Exibe modal com links clicáveis
+    const modalEl = document.getElementById('modalSucessoSEI');
+    const modalMsg = document.getElementById('modal_sucesso_sei_msg');
+    const modalLinks = document.getElementById('modal_sucesso_sei_links');
+    if (modalEl && modalMsg && modalLinks && window.bootstrap) {
+        modalMsg.textContent = msg;
+        modalLinks.innerHTML = '';
+
+        if (data.link_documento) {
+            const aDoc = document.createElement('a');
+            aDoc.href = data.link_documento;
+            aDoc.target = '_blank';
+            aDoc.rel = 'noopener noreferrer';
+            aDoc.className = 'btn btn-primary fw-bold';
+            aDoc.innerHTML = `<i class="bi bi-file-earmark-text me-1"></i>${data.documento ? `Abrir Documento ${escAttr(data.documento)} no SEI` : 'Abrir Documento no SEI'} <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            modalLinks.appendChild(aDoc);
+        } else if (data.documento) {
+            const bDoc = document.createElement('button');
+            bDoc.type = 'button';
+            bDoc.className = 'btn btn-primary fw-bold';
+            bDoc.innerHTML = `<i class="bi bi-file-earmark-text me-1"></i>Abrir Documento ${escAttr(data.documento)} no SEI <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            bDoc.onclick = () => abrirDocumentoNoSEIHF(data.documento, bDoc);
+            modalLinks.appendChild(bDoc);
+        }
+
+        if (data.link_processo) {
+            const aProc = document.createElement('a');
+            aProc.href = data.link_processo;
+            aProc.target = '_blank';
+            aProc.rel = 'noopener noreferrer';
+            aProc.className = 'btn btn-outline-primary fw-semibold';
+            aProc.innerHTML = `<i class="bi bi-folder2-open me-1"></i>Abrir Processo ${escAttr(PROCESSO_ATUAL)} no SEI <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            modalLinks.appendChild(aProc);
+        } else if (PROCESSO_ATUAL) {
+            const bProc = document.createElement('button');
+            bProc.type = 'button';
+            bProc.className = 'btn btn-outline-primary fw-semibold';
+            bProc.innerHTML = `<i class="bi bi-folder2-open me-1"></i>Abrir Processo ${escAttr(PROCESSO_ATUAL)} no SEI <i class="bi bi-box-arrow-up-right ms-1"></i>`;
+            bProc.onclick = () => abrirProcessoNoSEIHF(bProc);
+            modalLinks.appendChild(bProc);
+        }
+
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        return;
+    }
+
+    alert(msg);
 }
 
 async function enviarDocumentoParaSEI(btnEl = null, dialogWin = window) {
@@ -1783,7 +1978,7 @@ async function enviarDocumentoParaSEI(btnEl = null, dialogWin = window) {
         });
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {
-            winUI.alert(data.message || 'Documento inserido no SEI com sucesso!');
+            exibirSucessoEnvioSEI(data);
         } else {
             winUI.alert(data.message || 'Erro ao inserir documento no SEI.');
         }
@@ -1975,6 +2170,13 @@ function inicializarPaginaHistoricoFuncional() {
 
     // Aplica visibilidade do modelo sem sobrescrever os textos restaurados
     aoAlterarModeloDocumento(true);
+
+    // Sincroniza cache da pré-visualização em segundo plano enquanto a janela estiver aberta
+    const raizHf = document.getElementById('pagina_historico_funcional');
+    if (raizHf) {
+        raizHf.addEventListener('input', agendarSincronizacaoPreviewHF);
+        raizHf.addEventListener('change', agendarSincronizacaoPreviewHF);
+    }
 }
 
 document.addEventListener('DOMContentLoaded', inicializarPaginaHistoricoFuncional);
