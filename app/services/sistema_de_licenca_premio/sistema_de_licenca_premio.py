@@ -2295,10 +2295,15 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
             raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 01.")
         data = response.get("data")
 
+        response = read_analista_requerimento_service(id_requerimento=data.get("analista_id_requerimento"))
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
+        data["usuario_atribuido"] = response.get("data")
+
         response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
         response = response.json()
         if response.get("status") != "success":
-            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 03.")
         request_data = response.get("data")
 
         data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
@@ -2715,3 +2720,105 @@ def read_requerimento_byProcesso_service(processo: str) -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
+
+
+def editar_detalhes_consulta_service(detalhes_requerimento_data):
+    try:
+        id_requerimento = int(detalhes_requerimento_data.get("id_requerimento", None))
+        nro_processo_requerimento = int(detalhes_requerimento_data.get("nro_processo_requerimento", None))
+        status_requerimento = int(detalhes_requerimento_data.get("status_requerimento", None))
+
+        qtd_meses_gozo = int(detalhes_requerimento_data.get("qt_meses_gozo"))
+        dt_inicio_gozo = str(detalhes_requerimento_data.get("dt_inicio_gozo"))
+        analista = int(detalhes_requerimento_data.get("analista_id"))
+        response = update_detalhes_consulta_page_service(id_requerimento=id_requerimento, qtd_meses_gozo=qtd_meses_gozo, dt_inicio_gozo=dt_inicio_gozo, analista=analista)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar os detalhes do requerimento.")
+
+        response = update_status_requerimento_service(id_requerimento=id_requerimento, nro_processo=nro_processo_requerimento, status_requerimento=status_requerimento)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o status do requerimento.")
+        
+        evento_requerimento_lp = detalhes_requerimento_data.get("evento_requerimento_lp")
+        evento_ficha_analise = detalhes_requerimento_data.get("evento_ficha_analise")
+        evento_despacho_suplic = detalhes_requerimento_data.get("detalhes_requerimento_data")
+        evento_despacho_corset = detalhes_requerimento_data.get("evento_despacho_corset")
+        evento_despacho_gemos = detalhes_requerimento_data.get("evento_despacho_gemos")
+        evento_despacho_modulacao = detalhes_requerimento_data.get("evento_despacho_modulacao")
+        evento_despacho_concessorio = detalhes_requerimento_data.get("evento_despacho_concessorio")
+        evento_despacho_indeferido = detalhes_requerimento_data.get("evento_despacho_indeferido")
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo_requerimento, evento_requerimento=evento_requerimento_lp, evento_ficha_analise=evento_ficha_analise, evento_despacho_suplic=evento_despacho_suplic, evento_certidao_corset=evento_despacho_corset, evento_despacho_gemos=evento_despacho_gemos, evento_despacho_concessorio=evento_despacho_concessorio, evento_despacho_indeferido=evento_despacho_indeferido, evento_anexo_gemos=evento_despacho_modulacao)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
+
+    except Exception as e:
+        logging.error("Service error: editar_detalhes_consulta_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": f"Dados atualizados com sucesso!", "data": ""}
+
+
+def read_analista_requerimento_service(id_requerimento: int) -> dict:
+    try:
+        id_requerimento = int(id_requerimento)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_analista_requerimento",
+                                        params={
+                                            "id_requerimento": id_requerimento
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca do analista do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: read_analista_requerimento_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Analista do requerimento buscado com sucesso!", "data": data}
+
+
+def read_analistas_requerimento_service():
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_analistas_requerimento",
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca do analista do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: read_analista_requerimento_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Analista do requerimento buscado com sucesso!", "data": data}
+
+
+def update_detalhes_consulta_page_service(id_requerimento: int, qtd_meses_gozo: int, dt_inicio_gozo: datetime.date, analista: int):
+    try:
+        qtd_meses_gozo = int(qtd_meses_gozo)
+        analista = int(analista)
+        id_requerimento = int(id_requerimento)
+
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_detalhes_consulta_page",
+                                        json={
+                                            "id_requerimento": id_requerimento,
+                                            "qtd_meses_gozo": qtd_meses_gozo,
+                                            "analista": analista,
+                                            "dt_inicio_gozo": dt_inicio_gozo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a atualização do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: update_detalhes_consulta_page_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Dados atualizados com sucesso!", "data": data}
