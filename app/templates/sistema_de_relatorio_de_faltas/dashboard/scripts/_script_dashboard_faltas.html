@@ -900,129 +900,48 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
-    // UPLOAD ASSÍNCRONO E BARRA DE PROGRESSO DA PLANILHA DE FALTAS
+    // UPLOAD E ATUALIZAÇÃO DA PLANILHA DE FALTAS
     // =========================================================================
 
     const formAtualizarFaltas = document.getElementById("form-atualizar-faltas");
 
     if (formAtualizarFaltas) {
-        const etapaUpload = document.getElementById("etapa-upload-arquivo");
-        const etapaProgresso = document.getElementById("etapa-progresso-atualizacao");
-        const textoStatus = document.getElementById("texto-status-atualizacao");
-        const percentualBadge = document.getElementById("percentual-atualizacao");
-        const barraProgresso = document.getElementById("barra-progresso-atualizacao");
+        const avisoProcessamento = document.getElementById("aviso-processamento-modal-faltas");
         const alertaErroModal = document.getElementById("alerta-erro-modal-faltas");
-
         const btnEnviar = document.getElementById("btn-enviar-planilha");
         const btnCancelarModal = document.getElementById("btn-cancelar-modal-faltas");
         const btnFecharModal = document.getElementById("btn-fechar-modal-faltas");
-        const btnInterromper = document.getElementById("btn-interromper-atualizacao");
         const modalEl = document.getElementById("modalAtualizarFaltas");
 
-        let intervaloPolling = null;
-        let urlCancelarAtual = null;
         let emProcessamento = false;
 
-        function atualizarBarraUI(progresso, mensagem) {
-            const pct = Math.max(0, Math.min(100, Number(progresso || 0)));
-            barraProgresso.style.width = `${pct}%`;
-            barraProgresso.setAttribute("aria-valuenow", String(pct));
-            percentualBadge.textContent = `${pct}%`;
-            if (mensagem) {
-                textoStatus.textContent = mensagem;
+        function definirEstadoCarregando(carregando) {
+            emProcessamento = carregando;
+            btnEnviar.disabled = carregando;
+            btnCancelarModal.disabled = carregando;
+            btnFecharModal.disabled = carregando;
+
+            if (carregando) {
+                alertaErroModal.classList.add("d-none");
+                avisoProcessamento.classList.remove("d-none");
+                btnEnviar.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processando...`;
+            } else {
+                avisoProcessamento.classList.add("d-none");
+                btnEnviar.innerHTML = `<i class="bi bi-upload me-1"></i>Enviar e Atualizar`;
             }
-        }
-
-        function resetarModalUpload() {
-            if (intervaloPolling) {
-                clearInterval(intervaloPolling);
-                intervaloPolling = null;
-            }
-            urlCancelarAtual = null;
-            emProcessamento = false;
-
-            etapaUpload.classList.remove("d-none");
-            etapaProgresso.classList.add("d-none");
-            alertaErroModal.classList.add("d-none");
-            alertaErroModal.textContent = "";
-
-            btnEnviar.classList.remove("d-none");
-            btnEnviar.disabled = false;
-            btnEnviar.innerHTML = `<i class="bi bi-upload me-1"></i>Enviar e Atualizar`;
-
-            btnCancelarModal.classList.remove("d-none");
-            btnFecharModal.classList.remove("d-none");
-
-            btnInterromper.classList.add("d-none");
-            btnInterromper.disabled = false;
-            btnInterromper.innerHTML = `<i class="bi bi-stop-circle me-1"></i>Interromper Atualização`;
-
-            atualizarBarraUI(0, "Iniciando processamento...");
         }
 
         function exibirErroModal(mensagem) {
-            if (intervaloPolling) {
-                clearInterval(intervaloPolling);
-                intervaloPolling = null;
-            }
-            emProcessamento = false;
-            urlCancelarAtual = null;
-
+            definirEstadoCarregando(false);
             alertaErroModal.textContent = mensagem || "Ocorreu um erro durante a atualização.";
             alertaErroModal.classList.remove("d-none");
-
-            btnInterromper.classList.add("d-none");
-            btnCancelarModal.classList.remove("d-none");
-            btnFecharModal.classList.remove("d-none");
-
-            btnEnviar.classList.remove("d-none");
-            btnEnviar.disabled = false;
-            btnEnviar.innerHTML = `<i class="bi bi-arrow-repeat me-1"></i>Tentar Novamente`;
-        }
-
-        function iniciarPollingStatus(statusUrl) {
-            intervaloPolling = setInterval(async () => {
-                try {
-                    const resp = await fetch(statusUrl, {
-                        method: "GET",
-                        headers: { "X-Requested-With": "XMLHttpRequest" }
-                    });
-                    const data = await resp.json();
-
-                    if (!resp.ok) {
-                        exibirErroModal(data.mensagem || "Erro ao consultar progresso da tarefa.");
-                        return;
-                    }
-
-                    atualizarBarraUI(data.progresso, data.mensagem);
-
-                    if (data.status === "concluido") {
-                        clearInterval(intervaloPolling);
-                        intervaloPolling = null;
-                        emProcessamento = false;
-                        atualizarBarraUI(100, "Atualização concluída! Recarregando painel...");
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 600);
-                    } else if (data.status === "cancelado") {
-                        exibirErroModal(data.mensagem || "Atualização interrompida pelo usuário.");
-                    } else if (data.status === "erro") {
-                        exibirErroModal(data.erro || data.mensagem || "Falha ao processar a planilha.");
-                    }
-                } catch (err) {
-                    exibirErroModal("Falha de comunicação com o servidor ao verificar o progresso.");
-                }
-            }, 1000);
         }
 
         formAtualizarFaltas.addEventListener("submit", async function (e) {
             e.preventDefault();
             if (emProcessamento) return;
 
-            emProcessamento = true;
-            alertaErroModal.classList.add("d-none");
-            btnEnviar.disabled = true;
-            btnEnviar.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Enviando...`;
+            definirEstadoCarregando(true);
 
             try {
                 const formData = new FormData(formAtualizarFaltas);
@@ -1034,48 +953,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const data = await response.json();
 
-                if (!response.ok || data.status !== "iniciado") {
-                    exibirErroModal(data.mensagem || "Não foi possível iniciar a atualização.");
+                if (!response.ok || data.status !== "sucesso") {
+                    exibirErroModal(data.mensagem || "Não foi possível atualizar a planilha.");
                     return;
                 }
 
-                // Alterna o modal para a visualização da barra de progresso
-                urlCancelarAtual = data.cancelar_url;
-                etapaUpload.classList.add("d-none");
-                etapaProgresso.classList.remove("d-none");
-
-                btnEnviar.classList.add("d-none");
-                btnCancelarModal.classList.add("d-none");
-                btnFecharModal.classList.add("d-none");
-                btnInterromper.classList.remove("d-none");
-
-                atualizarBarraUI(2, "Planilha enviada. Iniciando processamento...");
-                iniciarPollingStatus(data.status_url);
-
+                window.location.reload();
             } catch (err) {
-                exibirErroModal("Erro de rede ao enviar o arquivo para o servidor.");
-            }
-        });
-
-        btnInterromper.addEventListener("click", async function () {
-            if (!urlCancelarAtual) return;
-
-            btnInterromper.disabled = true;
-            btnInterromper.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Interrompendo...`;
-
-            const csrfInput = formAtualizarFaltas.querySelector("input[name='csrf_token']");
-            const headers = { "X-Requested-With": "XMLHttpRequest" };
-            if (csrfInput) {
-                headers["X-CSRFToken"] = csrfInput.value;
-            }
-
-            try {
-                await fetch(urlCancelarAtual, {
-                    method: "POST",
-                    headers: headers
-                });
-            } catch (err) {
-                // O polling exibirá o resultado ou falha caso a rede oscile
+                exibirErroModal("Erro de comunicação ao enviar o arquivo para o servidor.");
             }
         });
 
@@ -1083,7 +968,9 @@ document.addEventListener("DOMContentLoaded", function () {
             modalEl.addEventListener("hidden.bs.modal", function () {
                 if (!emProcessamento) {
                     formAtualizarFaltas.reset();
-                    resetarModalUpload();
+                    alertaErroModal.classList.add("d-none");
+                    alertaErroModal.textContent = "";
+                    definirEstadoCarregando(false);
                 }
             });
         }
