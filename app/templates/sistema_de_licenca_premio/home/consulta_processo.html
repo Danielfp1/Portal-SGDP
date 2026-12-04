@@ -564,25 +564,26 @@
                 <div class="table-responsive lp-processo-table-card">
                     <table class="table table-striped align-middle lh-base" id="lp-processo-tabela">
                         <colgroup>
-                            <col class="lp-col-data" />
-                            <col class="lp-col-data-envio" />
-                            <col class="lp-col-processo" />
-                            <col class="lp-col-status" />
-                            <col class="lp-col-posicao" />
-                            <col class="lp-col-interessados" />
-                            <col class="lp-col-cargo" />
-                            <col class="lp-col-cpf" />
-                            <col class="lp-col-marcadores" />
-                            <col class="lp-col-observacao" />
-                            <col class="lp-col-atribuir" />
+                            <col class="lp-col-data" style="width: 6% !important;">
+                            <col class="lp-col-data-envio" style="width: 6% !important;">
+                            <col class="lp-col-processo" style="width: 9% !important;">
+                            <col class="lp-col-status" style="width: 9% !important;">
+                            <col class="lp-col-posicao" style="width: 4% !important;">
+                            <col class="lp-col-interessados" style="width: 15% !important;">
+                            <col class="lp-col-cargo" style="width: 10% !important;">
+                            <col class="lp-col-cpf" style="width: 6% !important;">
+                            <col class="lp-col-marcadores" style="width: 4% !important;">
+                            <col class="lp-col-observacao" style="width: 10% !important;">
+                            <col class="lp-col-atribuir" style="width: 15% !important;">
+                            <col class="lp-col-acoes" style="width: 6% !important;">
                         </colgroup>
 
                         <thead class="table-light">
                             <tr>
-                                <th class="text-center" scope="col">Data Autuação</th>
-                                <th class="text-center" scope="col">Data Envio</th>
+                                <th class="text-center" scope="col">Dt. Autuação</th>
+                                <th class="text-center" scope="col">Dt. Envio</th>
                                 <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">Status</th>
+                                <th scope="col">Status</th>
                                 <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
                                     <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
                                 </th>
@@ -592,6 +593,7 @@
                                 <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Atribuição</th>
+                                <th class="text-center" scope="col">Ações</th>
                             </tr>
                         </thead>
 
@@ -647,14 +649,19 @@
         <td class="text-center lp-cell-data"></td>
         <td class="text-center lp-cell-data"></td>
         <td class="text-center lp-cell-processo"></td>
-        <td class="text-center lp-cell-status"></td>
+        <td class="lp-cell-status"></td>
         <td class="text-center lp-cell-posicao"></td>
         <td class="lp-cell-interessados"></td>
         <td class="lp-cell-cargo"></td>
         <td class="text-center lp-cell-cpf"></td>
-        <td class="lp-cell-marcadores small"></td>
+        <td class="text-centerlp-cell-marcadores small"></td>
         <td class="lp-cell-observacao small"></td>
-        <td class="text-center lp-cell-atribuir"></td>
+        <td class="lp-cell-atribuir"></td>
+        <td class="text-center">
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" onclick="detalhes_requerimento(event)">Detalhes</button>
+        </td>
+        <td hidden></td>
+        <td hidden></td>
     </tr>
 </template>
 
@@ -781,6 +788,154 @@
         </div>
     </div>
 </div>
+
+    {# Modal de Análise #}
+    <div class="modal fade" id="detalhes-requerimento-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-modal-titulo" aria-hidden="true">
+        <form id="form-salvar-detalhes-requerimento" method="POST" action="{{ url_for('sistema_de_licenca_premio.editar_detalhes_consulta') }}">
+            {{ detalhes_requerimento.hidden_tag() }}
+            {{ detalhes_requerimento.id_requerimento }}
+            {{ detalhes_requerimento.nro_processo_requerimento }}
+            <div class="modal-dialog modal-dialog-scrollable" style="max-width: 55vw; width: 55vw;">
+                <div class="modal-content" style="height: 90vh;">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="lp-editar-vazios-modal-titulo">Detalhes</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex flex-row mt-2 mb-3">
+                            <div class="d-flex align-items-center w-50 ms-2">
+                                <a type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" href="" target="_blank"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></a>
+                            </div>
+                        </div>
+                        <div class="ms-2 me-3 d-flex flex-row">
+                            <div class="w-100">
+                                <div class="ms-1">{{ detalhes_requerimento.nome_servidor.label }}</div>
+                                {{ detalhes_requerimento.nome_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                        </div>
+                        <div class="ms-2 me-3 d-flex flex-row">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.cpf_servidor.label }}</div>
+                                {{ detalhes_requerimento.cpf_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                            <div class="ms-3 w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.vinculo_servidor.label }}</div>
+                                {{ detalhes_requerimento.vinculo_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row ms-2 me-3">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.cargo_servidor.label }}</div>
+                                {{ detalhes_requerimento.cargo_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                            <div class="w-50 ms-3">
+                                <div class="ms-1">{{ detalhes_requerimento.funcao_servidor.label }}</div>
+                                {{ detalhes_requerimento.funcao_servidor(class="form-control pe-none bg-light") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row ms-2 me-3">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.dt_inicio_gozo.label }}</div>
+                                {{ detalhes_requerimento.dt_inicio_gozo(class="form-control") }}
+                            </div>
+                            <div class="w-50 ms-3">
+                                <div class="ms-1">{{ detalhes_requerimento.qt_meses_gozo.label }}</div>
+                                {{ detalhes_requerimento.qt_meses_gozo(class="form-control") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row ms-2 me-3">
+                            <div class="w-50">
+                                <div class="ms-1">{{ detalhes_requerimento.status_requerimento.label }}</div>
+                                <div class="d-flex flex-row">
+                                    {{ detalhes_requerimento.status_requerimento(class="form-select flex-grow-1 me-1") }}
+                                </div>
+                            </div>
+                            <div class="w-50 ms-3">
+                                <div class="ms-1">{{ detalhes_requerimento.analista_id.label }}</div>
+                                {{ detalhes_requerimento.analista_id(class="form-select flex-grow-1") }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column ms-2 me-3">
+                            <div class="mb-1">
+                                <p class="mt-3 mb-0 ms-1" style="font-size: large;"><b>Eventos</b></p>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_requerimento_lp.label }}</div>
+                                    {{ detalhes_requerimento.evento_requerimento_lp(class="form-control") }}
+                                </div>
+                                <div class="ms-3 w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_ficha_analise.label }}</div>
+                                    {{ detalhes_requerimento.evento_ficha_analise(class="form-control") }}
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_despacho_suplic.label }}</div>
+                                    {{ detalhes_requerimento.evento_despacho_suplic(class="form-control") }}
+                                </div>
+                                <div class="ms-3 w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_despacho_corset.label }}</div>
+                                    {{ detalhes_requerimento.evento_despacho_corset(class="form-control") }}
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_despacho_gemos.label }}</div>
+                                    {{ detalhes_requerimento.evento_despacho_gemos(class="form-control") }}
+                                </div>
+                                <div class="ms-3 w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_despacho_modulacao.label }}</div>
+                                    {{ detalhes_requerimento.evento_despacho_modulacao(class="form-control") }}
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_despacho_concessorio.label }}</div>
+                                    {{ detalhes_requerimento.evento_despacho_concessorio(class="form-control") }}
+                                </div>
+                                <div class="ms-3 w-50">
+                                    <div class="ms-1">{{ detalhes_requerimento.evento_despacho_indeferido.label }}</div>
+                                    {{ detalhes_requerimento.evento_despacho_indeferido(class="form-control") }}
+                                </div>
+                            </div>
+                        </div>
+                        {# <div class="d-flex flex-column ms-2 me-3" style="height: 250px; max-height: 250px;"> #}
+                            {# <div class="mb-1"><p class="ms-1 mt-3 mb-0" style="font-size: large;"><b>Períodos Aquisitivos (<span  id="qtd-quinquenios"></span>)</b></p></div> #}
+                            {# <div class="d-flex flex-row overflow-y-auto"> #}
+                                {# <table> #}
+                                    {# <colgroup> #}
+                                        {# <col style="width: 7%;"> #}
+                                        {# <col style="width: 20%;"> #}
+                                        {# <col style="width: 20%;"> #}
+                                        {# <col style="width: 28%;"> #}
+                                        {# <col style="width: 15%;"> #}
+                                        {# <col style="width: 10;"> #}
+                                    {# </colgroup> #}
+                                    {# <thead> #}
+                                        {# <tr> #}
+                                            {# <td class="text-center">Ordem</td> #}
+                                            {# <td class="text-center">Data de ínicio</td> #}
+                                            {# <td class="text-center">Data de fim</td> #}
+                                            {# <td class="text-center">Status</td> #}
+                                            {# <td class="text-center">Observação</td> #}
+                                            {# <td class="text-center">Usufruída?</td> #}
+                                        {# </tr> #}
+                                    {# </thead> #}
+                                    {# <tbody id="tabela_quinquenios"> #}
+                                    {# </tbody> #}
+                                {# </table> #}
+                            {# </div> #}
+                        {# </div> #}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                        <button id="btn-confirmar-detalhes-requerimento" type="submit" class="btn btn-primary bg-custom-green-1 border-0">Salvar</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
 
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
@@ -2058,6 +2213,12 @@
                 var tr = tplLinha.cloneNode(true).querySelector('tr');
                 var tds = tr.querySelectorAll('td');
 
+                // Status id
+                tds[13].textContent = parseInt(r.status_id);
+
+                // Id
+                tds[12].textContent = parseInt(r.processo_lp_id);
+
                 // Data Autuação
                 tds[0].textContent = formatarDataIsoParaBr(r.data_autuacao != null ? String(r.data_autuacao) : '');
 
@@ -2147,6 +2308,13 @@
                     spanAtrib.textContent = nomeAtrib;
                     tdAtrib.appendChild(spanAtrib);
                 }
+
+                if (parseInt(r.status_id) === 11) {
+                    const btn_detalhes = tds[11].children[0]
+                    btn_detalhes.hidden = true;
+                    btn_detalhes.disabled = true;
+                }
+
                 tbody.appendChild(tr);
             });
             iniciarDicasPosicao();
@@ -2500,6 +2668,54 @@
         recarregarDoServidor();
 
     })();
+
+    async function detalhes_requerimento(event) {
+        const clicked_row = event.target.parentElement.parentElement;
+        const nro_processo_servidor = clicked_row.children[2].textContent;
+        const vinculo_servidor = clicked_row.children[8].textContent;
+        const id_requerimento_processo = clicked_row.children[12].textContent;
+
+        const params = new URLSearchParams({vinculo_servidor: vinculo_servidor, nro_processo_servidor: nro_processo_servidor})
+        const response = await fetch(`/sistema_de_licenca_premio/read_analise_sgdp_detalhes?${params}`, {
+            method: 'GET',
+            headers: {'Accept': 'application/json'}
+        });
+        const data = await response.json();
+
+        if (!response.ok || data["status"] !== "success") {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível buscar os detalhes do requerimento de licença-prêmio, tente novamente.`);
+            return;
+        }
+        else {
+            const requerimento_data = data.data
+
+            document.getElementById("id_requerimento").value = id_requerimento_processo;
+            document.getElementById("nro_processo_requerimento").value = requerimento_data.nro_processo;
+            document.getElementById("cpf_servidor").value = requerimento_data.cpf_servidor;
+            document.getElementById("nome_servidor").value = requerimento_data.nome_servidor;
+            document.getElementById("cargo_servidor").value = requerimento_data.cargo_servidor;
+            document.getElementById("dt_inicio_gozo").value = requerimento_data.dt_inicio_gozo;
+            document.getElementById("qt_meses_gozo").value = requerimento_data.meses_concedidos;
+            document.getElementById("funcao_servidor").value = requerimento_data.funcao_servidor;
+            document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
+            document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
+            document.getElementById("vinculo_servidor").value = requerimento_data.vinculo_servidor;
+            document.getElementById("status_requerimento").value = requerimento_data.id_status_requerimento;
+            document.getElementById("analista_id").value = requerimento_data.analista_id_requerimento;
+            document.getElementById("evento_ficha_analise").value = requerimento_data.eventos_json.evento_ficha_analise;
+            document.getElementById("evento_requerimento_lp").value = requerimento_data.eventos_json.evento_requerimento;
+            document.getElementById("evento_despacho_suplic").value = requerimento_data.eventos_json.evento_despacho_suplic;
+            document.getElementById("evento_despacho_corset").value = requerimento_data.eventos_json.evento_certidao_corset;
+            document.getElementById("evento_despacho_gemos").value = requerimento_data.eventos_json.evento_despacho_gemos;
+            document.getElementById("evento_despacho_modulacao").value = requerimento_data.eventos_json.evento_anexo_gemos;
+            document.getElementById("evento_despacho_indeferido").value = requerimento_data.eventos_json.evento_despacho_indeferido;
+            document.getElementById("evento_despacho_concessorio").value = requerimento_data.eventos_json.evento_despacho_concessorio;
+
+            const element_modal_detalhes = document.getElementById("detalhes-requerimento-modal");
+            const modal_detalhes = bootstrap.Modal.getOrCreateInstance(element_modal_detalhes);
+            modal_detalhes.show();
+        }
+    }
 </script>
 
 {% endblock %}

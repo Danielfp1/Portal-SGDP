@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
 from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM, Finaliza_blocos_assinaturas
+from ...forms.sistema_de_licenc_premio.consulta_processo.detalhes_requerimento import Detalhes_requerimento_consulta
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -121,7 +122,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_conflitos_afastamentos_service,
     atualizar_registro_mensagem_de_conflito_service,
     checar_assinaturas_bloco_service,
-    tramitar_documentos_bloco_service
+    tramitar_documentos_bloco_service,
+    editar_detalhes_consulta_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -488,6 +490,8 @@ def _resposta_acoes_gemos_negada(json_response: bool):
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo():
     """Listagem da linha vigente de ProcessoLP."""
+    detalhes_requerimento = Detalhes_requerimento_consulta()
+
     if not acesso_consulta_processo_lp():
         return _resposta_consulta_processo_negada(json_response=False)
     return render_template(
@@ -503,6 +507,7 @@ def consulta_processo():
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        detalhes_requerimento=detalhes_requerimento
     )
 
 
@@ -3017,6 +3022,25 @@ def tramitar_sgdp():
         bloco_assinatura = request_data.get("bloco_assinatura")
 
         response = tramitar_documentos_bloco_service(bloco_assinatura=bloco_assinatura)
+
+    if response.get("status") != "success":
+        return response, 500
+    return response, 200
+
+
+@sistema_de_licenca_premio_blueprint.route("/editar_detalhes_consulta", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def editar_detalhes_consulta():
+    if request.method == "POST":
+        detalhes_requerimento = Detalhes_requerimento_consulta()
+
+        if detalhes_requerimento.validate_on_submit():
+            del detalhes_requerimento.data["csrf_token"]
+
+            response = editar_detalhes_consulta_service(detalhes_requerimento_data=detalhes_requerimento.data)
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.consulta_processo"))
 
     if response.get("status") != "success":
         return response, 500
