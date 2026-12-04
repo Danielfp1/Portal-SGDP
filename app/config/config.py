@@ -87,7 +87,7 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.7' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '2.0.0' # Sistema de Cadastro de Processos
     app.config['Sistema de Atestados'] = '1.5.1'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.83'
@@ -113,7 +113,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema de Relatório de Faltas'] = '1.2.0'
+    app.config['Sistema de Relatório de Faltas'] = '1.3.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.1.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
