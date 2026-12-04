@@ -6,7 +6,7 @@
 <script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.responsive.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/cadastro_cessao/responsive.bootstrap5.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/cadastro_cessao/chart.umd.min.js') }}"></script> -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{# O Bootstrap já vem do template base. Carregar de novo faz as seções abrirem e fecharem no mesmo clique. #}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
@@ -111,6 +111,245 @@
 
 
 let dadosAutopreenchidos = false;
+
+// Data de hoje no fuso LOCAL (YYYY-MM-DD).
+// toISOString() usa UTC: depois das 21h no horário de Brasília
+// ele devolveria o dia seguinte.
+function dataHojeLocal() {
+    const hoje = new Date();
+    const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+    const dia = String(hoje.getDate()).padStart(2, "0");
+    return `${hoje.getFullYear()}-${mes}-${dia}`;
+}
+
+// Remove acentos/caixa para comparar textos do banco com as opções
+function normalizarTexto(texto) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .trim()
+        .toUpperCase();
+}
+
+// Seleciona a opção do <select> que corresponde ao valor,
+// ignorando maiúsculas/acentos. Valor vazio mantém o atual.
+function selecionarOpcao(select, valor) {
+    if (!select || !valor) return;
+
+    const alvo = normalizarTexto(valor);
+    const opcao = Array.from(select.options).find(
+        o => o.value && normalizarTexto(o.value) === alvo
+    );
+
+    if (opcao) {
+        select.value = opcao.value;
+    } else {
+        console.warn(`Valor "${valor}" não encontrado em #${select.id}`);
+    }
+}
+
+// Soma dias a uma data YYYY-MM-DD (sem problema de fuso)
+function somarDias(dataIso, dias) {
+    const [a, m, d] = dataIso.split("-").map(Number);
+    const data = new Date(a, m - 1, d + dias);
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    const dia = String(data.getDate()).padStart(2, "0");
+    return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
+// ======================================
+// REGRA DO RETORNO DA ÚLTIMA CESSÃO
+// A nova Data Início deve ser posterior à data de retorno.
+// ======================================
+window.dataRetornoUltimaCessao = null;
+window.ultimaCessaoSemRetorno = false;
+
+function aplicarRegraRetorno(dadosCessao) {
+
+    const inputDataInicio = document.getElementById("inputDataInicio");
+
+    limparRegraRetorno();
+
+    // Sem cessão anterior: nada a validar
+    if (!dadosCessao || !dadosCessao.data_inicio_cessao) return;
+
+    const processo = dadosCessao.processo_cessao || "não informado";
+
+    // Mesma regra do back:
+    //   com retorno → depois do retorno;
+    //   sem retorno → depois da data fim;
+    //   sem os dois → bloqueia.
+    const encerramento = dadosCessao.data_retorno || dadosCessao.data_fim_cessao;
+    const origem = dadosCessao.data_retorno ? "retorno" : "fim";
+
+    if (!encerramento) {
+        window.ultimaCessaoSemRetorno = true;
+
+        Swal.fire({
+            icon: "warning",
+            title: "Última cessão sem retorno e sem data fim",
+            html:
+                `A última cessão deste vínculo (processo <b>${processo}</b>) ` +
+                `não tem <b>data de retorno</b> nem <b>data fim</b>.<br><br>` +
+                `Os dados foram carregados para conferência, mas o cadastro ` +
+                `só será permitido depois que uma dessas datas for preenchida.`,
+            confirmButtonText: "Entendi"
+        });
+        return;
+    }
+
+    const minimo = somarDias(encerramento, 1);
+
+    // (o nome ficou "Retorno", mas guarda o encerramento considerado)
+    window.dataRetornoUltimaCessao = encerramento;
+    window.origemEncerramento = origem;
+    inputDataInicio.min = minimo;
+
+    const linhaEncerramento = origem === "retorno"
+        ? `Retorno da última cessão: <b>${formatarData(encerramento)}</b>.<br>`
+        : `A última cessão não tem retorno. Data fim: <b>${formatarData(encerramento)}</b>.<br>`;
+
+    Swal.fire({
+        icon: "info",
+        title: "Dados da última cessão carregados",
+        html:
+            linhaEncerramento +
+            `A Data Início trazida é a da última cessão ` +
+            `(<b>${formatarData(dadosCessao.data_inicio_cessao)}</b>).<br><br>` +
+            `Altere a <b>Data Início</b> para <b>${formatarData(minimo)}</b> ou depois ` +
+            `e revise os demais campos.`,
+        confirmButtonText: "Entendi"
+    });
+}
+
+// ======================================
+// VÍNCULO DE ORIGEM: DIGITAR OU ESCOLHER DA LISTA
+// Cada modo tem seu próprio bloco (e label). Mostra/esconde o
+// bloco inteiro, não só o campo, para a label não sobrepor.
+// ======================================
+function quantidadeVinculosNaLista() {
+    const select = document.getElementById("selecioneVinculo");
+    // desconta a opção "Selecione um Vínculo"
+    return select ? Math.max(select.options.length - 1, 0) : 0;
+}
+
+function mostrarCampoVinculo(modo) {
+    const wrapInput = document.getElementById("wrapInputVinculo");
+    const wrapSelect = document.getElementById("wrapSelectVinculo");
+    const botao = document.getElementById("btnAlternarVinculo");
+    const qtd = quantidadeVinculosNaLista();
+
+    // Sem pelo menos 2 vínculos não faz sentido abrir a lista
+    const usarLista = modo === "select" && qtd >= 2;
+
+    wrapInput.hidden = usarLista;
+    wrapSelect.hidden = !usarLista;
+
+    if (qtd >= 2) {
+        botao.hidden = false;
+        botao.dataset.modo = usarLista ? "select" : "input";
+        botao.innerHTML = usarLista
+            ? '<i class="bi bi-keyboard me-1"></i>Prefiro digitar o vínculo'
+            : `<i class="bi bi-list-ul me-1"></i>Escolher da lista (${qtd} vínculos)`;
+    } else {
+        botao.hidden = true;
+    }
+}
+
+// Preenche o <select> e as sugestões (<datalist>) do campo de texto
+function montarListasVinculo(vinculos) {
+    const select = document.getElementById("selecioneVinculo");
+    const datalist = document.getElementById("listaVinculos");
+    const qtdLabel = document.getElementById("qtdVinculos");
+    const tipo = document.getElementById("selectTipoCessao")?.value;
+
+    select.innerHTML = '<option value="">Selecione um Vínculo</option>';
+    datalist.innerHTML = "";
+
+    (vinculos || []).forEach(v => {
+        // Entrada mostra o vínculo externo; Saída, o vínculo interno
+        const numero = tipo === "Entrada"
+            ? (v.vinculo_externo || v.vinculo || "")
+            : (v.vinculo || "");
+
+        const opcao = document.createElement("option");
+        opcao.value = v.id_vinculo;
+        opcao.textContent = `${numero} - ${v.cargo_origem || "Cargo não informado"}`;
+        select.appendChild(opcao);
+
+        const sugestao = document.createElement("option");
+        sugestao.value = numero;
+        sugestao.label = v.cargo_origem || "";
+        datalist.appendChild(sugestao);
+    });
+
+    qtdLabel.textContent = vinculos && vinculos.length ? `(${vinculos.length})` : "";
+}
+
+// Vínculo escolhido para a cessão de Saída (id da tabela Vinculo)
+window.idVinculoSelecionado = null;
+
+function limparVinculoSelecionado() {
+    window.idVinculoSelecionado = null;
+
+    const campo = document.getElementById("inputvinculoCessao");
+    if (campo) campo.readOnly = false;
+}
+
+// ======================================
+// DATA FIM X DATA DE RETORNO
+// ======================================
+window.dataFimVeioDoRetorno = false;
+
+function mostrarDicaDataFim(texto) {
+    const dica = document.getElementById("dicaDataFim");
+    if (!dica) return;
+    dica.innerHTML = `<i class="bi bi-info-circle me-1"></i>${texto}`;
+    dica.hidden = !texto;
+}
+
+// Data Início mudou: se a Data Fim ainda é o retorno da cessão
+// anterior, troca por 31/12 do ano da nova Data Início.
+function ajustarDataFimAposInicio() {
+    if (!window.dataFimVeioDoRetorno) return;
+
+    const inputDataInicio = document.getElementById("inputDataInicio");
+    const inputDataFim = document.getElementById("inputDataFim");
+    const inicio = inputDataInicio.value;
+
+    // Data incompleta enquanto digita: espera
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return;
+
+    // Só ajusta quando a nova Data Início já é válida (depois do
+    // retorno). Evita reagir a anos parciais ("0002", "0202"...)
+    // que o campo de data gera enquanto o usuário digita.
+    const retorno = window.dataRetornoUltimaCessao;
+    if (retorno && inicio <= retorno) return;
+    if (Number(inicio.slice(0, 4)) < 1900) return;
+
+    inputDataFim.value = `${inicio.slice(0, 4)}-12-31`;
+    window.dataFimVeioDoRetorno = false;
+
+    mostrarDicaDataFim(
+        `Data Fim ajustada para 31/12/${inicio.slice(0, 4)}. ` +
+        `Confira o ano e altere se necessário.`
+    );
+
+    // Destaca o ano para o usuário conferir
+    inputDataFim.classList.add("cc-destaque");
+    setTimeout(() => inputDataFim.classList.remove("cc-destaque"), 2500);
+}
+
+function limparRegraRetorno() {
+    window.dataRetornoUltimaCessao = null;
+    window.origemEncerramento = null;
+    window.ultimaCessaoSemRetorno = false;
+    window.dataFimVeioDoRetorno = false;
+    mostrarDicaDataFim("");
+
+    const inputDataInicio = document.getElementById("inputDataInicio");
+    if (inputDataInicio) inputDataInicio.removeAttribute("min");
+}
 
 // Função que recebe uma data no formato YYYY-MM-DD
 function formatarData(data) {
@@ -264,6 +503,11 @@ function criarAutocomplete({
 
                 const dados = await response.json();
 
+                // Já saiu do campo ou mudou o texto: ignora.
+                if (document.activeElement !== input || input.value !== valor) {
+                    return;
+                }
+
                 container.innerHTML = "";
 
                 if (!dados.length) {
@@ -279,6 +523,9 @@ function criarAutocomplete({
 
                     opcao.className =
                         "autocomplete-opcao";
+
+                    // Tab vai para o próximo campo, não para a lista.
+                    opcao.tabIndex = -1;
 
                     opcao.textContent = item;
 
@@ -311,6 +558,18 @@ function criarAutocomplete({
 
         }, 300);
     });
+
+    // Saiu do campo pelo teclado: fecha a lista.
+    input.addEventListener("blur", function (event) {
+
+        if (!container.contains(event.relatedTarget)) {
+            clearTimeout(timeout);
+            container.innerHTML = "";
+        }
+    });
+
+    // Clicar ou rolar a lista não tira o cursor do campo.
+    container.addEventListener("mousedown", event => event.preventDefault());
 
     document.addEventListener("click", function (event) {
 
@@ -383,6 +642,30 @@ criarAutocomplete({
 
 
 
+
+
+// Entrada: sugere cargos e lotações da tabela de vínculos externos.
+// Se não houver a opção, vale o texto digitado.
+[
+    ["inputCargoOrigem", "cargo_origem", textoCargo],
+    ["inputLotacaoOrigem", "lotacao_origem", textoMaiusculo]
+].forEach(([id, campo, formatarInput]) => {
+
+    const input = document.getElementById(id);
+
+    if (!input) return;
+
+    input.autocomplete = "off";
+
+    criarAutocomplete({
+        input,
+        url: "/sistema_de_ressarcimentos/sugestoes_cargo_lotacao",
+        tipo: campo,
+        tipoCessao: () =>
+            selectTipoCessao.value === "Entrada" ? "Entrada" : null,
+        formatarInput
+    });
+});
 
 
 // FUNÇÃO QUE COLETA DADOS DO FORMULARIO E PREENCHE O MODAL
@@ -578,8 +861,7 @@ document.addEventListener("DOMContentLoaded", function () {
         containerVinculos.innerHTML = "";
 
         selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
-        selectVinculo.hidden = true;
-        inputVinculo.hidden = false;}
+        mostrarCampoVinculo("input");}
     
     // ======================================
     // LIMPAR CAMPOS
@@ -619,10 +901,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (tipoCessao === "Entrada") {
 
-            const hoje = new Date();
-
-            const dataHoje = hoje.toISOString().split("T")[0];
-            const ultimoDiaAno = `${hoje.getFullYear()}-12-31`;
+            // Sugere hoje, mas o usuário pode colocar uma data
+            // retroativa (servidor que já começou a cessão).
+            const dataHoje = dataHojeLocal();
+            const ultimoDiaAno = `${new Date().getFullYear()}-12-31`;
 
             // CESSIONÁRIO FIXO
             cessionario.value = "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC";
@@ -640,8 +922,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // inputDataFim.readOnly = true;  //  escolha: pode travar ou não
 
             // VÍNCULO
-            selectVinculo.hidden = true;
-            inputVinculo.hidden = false;
+            mostrarCampoVinculo("input");
 
             // MODALIDADE
             selectModalidadePagamento.value = "RESSARCIMENTO";
@@ -650,10 +931,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } else if (tipoCessao === "Saída") {
 
-            const hoje = new Date();
-
-            const dataHoje = hoje.toISOString().split("T")[0];
-            const ultimoDiaAno = `${hoje.getFullYear()}-12-31`;
+            const dataHoje = dataHojeLocal();
+            const ultimoDiaAno = `${new Date().getFullYear()}-12-31`;
 
             origem.value = "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC";
             origem.readOnly = true;
@@ -664,8 +943,9 @@ document.addEventListener("DOMContentLoaded", function () {
             cessionario.value = "";
             cessionario.readOnly = false;
 
-            selectVinculo.hidden = false;
-            inputVinculo.hidden = true;
+            // Antes do CPF não há vínculos: mostra o campo de texto.
+            // A lista aparece quando o servidor tiver mais de um.
+            mostrarCampoVinculo("input");
 
             const selectModalidadePagamento = document.getElementById("selectModalidadePagamento");
             selectModalidadePagamento.value = "REQUISITANTE"
@@ -698,6 +978,19 @@ document.addEventListener("DOMContentLoaded", function () {
         const tipo = this.value;
 
         limparCampos();
+        limparRegraRetorno();
+        limparVinculoSelecionado();
+
+        // Esquece a pesquisa anterior: os campos foram limpos, então
+        // o mesmo CPF precisa ser pesquisado de novo (e o resultado
+        // muda conforme o tipo de cessão).
+        ultimoCpfPesquisado = "";
+        dados_vinculo = [];
+        window.dadosUltimaCessao = null;
+        window.vinculoPendente = null;
+        dadosAutopreenchidos = false;
+        montarListasVinculo([]);
+        mostrarCampoVinculo("input");
 
         if (!tipo) {bloquearCampos();
             return;
@@ -745,17 +1038,67 @@ camposNumericos.forEach(id => {
     });
 });
     
+    // VOLTA OS CAMPOS DA CESSÃO AOS PADRÕES DO TIPO SELECIONADO
+    function resetarCamposCessao() {
+
+        limparRegraRetorno();
+
+        [
+            inputNumeroProcesso,
+            inputCargoCessao,
+            inputLotacaoCessao,
+            inputNumeroAto,
+            inputDataAto,
+            inputNumeroDiario,
+            inputDataDiario,
+            inputNumCasaCivil,
+            inputDataCasaCivil,
+            inputObservacao
+        ].forEach(campo => { if (campo) campo.value = ""; });
+
+        selectAto.selectedIndex = 0;
+        inputTipoPublicacao.selectedIndex = 0;
+
+        inputDataInicio.value = dataHojeLocal();
+        inputDataFim.value = `${new Date().getFullYear()}-12-31`;
+
+        if (tipoCessaoSelect.value === "Saída") {
+            inputCessionario.value = "";
+            inputCedente.value = "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC";
+            selectModalidadePagamento.value = "REQUISITANTE";
+        } else if (tipoCessaoSelect.value === "Entrada") {
+            inputCessionario.value = "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC";
+            inputCedente.value = "";
+            selectModalidadePagamento.value = "RESSARCIMENTO";
+        }
+    }
+
     // FUNÇÃO PARA PREENCHER OS CAMPOS
     function preencherDadosVinculo(vinculo, dadosUltimaCessao = null) {
 
-        const dadosCessao = vinculo.dados_cessao || dadosUltimaCessao || {};
-        
+        // Usa a última cessão DO VÍNCULO escolhido. Se o back mandou
+        // o campo (mesmo null), não cai na cessão de outro vínculo.
+        const dadosCessao = (
+            "dados_cessao" in vinculo
+                ? vinculo.dados_cessao
+                : dadosUltimaCessao
+        ) || {};
+
+        // Ao trocar de vínculo, apaga o que veio da cessão do vínculo
+        // anterior e volta aos padrões do tipo de cessão.
+        resetarCamposCessao();
+
         // PREENCHIMENTO DOS VINCULOS
         if (selectTipoCessao.value === "Saída") {
 
            // Na saída os dois recebem o mesmo vínculo
             inputVinculo.value = vinculo.vinculo || "";
             inputvinculoCessao.value = vinculo.vinculo || "";
+
+            // A cessão é gravada no vínculo escolhido (pelo ID).
+            // O número fica travado para não divergir da escolha.
+            window.idVinculoSelecionado = vinculo.id_vinculo || null;
+            inputvinculoCessao.readOnly = true;
         } else {
 
             // Entrada
@@ -768,10 +1111,9 @@ camposNumericos.forEach(id => {
         inputCargoOrigem.value = vinculo.cargo_origem || "";
         inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
 
+        // Dados da última cessão: reaproveitados para o usuário
+        // alterar só o que for necessário.
         inputNumeroProcesso.value = dadosCessao.processo_cessao || "";
-
-        selectModalidadePagamento.value = dadosCessao.onus || "";
-        selectAto.value = dadosCessao.ato || "";
 
         if (dadosCessao.cessionario) {
             inputCessionario.value = dadosCessao.cessionario;
@@ -783,22 +1125,44 @@ camposNumericos.forEach(id => {
         inputCargoCessao.value = dadosCessao.cargo_cadastro || "";
         inputLotacaoCessao.value = dadosCessao.lotacao_cadastro || "";
 
+        // Data início da última cessão (mais recente). O usuário
+        // deve trocá-la por uma data posterior ao retorno.
         if (dadosCessao.data_inicio_cessao) {
             inputDataInicio.value = dadosCessao.data_inicio_cessao;
         }
 
-        if (dadosCessao.data_fim_cessao) {
+        aplicarRegraRetorno(dadosCessao);
+
+        if (dadosCessao.data_retorno) {
+            // Com retorno: a Data Fim mostra o retorno, para o usuário
+            // ver o período real da última cessão (início → retorno).
+            // Quando ele trocar a Data Início, a Data Fim vira 31/12.
+            inputDataFim.value = dadosCessao.data_retorno;
+            window.dataFimVeioDoRetorno = true;
+            mostrarDicaDataFim(
+                `Data de retorno da última cessão. Ao alterar a Data Início, ` +
+                `a Data Fim passa para 31/12.`
+            );
+        } else if (dadosCessao.data_fim_cessao) {
+            // Sem retorno: mostra a data fim (é ela que vale como
+            // encerramento) e troca por 31/12 ao mudar a Data Início.
             inputDataFim.value = dadosCessao.data_fim_cessao;
+            window.dataFimVeioDoRetorno = true;
+            mostrarDicaDataFim(
+                `Data fim da última cessão (sem retorno registrado). Ao alterar ` +
+                `a Data Início, a Data Fim passa para 31/12.`
+            );
         }
 
-        selectAto.value = dadosCessao.ato || "";
-        if (dadosCessao.onus) {
-            selectModalidadePagamento.value = dadosCessao.onus;
-        }
+        // Selects: o banco pode ter outra caixa/acentuação
+        // ("Ressarcimento", "OFICIO"...), por isso não usa .value direto.
+        selecionarOpcao(selectModalidadePagamento, dadosCessao.onus);
+        selecionarOpcao(selectAto, dadosCessao.ato);
+
         inputNumeroAto.value = dadosCessao.ato_numero || "";
         inputDataAto.value = dadosCessao.ato_data || "";
 
-        inputTipoPublicacao.value = dadosCessao.tipo_publicacao_cadastro || "";
+        selecionarOpcao(inputTipoPublicacao, dadosCessao.tipo_publicacao_cadastro);
         inputNumeroDiario.value = dadosCessao.numero_diario_oficial || "";
         inputDataDiario.value = dadosCessao.data_diario_oficial || "";
         inputNumCasaCivil.value = dadosCessao.numero_casa_civil || "";
@@ -888,9 +1252,144 @@ camposNumericos.forEach(id => {
     selectVinculo.addEventListener("change", function () {
 
         const vinculoSelecionado = dados_vinculo.find(v => String(v.id_vinculo) === this.value);
-        if (!vinculoSelecionado) return;
+        if (!vinculoSelecionado) {
+            // Voltou para "Selecione um Vínculo"
+            limparVinculoSelecionado();
+            inputvinculoCessao.value = "";
+            return;
+        }
         preencherDadosVinculo(vinculoSelecionado, window.dadosUltimaCessao);
 
+    });
+
+    // DATA INÍCIO ALTERADA → DATA FIM 31/12 (se ainda for o retorno)
+    inputDataInicio.addEventListener("change", ajustarDataFimAposInicio);
+
+    // Usuário mexeu na Data Fim: respeita o que ele colocou
+    inputDataFim.addEventListener("change", function () {
+        if (window.dataFimVeioDoRetorno) {
+            window.dataFimVeioDoRetorno = false;
+        }
+        mostrarDicaDataFim("");
+    });
+
+    // ALTERNAR ENTRE DIGITAR E ESCOLHER DA LISTA
+    document.getElementById("btnAlternarVinculo").addEventListener("click", function () {
+        const indoParaLista = this.dataset.modo !== "select";
+
+        // Mantém a escolha sincronizada entre os dois modos
+        if (indoParaLista && window.idVinculoSelecionado) {
+            selectVinculo.value = String(window.idVinculoSelecionado);
+        }
+
+        mostrarCampoVinculo(indoParaLista ? "select" : "input");
+        (indoParaLista ? selectVinculo : inputVinculo).focus();
+    });
+
+    // ======================================
+    // BUSCA DO SERVIDOR PELO NÚMERO DO VÍNCULO
+    // Preenche CPF e nome e dispara a busca por CPF, que traz
+    // os vínculos e a última cessão. O vínculo digitado fica
+    // "pendente" e é escolhido assim que a lista chegar.
+    // ======================================
+    window.vinculoPendente = null;
+
+    async function buscarServidorPeloVinculo(digitado, tipo) {
+
+        if (!tipo) return;
+
+        const numero = digitado.replace(/\D/g, "");
+        if (!numero) return;
+
+        try {
+            const res = await fetch(
+                `/sistema_de_ressarcimentos/buscar_servidor_por_vinculo/${encodeURIComponent(numero)}` +
+                `?tipoCessao=${encodeURIComponent(tipo)}`
+            );
+            const data = await res.json();
+
+            if (data.status === "success" && data.cpf) {
+                inputNome.value = data.nome || "";
+                inputCpf.value = formatarCpf(String(data.cpf));
+
+                // Força nova pesquisa mesmo que o CPF seja igual
+                ultimoCpfPesquisado = "";
+                window.vinculoPendente = numero;
+
+                inputCpf.dispatchEvent(new Event("blur"));
+                return;
+            }
+
+            // Entrada: vínculo externo novo não existe no banco.
+            // Não é erro: o usuário informa CPF e nome.
+            if (tipo === "Entrada" && data.status === "warning") {
+                inputCpf.focus();
+                return;
+            }
+
+            Swal.fire({
+                icon: data.status === "multiplo" ? "info" : "warning",
+                title: data.status === "multiplo" ? "Informe o CPF" : "Vínculo não encontrado",
+                text: data.message || "Não foi possível localizar o servidor por este vínculo.",
+                confirmButtonText: "Entendi"
+            });
+
+            inputCpf.focus();
+
+        } catch (erro) {
+            console.error("Erro ao buscar servidor pelo vínculo:", erro);
+            Swal.fire({
+                icon: "error",
+                title: "Erro",
+                text: "Erro ao buscar o servidor pelo vínculo. Informe o CPF.",
+                confirmButtonText: "OK"
+            });
+        }
+    }
+
+    // VÍNCULO DIGITADO: procura entre os vínculos do servidor
+    inputVinculo.addEventListener("change", function () {
+
+        const digitado = this.value.trim();
+        if (!digitado) return;
+
+        const tipo = tipoCessaoSelect.value;
+
+        // Ainda não há servidor carregado (CPF vazio): descobre o
+        // servidor pelo vínculo e segue o mesmo fluxo do CPF.
+        if (!dados_vinculo.length) {
+            buscarServidorPeloVinculo(digitado, tipo);
+            return;
+        }
+
+        const encontrado = dados_vinculo.find(v => {
+            const numero = tipo === "Entrada"
+                ? (v.vinculo_externo || v.vinculo)
+                : v.vinculo;
+            return String(numero || "").trim() === digitado;
+        });
+
+        if (encontrado) {
+            // Mesmo efeito de escolher na lista
+            selectVinculo.value = String(encontrado.id_vinculo);
+            preencherDadosVinculo(encontrado, window.dadosUltimaCessao);
+            return;
+        }
+
+        if (tipo === "Saída") {
+            // Na Saída o vínculo precisa ser do servidor do CPF
+            limparVinculoSelecionado();
+            inputvinculoCessao.value = "";
+            selectVinculo.value = "";
+
+            Swal.fire({
+                icon: "warning",
+                title: "Vínculo não encontrado",
+                text: `O vínculo ${digitado} não está entre os vínculos deste servidor. Confira o número ou escolha da lista.`,
+                confirmButtonText: "Entendi"
+            });
+        }
+        // Entrada: vínculo externo novo, digitado livremente
     });
 
 
@@ -899,6 +1398,17 @@ camposNumericos.forEach(id => {
     // ======================================
 
     let ultimoCpfPesquisado = "";
+
+    // Permite que funções fora deste bloco (ex.: limparCadastroCompleto)
+    // zerem o controle da pesquisa. Atribuir direto lá fora criaria
+    // outra variável global e não resetaria esta.
+    window.resetarPesquisaServidor = function () {
+        ultimoCpfPesquisado = "";
+        dados_vinculo = [];
+        window.dadosUltimaCessao = null;
+        window.vinculoPendente = null;
+        dadosAutopreenchidos = false;
+    };
     let buscandoCpf = false;
     let identificadorPesquisaCpf = 0;
 
@@ -934,6 +1444,14 @@ camposNumericos.forEach(id => {
                 ultimoCpfPesquisado = "";
 
                 alert(data.message);
+                return;
+            }
+
+            // SAÍDA - SERVIDOR NÃO É EFETIVO
+            if (data.status === "nao_efetivo") {
+                limparFormularioAutopreenchido();
+                ultimoCpfPesquisado = "";
+                avisarServidorNaoEfetivo(data.message);
                 return;
             }
 
@@ -980,12 +1498,43 @@ camposNumericos.forEach(id => {
             dados_vinculo = data.vinculos || [];
             window.dadosUltimaCessao = data.dados_ultima_cessao || null;
 
+            // Monta a lista (select) e as sugestões do campo de texto
+            montarListasVinculo(dados_vinculo);
+
+            // VEIO DA BUSCA PELO VÍNCULO: escolhe o vínculo digitado
+            if (window.vinculoPendente) {
+                const pendente = window.vinculoPendente;
+                window.vinculoPendente = null;
+
+                const escolhido = dados_vinculo.find(v => {
+                    const numero = tipoCessao === "Entrada"
+                        ? (v.vinculo_externo || v.vinculo)
+                        : v.vinculo;
+                    return String(numero || "").trim() === pendente;
+                });
+
+                if (escolhido) {
+                    mostrarCampoVinculo("input");
+                    selectVinculo.value = String(escolhido.id_vinculo);
+                    preencherDadosVinculo(escolhido, window.dadosUltimaCessao);
+                    return;
+                }
+
+                // O vínculo existe, mas não está entre os permitidos
+                // para cessão (ex.: situação não efetiva)
+                Swal.fire({
+                    icon: "warning",
+                    title: "Vínculo não disponível",
+                    text: `O vínculo ${pendente} foi encontrado, mas não está entre os vínculos que podem ser cedidos para este servidor.`,
+                    confirmButtonText: "Entendi"
+                });
+            }
+
 
             // NENHUM VÍNCULO
             if (dados_vinculo.length === 0) {
 
-                inputVinculo.hidden = false;
-                selectVinculo.hidden = true;
+                mostrarCampoVinculo("input");
 
                 inputVinculo.value = "";
                 inputvinculoCessao.value = "";
@@ -997,8 +1546,7 @@ camposNumericos.forEach(id => {
             // APENAS UM VÍNCULO
             if (dados_vinculo.length === 1) {
 
-                inputVinculo.hidden = false;
-                selectVinculo.hidden = true;
+                mostrarCampoVinculo("input");
 
                 preencherDadosVinculo(
                     dados_vinculo[0],
@@ -1008,23 +1556,9 @@ camposNumericos.forEach(id => {
                 return;
             }
 
-            // MAIS DE UM VÍNCULO
-            inputVinculo.hidden = true;
-            selectVinculo.hidden = false;
-
-            selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
-
-            console.log("VÍNCULOS RECEBIDOS:", dados_vinculo);
-
-            dados_vinculo.forEach(v => {
-
-                const option = document.createElement("option");
-                option.value = v.id_vinculo;
-                option.textContent = `${v.vinculo} - ${v.cargo_origem}`;
-
-                selectVinculo.appendChild(option);
-
-            });
+            // MAIS DE UM VÍNCULO: abre a lista para escolher
+            // (o usuário pode trocar para "digitar" pelo link)
+            mostrarCampoVinculo("select");
 
         }
         catch (error) {
@@ -1058,8 +1592,7 @@ camposNumericos.forEach(id => {
             ultimoCpfPesquisado = "";
 
             // RESTAURAR ESTADO DO VÍNCULO
-            inputVinculo.hidden = false;
-            selectVinculo.hidden = true;
+            mostrarCampoVinculo("input");
 
             inputVinculo.value = "";
             inputvinculoCessao.value = "";
@@ -1155,8 +1688,7 @@ camposNumericos.forEach(id => {
         window.dadosUltimaCessao = null;
 
         // Restaura o campo de vínculo
-        inputVinculo.hidden = false;
-        selectVinculo.hidden = true;
+        mostrarCampoVinculo("input");
 
         inputVinculo.value = "";
         inputvinculoCessao.value = "";
@@ -1166,9 +1698,27 @@ camposNumericos.forEach(id => {
 
         // Reseta o controle
         dadosAutopreenchidos = false;
+        window.vinculoPendente = null;
+        limparRegraRetorno();
+        limparVinculoSelecionado();
+        montarListasVinculo([]);
+        mostrarCampoVinculo("input");
     }
 
 });
+
+// Avisa e devolve o cursor ao CPF para tentar outro.
+function avisarServidorNaoEfetivo(mensagem) {
+
+    Swal.fire({
+        icon: "warning",
+        title: "Servidor não efetivo",
+        text: mensagem,
+        confirmButtonText: "Entendi",
+        didClose: () => document.getElementById("inputCpf").focus()
+    });
+}
+
 
 function pegarVinculoFinal() {
 
@@ -1252,6 +1802,54 @@ const form = document.getElementById("formCessao");
 form.addEventListener("submit", async function (e) {
     e.preventDefault();
 
+    // ==========================================
+    // VALIDAÇÃO DO PERÍODO
+    // Data início pode ser retroativa (ex.: hoje 25/11, início 09/10).
+    // Só não pode ser depois da data fim.
+    // ==========================================
+    const dataInicioValor = document.getElementById("inputDataInicio").value;
+    const dataFimValor = document.getElementById("inputDataFim").value;
+
+    if (dataInicioValor && dataFimValor && dataFimValor < dataInicioValor) {
+        Swal.fire({
+            icon: "warning",
+            title: "Período inválido",
+            text: "A Data Fim não pode ser anterior à Data Início.",
+            confirmButtonText: "Entendi"
+        });
+        document.getElementById("inputDataFim").focus();
+        return;
+    }
+
+    // ==========================================
+    // REGRA DO RETORNO DA ÚLTIMA CESSÃO
+    // (o back também valida; aqui é só para avisar antes)
+    // ==========================================
+    if (window.ultimaCessaoSemRetorno) {
+        Swal.fire({
+            icon: "warning",
+            title: "Cadastro não permitido",
+            text: "A última cessão deste vínculo não tem data de retorno nem data fim. Regularize a cessão anterior antes de cadastrar uma nova.",
+            confirmButtonText: "Entendi"
+        });
+        return;
+    }
+
+    if (window.dataRetornoUltimaCessao && dataInicioValor <= window.dataRetornoUltimaCessao) {
+        Swal.fire({
+            icon: "warning",
+            title: "Data Início inválida",
+            html:
+                `A Data Início deve ser posterior à ` +
+                `${window.origemEncerramento === "fim" ? "data fim" : "data de retorno"} da última cessão ` +
+                `(<b>${formatarData(window.dataRetornoUltimaCessao)}</b>).<br>` +
+                `Informe <b>${formatarData(somarDias(window.dataRetornoUltimaCessao, 1))}</b> ou depois.`,
+            confirmButtonText: "Entendi"
+        });
+        document.getElementById("inputDataInicio").focus();
+        return;
+    }
+
     const vinculoParaSalvar = pegarVinculoFinal();
 
     const dadosParaEnviar = {
@@ -1289,16 +1887,36 @@ form.addEventListener("submit", async function (e) {
 
         observacao: document.getElementById("inputObservacao").value,
 
-        numCasaCivil: document.getElementById("inputNumCasaCivil").value,
-        dataCasaCivil: document.getElementById("inputDataCasaCivil").value
+        // Casa Civil é opcional: envia null quando vazio
+        numCasaCivil: document.getElementById("inputNumCasaCivil").value.trim() || null,
+        dataCasaCivil: document.getElementById("inputDataCasaCivil").value || null,
+
+        // Saída: id do vínculo escolhido (a cessão é por vínculo)
+        idVinculo: window.idVinculoSelecionado
     };
+
+    // ==========================================
+    // SAÍDA: EXIGE UM VÍNCULO ESCOLHIDO
+    // ==========================================
+    if (dadosParaEnviar.tipoCessao === "Saída" && !window.idVinculoSelecionado) {
+        Swal.fire({
+            icon: "warning",
+            title: "Selecione o vínculo",
+            text: "Escolha o vínculo do servidor que será cedido. A cessão é registrada por vínculo.",
+            confirmButtonText: "Entendi"
+        });
+        return;
+    }
+
+    // Evita duplo clique gerando duas cessões
+    const btnCadastrar = document.getElementById("btnCadastrar");
+    btnCadastrar.disabled = true;
 
     try {
         // ==========================================
         // DADOS QUE SERÃO ENVIADOS
         // ==========================================
 
-        console.log( "DADOS QUE SERÃO ENVIADOS:", dadosParaEnviar);
 
         const response = await fetch("/sistema_de_ressarcimentos/cadastrar_cessao",
             {
@@ -1314,8 +1932,6 @@ form.addEventListener("submit", async function (e) {
 
         const texto = await response.text();
 
-        console.log("Resposta bruta da API:",texto);
-        console.log("Status HTTP:", response.status);
 
         // ==========================================
         // CONVERTE A RESPOSTA PARA JSON
@@ -1327,7 +1943,7 @@ form.addEventListener("submit", async function (e) {
             data = JSON.parse(texto);
 
         } catch (erroJson) {
-            console.error("A API não retornou JSON válido:", texto);
+            console.error("A API não retornou JSON válido.");
 
             alert(
                 "O servidor retornou uma resposta inválida. " +
@@ -1337,7 +1953,6 @@ form.addEventListener("submit", async function (e) {
             return;
         }
 
-        console.log("Resposta da API:", data);
 
         // ==========================================
         // TRATAMENTO DE ERRO
@@ -1349,7 +1964,12 @@ form.addEventListener("submit", async function (e) {
             data.status === "error" ||
             data.status === "erro"
         ) {
-            console.error("Erro retornado pela API:",data);
+            console.error("Erro retornado pela API.");
+
+            if (data.codigo === "nao_efetivo") {
+                avisarServidorNaoEfetivo(data.message);
+                return;
+            }
 
             alert(
                 data.erro ||
@@ -1365,8 +1985,12 @@ form.addEventListener("submit", async function (e) {
         // GARANTE QUE A API CONFIRMOU O SUCESSO
         // ==========================================
 
-        if (data.sucesso !== true) {
-            console.error("A API não confirmou o sucesso do cadastro:", data);
+        // A API do back responde { status: "success", mensagem: ... }
+        const sucessoConfirmado =
+            data.sucesso === true || data.status === "success";
+
+        if (!sucessoConfirmado) {
+            console.error("A API não confirmou o sucesso do cadastro.");
 
             alert(
                 data.erro ||
@@ -1382,7 +2006,6 @@ form.addEventListener("submit", async function (e) {
         // SUCESSO
         // ==========================================
 
-        console.log("Cadastro realizado com sucesso:", data);
 
         alert(
             data.mensagem ||
@@ -1407,6 +2030,9 @@ form.addEventListener("submit", async function (e) {
             "Erro ao processar o cadastro. " +
             "Verifique o terminal do Flask."
         );
+    } finally {
+        // Libera o botão (travado para evitar duplo clique)
+        btnCadastrar.disabled = false;
     }
 });
 
@@ -1423,15 +2049,24 @@ function limparCadastroCompleto() {
     // LIMPA VARIÁVEIS GLOBAIS
     // ==========================================
 
-    dados_vinculo = [];
+    // Zera o controle da pesquisa que vive dentro do DOMContentLoaded
+    // (sem isso, pesquisar o mesmo CPF após cadastrar não recarregava)
+    window.resetarPesquisaServidor?.();
 
-    window.dadosUltimaCessao = null;
-
-    ultimoCpfPesquisado = "";
+    limparRegraRetorno();
+    limparVinculoSelecionado();
+    montarListasVinculo([]);
+    mostrarCampoVinculo("input");
 
     // ==========================================
     // LIMPA LISTA DE VÍNCULOS
     // ==========================================
+
+    // Estes elementos são declarados dentro do DOMContentLoaded,
+    // por isso são buscados de novo aqui.
+    const selectVinculo = document.getElementById("selecioneVinculo");
+    const inputVinculo = document.getElementById("inputVinculo");
+    const inputvinculoCessao = document.getElementById("inputvinculoCessao");
 
     selectVinculo.innerHTML =
         '<option value="">Selecione um Vínculo</option>';
@@ -1443,8 +2078,7 @@ function limparCadastroCompleto() {
     // RESTAURA VISIBILIDADE DOS VÍNCULOS
     // ==========================================
 
-    inputVinculo.hidden = false;
-    selectVinculo.hidden = true;
+    mostrarCampoVinculo("input");
 
     // ==========================================
     // LIMPA CAMPOS QUE PODEM TER SIDO
@@ -1509,7 +2143,6 @@ function limparCadastroCompleto() {
         campo.classList.remove("is-valid");
     });
 
-    console.log("Formulário de cadastro limpo e pronto para novo cadastro.");
 }
 
 

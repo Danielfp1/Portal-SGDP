@@ -1,0 +1,242 @@
+<!-- =========================================================
+     MODAIS DE FINALIZAÇÃO (fora da tabela, HTML válido)
+========================================================= -->
+{% if processos %}
+    {% for processo in processos %}
+        {# Cessão que já tem data de retorno não pode ser finalizada de novo #}
+        {% set ja_finalizada = processo.data_retorno %}
+        {% set dr = (processo.data_retorno or '')|string %}
+        {% set data_retorno_br = (dr[8:10] ~ '/' ~ dr[5:7] ~ '/' ~ dr[0:4]) if (dr|length >= 10 and dr[4] == '-') else dr %}
+        <div
+            class="modal fade cs-modal"
+            id="modalFinalizar{{ processo.id }}"
+            tabindex="-1"
+            aria-labelledby="modalFinalizarLabel{{ processo.id }}"
+            aria-hidden="true"
+        >
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <article class="modal-content border-0 shadow">
+
+                    <!-- HEADER -->
+                    <div class="modal-header cs-modal-header">
+                        <div class="cs-modal-icon"><i class="bi bi-flag"></i></div>
+                        <div class="flex-grow-1">
+                            <h5 class="modal-title" id="modalFinalizarLabel{{ processo.id }}">
+                                Finalizar Cessão
+                            </h5>
+                            <span class="cs-modal-sub">Registre os dados de retorno do servidor</span>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+
+                    <!-- FORM -->
+                    <form
+                        id="formFinalizarCessao{{ processo.id }}"
+                        action="/sistema_de_ressarcimentos/finalizar/{{ processo.id }}"
+                        method="POST"
+                        data-id="{{ processo.id }}"
+                        data-finalizada="{{ '1' if ja_finalizada else '0' }}"
+                        onsubmit="event.preventDefault(); finalizarCessao(this.dataset.id);"
+                    >
+                        <div class="modal-body">
+
+                            {% if ja_finalizada %}
+                            <div class="alert alert-warning d-flex gap-2 align-items-start mb-3" role="alert">
+                                <i class="bi bi-lock-fill fs-5"></i>
+                                <div>
+                                    <strong>Cessão já finalizada</strong><br>
+                                    Esta cessão já tem dados de retorno (retorno em
+                                    <b>{{ data_retorno_br }}</b>). Os dados abaixo são
+                                    apenas para consulta; não é possível confirmar a
+                                    finalização novamente.
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {# fieldset desabilitado trava todos os campos de uma vez #}
+                            <fieldset {% if ja_finalizada %}disabled{% endif %} class="border-0 p-0 m-0">
+
+                            <!-- 01 · DADOS DA CESSÃO -->
+                            <section class="cs-secao">
+                                <h6 class="cs-secao-titulo">
+                                    <span class="cs-step">01</span>
+                                    <i class="bi bi-person-badge me-2"></i>
+                                    Dados da cessão
+                                    <span class="cs-tag">Somente leitura</span>
+                                </h6>
+
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Processo</label>
+                                        <input type="text" class="form-control cs-mono" value="{{ processo.processo_cessao }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-8">
+                                        <label class="form-label fw-semibold">Nome</label>
+                                        <input type="text" class="form-control" value="{{ (processo.nome or '')|upper }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">CPF</label>
+                                        <input type="text" class="form-control cs-mono" value="{{ processo.cpf }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Ônus</label>
+                                        <input type="text" class="form-control" value="{{ (processo.onus or '')|upper }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Tipo</label>
+                                        <input type="text" class="form-control" value="{{ (processo.tipo_cessao or '')|upper }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Origem/Cessionário</label>
+                                        <input type="text" class="form-control"
+                                               value="{{ texto_orgao(processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario) }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">Data Início</label>
+                                        <input type="text" class="form-control cs-mono" value="{{ processo.data_inicio_cessao }}" readonly>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">Data Fim</label>
+                                        <input type="text" class="form-control cs-mono" value="{{ processo.data_fim_cessao }}" readonly>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- 02 · RETORNO -->
+                            <section class="cs-secao">
+                                <h6 class="cs-secao-titulo">
+                                    <span class="cs-step">02</span>
+                                    <i class="bi bi-box-arrow-in-left me-2"></i>
+                                    Retorno
+                                </h6>
+
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">Data de Retorno</label>
+                                        <input type="date" id="data_retorno" name="data_retorno" class="form-control"
+                                               value="{{ processo.data_retorno or '' }}" data-bloquear-preenchido>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">Nº Processo de Retorno</label>
+                                        <input type="text" id="processo_ato_retorno" name="processo_ato_retorno" class="form-control cs-mono"
+                                               value="{{ processo.processo_retorno or '' }}" maxlength="15" data-bloquear-preenchido>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">
+                                            Ato de Retorno <span class="campo-obrigatorio">*</span>
+                                        </label>
+                                        <select id="ato_retorno" name="ato_retorno" class="form-select" required data-bloquear-preenchido>
+                                            <option value="">Selecione</option>
+                                            {% for ato in ['DECRETO', 'OFÍCIO', 'PORTARIA', 'DESPACHO'] %}
+                                                <option value="{{ ato }}"
+                                                    {% if (processo.ato_retorno or '')|trim|upper == ato|upper %}selected{% endif %}>
+                                                    {{ ato }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">
+                                            Nº do Ato de Retorno <span class="campo-obrigatorio">*</span>
+                                        </label>
+                                        <input type="text" id="numero_ato_retorno" name="numero_ato_retorno" class="form-control cs-mono"
+                                               value="{{ processo.numero_ato_retorno or '' }}" required data-bloquear-preenchido>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- 03 · PUBLICAÇÃO DO RETORNO -->
+                            <section class="cs-secao mb-0">
+                                <h6 class="cs-secao-titulo">
+                                    <span class="cs-step">03</span>
+                                    <i class="bi bi-journal-text me-2"></i>
+                                    Publicação do retorno
+                                </h6>
+
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" for="tipo_publicacao_retorno{{ processo.id }}">
+                                            Tipo de Publicação <span class="campo-obrigatorio">*</span>
+                                        </label>
+                                        <select class="form-select" id="tipo_publicacao_retorno{{ processo.id }}"
+                                                name="tipo_publicacao_retorno" required data-bloquear-preenchido>
+                                            <option value="">Selecione</option>
+                                            {% for tipo in ['DIÁRIO OFICIAL', 'DIÁRIO OFICIAL SUPLEMENTO', 'EDIÇÃO EXTRA'] %}
+                                                <option value="{{ tipo }}"
+                                                    {% if (processo.tipo_publicacao_retorno or '')|trim|upper == tipo %}selected{% endif %}>
+                                                    {{ tipo }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" for="numero_diario_oficial_retorno{{ processo.id }}">
+                                            Nº do Diário Oficial <span class="campo-obrigatorio">*</span>
+                                        </label>
+                                        <input type="text" id="numero_diario_oficial_retorno{{ processo.id }}"
+                                               name="numero_diario_oficial_retorno" class="form-control cs-mono"
+                                               value="{{ processo.numero_diario_retorno or '' }}"
+                                               placeholder="Digite o número do diário" maxlength="30"
+                                               required data-bloquear-preenchido>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" for="data_publicacao_retorno{{ processo.id }}">
+                                            Data de Publicação <span class="campo-obrigatorio">*</span>
+                                        </label>
+                                        <input type="date" id="data_publicacao_retorno{{ processo.id }}"
+                                               name="data_publicacao_retorno" class="form-control"
+                                               value="{{ processo.data_publicacao_retorno or '' }}"
+                                               required data-bloquear-preenchido>
+                                    </div>
+                                </div>
+                            </section>
+
+                            </fieldset>
+
+                            {% if not ja_finalizada %}
+                            <div class="cs-alerta mt-3">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <span>Após confirmar, a cessão passará para o status <b>INATIVO</b>.</span>
+                            </div>
+                            {% endif %}
+
+                        </div>
+
+                        <!-- FOOTER -->
+                        <div class="modal-footer cs-modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="bi bi-x-circle me-1"></i>
+                                {{ 'Fechar' if ja_finalizada else 'Cancelar' }}
+                            </button>
+                            {% if ja_finalizada %}
+                            <button type="button" class="btn btn-danger cs-btn-finalizar" disabled
+                                    title="Cessão já finalizada">
+                                <i class="bi bi-lock-fill me-1"></i>
+                                Já finalizada
+                            </button>
+                            {% else %}
+                            <button type="submit" class="btn btn-danger cs-btn-finalizar">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Confirmar Finalização
+                            </button>
+                            {% endif %}
+                        </div>
+                    </form>
+
+                </article>
+            </div>
+        </div>
+    {% endfor %}
+{% endif %}

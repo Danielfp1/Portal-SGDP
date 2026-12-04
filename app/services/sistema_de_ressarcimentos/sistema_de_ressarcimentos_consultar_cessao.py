@@ -20,7 +20,9 @@ from urllib import response
 from io import BytesIO
 from pathlib import Path
 import pandas as pd
+import matplotlib.pyplot as plt
 from flask import send_file,  jsonify, request
+
 
 from reportlab.lib import colors
 from reportlab.lib.enums import (TA_CENTER, TA_LEFT,TA_RIGHT,)
@@ -32,7 +34,7 @@ from reportlab.platypus import (Image, Paragraph, SimpleDocTemplate, Spacer, Tab
 
 
 # Imports de terceiros
-import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 import requests
 from flask import (Blueprint, current_app, flash, jsonify, make_response, redirect, render_template, request,session, url_for,)
 from playwright.sync_api import sync_playwright
@@ -40,7 +42,12 @@ from webview import token
 
 
 # Imports locais
+from app.config.db import db
 from app.config.requests import requests_session
+from app.models.base.Servidor import Servidor
+from app.models.base.Vinculo import Vinculo
+from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
+from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
 from app.utils.acessos_utils import (acesso_requerido, get_nivel_acesso_usuario,login_requerido,)
 from app.utils.log_utils import registrar_log
 
@@ -154,6 +161,61 @@ def consultar_cessao_ById_service(id_cessao: int) -> dict:
 # BUSCAR DADOS DO SERVIDOR
 # =================================================================================================================================================================
 
+# Situações do vínculo aceitas na cessão de Saída.
+SITUACOES_VINCULO_SAIDA = (
+    "CARGO EFETIVO",
+    "Efetivo / Empregado Público",
+    "Cedido para Órgão Externo",
+    "Cedido para Órgão do Sistema",
+    "Nomeado em Comissão com Vínculo Efetivo",
+    "Requisitado Estatutário de Órgão Externo",
+)
+
+MENSAGEM_NAO_EFETIVO = (
+    "O servidor pesquisado não é efetivo. Tente outro CPF."
+)
+
+
+def normalizar_situacao(situacao) -> str:
+    """Remove acentos, espaços e diferença de maiúsculas para comparar."""
+
+    texto = unicodedata.normalize("NFD", str(situacao or ""))
+    texto = "".join(letra for letra in texto if not unicodedata.combining(letra))
+
+    return "".join(texto.casefold().split())
+
+
+def situacao_permitida_saida(situacao) -> bool:
+    """Indica se a situação do vínculo permite cessão de Saída."""
+
+    return normalizar_situacao(situacao) in {
+        normalizar_situacao(permitida)
+        for permitida in SITUACOES_VINCULO_SAIDA
+    }
+
+
+def buscar_situacoes_vinculos(cpf) -> dict:
+    """
+    Busca a situação de cada vínculo do servidor (somente leitura).
+
+    Returns:
+        dict: id do vínculo -> situacao_vinculo.
+    """
+
+    numeros = re.sub(r"\D", "", str(cpf or ""))
+    formatado = re.sub(
+        r"^(\d{3})(\d{3})(\d{3})(\d{2})$", r"\1.\2.\3-\4", numeros
+    )
+
+    linhas = db.session.execute(
+        db.select(Vinculo.id, Vinculo.situacao_vinculo)
+        .join(Servidor, Servidor.id == Vinculo.servidor_id)
+        .where(Servidor.cpf.in_([numeros, formatado]))
+    )
+
+    return {linha.id: linha.situacao_vinculo for linha in linhas}
+
+
 def buscar_dados_servidor_service(cpf, tipo_cessao):
     
     """
@@ -179,11 +241,79 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
     }
 
     try:
+        # Saída: só servidor com vínculo em situação permitida.
+        # CPF sem vínculo no banco segue para a API, que avisa
+        # quando o servidor não foi encontrado.
+        if tipo_cessao == "Saída":
+            situacoes = buscar_situacoes_vinculos(cpf)
+
+            if situacoes and not any(
+                situacao_permitida_saida(s) for s in situacoes.values()
+            ):
+                return {
+                    "sucesso": True,
+                    "dados": {
+                        "status": "nao_efetivo",
+                        "message": MENSAGEM_NAO_EFETIVO
+                    }
+                }
+
         response = requests_session.post(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_servidor',
             headers={"Content-Type": "application/json"},
             json={
                 "cpf": cpf,
+                "tipo_cessao": tipo_cessao
+            },
+            timeout=30
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": "Erro na API externa",
+                "status": response.status_code,
+                "resposta": response.text
+            }
+
+        dados = response.json()
+
+        # A API pode devolver vínculos em outras situações.
+        if tipo_cessao == "Saída" and dados.get("vinculos"):
+            dados["vinculos"] = [
+                v for v in dados["vinculos"]
+                if situacao_permitida_saida(situacoes.get(v.get("id_vinculo")))
+            ]
+            dados["quantidade_vinculos"] = len(dados["vinculos"])
+
+        return {
+            "sucesso": True,
+            "dados": dados
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+        
+
+def buscar_servidor_por_vinculo_service(vinculo, tipo_cessao):
+    """
+    Consulta nome e CPF do servidor pelo número do vínculo na API.
+
+    Returns:
+        dict:
+            sucesso (bool)
+            dados (dict)
+            erro (str)
+    """
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_servidor_por_vinculo',
+            headers={"Content-Type": "application/json"},
+            json={
+                "vinculo": vinculo,
                 "tipo_cessao": tipo_cessao
             },
             timeout=30
@@ -207,7 +337,55 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
             "sucesso": False,
             "erro": str(e)
         }
-        
+
+
+def sugestoes_cargo_lotacao_service(campo: str, termo: str, limite: int = 50) -> list:
+    """
+    Busca cargos ou lotações já gravados no banco (somente leitura).
+
+    "cargo" e "lotacao" vêm da DadosCessao. "cargo_origem" e
+    "lotacao_origem" vêm da VinculosExternos (cessão de Entrada).
+
+    Args:
+        campo (str): "cargo", "lotacao", "cargo_origem" ou "lotacao_origem".
+        termo (str): Texto digitado pelo usuário.
+        limite (int): Quantidade máxima de sugestões.
+
+    Returns:
+        list: Textos do jeito que estão no banco, sem repetição.
+    """
+
+    coluna = {
+        "cargo": DadosCessao.cargo_cadastro,
+        "lotacao": DadosCessao.lotacao_cadastro,
+        "cargo_origem": VinculosExternos.cargo,
+        "lotacao_origem": VinculosExternos.lotacao,
+    }.get(campo)
+
+    termo = (termo or "").strip()
+
+    if coluna is None or len(termo) < 2:
+        return []
+
+    consulta = (
+        db.select(coluna)
+        .where(coluna.icontains(termo, autoescape=True))
+        .distinct()
+        .order_by(coluna)
+        .limit(limite)
+    )
+
+    sugestoes = {}
+
+    for valor in db.session.scalars(consulta):
+        texto = (valor or "").strip()
+
+        # Mesmo texto com letras diferentes aparece uma vez só.
+        if texto:
+            sugestoes.setdefault(texto.upper(), texto)
+
+    return sorted(sugestoes.values(), key=str.upper)
+
 
 def autocomplete_service(termo: str, tipo: str, tipo_cessao: str):
 
@@ -222,9 +400,6 @@ def autocomplete_service(termo: str, tipo: str, tipo_cessao: str):
         params=params,
         timeout=5
     )
-
-    print("STATUS API:", response.status_code)
-    print("RESPOSTA API:", response.text)
 
     response.raise_for_status()
 
@@ -261,6 +436,8 @@ def cadastrar_cessao_service(data):
         "nome": data.get("nome"),
         "vinculo_origem": data.get("vinculoOrigem"),
         "vinculo_cadastrado": data.get("vinculoCadastrado"),
+        # ID do vínculo escolhido (Saída): o cadastro é por vínculo
+        "id_vinculo": data.get("idVinculo"),
 
         "cargo_origem": data.get("cargoOrigem"),
         "lotacao_origem": data.get("lotacaoOrigem"),
@@ -284,14 +461,30 @@ def cadastrar_cessao_service(data):
         "numero_diario_oficial": data.get("numeroDiarioOficial"),
         "data_diario_oficial": data.get("dataDiarioOficial"),
 
-        "num_casa_civil": data.get("numCasaCivil"),
-        "data_casa_civil": data.get("dataCasaCivil"),
+        # Casa Civil é opcional: string vazia vira None
+        "num_casa_civil": data.get("numCasaCivil") or None,
+        "data_casa_civil": data.get("dataCasaCivil") or None,
 
         "observacao": data.get("observacao"),
         "tipo_publicacao_cadastro": data.get("tipoPublicacao"),
     }
 
     try:
+        # Saída: confere de novo a situação do vínculo escolhido.
+        if data.get("tipoCessao") == "Saída":
+            situacoes = buscar_situacoes_vinculos(data.get("cpf"))
+            situacao = {
+                str(id_vinculo): valor
+                for id_vinculo, valor in situacoes.items()
+            }.get(str(data.get("idVinculo")))
+
+            if not situacao_permitida_saida(situacao):
+                return {
+                    "sucesso": False,
+                    "codigo": "nao_efetivo",
+                    "message": MENSAGEM_NAO_EFETIVO
+                }
+
         response = requests_session.post(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao_route',
             headers={"Content-Type": "application/json"},
@@ -440,41 +633,62 @@ def buscar_dados_cessao_service(id):
             "sucesso": False,
             "erro": str(e)
         }
-        
-# Consulta cessao para o modal de consultar       
+
+
 def consultar_cessao_modal_service(id_cessao):
-    
     """
     Busca os dados de uma cessão para exibição no modal.
+
+    Consulta a API e retorna somente os dados da cessão,
+    sem manter o envelope externo da resposta.
     """
 
     try:
-
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_cessao_modal/',
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_cessao_modal/',
             params={"id_cessao": id_cessao},
             headers={"Content-Type": "application/json"},
             timeout=30
         )
 
-        if not response.ok:
+        # Converte a resposta da API para JSON.
+        resultado = response.json()
+
+        # Verifica se a API retornou algum erro.
+        if not response.ok or resultado.get("status") != "success":
             return {
                 "sucesso": False,
                 "status_code": response.status_code,
-                "erro": response.text
+                "erro": resultado.get(
+                    "message",
+                    "Não foi possível consultar os dados da cessão."
+                )
+            }
+
+        # Extrai somente os dados da cessão.
+        dados = resultado.get("data")
+
+        if not dados:
+            return {
+                "sucesso": False,
+                "status_code": 404,
+                "erro": "Dados da cessão não encontrados."
             }
 
         return {
             "sucesso": True,
-            "dados": response.json()
+            "dados": dados
         }
 
     except Exception as e:
+        logging.exception("Erro ao consultar dados da cessão na API.")
 
         return {
             "sucesso": False,
+            "status_code": 500,
             "erro": str(e)
         }
-        
+
 def salvar_alteracao_cessao_service(data):
     
     try:
@@ -501,6 +715,94 @@ def salvar_alteracao_cessao_service(data):
             "sucesso": False,
             "erro": str(e)
         }
+
+
+
+
+def renovar_cessao_service(data):
+    """
+    Encaminha os dados da renovação para a API.
+
+    Recebe os dados enviados pelo formulário do modal,
+    organiza os nomes dos campos e envia a requisição.
+    """
+
+    try:
+        payload = {
+            # Identificação da cessão original
+            "id_cessao_original": data.get("id_cessao_original"),
+
+            # Dados da nova cessão
+            "tipo_cessao_cadastrado": data.get("tipo_cessao"),
+            "cessionario": data.get("cessionario"),
+            "cedente": data.get("cedente"),
+            "cargo_cessao": data.get("cargo_cessao"),
+            "lotacao_cessao": data.get("lotacao_cessao"),
+
+            "modalidade_pagamento": data.get("modalidade_pagamento"),
+
+            "numero_processo_cessao": data.get("numero_processo"),
+
+            "data_inicio": data.get("data_inicio"),
+            "data_fim": data.get("data_fim"),
+
+            # Ato de publicação
+            "ato": data.get("tipo_ato"),
+            "ato_numero": data.get("numero_ato"),
+            "ato_data": data.get("data_ato"),
+
+            # Diário Oficial
+            "numero_diario_oficial": data.get("numero_diario"),
+            "data_diario_oficial": data.get("data_diario"),
+
+            # Casa Civil (opcional: vazio vira None)
+            "num_casa_civil": data.get("numero_casa_civil") or None,
+            "data_casa_civil": data.get("data_casa_civil") or None,
+
+            # Demais informações
+            "tipo_publicacao_cadastro": data.get("tipo_publicacao"),
+            "observacao": data.get("observacao")
+        }
+
+        response = requests_session.post((f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/renovar_cessao_route'),
+            headers={"Content-Type": "application/json"},
+            json=payload,
+            timeout=30
+        )
+
+        try:
+            dados_api = response.json()
+        except ValueError:
+            dados_api = {}
+
+        if not response.ok or dados_api.get("status") != "success":
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "message": (
+                    dados_api.get("message")
+                    or dados_api.get("mensagem")
+                    or "Não foi possível renovar a cessão."
+                )
+            }
+
+        return {
+            "sucesso": True,
+            "status_code": response.status_code,
+            "dados": dados_api
+        }
+
+    except Exception:
+        logging.exception(
+            "Erro no service do frontend ao renovar a cessão."
+        )
+
+        return {
+            "sucesso": False,
+            "status_code": 500,
+            "message": "Erro ao comunicar com a API de renovação."
+        }
+
 
 
 # =================================================================================================================================================================
@@ -625,10 +927,7 @@ def nomes_disponiveis_service(ano=None):
 
     try:
 
-        api_url = (
-            f'{os.getenv("API_BASE_URL")}'
-            '/api/sistema_de_ressarcimentos/nomes_anos'
-        )
+        api_url = (f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/nomes_anos')
 
         response = requests_session.get(api_url, params={"ano": ano} if ano else {})
 
@@ -808,6 +1107,40 @@ def calcular_ressarcimento_servidor(data):
         return {
             "erro": str(e)
         }, 500
+
+
+def excluir_calculo_mes_service(id_ressarcimento, cpf, vinculo):
+    """
+    Pede à API a exclusão do cálculo de um mês
+    (Ressarcimento + RessarcimentoValores), para ser recalculado.
+
+    Returns:
+        tuple (dict, status_http)
+    """
+    try:
+        response = requests_session.delete(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/excluir_calculo_mes',
+            headers={"Content-Type": "application/json"},
+            json={
+                "id_ressarcimento": id_ressarcimento,
+                "cpf": cpf,
+                "vinculo": vinculo
+            },
+            timeout=30
+        )
+
+        try:
+            resultado = response.json()
+        except ValueError:
+            resultado = {
+                "status": "error",
+                "message": "Resposta inválida da API externa."
+            }
+
+        return resultado, response.status_code
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
 
 
 # =================================================================================================================================================================
@@ -3862,9 +4195,6 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             timeout=30
         )
         
-        print(response.status_code)
-        print(response.text)
-
         if not response.ok:
             return {
                 "sucesso": False,
@@ -3879,6 +4209,33 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             "erro": str(e)
         }
         
+def buscar_onus_cessoes(ids_cessao) -> dict:
+    """
+    Busca o ônus (Ressarcimento ou Requisitante) das cessões (somente leitura).
+
+    Args:
+        ids_cessao: ids da DadosCessao.
+
+    Returns:
+        dict: {id da cessão: ônus}.
+    """
+
+    ids = list({int(id_cessao) for id_cessao in ids_cessao if id_cessao})
+    onus = {}
+
+    # Em partes, porque o SQL Server limita a quantidade de parâmetros.
+    for inicio in range(0, len(ids), 1000):
+        consulta = (
+            db.select(DadosCessao.id, DadosCessao.onus)
+            .where(DadosCessao.id.in_(ids[inicio:inicio + 1000]))
+        )
+
+        for id_cessao, valor in db.session.execute(consulta):
+            onus[id_cessao] = (valor or "").strip().upper()
+
+    return onus
+
+
 def exportar_servidores_excel_service(
     status=None,
     pesquisa=None,
@@ -3912,7 +4269,9 @@ def exportar_servidores_excel_service(
 
         dados = response.json()
 
-        if not dados.get("sucesso"):
+        # A API do dashboard devolve {"sucesso": True, "servidores": [...]};
+        # em erro, {"sucesso": False, "erro": ...}.
+        if dados.get("sucesso") is False or "servidores" not in dados:
             return jsonify({
                 "sucesso": False,
                 "erro": dados.get(
@@ -3929,15 +4288,30 @@ def exportar_servidores_excel_service(
                 "erro": "Nenhum servidor encontrado."
             }), 404
 
-        # Aqui pegamos TODOS os nomes
-        nomes = []
+        # A API não devolve o ônus: busca na DadosCessao pelo id da cessão
+        onus_cessoes = buscar_onus_cessoes(
+            servidor.get("processo_id") for servidor in servidores
+        )
+
+        # Mesmas informações da tabela do dashboard
+        linhas = []
 
         for servidor in servidores:
-            nomes.append({
-                "Nome": servidor.get("nome") or "-"
+            linhas.append({
+                "Nome": servidor.get("nome") or "-",
+                "CPF": servidor.get("cpf") or "-",
+                "Vínculo": servidor.get("vinculo") or "-",
+                "Cargo": servidor.get("cargo") or "-",
+                "Origem": servidor.get("origem") or "-",
+                "Cessionário": servidor.get("cessionario") or "-",
+                "Ônus": onus_cessoes.get(servidor.get("processo_id")) or "-",
+                "Data início": servidor.get("data_inicio_cessao") or "-",
+                "Data fim": servidor.get("data_fim_cessao") or "-",
+                "Data retorno": servidor.get("data_retorno") or "-",
+                "Status": servidor.get("status") or "-",
             })
 
-        df = pd.DataFrame(nomes)
+        df = pd.DataFrame(linhas)
 
         arquivo = io.BytesIO()
 
@@ -3948,6 +4322,12 @@ def exportar_servidores_excel_service(
                 index=False,
                 sheet_name="Servidores"
             )
+
+            # Largura das colunas para leitura
+            planilha = writer.sheets["Servidores"]
+            for coluna in planilha.columns:
+                maior = max(len(str(celula.value or "")) for celula in coluna)
+                planilha.column_dimensions[coluna[0].column_letter].width = min(maior + 2, 50)
 
         arquivo.seek(0)
 
@@ -3992,6 +4372,100 @@ def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa):
         }
     
     
+def exportar_servidores_ressarcidos_excel_service(ano, situacao, pesquisa):
+    """
+    Gera o Excel do Acompanhamento de Ressarcimentos com os MESMOS
+    filtros da tela (ano, situação e pesquisa).
+
+    Usa a mesma consulta da tabela (buscar_servidores_ressarcidos),
+    então o arquivo traz exatamente o que a tela mostra.
+    """
+    try:
+        retorno = buscar_servidores_ressarcidos_service(
+            ano=ano,
+            situacao=situacao,
+            pesquisa=pesquisa
+        )
+
+        if not isinstance(retorno, dict) or retorno.get("sucesso") is False:
+            return jsonify({
+                "sucesso": False,
+                "erro": (retorno or {}).get("mensagem", "Erro ao consultar servidores.")
+            }), 500
+
+        servidores = retorno.get("servidores") or []
+
+        if not servidores:
+            return jsonify({
+                "sucesso": False,
+                "erro": "Nenhum servidor encontrado com os filtros informados."
+            }), 404
+
+        nomes_meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+                       "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+
+        linhas = []
+
+        for servidor in servidores:
+
+            meses = servidor.get("meses") or {}
+            aplicaveis = set(int(m) for m in (servidor.get("meses_aplicaveis") or []))
+
+            linha = {
+                "Nome": servidor.get("nome") or "-",
+                "CPF": servidor.get("cpf") or "-",
+                "Vínculo": servidor.get("vinculo") or "-",
+                "Situação": (
+                    "COMPLETO" if servidor.get("situacao") == "RESSARCIDO"
+                    else "PENDENTE"
+                ),
+                "Cobertura": (servidor.get("cobertura") or {}).get("descricao", "-"),
+                "Meses pendentes": servidor.get("meses_pendentes_descricao") or "-",
+                "Férias restantes": (servidor.get("ferias") or {}).get("descricao", "-"),
+            }
+
+            # Status de cada mês: só os meses em que a cessão estava
+            # ativa; os demais ficam "-" (fora do período)
+            for numero, nome in enumerate(nomes_meses, start=1):
+                status = meses.get(str(numero), meses.get(numero))
+                linha[nome] = (status or "PENDENTE") if numero in aplicaveis else "-"
+
+            linhas.append(linha)
+
+        df = pd.DataFrame(linhas)
+
+        arquivo = io.BytesIO()
+
+        with pd.ExcelWriter(arquivo, engine="openpyxl") as writer:
+            df.to_excel(writer, index=False, sheet_name="Acompanhamento")
+
+            # Largura das colunas para leitura
+            planilha = writer.sheets["Acompanhamento"]
+            for coluna in planilha.columns:
+                maior = max(len(str(celula.value or "")) for celula in coluna)
+                planilha.column_dimensions[coluna[0].column_letter].width = min(maior + 2, 50)
+
+        arquivo.seek(0)
+
+        sufixo_ano = ano if ano else "todos"
+
+        return send_file(
+            arquivo,
+            as_attachment=True,
+            download_name=f"acompanhamento_ressarcimentos_{sufixo_ano}.xlsx",
+            mimetype=(
+                "application/vnd.openxmlformats-officedocument."
+                "spreadsheetml.sheet"
+            )
+        )
+
+    except Exception as e:
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
+        }), 500
+
+
 def planilha_ressarcimentos_service(filtros):
 
     resposta = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/planilha_ressarcimentos_route_api',

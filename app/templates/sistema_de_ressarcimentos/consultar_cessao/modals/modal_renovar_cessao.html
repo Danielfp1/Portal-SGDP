@@ -1,0 +1,838 @@
+<!-- =====================================================
+     MODAL: RENOVAR CESSÃO
+     IDs, names e classes originais preservados.
+     Classes novas são apenas complementares (prefixo rc-).
+===================================================== -->
+<div
+    class="modal fade"
+    id="modalRenovarCessao"
+    tabindex="-1"
+    aria-labelledby="modalRenovarCessaoLabel"
+    aria-hidden="true"
+>
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+
+            <!-- ================= CABEÇALHO ================= -->
+            <div class="modal-header text-white rc-header">
+                <div class="rc-header-icon">
+                    <i class="bi bi-arrow-repeat"></i>
+                </div>
+
+                <div class="rc-header-text">
+                    <h5 class="modal-title" id="modalRenovarCessaoLabel">
+                        Renovar cessão
+                    </h5>
+                    <span class="rc-header-sub">
+                        Crie um novo registro a partir da cessão atual
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-close btn-close-white"
+                    data-bs-dismiss="modal"
+                    aria-label="Fechar"
+                ></button>
+            </div>
+
+            <!-- ================= FORMULÁRIO ================= -->
+            <form id="formRenovarCessao" novalidate>
+
+                <div class="modal-body p-4 renovacao-modal-body">
+
+                    <!-- Campos ocultos -->
+                    <input type="hidden" id="renovarIdCessaoOriginal" name="id_cessao_original">
+                    <input type="hidden" id="renovarDataFimAnterior" name="data_fim_anterior">
+
+                    <!-- Aviso inicial -->
+                    <div class="rc-intro">
+                        <i class="bi bi-file-earmark-plus"></i>
+                        <div>
+                            <strong>Nova cessão do servidor</strong>
+                            <p class="mb-0">
+                                Confira os dados originais e preencha as informações da nova cessão.
+                                Campos com <span class="campo-obrigatorio">*</span> são obrigatórios.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ========== 01 · DADOS DO SERVIDOR ========== -->
+                    <section class="renovacao-secao rc-readonly">
+                        <h6 class="renovacao-titulo">
+                            <span class="rc-step">01</span>
+                            <i class="bi bi-person-badge me-2"></i>
+                            Dados do servidor
+                            <span class="rc-tag">Somente leitura</span>
+                        </h6>
+
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <div class="renovacao-info">
+                                    <small>CPF</small>
+                                    <div id="renovarCpf" class="rc-mono">-</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <div class="renovacao-info">
+                                    <small>Nome completo</small>
+                                    <div id="renovarNome">-</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="renovacao-info">
+                                    <small>Vínculo de origem</small>
+                                    <div id="renovarVinculo">-</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <div class="renovacao-info">
+                                    <small>Cargo de origem</small>
+                                    <div id="renovarCargoOrigem">-</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-7">
+                                <div class="renovacao-info">
+                                    <small>Lotação de origem</small>
+                                    <div id="renovarLotacaoOrigem">-</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ========== 02 · DADOS DA NOVA CESSÃO ========== -->
+                    <section class="renovacao-secao">
+                        <h6 class="renovacao-titulo">
+                            <span class="rc-step">02</span>
+                            <i class="bi bi-arrow-left-right me-2"></i>
+                            Dados da nova cessão
+                        </h6>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <select class="form-select" id="renovarTipoCessao" name="tipo_cessao" readonly>
+                                        <option value="">Selecione</option>
+                                        <option value="Entrada">Entrada</option>
+                                        <option value="Saída">Saída</option>
+                                    </select>
+                                    <label for="renovarTipoCessao">
+                                        Tipo de cessão <span class="bi bi-lock-fill me-1">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <select class="form-select" id="renovarModalidade" name="modalidade_pagamento" required>
+                                        <option value="">Selecione</option>
+                                        <option value="RESSARCIMENTO">RESSARCIMENTO</option>
+                                        <option value="REQUISITANTE">REQUISITANTE</option>
+                                    </select>
+                                    <label for="renovarModalidade">
+                                        Modalidade de pagamento <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control rc-mono" id="renovarProcesso"
+                                           name="numero_processo" placeholder=" " required>
+                                    <label for="renovarProcesso">
+                                        Número do processo <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="renovarCessionario"
+                                           name="cessionario" placeholder=" " readonly>
+                                    <label for="renovarCessionario">
+                                        Requisitante <span class="bi bi-lock-fill me-1">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="renovarCedente"
+                                           name="cedente" placeholder=" " readonly>
+                                    <label for="renovarCedente">
+                                        Cedente <span class="bi bi-lock-fill me-1">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="renovarVinculoCessao"
+                                           name="vinculo_cessao" placeholder=" " readonly>
+                                    <label for="renovarVinculoCessao">
+                                        <i class="bi bi-lock-fill me-1"></i>Vínculo da cessão
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="renovarCargoCessao"
+                                           name="cargo_cessao" placeholder=" " required>
+                                    <label for="renovarCargoCessao">
+                                        Cargo da cessão <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="renovarLotacaoCessao"
+                                           name="lotacao_cessao" placeholder=" " required>
+                                    <label for="renovarLotacaoCessao">
+                                        Lotação da cessão <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Período -->
+                        <div class="rc-periodo">
+                            <div class="rc-periodo-label">
+                                <i class="bi bi-calendar-range me-2"></i>Período da cessão
+                            </div>
+
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-5">
+                                    <div class="form-floating">
+                                        <input type="date" class="form-control" id="renovarDataInicio"
+                                               name="data_inicio" required>
+                                        <label for="renovarDataInicio">
+                                            Data de início <span class="campo-obrigatorio">*</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-2 text-center d-none d-md-block">
+                                    <i class="bi bi-arrow-right rc-periodo-seta"></i>
+                                </div>
+
+                                <div class="col-md-5">
+                                    <div class="form-floating">
+                                        <input type="date" class="form-control" id="renovarDataFim"
+                                               name="data_fim">
+                                        <label for="renovarDataFim">Data de fim (opcional)</label>
+                                    </div>
+                                    <div id="renovarDicaDataFim" class="rc-dica" hidden></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ========== 03 · ATO ========== -->
+                    <section class="renovacao-secao">
+                        <h6 class="renovacao-titulo">
+                            <span class="rc-step">03</span>
+                            <i class="bi bi-file-earmark-text me-2"></i>
+                            Ato
+                        </h6>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <select class="form-select" id="renovarTipoAto" name="tipo_ato" required>
+                                        <option value="">Selecione</option>
+                                        <option value="DECRETO">DECRETO</option>
+                                        <option value="OFÍCIO">OFÍCIO</option>
+                                        <option value="PORTARIA">PORTARIA</option>
+                                        <option value="DESPACHO">DESPACHO</option>
+                                    </select>
+                                    <label for="renovarTipoAto">
+                                        Tipo do ato <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control rc-mono" id="renovarNumeroAto"
+                                           name="numero_ato" placeholder=" " required>
+                                    <label for="renovarNumeroAto">
+                                        Número do ato <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="renovarDataAto"
+                                           name="data_ato" required>
+                                    <label for="renovarDataAto">
+                                        Data do documento <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ========== 04 · CASA CIVIL ========== -->
+                    <section class="renovacao-secao">
+                        <h6 class="renovacao-titulo">
+                            <span class="rc-step">04</span>
+                            <i class="bi bi-building me-2"></i>
+                            Casa Civil
+                            <span class="rc-tag rc-tag-opcional">Opcional</span>
+                        </h6>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control rc-mono" id="renovarNumeroCasaCivil"
+                                           name="numero_casa_civil" placeholder=" ">
+                                    <label for="renovarNumeroCasaCivil">Número do ofício</label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="renovarDataCasaCivil"
+                                           name="data_casa_civil">
+                                    <label for="renovarDataCasaCivil">Data do ofício</label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ========== 05 · DIÁRIO OFICIAL ========== -->
+                    <section class="renovacao-secao">
+                        <h6 class="renovacao-titulo">
+                            <span class="rc-step">05</span>
+                            <i class="bi bi-journal-text me-2"></i>
+                            Diário Oficial
+                        </h6>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <select class="form-select" id="renovarTipoPublicacao" name="tipo_publicacao" required>
+                                        <option value="">Selecione</option>
+                                        <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
+                                        <option value="DIÁRIO OFICIAL SUPLEMENTO">DIÁRIO OFICIAL SUPLEMENTO</option>
+                                        <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
+                                    </select>
+                                    <label for="renovarTipoPublicacao">
+                                        Tipo de publicação <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control rc-mono" id="renovarNumeroDiario"
+                                           name="numero_diario" maxlength="30" placeholder=" " required>
+                                    <label for="renovarNumeroDiario">
+                                        Número do Diário Oficial <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="renovarDataDiario"
+                                           name="data_diario" required>
+                                    <label for="renovarDataDiario">
+                                        Data de publicação <span class="campo-obrigatorio">*</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ========== 06 · OBSERVAÇÃO ========== -->
+                    <section class="renovacao-secao">
+                        <h6 class="renovacao-titulo">
+                            <span class="rc-step">06</span>
+                            <i class="bi bi-chat-left-text me-2"></i>
+                            Observação
+                            <span class="rc-tag rc-tag-opcional">Opcional</span>
+                        </h6>
+
+                        <div class="form-floating">
+                            <textarea class="form-control" id="renovarObservacao" name="observacao"
+                                      maxlength="200" placeholder=" " style="height: 110px"></textarea>
+                            <label for="renovarObservacao">Observação</label>
+                        </div>
+                        <div class="rc-contador">
+                            <span id="renovarObservacaoContador">0</span>/200
+                        </div>
+                    </section>
+
+                    <!-- Aviso -->
+                    <div class="alert alert-info mt-3 mb-0 rc-alerta">
+                        <i class="bi bi-shield-check"></i>
+                        <div>
+                            <strong>Como funciona a renovação</strong>
+                            <ul class="mb-0">
+                                <li>Um <b>novo registro</b> de cessão será criado; o original é preservado.</li>
+                                <li>Se a cessão anterior tem <b>data de retorno</b>, a nova data de início deve ser <b>posterior ao retorno</b>.</li>
+                                <li>Sem data de retorno, a nova data de início deve ser <b>posterior à data de fim</b> da cessão mais recente.</li>
+                                <li>Ao alterar a data de início, a data de fim passa para <b>31/12</b> do mesmo ano (confira o ano).</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ================= RODAPÉ ================= -->
+                <div class="modal-footer rc-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Cancelar
+                    </button>
+
+                    <button type="submit" id="btnConfirmarRenovacao" class="btn btn-success">
+                        <i class="bi bi-arrow-repeat me-1"></i>
+                        Confirmar renovação
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ==========================================
+   MODAL DE RENOVAÇÃO — TOKENS
+========================================== */
+#modalRenovarCessao {
+    --rc-verde: #21a51b;
+    --rc-verde-escuro: #188514;
+    --rc-verde-claro: rgba(33, 165, 27, .10);
+    --rc-grafite: #0c8821;
+    --rc-borda: #e2e8f0;
+    --rc-texto: #1e293b;
+    --rc-muted: #64748b;
+    --rc-fundo: #f6f8fb;
+    --rc-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+
+/* ==========================================
+   ESTRUTURA
+========================================== */
+#modalRenovarCessao .modal-dialog {
+    max-width: 1100px;
+    margin-top: 1rem;
+    margin-bottom: 1.5rem;
+    max-height: calc(100vh - 2.5rem);
+}
+
+#modalRenovarCessao .modal-content {
+    max-height: calc(100vh - 2.5rem);
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--rc-fundo);
+}
+
+/* O <form> fica entre o modal-content e o body/rodapé e quebrava
+   o layout em coluna do Bootstrap: o corpo tinha altura fixa e
+   empurrava o rodapé para fora da tela. Com o form em coluna,
+   o corpo rola e os botões ficam sempre visíveis. */
+#modalRenovarCessao #formRenovarCessao {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+#modalRenovarCessao .modal-header,
+#modalRenovarCessao .modal-footer {
+    flex-shrink: 0;
+}
+
+/* ==========================================
+   CABEÇALHO
+========================================== */
+#modalRenovarCessao .rc-header {
+    position: relative;
+    gap: 14px;
+    padding: 18px 24px;
+    border: 0;
+    background:
+        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
+    overflow: hidden;
+}
+
+/* grade sutil "tech" */
+#modalRenovarCessao .rc-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
+}
+
+/* linha de destaque inferior */
+#modalRenovarCessao .rc-header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+}
+
+#modalRenovarCessao .rc-header > * { position: relative; z-index: 1; }
+
+#modalRenovarCessao .rc-header-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 22px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+}
+
+#modalRenovarCessao .rc-header-text { flex: 1; }
+
+#modalRenovarCessao .modal-title {
+    font-weight: 700;
+    letter-spacing: .3px;
+    margin: 0;
+}
+
+#modalRenovarCessao .rc-header-sub {
+    font-size: 12.5px;
+    opacity: .75;
+}
+
+/* ==========================================
+   CORPO COM ROLAGEM
+========================================== */
+#modalRenovarCessao .renovacao-modal-body,
+#modalRenovarCessao .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rc-verde) transparent;
+}
+
+#modalRenovarCessao .modal-body::-webkit-scrollbar { width: 8px; }
+#modalRenovarCessao .modal-body::-webkit-scrollbar-track { background: transparent; }
+#modalRenovarCessao .modal-body::-webkit-scrollbar-thumb {
+    background: var(--rc-verde);
+    border-radius: 10px;
+}
+#modalRenovarCessao .modal-body::-webkit-scrollbar-thumb:hover {
+    background: var(--rc-verde-escuro);
+}
+
+/* ==========================================
+   INTRODUÇÃO
+========================================== */
+#modalRenovarCessao .rc-intro {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    background: #fff;
+    border: 1px dashed rgba(33,165,27,.45);
+    border-radius: 12px;
+    color: var(--rc-texto);
+}
+
+#modalRenovarCessao .rc-intro > i {
+    font-size: 30px;
+    color: var(--rc-verde);
+}
+
+#modalRenovarCessao .rc-intro p {
+    font-size: 13px;
+    color: var(--rc-muted);
+}
+
+/* ==========================================
+   SEÇÕES
+========================================== */
+.renovacao-secao {
+    position: relative;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid var(--rc-borda, #e5e7eb);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+/* barra lateral em gradiente */
+.renovacao-secao::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #34b314, #0d9b09);
+}
+
+.renovacao-secao:focus-within {
+    border-color: rgba(33,165,27,.55);
+    box-shadow: 0 0 0 4px rgba(33,165,27,.08), 0 8px 24px rgba(15,23,42,.06);
+}
+
+.renovacao-titulo {
+    display: flex;
+    align-items: center;
+    color: #218b1b;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eef1f4;
+}
+
+#modalRenovarCessao .rc-step {
+    font-family: var(--rc-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--rc-grafite);
+    border-radius: 6px;
+    padding: 3px 7px;
+    margin-right: 10px;
+}
+
+#modalRenovarCessao .rc-tag {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    padding: 3px 10px;
+    border-radius: 20px;
+    color: var(--rc-muted);
+    background: #f1f5f9;
+    border: 1px solid var(--rc-borda);
+}
+
+#modalRenovarCessao .rc-tag-opcional {
+    color: #0369a1;
+    background: #e0f2fe;
+    border-color: #bae6fd;
+}
+
+/* ==========================================
+   CARTÕES DE INFORMAÇÃO (somente leitura)
+========================================== */
+.renovacao-info {
+    min-height: 65px;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.renovacao-info small {
+    display: block;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 5px;
+}
+
+.renovacao-info div {
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+#modalRenovarCessao .rc-mono {
+    font-family: var(--rc-mono);
+    letter-spacing: .3px;
+}
+
+/* ==========================================
+   CAMPOS
+========================================== */
+#modalRenovarCessao .form-control,
+#modalRenovarCessao .form-select {
+    border-radius: 10px;
+    border-color: #d8dee6;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+#modalRenovarCessao .form-control:focus,
+#modalRenovarCessao .form-select:focus {
+    border-color: var(--rc-verde);
+    box-shadow: 0 0 0 .22rem rgba(33,165,27,.18);
+}
+
+#modalRenovarCessao .form-control[readonly] {
+    background: #f1f5f9;
+    color: var(--rc-muted);
+    cursor: not-allowed;
+}
+
+#modalRenovarCessao .form-floating > label { color: var(--rc-muted); }
+
+#modalRenovarCessao .campo-obrigatorio {
+    color: #dc3545;
+    font-weight: 700;
+}
+
+/* validação após tentativa de envio */
+#modalRenovarCessao .was-validated .form-control:invalid,
+#modalRenovarCessao .was-validated .form-select:invalid {
+    border-color: #dc3545;
+    background-color: #fff8f8;
+}
+
+/* ==========================================
+   PERÍODO
+========================================== */
+#modalRenovarCessao .rc-periodo {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--rc-verde-claro);
+    border: 1px solid rgba(33,165,27,.25);
+}
+
+#modalRenovarCessao .rc-periodo-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1a7a15;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 10px;
+}
+
+#modalRenovarCessao .rc-periodo-seta {
+    font-size: 22px;
+    color: var(--rc-verde);
+}
+
+/* ==========================================
+   CONTADOR / ALERTA / RODAPÉ
+========================================== */
+#modalRenovarCessao .rc-contador {
+    text-align: right;
+    font-family: var(--rc-mono);
+    font-size: 11px;
+    color: var(--rc-muted);
+    margin-top: 6px;
+}
+
+#modalRenovarCessao .rc-alerta {
+    display: flex;
+    gap: 12px;
+    border: 0;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 12px;
+    background: #eef8fd;
+    color: #0c4a6e;
+    font-size: 13px;
+}
+
+#modalRenovarCessao .rc-alerta > i { font-size: 22px; }
+#modalRenovarCessao .rc-alerta ul { padding-left: 18px; margin-top: 4px; }
+
+#modalRenovarCessao .rc-footer {
+    background: #fff;
+    border-top: 1px solid var(--rc-borda);
+    padding: 10px 24px 14px;
+    gap: 8px;
+}
+
+/* Dica abaixo da Data de fim */
+#modalRenovarCessao .rc-dica {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--rc-muted);
+}
+
+#modalRenovarCessao .rc-dica.rc-dica-alerta {
+    color: #b45309;
+    font-weight: 600;
+}
+
+#modalRenovarCessao .form-control.rc-destaque {
+    border-color: #f0ad4e;
+    box-shadow: 0 0 0 .22rem rgba(240,173,78,.30);
+}
+
+#modalRenovarCessao .rc-footer .btn {
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-weight: 600;
+}
+
+#modalRenovarCessao #btnConfirmarRenovacao {
+    border: 0;
+    background: linear-gradient(135deg, #0d9b09, #34b314);
+    box-shadow: 0 6px 16px rgba(33,165,27,.30);
+    transition: transform .15s, box-shadow .15s;
+}
+
+#modalRenovarCessao #btnConfirmarRenovacao:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(33,165,27,.38);
+}
+
+/* ==========================================
+   RESPONSIVO
+========================================== */
+@media (max-width: 767.98px) {
+    #modalRenovarCessao .rc-header { padding: 14px 16px; }
+    #modalRenovarCessao .rc-header-sub { display: none; }
+    .renovacao-secao { padding: 16px; }
+    #modalRenovarCessao .rc-tag { display: none; }
+}
+
+/* Só aparência: o valor enviado segue o padrão do banco */
+#modalRenovarCessao #renovarTipoCessao,
+#modalRenovarCessao #renovarLotacaoOrigem,
+#modalRenovarCessao #renovarCessionario,
+#modalRenovarCessao #renovarCedente,
+#modalRenovarCessao #renovarLotacaoCessao {
+    text-transform: uppercase;
+}
+
+/* Cargo aparece como está no banco */
+#modalRenovarCessao #renovarCargoOrigem,
+#modalRenovarCessao #renovarCargoCessao {
+    text-transform: none;
+}
+</style>
+
+<script>
+/* Contador de caracteres da observação (opcional) */
+document.addEventListener("DOMContentLoaded", function () {
+    const obs = document.getElementById("renovarObservacao");
+    const cont = document.getElementById("renovarObservacaoContador");
+    if (!obs || !cont) return;
+
+    const atualizar = () => (cont.textContent = obs.value.length);
+    obs.addEventListener("input", atualizar);
+
+    document.getElementById("modalRenovarCessao")
+        ?.addEventListener("shown.bs.modal", atualizar);
+});
+</script>

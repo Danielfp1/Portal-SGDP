@@ -41,15 +41,14 @@
                 DASHBOARD
                 Permitido somente para níveis 1 e 2.
             ================================================== -->
-            {% if nivel_acesso in [1, 2] %}
-                <a
-                    href="/sistema_de_ressarcimentos/disposicao"
-                    class="sidebar-link"
-                >
-                    <i class="bi bi-graph-up-arrow"></i>
-                    Dashboard
-                </a>
-            {% endif %}
+            <a
+                href="/sistema_de_ressarcimentos/disposicao"
+                class="sidebar-link"
+            >
+                <i class="bi bi-graph-up-arrow"></i>
+                <span>Dashboard</span>
+            </a>
+      
 
             <!-- =================================================
                  CADASTRO
@@ -63,7 +62,7 @@
                     class="sidebar-link"
                 >
                     <i class="bi bi-grid"></i>
-                    Cadastro
+                    <span>Cadastro</span>
                 </a>
 
             {% endif %}
@@ -75,7 +74,7 @@
                 class="sidebar-link"
             >
                 <i class="bi bi-people"></i>
-                Consultar
+                <span>Consultar</span>
             </a>
 
             <!-- =================================================
@@ -90,7 +89,7 @@
                     class="sidebar-link"
                 >
                     <i class="bi bi-calculator"></i>
-                    Calcular
+                    <span>Calcular</span>
                 </a>
 
             {% endif %}
@@ -112,7 +111,7 @@
                 class="sidebar-link"
             >
                 <i class="bi bi-cash-stack"></i>
-                Ressarcimentos
+                <span>Ressarcimentos</span>
             </a>
 
         </section>
@@ -124,7 +123,7 @@
         <section class="sidebar-section">
 
             <h2>
-                Administração
+                <span>Administração</span>
             </h2>
 
             <a
@@ -132,7 +131,7 @@
                 class="sidebar-link"
             >
                 <i class="bi bi-file-earmark-bar-graph"></i>
-                Relatórios
+                <span>Relatórios</span>
             </a>
 
         </section>
@@ -140,6 +139,15 @@
     </nav>
 
 </aside>
+
+<!-- =========================================================
+     LOADER DE NAVEGAÇÃO
+     ========================================================= 
+
+<div id="loaderPagina" class="loader-pagina" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span class="loader-texto">Carregando...</span>
+</div>-->
 
 <!-- =========================================================
      MODAL DE ACESSO NEGADO
@@ -244,6 +252,130 @@
     </script>
 
 {% endif %}
+
+
+
+
+<!-- =========================================================
+     NAVEGAÇÃO ENTRE PÁGINAS
+     - Marca o link ativo da página atual
+     - Fade-out do conteúdo e loader ao clicar num link
+     - Restaura a página ao usar o botão "Voltar"
+     ========================================================= 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const links = document.querySelectorAll(".sidebar-link");
+    const loader = document.getElementById("loaderPagina");
+
+    // MARCA O LINK DA PÁGINA ATUAL
+    links.forEach(link => {
+        if (link.pathname === window.location.pathname) {
+            link.classList.add("active");
+        }
+    });
+
+    // AO CLICAR: FADE-OUT + LOADER
+    links.forEach(link => {
+        link.addEventListener("click", function (e) {
+
+            if (
+                this.pathname === window.location.pathname ||
+                e.ctrlKey || e.metaKey || e.shiftKey ||
+                this.target === "_blank"
+            ) {
+                return;
+            }
+
+            e.preventDefault();
+
+            document.querySelectorAll("main").forEach(m => {
+                m.classList.add("pagina-saindo");
+            });
+
+            if (loader) loader.classList.add("ativo");
+
+            setTimeout(() => {
+                window.location.href = this.href;
+            }, 150);
+        });
+    });
+});
+
+// BOTÃO "VOLTAR": ESCONDE O LOADER E MOSTRA O CONTEÚDO
+window.addEventListener("pageshow", function () {
+    const loader = document.getElementById("loaderPagina");
+    if (loader) loader.classList.remove("ativo");
+
+    document.querySelectorAll("main").forEach(m => {
+        m.classList.remove("pagina-saindo");
+    });
+});
+</script>-->
+
+
+
+
+
+
+
+<!-- =========================================================
+     TRANSIÇÃO ENTRE PÁGINAS + LINK ATIVO
+     ========================================================= -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const conteudo = document.querySelector("main");
+    const links = document.querySelectorAll(".sidebar-link");
+
+    // MARCA O LINK DA PÁGINA ATUAL
+    links.forEach(link => {
+        if (link.pathname === window.location.pathname) {
+            link.classList.add("active");
+        }
+    });
+
+    if (!conteudo) return;
+
+    // FADE-IN AO CARREGAR
+    requestAnimationFrame(() => {
+        conteudo.classList.add("pagina-visivel");
+    });
+
+    // FADE-OUT AO CLICAR
+    links.forEach(link => {
+        link.addEventListener("click", function (e) {
+
+            if (
+                this.pathname === window.location.pathname ||
+                e.ctrlKey || e.metaKey || e.shiftKey ||
+                this.target === "_blank"
+            ) {
+                return;
+            }
+
+            e.preventDefault();
+
+            conteudo.classList.remove("pagina-visivel");
+            conteudo.classList.add("pagina-saindo");
+
+            setTimeout(() => {
+                window.location.href = this.href;
+            }, 200);
+        });
+    });
+});
+
+// CORRIGE O BOTÃO "VOLTAR" DO NAVEGADOR
+window.addEventListener("pageshow", function (e) {
+    const conteudo = document.querySelector("main");
+    if (e.persisted && conteudo) {
+        conteudo.classList.remove("pagina-saindo");
+        conteudo.classList.add("pagina-visivel");
+    }
+});
+</script>
 
 <!-- =========================================================
      ESTILOS DA SIDEBAR

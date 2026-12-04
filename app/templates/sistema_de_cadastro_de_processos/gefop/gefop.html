@@ -84,38 +84,38 @@
                                     <ul class="dropdown-menu p-2 shadow" aria-labelledby="dropdownStatus" style="min-width: 220px; max-height: 400px; overflow-y: auto;">
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="todos" id="statusTodos" {% if 'todos' in status or not status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="todos" id="statusTodos" {% if 'todos' in status or not status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusTodos">Todos Status</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="novos" id="statusNovos" {% if 'novos' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="novos" id="statusNovos" {% if 'novos' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100 fw-bold text-info" for="statusNovos">Apenas Novos</label>
                                             </div>
                                         </li>
                                         <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="pendentes" id="statusPendentes" {% if 'pendentes' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="pendentes" id="statusPendentes" {% if 'pendentes' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusPendentes">Pendentes</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="calculado" id="statusCalculado" {% if 'calculado' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="calculado" id="statusCalculado" {% if 'calculado' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusCalculado">Calculado</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="lancado_rhnet" id="statusLancado" {% if 'lancado_rhnet' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="lancado_rhnet" id="statusLancado" {% if 'lancado_rhnet' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusLancado">Lançado RHnet</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="enviado_goiasprev" id="statusEnviado" {% if 'enviado_goiasprev' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="enviado_goiasprev" id="statusEnviado" {% if 'enviado_goiasprev' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusEnviado">Enviado Goiasprev</label>
                                             </div>
                                         </li>
@@ -124,6 +124,9 @@
 
                                 <button type="button" class="btn btn-success ms-2 text-nowrap fw-bold shadow-sm" id="btnExecutarLoteFinalizar" title="Finalizar todos os processos que já foram lançados no RHnet">
                                     <i class="bi bi-play-circle-fill me-1"></i> Executar Lote (RHnet)
+                                </button>
+                                <button type="button" class="btn btn-success ms-2 text-nowrap fw-bold shadow-sm" id="btnExecutarLoteContraCheque" title="Buscar, em lote, todos os contracheques marcados ou em lote e salvar na pasta Z.">
+                                    <i class="bi bi-play-circle-fill me-1"></i> Executar Lote (Contracheque)
                                 </button>
 
                                 {% if tem_processo_novo %}
@@ -225,6 +228,14 @@
                                         {% endif %}
 
                                         <!-- BOTÃO 1: CALCULADO -->
+                                        <button type="button" class="btn btn-sm btn-danger py-0 shadow-sm" 
+                                            title="" 
+                                            onclick="carregar_pdf_contracheque(event)" 
+                                            >
+                                            <i class="bi bi-file-pdf"></i>
+                                        </button>
+
+                                        <!-- BOTÃO 1: CALCULADO -->
                                         <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" 
                                             title="Marcar como Calculado" 
                                             onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
@@ -250,6 +261,7 @@
 
                                     </div>
                                 </td>
+                                <td hidden>{{ p.dt_inicio_vinculo }}</td>
                             </tr>
                             {% else %}
                             <tr id="rowEmpty">
@@ -269,6 +281,8 @@
     {% if pages == 0 %}
         {% set pages = 1 %}
     {% endif %}
+    <input id="pagina_atual" type="hidden" value="{{ page }}">
+    <input id="pagina_totais" type="hidden" value="{{ pages }}">
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
@@ -295,5 +309,6 @@
 </script>
 
 {% include 'sistema_de_cadastro_de_processos/gefop/_scripts.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/_modal_visualizar_pdf.html' %}
 
 {% endblock %}
