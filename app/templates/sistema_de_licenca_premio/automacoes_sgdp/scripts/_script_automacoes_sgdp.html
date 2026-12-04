@@ -48,7 +48,7 @@
             const processos = Array.from(checkboxes).map(cb => JSON.parse(cb.dataset.processo));
             
             if (acao === "RHNET"){
-                let temCredenciais = await getCredentials('SEI')
+                let temCredenciais = await getCredentials('Expresso')
                 if(!temCredenciais) return;
             }
 
