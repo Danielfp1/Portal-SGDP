@@ -48,6 +48,7 @@ from app.services.sistema_de_licenca_premio.pdf_builder import (
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_reabrir_processo, requisicao_retirar_documento_bloco, requisicao_incluir_documento_bloco
+from ...forms.sistema_de_licenca_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ORIGEM, BLOCOS_ASSINATURAS
 
 ################################################################################################################################################################################################
 # Globais
@@ -2351,14 +2352,24 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
         blocos_assinaturas = response.get("data").get("Blocos")
         nro_processo = int(response.get("data").get("ProcedimentoFormatado"))
 
-        bloco_despacho_concessorio_gerente_secretaria = {
-            "bloco_assinatura": bloco_assinatura,
-            "usuario_id": usuario_id,
-            "dt_inclusao": str(datetime_now)
-        }
-        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_gerente_secretaria=bloco_despacho_concessorio_gerente_secretaria)
-        if response.get("status") != "success":
-            raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
+        if bloco_assinatura in [bloco[0] for bloco in BLOCOS_ASSINATURAS]:
+            bloco_despacho_concessorio_gerente_secretaria = {
+                "bloco_assinatura": bloco_assinatura,
+                "usuario_id": usuario_id,
+                "dt_inclusao": str(datetime_now)
+            }
+            response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_gerente_secretaria=bloco_despacho_concessorio_gerente_secretaria)
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
+        else:
+            bloco_despacho_concessorio_superintendente = {
+                "bloco_assinatura": bloco_assinatura,
+                "usuario_id": usuario_id,
+                "dt_inclusao": str(datetime_now)
+            }
+            response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_superintendente=bloco_despacho_concessorio_superintendente)
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
 
     except Exception as e:
         logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
