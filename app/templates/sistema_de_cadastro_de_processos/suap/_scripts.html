@@ -279,9 +279,11 @@ async function carregarParametrosSuapDoBanco() {
 }
 
 /**
- * Salva as alterações no banco de dados (ParametroSistema) e atualiza o cache local da página
+ * Salva as alterações no banco de dados (ParametroSistema) e atualiza o cache local da página.
+ * Devolve true se salvou; se não, mostra o motivo num alert e devolve false
  */
 async function salvarNovosPadroes(dados) {
+    let motivo = "Não foi possível salvar as configurações.";
     try {
         const payload = {};
         if (dados.sgdp) {
@@ -303,9 +305,11 @@ async function salvarNovosPadroes(dados) {
             window.PARAMETROS_SUAP_DB = resJson.parametros;
             return true;
         }
+        if (resJson.message) motivo = `${motivo} ${resJson.message}`;
     } catch (e) {
         console.error("Erro ao salvar parâmetros no banco:", e);
     }
+    alert(motivo);
     return false;
 }
 
@@ -350,7 +354,8 @@ function abrirModalAssinatura() {
         // AÇÃO: APENAS SALVAR
         document.getElementById('btnApenasSalvar').onclick = async () => {
             const dados = capturarDados();
-            await salvarNovosPadroes(dados);
+            // Se não salvou, o motivo já apareceu e o modal continua aberto
+            if (!await salvarNovosPadroes(dados)) return;
 
             modalAviso('success', 'Sucesso', 'Configurações salvas no banco de dados!');
             meuModal.hide();
@@ -741,10 +746,9 @@ function abrirModalConcluirProcesso() {
                 return;
             }
 
-            await salvarNovosPadroes({
-                blocos: { apostila: blocoApostila }
-            });
-            
+            // Se não salvou, o motivo já apareceu e o modal continua aberto
+            if (!await salvarNovosPadroes({ blocos: { apostila: blocoApostila } })) return;
+
             modalAviso('success', 'Sucesso', 'Bloco salvo no banco de dados!');
             meuModal.hide();
             resolve(null);
