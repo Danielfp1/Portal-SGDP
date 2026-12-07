@@ -536,20 +536,23 @@ function updateSelectedCount() {
 }
 
 /**
- * Mostra o resumo do lote e, se algum processo falhou ou ficou com passo pendente no SEI, o motivo de cada um
+ * Mostra o resumo do lote e, se algum processo falhou ou ficou com passo pendente no SEI, o motivo de cada um.
+ * Recebe os resultados de todos os envios do lote (antes e depois de um novo login)
  */
-function mostrarResultadoLote(titulo, data) {
-    const falhas = data.results.filter(r => !r.success || r.aviso);
+function mostrarResultadoLote(titulo, results) {
+    const falhas = results.filter(r => !r.success || r.aviso);
+    const naoConcluidos = results.filter(r => !r.success).length;
+    const resumo = `Lote de ${results.length} processos processado: ${results.length - naoConcluidos} concluído(s) e ${naoConcluidos} com falha.`;
 
     if (falhas.length === 0) {
-        modalAviso('success', titulo, data.message);
+        modalAviso('success', titulo, resumo);
         setTimeout(() => window.location.reload(), 2000);
         return;
     }
 
     // O "<" é trocado para que a mensagem de erro do Selenium apareça como texto
     const motivos = falhas.map(r => `<b>${r.processo}</b>: ${r.message.replace(/</g, '&lt;')}`).join('<br>');
-    modalAviso('warning', titulo, `${data.message}<br><br>${motivos}`);
+    modalAviso('warning', titulo, `${resumo}<br><br>${motivos}`);
 
     // Recarrega só quando o usuário fechar o aviso, para dar tempo de ler os motivos
     document.getElementById('modalAviso').addEventListener('hidden.bs.modal', () => window.location.reload(), { once: true });
@@ -593,6 +596,8 @@ async function executarAutomacaoLote() {
 
     // Variável para controlar o loop de tentativas
     let processando = true;
+    // Resultados dos envios que pararam no login, para o resumo final mostrar o lote inteiro
+    let resultados = [];
 
     while (processando) {
         travarPagina();
@@ -605,16 +610,22 @@ async function executarAutomacaoLote() {
             });
 
             const data = await response.json();
-            
+
             if (data.status === 'success') {
                 destravarPagina();
-                mostrarResultadoLote('Lote Finalizado', data);
+                mostrarResultadoLote('Lote Finalizado', resultados.concat(data.results));
                 processando = false; // Sai do loop
-            } 
+            }
             else {
                 // VERIFICA SE O LOTE FOI ABORTADO POR FALHA DE LOGIN
                 if (data.message && data.message.includes("LOGIN_FAILED")) {
-                    
+
+                    // O lote parou no login: guarda o que já foi feito e, no novo envio, manda só os processos que faltam
+                    if (data.restantes) {
+                        resultados = resultados.concat(data.results || []);
+                        payload = { mode: 'selected', processos: data.restantes, assinaturas: payload.assinaturas };
+                    }
+
                     destravarPagina(); // Libera a tela escura do carregamento
                     
                     // Pequena pausa para garantir que o DOM limpou os backdrops
@@ -670,10 +681,14 @@ async function executarAutomacaoLote() {
                             };
                         });
                         
-                        // Se o usuário fechar o modal de login sem logar, cancela o lote.
+                        // Se o usuário fechar o modal de login sem logar, cancela o lote (e mostra o que já tinha sido feito)
                         if (!novoLoginSucesso) {
                             processando = false;
-                            modalAviso('warning', 'Lote Cancelado', 'Execução em lote interrompida pelo usuário.');
+                            if (resultados.length > 0) {
+                                mostrarResultadoLote('Lote Cancelado', resultados);
+                            } else {
+                                modalAviso('warning', 'Lote Cancelado', 'Execução em lote interrompida pelo usuário.');
+                            }
                         }
                         // Se logou com sucesso (novoLoginSucesso == true), o while(processando) vai 
                         // rodar novamente na próxima linha e refazer o fetch automaticamente!
@@ -821,6 +836,8 @@ async function executarAutomacaoRetificadosLote() {
 
     // Variável para controlar o loop de tentativas (O Segredo está aqui)
     let processando = true;
+    // Resultados dos envios que pararam no login, para o resumo final mostrar o lote inteiro
+    let resultados = [];
 
     while (processando) {
         travarPagina();
@@ -837,12 +854,18 @@ async function executarAutomacaoRetificadosLote() {
             
             if (data.status === 'success') {
                 destravarPagina();
-                mostrarResultadoLote('Lote Retificado Finalizado', data);
+                mostrarResultadoLote('Lote Retificado Finalizado', resultados.concat(data.results));
                 processando = false; // Sucesso, sai do loop!
             } else {
                 // VERIFICA SE O LOTE FOI ABORTADO POR FALHA DE LOGIN
                 if (data.message && data.message.includes("LOGIN_FAILED")) {
-                    
+
+                    // O lote parou no login: guarda o que já foi feito e, no novo envio, manda só os processos que faltam
+                    if (data.restantes) {
+                        resultados = resultados.concat(data.results || []);
+                        payload = { mode: 'selected', processos: data.restantes, assinaturas: payload.assinaturas };
+                    }
+
                     destravarPagina(); // Libera a tela escura
                     
                     // Pequena pausa para garantir que o DOM limpou os backdrops
@@ -889,9 +912,14 @@ async function executarAutomacaoRetificadosLote() {
                             };
                         });
                         
+                        // Cancelou o novo login: mostra o que já tinha sido feito, se houver
                         if (!novoLoginSucesso) {
                             processando = false;
-                            modalAviso('warning', 'Lote Cancelado', 'Execução do lote de retificados interrompida pelo usuário.');
+                            if (resultados.length > 0) {
+                                mostrarResultadoLote('Lote Retificado Cancelado', resultados);
+                            } else {
+                                modalAviso('warning', 'Lote Cancelado', 'Execução do lote de retificados interrompida pelo usuário.');
+                            }
                         }
                         // Se 'novoLoginSucesso' for true, o loop 'while' recomeça e a automação tenta novamente!
                     }

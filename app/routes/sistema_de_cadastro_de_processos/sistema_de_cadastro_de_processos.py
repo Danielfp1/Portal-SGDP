@@ -2688,15 +2688,19 @@ def executar_automacao_apostilamento_lote_suap():
             return jsonify({"status": "error", "message": "Nenhum processo encontrado para execução."}), 400
 
         # Executa o lote com a lista completa (ex: 200 processos)
-        results = executar_lote(processos_para_executar, assinaturas)
+        results, restantes = executar_lote(processos_para_executar, assinaturas)
 
-        # Conta as falhas para o usuário saber que nem todos foram concluídos
-        falhas = sum(1 for r in results if not r.get('success'))
-        return jsonify({
-            "status": "success",
-            "message": f"Lote de {len(processos_para_executar)} processos processado: {len(results) - falhas} concluído(s) e {falhas} com falha.",
-            "results": results
-        }), 200
+        # Login do SEI/RHNet falhou no meio: devolve o que já foi feito e o que falta, para a tela pedir a senha e continuar daí
+        if restantes:
+            return jsonify({
+                "status": "error",
+                "message": "LOGIN_FAILED: Credenciais inválidas ou sessão do SEI/RHNet expirada.",
+                "results": results,
+                "restantes": restantes
+            }), 400
+
+        # O resumo (concluídos e falhas) é montado pela tela, que junta os resultados de antes e de depois de um novo login
+        return jsonify({"status": "success", "results": results}), 200
 
     except Exception as e:
         logging.error(f"Erro em executar_automacao_apostilamento_lote_suap: {e}\n{traceback.format_exc()}")
@@ -2737,15 +2741,19 @@ def executar_automacao_apostilamentos_retificados_lote_suap():
             return jsonify({"status": "error", "message": "Nenhum processo encontrado para execução."}), 400
 
         # Executa o lote com a lista completa (ex: 200 processos)
-        results = executar_lote_retificados(processos_para_executar, assinaturas)
+        results, restantes = executar_lote_retificados(processos_para_executar, assinaturas)
 
-        # Conta as falhas para o usuário saber que nem todos foram concluídos
-        falhas = sum(1 for r in results if not r.get('success'))
-        return jsonify({
-            "status": "success",
-            "message": f"Lote de {len(processos_para_executar)} processos processado: {len(results) - falhas} concluído(s) e {falhas} com falha.",
-            "results": results
-        }), 200
+        # Login do SEI/RHNet falhou no meio: devolve o que já foi feito e o que falta, para a tela pedir a senha e continuar daí
+        if restantes:
+            return jsonify({
+                "status": "error",
+                "message": "LOGIN_FAILED: Credenciais inválidas ou sessão do SEI/RHNet expirada.",
+                "results": results,
+                "restantes": restantes
+            }), 400
+
+        # O resumo (concluídos e falhas) é montado pela tela, que junta os resultados de antes e de depois de um novo login
+        return jsonify({"status": "success", "results": results}), 200
 
     except Exception as e:
         logging.error(f"Erro em executar_automacao_apostilamentos_retificados_lote_suap: {e}\n{traceback.format_exc()}")
