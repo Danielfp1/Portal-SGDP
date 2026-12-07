@@ -17,9 +17,9 @@ from urllib.parse import urlencode
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
-from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM, Finaliza_blocos_assinaturas
-from ...forms.sistema_de_licenc_premio.consulta_processo.detalhes_requerimento import Detalhes_requerimento_consulta
+from ...forms.sistema_de_licenca_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
+from ...forms.sistema_de_licenca_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM, Finaliza_blocos_assinaturas
+from ...forms.sistema_de_licenca_premio.consulta_processo.detalhes_requerimento import Detalhes_requerimento_consulta
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -2886,7 +2886,7 @@ def analise_sgdp_page():
     if request.method == "GET":
         request_data = request.args
         pagina_requerimentos = request_data.get("pagina_requerimentos", 1)
-        filtros_query = list(request_data.keys())
+        filtros_query = list(request_data.keys()) if request_data else ["status-Despacho Concessório"]
         nro_processo = request_data.get("input-nro_processo-filtro", "").strip()
         filtro_config_administrativo = request_data.get("filtro_config_administrativo", 0);
         filtro_config_professor = request_data.get("filtro_config_professor", 0)
