@@ -730,7 +730,11 @@ async function concluirProcessoLote() {
 
         const data = await response.json();
 
-        if (data.status === 'success') {
+        if (data.status === 'success' && data.aviso) {
+            // Alguma apostila ficou no bloco: recarrega só quando o usuário fechar o aviso, para dar tempo de anotar
+            modalAviso('warning', 'Concluído com pendências', data.message);
+            document.getElementById('modalAviso').addEventListener('hidden.bs.modal', () => window.location.reload(), { once: true });
+        } else if (data.status === 'success') {
             modalAviso('success', 'Concluído', data.message);
             setTimeout(() => window.location.reload(), 2000);
         } else {
