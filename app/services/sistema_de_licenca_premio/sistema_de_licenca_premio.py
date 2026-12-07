@@ -29,7 +29,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.config.requests import requests_session
 from ...utils.sei_API_utils import docs_assinados_bloco01_encaminhar_bloco02, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_consultar_documento, requisicao_disponibilizar_bloco, requisicao_consultar_bloco
-from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
+from ...forms.sistema_de_licenca_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_ORIGEM
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.cargo_ficha import (
     formatar_cargo_ficha,

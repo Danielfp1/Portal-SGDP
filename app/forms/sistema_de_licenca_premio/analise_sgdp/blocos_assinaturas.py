@@ -22,14 +22,14 @@ BLOCOS_VALIDOS = (1954782, 1954775, 1954778, 1954780, 1954785, 1954786, 1954806,
 class Configs_blocos_assinaturas(FlaskForm):
     blocos_destino_administrativo = SelectField(
         label="Bloco p/ Administrativo:",
-        choices=[bloco for bloco in BLOCOS_ASSINATURAS if "Administrativo".lower() in bloco[1].lower() or bloco[1].lower() == "Selecione".lower()],
+        choices=[bloco for bloco in BLOCOS_ORIGEM + [bloco for bloco in BLOCOS_ASSINATURAS if bloco[0] != 0] if "Administrativo".lower() in bloco[1].lower() or bloco[1].lower() == "Selecione".lower()],
         validators=[
             validators.optional()
         ]
     )
     blocos_destino_professor = SelectField(
         label="Bloco p/ Professor:",
-        choices=[bloco for bloco in BLOCOS_ASSINATURAS if "Professor".lower() in bloco[1].lower() or bloco[1].lower() == "Selecione".lower()],
+        choices=[bloco for bloco in BLOCOS_ORIGEM + [bloco for bloco in BLOCOS_ASSINATURAS if bloco[0] != 0] if "Professor".lower() in bloco[1].lower() or bloco[1].lower() == "Selecione".lower()],
         validators=[
             validators.optional()
         ]
