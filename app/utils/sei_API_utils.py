@@ -607,7 +607,7 @@ def requisicao_enviar_email(idUnidade, processo, remetente, destinatario, assunt
     return json
 
 
-def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_destino: int, bloco_origem: int, bloco_destino: int, anotacao: str = "Incluído via Portal-SGDP") -> tuple:
+def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_destino: int, bloco_origem: int, bloco_destino: int, anotacao: str = "Incluído via Portal-SGDP", generator: bool = False):
     try:
         idUnidade01 = int(unidade_origem)
         idUnidade02 = int(unidade_destino)
@@ -627,6 +627,7 @@ def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_desti
         lista_documentos = [documento for documento in request_data.get("Protocolos") if documento.get("Assinaturas")]
 
         for documento in lista_documentos:
+            if generator: yield documento.get("ProtocoloFormatado")
             tentativa = 0
             incluido = False
             retirado = False
@@ -665,6 +666,7 @@ def docs_assinados_bloco01_encaminhar_bloco02(unidade_origem: int, unidade_desti
                         logging.error("Service error: docs_assinados_bloco01_encaminhar_bloco02. Erro: %s", e)
                         lista_erros_retirar.add(documento.get("ProtocoloFormatado"))
                     tentativa = 5
+            if generator: yield True
 
     except Exception as e:
         logging.error("Service error: docs_assinados_bloco01_encaminhar_bloco02. Erro: %s", e)

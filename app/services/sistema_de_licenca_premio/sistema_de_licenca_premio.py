@@ -2090,7 +2090,7 @@ def inserir_sei_documento_indeferido_service(id_requerimento: int | str, nro_pro
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": evento_despacho_indeferido}
 
 
-def update_eventos_json_processos_service(id_requerimento: int, nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None, rhnet: dict = None, conclusivo: dict = None) -> dict:
+def update_eventos_json_processos_service(id_requerimento: int, nro_processo: int, evento_requerimento: int = None, evento_despacho_suplic: int = None, evento_certidao_corset: int = None, evento_despacho_gemos: int = None, evento_anexo_gemos: int = None, evento_ficha_analise: int = None, evento_despacho_concessorio: int = None, evento_despacho_indeferido: int = None, evento_prints: int = None, bloco_despacho_concessorio_superintendente: dict = None, bloco_despacho_concessorio_gerente_secretaria: dict = None, rhnet: dict = None, conclusivo: dict = None) -> dict:
     try:
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_eventos_json_processos",
                                         json={
@@ -2105,6 +2105,8 @@ def update_eventos_json_processos_service(id_requerimento: int, nro_processo: in
                                             "evento_despacho_concessorio": evento_despacho_concessorio,
                                             "evento_despacho_indeferido": evento_despacho_indeferido,
                                             "evento_prints": evento_prints,
+                                            "bloco_despacho_concessorio_superintendente": bloco_despacho_concessorio_superintendente,
+                                            "bloco_despacho_concessorio_gerente_secretaria": bloco_despacho_concessorio_gerente_secretaria,
                                             "rhnet": rhnet,
                                             "conclusivo": conclusivo
                                         },
@@ -2293,10 +2295,15 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
             raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 01.")
         data = response.get("data")
 
+        response = read_analista_requerimento_service(id_requerimento=data.get("analista_id_requerimento"))
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
+        data["usuario_atribuido"] = response.get("data")
+
         response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
         response = response.json()
         if response.get("status") != "success":
-            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
+            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 03.")
         request_data = response.get("data")
 
         data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
@@ -2314,22 +2321,42 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
 def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> dict:
     try:
         detalhes_requerimento_data["dt_inicio_gozo"] = datetime.strftime(detalhes_requerimento_data["dt_inicio_gozo"], "%Y-%m-%d")
-        detalhes_requerimento_data["blocos_assinaturas"] = int(detalhes_requerimento_data["blocos_assinaturas"])
         for ui, _ in enumerate(detalhes_requerimento_data["quinquenios"]):
             detalhes_requerimento_data["quinquenios"][ui]["inicio"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["inicio"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["fim"] = datetime.strftime(detalhes_requerimento_data["quinquenios"][ui]["fim"], "%Y-%m-%d")
             detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
 
+        nro_documento_concessorio = int(detalhes_requerimento_data.get("evento_despacho_concessorio"))
+        bloco_assinatura = int(detalhes_requerimento_data.get("blocos_assinaturas", None))
+        id_requerimento = int(detalhes_requerimento_data.get("id_requerimento", None))
+        usuario_id = int(session["usuario"]["id"])
+        datetime_now = datetime.now()
+
         response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
                                         json={
                                             "request_data": detalhes_requerimento_data
                                         },
-                                        timeout=300
-                                    )
+                                        timeout=300)
         response = response.json()
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível editar os detalhes do requerimento em questão.")
         data = response.get("data")
+
+        response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
+        blocos_assinaturas = response.get("data").get("Blocos")
+        nro_processo = int(response.get("data").get("ProcedimentoFormatado"))
+
+        bloco_despacho_concessorio_gerente_secretaria = {
+            "bloco_assinatura": bloco_assinatura,
+            "usuario_id": usuario_id,
+            "dt_inclusao": str(datetime_now)
+        }
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_gerente_secretaria=bloco_despacho_concessorio_gerente_secretaria)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
 
     except Exception as e:
         logging.error("Service error: analise_sgdp_editar_detalhes_service. Erro: %s", e)
@@ -2337,23 +2364,16 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
     else:
         try:
             if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
-
-                response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="S")
-                response = response.json()
-                if response.get("status") != "success":
-                    raise ConnectionError("Não foi possível consultar os blocos de assinatura em que Despacho concessório está aberto.")
-                blocos_assinaturas = response.get("data").get("Blocos")
-
-                # Retira dos blocos de assinaturas que estão incluídos
+                # Retira dos blocos de assinaturas que está incluído
                 for bloco in blocos_assinaturas:
-                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                    response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=nro_documento_concessorio)
                     response = response.json()
                     if response.get("status") != "success":
-                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", detalhes_requerimento_data.get("evento_despacho_concessorio"))
+                        logging.error("Não foi possível retirar o documento do bloco requisitado. Documento requisitado: %s", nro_documento_concessorio)
                         raise ConnectionError("Não foi possível retirar o documento do bloco requisitado.")
                 else:
                     # Incluí no bloco de assinatura selecionado
-                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=detalhes_requerimento_data.get("blocos_assinaturas"), protocoloDocumento=detalhes_requerimento_data.get("evento_despacho_concessorio"), anotacao="Documento inserido no SEI via Portal-SGDP.")
+                    response = requisicao_incluir_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco_assinatura, protocoloDocumento=nro_documento_concessorio, anotacao="Documento inserido no SEI via Portal-SGDP.")
                     response = response.json()
                     if response.get("status") != "success":
                         raise ConnectionError("Não foi possível incluir o Despacho concessório ao bloco de assinaturas requisitado.")
@@ -2384,21 +2404,67 @@ def lista_filtros_requerimentos_lp_service() -> dict:
 
 def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
     try:
-        bloco_origem = encaminhar_docs_bloco_data.get("bloco_origem")
-        bloco_destino = encaminhar_docs_bloco_data.get("bloco_destino")
+        bloco_origem = int(encaminhar_docs_bloco_data.get("bloco_origem"))
+        bloco_destino = int(encaminhar_docs_bloco_data.get("bloco_destino"))
         anotacao = encaminhar_docs_bloco_data.get("anotacao")
+        usuario_id = int(session.get("usuario").get("id"))
 
-        response = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=UNIDADE_SUPLIC, unidade_destino=UNIDADE_SUPLIC, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao)
-        if response[0]:
-            raise ConnectionError(f"Não foi possível completar a ação com sucesso. Documentos incluídos no bloco destino: {response[1]}; Documentos removidos do bloco de origem: {response[2]}")
+        transferir_bloco_gen = docs_assinados_bloco01_encaminhar_bloco02(unidade_origem=UNIDADE_SUPLIC, unidade_destino=UNIDADE_SUPLIC, bloco_origem=bloco_origem, bloco_destino=bloco_destino, anotacao=anotacao, generator=True)
 
-        # data = ""
-        # if response[1]:
-            # data = data + f"Documentos não incluídos no bloco destino: {data[1]}"
-        # if response[2]:
-            # data = data + f"; Documentos não removidos do bloco de origem: {data[2]}" if response[1] else data + f"Documentos não removidos do bloco de origem: {data[2]}"
-        # if data:
-            # raise ConnectionError(data)
+        continuar = True
+        while continuar:
+            documento_formatado = next(transferir_bloco_gen, None)
+
+            datetime_now = datetime.now()
+            if documento_formatado is None:
+                continuar = False
+            else:
+                tentativa = 0
+                consultar_documento = False
+                consultar_requerimento = False
+                atualizar_json = False
+                while tentativa <= 5:
+                    try:
+                        if not consultar_documento:
+                            response = requisicao_consultar_documento(idUnidade=UNIDADE_SUPLIC, protocoloDocumento=documento_formatado)
+                            response = response.json()
+                            if response.get("status") != "success":
+                                raise ConnectionError(f"Não foi possível consultar os detalhes do requerimento do documento em questão; Documento: {documento_formatado}")
+                            data = response.get("data")
+                            nro_processo = int(data.get("ProcedimentoFormatado"))
+                            consultar_documento = True
+
+                        if not consultar_requerimento:
+                            response = read_requerimento_byProcesso_service(processo=nro_processo)
+                            if response.get("status") != "success":
+                                logging.error(f"Service error: checar_assinaturas_bloco_service. Erro: Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{nro_processo}\".")
+                                raise ConnectionError(f"Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{nro_processo}\".")
+                            data = response.get("data")
+                            if len(data) > 1:
+                                raise ValueError(f"Foram encontrados mais de um requerimento atrelado ao documento requisitado, por favor verifique a situação do documento; Documento: {documento_formatado}; Processo: {nro_processo}.")
+                            data = data[0]
+                            consultar_requerimento = True
+
+                        if not atualizar_json:
+                            id_requerimento = int(data.get("id"))
+                            bloco_despacho_concessorio_gerente_secretaria = {
+                                "bloco_assinatura": bloco_destino,
+                                "usuario_id": usuario_id,
+                                "dt_inclusao": str(datetime_now)
+                            }
+                            response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_gerente_secretaria=bloco_despacho_concessorio_gerente_secretaria)
+                            if response.get("status") != "success":
+                                raise ConnectionError(f"Não foi possível atualizar os eventos do requerimento com os dados de inclusão ao bloco de assinaturas; Documento: {documento_formatado}; Processo: {nro_processo}.")
+                            atualizar_json = True
+
+                    except Exception as e:
+                        logging.error(f"Service error: encaminhar_docs_blocos_service. Tentativa: {tentativa}. Erro: %s", e)
+                        tentativa = tentativa + 1
+                        if tentativa > 5:
+                            raise
+                        time.sleep(1)
+                    tentativa = 6
+                next(transferir_bloco_gen)
 
     except Exception as e:
         logging.error("Service error: lista_filtros_requerimentos_lp_service. Erro: %s", e)
@@ -2559,6 +2625,7 @@ def tramitar_documentos_bloco_service(bloco_assinatura: int):
                         if requerimento_concessorio:
                             if int(requerimento_concessorio) == int(nro_documento):
                                 processo_data = data[ui]
+                                break
                 else:
                     processo_data = data[0]
 
@@ -2653,3 +2720,105 @@ def read_requerimento_byProcesso_service(processo: str) -> dict:
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Ação completada com sucesso!", "data": data}
+
+
+def editar_detalhes_consulta_service(detalhes_requerimento_data):
+    try:
+        id_requerimento = int(detalhes_requerimento_data.get("id_requerimento", None))
+        nro_processo_requerimento = int(detalhes_requerimento_data.get("nro_processo_requerimento", None))
+        status_requerimento = int(detalhes_requerimento_data.get("status_requerimento", None))
+
+        qtd_meses_gozo = int(detalhes_requerimento_data.get("qt_meses_gozo"))
+        dt_inicio_gozo = str(detalhes_requerimento_data.get("dt_inicio_gozo"))
+        analista = int(detalhes_requerimento_data.get("analista_id"))
+        response = update_detalhes_consulta_page_service(id_requerimento=id_requerimento, qtd_meses_gozo=qtd_meses_gozo, dt_inicio_gozo=dt_inicio_gozo, analista=analista)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar os detalhes do requerimento.")
+
+        response = update_status_requerimento_service(id_requerimento=id_requerimento, nro_processo=nro_processo_requerimento, status_requerimento=status_requerimento)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o status do requerimento.")
+        
+        evento_requerimento_lp = detalhes_requerimento_data.get("evento_requerimento_lp")
+        evento_ficha_analise = detalhes_requerimento_data.get("evento_ficha_analise")
+        evento_despacho_suplic = detalhes_requerimento_data.get("detalhes_requerimento_data")
+        evento_despacho_corset = detalhes_requerimento_data.get("evento_despacho_corset")
+        evento_despacho_gemos = detalhes_requerimento_data.get("evento_despacho_gemos")
+        evento_despacho_modulacao = detalhes_requerimento_data.get("evento_despacho_modulacao")
+        evento_despacho_concessorio = detalhes_requerimento_data.get("evento_despacho_concessorio")
+        evento_despacho_indeferido = detalhes_requerimento_data.get("evento_despacho_indeferido")
+        response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo_requerimento, evento_requerimento=evento_requerimento_lp, evento_ficha_analise=evento_ficha_analise, evento_despacho_suplic=evento_despacho_suplic, evento_certidao_corset=evento_despacho_corset, evento_despacho_gemos=evento_despacho_gemos, evento_despacho_concessorio=evento_despacho_concessorio, evento_despacho_indeferido=evento_despacho_indeferido, evento_anexo_gemos=evento_despacho_modulacao)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
+
+    except Exception as e:
+        logging.error("Service error: editar_detalhes_consulta_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": f"Dados atualizados com sucesso!", "data": ""}
+
+
+def read_analista_requerimento_service(id_requerimento: int) -> dict:
+    try:
+        id_requerimento = int(id_requerimento)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_analista_requerimento",
+                                        params={
+                                            "id_requerimento": id_requerimento
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca do analista do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: read_analista_requerimento_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Analista do requerimento buscado com sucesso!", "data": data}
+
+
+def read_analistas_requerimento_service():
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/read_analistas_requerimento",
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a busca do analista do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: read_analista_requerimento_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Analista do requerimento buscado com sucesso!", "data": data}
+
+
+def update_detalhes_consulta_page_service(id_requerimento: int, qtd_meses_gozo: int, dt_inicio_gozo: datetime.date, analista: int):
+    try:
+        qtd_meses_gozo = int(qtd_meses_gozo)
+        analista = int(analista)
+        id_requerimento = int(id_requerimento)
+
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/update_detalhes_consulta_page",
+                                        json={
+                                            "id_requerimento": id_requerimento,
+                                            "qtd_meses_gozo": qtd_meses_gozo,
+                                            "analista": analista,
+                                            "dt_inicio_gozo": dt_inicio_gozo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a atualização do requerimento em questão.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: update_detalhes_consulta_page_service. Erro: %s", e)
+        return {"status": "error", "message": f"{str(e)}", "data": ""}
+    else:
+        return {"status": "success", "message": "Dados atualizados com sucesso!", "data": data}
