@@ -913,7 +913,6 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 
     .valores-acoes-esquerda,
     .valores-acoes-direita { width: 100%; flex-direction: column; }
-    .cr-abrangencia { width: 100%; }
     .valores-acoes .btn-padrao { width: 100%; }
 
     .modal-alerta-conteudo { padding: 25px 20px; }
@@ -922,12 +921,6 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 }
 
 /* ---------- Cessão que atravessa o ano ---------- */
-.cr-abrangencia {
-    width: auto;
-    min-width: 220px;
-    border-radius: 10px;
-}
-
 .cr-periodo-info {
     display: flex;
     gap: 12px;
@@ -1299,14 +1292,6 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 
                         <div class="valores-acoes-direita">
                             <span class="cr-acoes-rotulo">Cálculo</span>
-
-                            <!-- Cessão que atravessa o ano (ex.: 01/10/2026 a 31/12/2027):
-                                 permite calcular só o ano digitado ou o período inteiro -->
-                            <select id="selectAbrangenciaCalculo" class="form-select form-select-sm cr-abrangencia"
-                                    title="O que calcular">
-                                <option value="ano">Somente o ano informado</option>
-                                <option value="completo">Período completo da cessão</option>
-                            </select>
 
                             <button type="button" id="btnCalcular" class="btn-padrao btn-calcular">
                                 <i class="bi bi-calculator me-1"></i>

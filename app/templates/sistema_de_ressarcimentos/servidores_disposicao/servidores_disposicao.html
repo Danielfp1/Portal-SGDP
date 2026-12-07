@@ -922,14 +922,51 @@ body.dark-mode .pe-ind .text-warning { color: #fbbf24 !important; }
 /* Filtros em uma linha */
 .pe-filtros-linha {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     padding: 16px 18px;
 }
 
-.pe-filtro-busca { flex: 1 1 auto; min-width: 0; }
+.pe-filtro-busca { flex: 1 1 220px; min-width: 0; }
+.pe-filtro-ano { flex: 0 0 130px; }
+.pe-filtro-inicio { flex: 0 0 230px; }
+
+/* Gráfico: ano para comparar */
+.pe-comparar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 18px 0;
+    font-size: 12px;
+}
+
+.pe-comparar-titulo {
+    margin: 0;
+    font-weight: 700;
+    color: var(--text-light);
+}
+
+.pe-comparar .form-control {
+    width: 130px;
+}
+
+/* Linha da tabela: cessão iniciada em ano anterior */
+.pe-ano-anterior {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: rgba(37,99,235,.10);
+    border: 1px solid rgba(37,99,235,.25);
+}
 .pe-filtro-status { flex: 0 0 180px; }
 .pe-filtro-orgao { flex: 0 1 260px; min-width: 0; }
+.pe-filtro-onus { flex: 0 1 200px; min-width: 0; }
 
 .pe-filtros-linha .form-select,
 .pe-filtros-linha .form-control,
@@ -1077,12 +1114,16 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
 @media (max-width: 1150px) {
     .pe-filtro-status { flex-basis: 150px; }
     .pe-filtro-orgao { flex-basis: 170px; }
+    .pe-filtro-onus { flex-basis: 160px; }
 }
 
 @media (max-width: 767.98px) {
     .pe-filtros-linha { flex-direction: column; align-items: stretch; }
     .pe-filtro-status,
-    .pe-filtro-orgao { flex: 0 0 auto; }
+    .pe-filtro-orgao,
+    .pe-filtro-onus,
+    .pe-filtro-ano,
+    .pe-filtro-inicio { flex: 0 0 auto; }
     .pe-hero .row { min-height: 120px; }
     .pe-hero-icon { width: 48px; height: 48px; font-size: 20px; }
 }
@@ -1275,7 +1316,25 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                             <h5 class="pe-secao-titulo">
                                 Evolução dos Processos - SEDUC - Cedidos para outros órgãos
                             </h5>
-                            <span class="pe-chip">Últimos meses</span>
+                            <!-- Cessões que INICIARAM em cada mês: ano escolhido x anos comparados -->
+                            <span id="graficoAnoChip" class="pe-chip">Início das cessões</span>
+                        </div>
+
+                        <!-- Ano para comparar: digitado, só os anos do banco -->
+                        <div class="pe-comparar">
+                            <label for="filtroComparar" class="pe-comparar-titulo">
+                                Comparar <span id="anoComparacaoBase">-</span> com:
+                            </label>
+                            <input
+                                type="text"
+                                id="filtroComparar"
+                                class="form-control form-control-sm pe-mono"
+                                list="listaAnosBanco"
+                                placeholder="Digite o ano"
+                                autocomplete="off"
+                                inputmode="numeric"
+                                maxlength="4"
+                            >
                         </div>
 
                         <div class="card-body-sgdp">
@@ -1326,6 +1385,26 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                                     <h2 id="vencimentosProximos" class="text-warning">0</h2>
                                 </div>
                             </div>
+
+                            <div class="pe-ind pe-ind-primary">
+                                <div>
+                                    <small class="text-secondary">
+                                        Iniciadas em <span id="anoIniciados">-</span>
+                                        <span class="pe-ind-dica">Data início dentro do ano escolhido</span>
+                                    </small>
+                                    <h2 id="iniciadosNoAno" class="text-primary">0</h2>
+                                </div>
+                            </div>
+
+                            <div class="pe-ind pe-ind-primary">
+                                <div>
+                                    <small class="text-secondary">
+                                        Iniciadas em anos anteriores
+                                        <span id="iniciadosAnterioresDetalhe" class="pe-ind-dica">Ainda vigentes no ano escolhido</span>
+                                    </small>
+                                    <h2 id="iniciadosAnteriores" class="text-primary">0</h2>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1347,6 +1426,33 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                         </div>
                     </div>
 
+                    <div class="pe-filtro-ano">
+                        <label for="filtroAno" class="visually-hidden">Ano</label>
+                        <input
+                            type="text"
+                            id="filtroAno"
+                            class="form-control pe-mono"
+                            list="listaAnosBanco"
+                            placeholder="Ano"
+                            title="Ano analisado (cessões vigentes no ano)"
+                            autocomplete="off"
+                            inputmode="numeric"
+                            maxlength="4"
+                        >
+                        <!-- Só os anos que existem no banco: preenchido pelo JavaScript.
+                             Serve para as caixas "Ano" e "Comparar com". -->
+                        <datalist id="listaAnosBanco"></datalist>
+                    </div>
+
+                    <div class="pe-filtro-inicio">
+                        <label for="filtroInicio" class="visually-hidden">Início da cessão</label>
+                        <select id="filtroInicio" class="form-select">
+                            <option value="">Todos os inícios</option>
+                            <option value="no_ano">Iniciadas no ano</option>
+                            <option value="anteriores">Iniciadas em anos anteriores</option>
+                        </select>
+                    </div>
+
                     <div class="pe-filtro-status">
                         <label for="filtroStatus" class="visually-hidden">Status do prazo</label>
                         <select id="filtroStatus" class="form-select">
@@ -1361,6 +1467,16 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                         <label for="filtroCessionario" class="visually-hidden">Órgão destino</label>
                         <select id="filtroCessionario" class="form-select">
                             <option value="">Todos os órgãos</option>
+                        </select>
+                    </div>
+
+                    <div class="pe-filtro-onus">
+                        <label for="filtroOnus" class="visually-hidden">Ônus da cessão</label>
+                        <select id="filtroOnus" class="form-select">
+                            <option value="">Todos os ônus</option>
+                            <option value="RESSARCIMENTO">Ressarcimento</option>
+                            <option value="REQUISITANTE">Requisitante</option>
+                            <option value="COM ÔNUS SEDUC">Com ônus SEDUC</option>
                         </select>
                     </div>
 
@@ -1383,8 +1499,8 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                             Servidores Cedidos e à Disposição
                         </h5>
                         <small class="pe-secao-sub">
-                            Todas as cessões com vigência no ano atual (entrada e saída; ressarcimento e requisitante),
-                            incluindo as iniciadas em anos anteriores que continuam em vigor e as encerradas no ano.
+                            Todas as cessões com vigência no ano escolhido (entrada e saída; ressarcimento, requisitante e com ônus SEDUC),
+                            incluindo as iniciadas em anos anteriores que continuam em vigor (marcadas com o ano de início) e as encerradas no ano.
                             Cada linha é uma cessão.
                         </small>
                     </div>

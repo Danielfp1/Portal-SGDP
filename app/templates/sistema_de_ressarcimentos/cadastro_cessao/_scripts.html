@@ -297,6 +297,37 @@ function limparVinculoSelecionado() {
 }
 
 // ======================================
+// ÔNUS DA CESSÃO (MODALIDADE DE PAGAMENTO)
+// ======================================
+// Quem paga o servidor em cada ônus, na Entrada e na Saída
+const DESCRICAO_ONUS = {
+    "RESSARCIMENTO": {
+        "Entrada": "O servidor de outro órgão trabalha na SEDUC e a SEDUC ressarce o órgão de origem.",
+        "Saída": "O servidor da SEDUC trabalha em outro órgão: a SEDUC paga e o outro órgão ressarce a SEDUC."
+    },
+    "REQUISITANTE": {
+        "Entrada": "Sem ônus para a SEDUC: o órgão de origem (ex.: prefeitura) continua pagando o servidor. Não há ressarcimento.",
+        "Saída": "Sem ônus para a SEDUC: o órgão onde o servidor trabalha paga o salário. Não há ressarcimento."
+    },
+    "COM ÔNUS SEDUC": {
+        "Entrada": "O servidor de outro órgão está na folha da SEDUC. Não há ressarcimento.",
+        "Saída": "O servidor da SEDUC continua na folha da SEDUC. Não há ressarcimento."
+    }
+};
+
+function mostrarDicaOnus() {
+    const dica = document.getElementById("dicaOnus");
+    if (!dica) return;
+
+    const onus = document.getElementById("selectModalidadePagamento")?.value || "";
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";
+    const texto = DESCRICAO_ONUS[onus]?.[tipoCessao] || "";
+
+    dica.innerHTML = `<i class="bi bi-info-circle me-1"></i>${texto}`;
+    dica.hidden = !texto;
+}
+
+// ======================================
 // DATA FIM X DATA DE RETORNO
 // ======================================
 window.dataFimVeioDoRetorno = false;
@@ -926,8 +957,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // MODALIDADE
             selectModalidadePagamento.value = "RESSARCIMENTO";
+            mostrarDicaOnus();
 
-        
+
 
         } else if (tipoCessao === "Saída") {
 
@@ -949,7 +981,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const selectModalidadePagamento = document.getElementById("selectModalidadePagamento");
             selectModalidadePagamento.value = "REQUISITANTE"
-            
+            mostrarDicaOnus();
+
         }
 
         document.getElementById("inputDataFim").value = `${new Date().getFullYear()}-12-31`;}
@@ -1071,6 +1104,8 @@ camposNumericos.forEach(id => {
             inputCedente.value = "";
             selectModalidadePagamento.value = "RESSARCIMENTO";
         }
+
+        mostrarDicaOnus();
     }
 
     // FUNÇÃO PARA PREENCHER OS CAMPOS
@@ -1157,6 +1192,7 @@ camposNumericos.forEach(id => {
         // Selects: o banco pode ter outra caixa/acentuação
         // ("Ressarcimento", "OFICIO"...), por isso não usa .value direto.
         selecionarOpcao(selectModalidadePagamento, dadosCessao.onus);
+        mostrarDicaOnus();
         selecionarOpcao(selectAto, dadosCessao.ato);
 
         inputNumeroAto.value = dadosCessao.ato_numero || "";
@@ -1261,6 +1297,9 @@ camposNumericos.forEach(id => {
         preencherDadosVinculo(vinculoSelecionado, window.dadosUltimaCessao);
 
     });
+
+    // ÔNUS ALTERADO → MOSTRA QUEM PAGA
+    selectModalidadePagamento.addEventListener("change", mostrarDicaOnus);
 
     // DATA INÍCIO ALTERADA → DATA FIM 31/12 (se ainda for o retorno)
     inputDataInicio.addEventListener("change", ajustarDataFimAposInicio);
@@ -2121,6 +2160,7 @@ function limparCadastroCompleto() {
     document.getElementById("selectTipoCessao").value = "";
 
     document.getElementById("selectModalidadePagamento").value = "";
+    mostrarDicaOnus();
 
     document.getElementById("selectAto").value = "";
 

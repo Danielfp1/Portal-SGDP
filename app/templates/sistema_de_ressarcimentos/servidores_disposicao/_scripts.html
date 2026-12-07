@@ -4,6 +4,10 @@ console.log("JS carregou");
 
 let graficoProcessos = null;
 
+// Anos que existem no banco (para validar o que é digitado
+// nas caixas "Ano" e "Comparar com")
+let anosDisponiveisBanco = [];
+
 // ==============================
 // PAGINAÇÃO
 // ==============================
@@ -22,8 +26,17 @@ function carregarDados() {
     const status = document.getElementById("filtroStatus")?.value || "";
     const cessionario = document.getElementById("filtroCessionario")?.value || "";
     const pesquisa = document.getElementById("filtroPesquisa")?.value || "";
+    const onus = document.getElementById("filtroOnus")?.value || "";
+    const ano = document.getElementById("filtroAno")?.value || "";
+    const inicio = document.getElementById("filtroInicio")?.value || "";
 
     const params = new URLSearchParams();
+
+    if (ano)
+        params.append("ano", ano);
+
+    if (inicio)
+        params.append("inicio", inicio);
 
     if (status)
         params.append("status", status);
@@ -33,6 +46,13 @@ function carregarDados() {
 
     if (pesquisa)
         params.append("pesquisa", pesquisa);
+
+    if (onus)
+        params.append("onus", onus);
+
+    // Ano digitado em "Comparar com". Vazio também vai:
+    // significa "sem comparação"
+    params.append("comparar", document.getElementById("filtroComparar")?.value.trim() || "");
 
     const url =`/sistema_de_ressarcimentos/disposicao_prazo?${params.toString()}`;
 
@@ -71,6 +91,32 @@ function carregarDados() {
 
 
             // ======================
+            // INÍCIO DAS CESSÕES
+            // Iniciadas no ano x iniciadas em anos anteriores
+            // ======================
+
+            const anteriores = data.iniciados_anos_anteriores || [];
+            const totalAnteriores = anteriores.reduce((soma, item) => soma + item.quantidade, 0);
+
+            document.getElementById("anoIniciados").textContent = data.ano ?? "-";
+            document.getElementById("iniciadosNoAno").textContent = data.iniciados_no_ano ?? 0;
+            document.getElementById("iniciadosAnteriores").textContent = totalAnteriores;
+
+            // Ex.: "2025: 12 · 2024: 3"
+            document.getElementById("iniciadosAnterioresDetalhe").textContent =
+                anteriores.length
+                    ? anteriores.map(item => `${item.ano}: ${item.quantidade}`).join(" · ")
+                    : "Nenhuma vinda de anos anteriores";
+
+
+            // ======================
+            // ANOS
+            // ======================
+
+            carregarAnos(data);
+
+
+            // ======================
             // CESSIONÁRIOS
             // ======================
 
@@ -101,7 +147,9 @@ function carregarDados() {
             // ======================
 
             renderGrafico(
-                data.grafico_mensal || []
+                data.grafico_mensal || [],
+                data.graficos_comparacao || [],
+                data.ano
             );
 
         })
@@ -167,9 +215,15 @@ function renderTabela() {
 
                 <td>
                         <span class="pe-nome">${s.nome || "-"}</span>
-                        <span class="pe-linha2">Vínculo ${s.vinculo || "-"}</span>
+                        <span class="pe-linha2">
+                            Vínculo ${s.vinculo || "-"}
+                            ${s.iniciou_ano_anterior ? `<span class="pe-ano-anterior" title="Cessão iniciada em ano anterior e ainda vigente">Desde ${s.ano_inicio}</span>` : ""}
+                        </span>
                     </td>
-                    <td class="pe-orgao">${s.cessionario || "-"}</td>
+                    <td class="pe-orgao">
+                        ${s.cessionario || "-"}
+                        <span class="pe-linha2">${s.onus || "-"}</span>
+                    </td>
                     <td>
                         ${s.data_inicio_cessao || "-"}
                         <span class="pe-linha2">até ${s.data_retorno || s.data_fim_cessao || "-"}</span>
@@ -198,7 +252,8 @@ function renderTabela() {
                         data-status="${s.status || ''}"
                         data-inicio="${s.data_inicio_cessao || ''}"
                         data-fim="${s.data_fim_cessao || ''}"
-                        data-retorno="${s.data_retorno || ''}">
+                        data-retorno="${s.data_retorno || ''}"
+                        data-onus="${s.onus || ''}">
 
                         <i class="bi bi-eye"></i>
 
@@ -359,10 +414,20 @@ function renderPaginacao() {
 // GRÁFICO CHART.JS
 // ==============================
 
-function renderGrafico(dados) {
+function renderGrafico(dados, comparacoes = [], ano = null) {
 
     const canvas =
         document.getElementById("graficoProcessos");
+
+    // Ano escolhido x anos marcados em "Comparar com"
+    const anoGrafico = ano || new Date().getFullYear();
+    const anosComparados = comparacoes.map(item => item.ano);
+
+    const chip = document.getElementById("graficoAnoChip");
+    if (chip)
+        chip.textContent = anosComparados.length
+            ? `Início das cessões · ${anoGrafico} x ${anosComparados.join(", ")}`
+            : `Início das cessões · ${anoGrafico}`;
 
     if (!canvas)
         return;
@@ -385,6 +450,31 @@ function renderGrafico(dados) {
         "Dez"
     ];
 
+    // Uma cor para cada ano comparado (linha tracejada)
+    const coresComparacao = ["#64748b", "#2563eb", "#d97706", "#9333ea", "#dc2626", "#0891b2"];
+
+    const datasetsComparacao = comparacoes.map((item, indice) => ({
+
+        label: `Iniciadas em ${item.ano}`,
+
+        data: item.mensal,
+
+        borderWidth: 2,
+
+        borderDash: [6, 4],
+
+        tension: 0.4,
+
+        borderColor: coresComparacao[indice % coresComparacao.length],
+
+        backgroundColor: "transparent",
+
+        fill: false,
+
+        pointRadius: 3
+
+    }));
+
 
     if (graficoProcessos) {
 
@@ -404,7 +494,7 @@ function renderGrafico(dados) {
 
                 datasets: [{
 
-                    label: "Processos",
+                    label: `Iniciadas em ${anoGrafico}`,
 
                     data: dados,
 
@@ -421,7 +511,7 @@ function renderGrafico(dados) {
 
                     pointRadius: 4
 
-                }]
+                }, ...datasetsComparacao]
 
             },
 
@@ -432,7 +522,7 @@ function renderGrafico(dados) {
                 plugins: {
 
                     legend: {
-                        display: false
+                        display: true
                     }
 
                 },
@@ -449,6 +539,75 @@ function renderGrafico(dados) {
 
         });
 
+}
+
+
+// ==============================
+// CARREGAR ANOS
+// ==============================
+
+function carregarAnos(data) {
+
+    const campoAno = document.getElementById("filtroAno");
+    const listaAnos = document.getElementById("listaAnosBanco");
+
+    if (!campoAno || !data?.anos_disponiveis)
+        return;
+
+    anosDisponiveisBanco = data.anos_disponiveis;
+
+    // Sugestões das duas caixas (Ano e Comparar com): só os anos do banco
+    if (listaAnos) {
+
+        listaAnos.innerHTML = "";
+
+        anosDisponiveisBanco.forEach(ano => {
+
+            listaAnos.innerHTML += `<option value="${ano}"></option>`;
+
+        });
+    }
+
+    // Mostra o ano que a API usou (o digitado ou, sem filtro, o atual)
+    campoAno.value = String(data.ano || "");
+
+    const anoBase = document.getElementById("anoComparacaoBase");
+    if (anoBase)
+        anoBase.textContent = data.ano || "-";
+
+    // Comparar o ano com ele mesmo não faz sentido
+    const campoComparar = document.getElementById("filtroComparar");
+    if (campoComparar && campoComparar.value.trim() === String(data.ano))
+        campoComparar.value = "";
+}
+
+
+// ==============================
+// ANO DIGITADO EXISTE NO BANCO?
+// ==============================
+
+function validarAnoDigitado(campo) {
+
+    const valor = campo.value.trim();
+
+    // Vazio é válido: Ano volta para o atual / Comparar fica sem comparação
+    if (!valor)
+        return true;
+
+    if (!/^\d{4}$/.test(valor) || !anosDisponiveisBanco.includes(Number(valor))) {
+
+        alert(
+            `Não há cessões iniciadas em "${valor}" no banco.\n` +
+            `Anos disponíveis: ${anosDisponiveisBanco.join(", ")}`
+        );
+
+        campo.value = "";
+        campo.focus();
+
+        return false;
+    }
+
+    return true;
 }
 
 
@@ -560,10 +719,28 @@ document.addEventListener("DOMContentLoaded",
         }
 
 
+        // Abre no ano atual
+        const campoAno = document.getElementById("filtroAno");
+        if (campoAno && !campoAno.value.trim())
+            campoAno.value = String(new Date().getFullYear());
+
         carregarDados();
 
         document.getElementById("filtroStatus")?.addEventListener("change",carregarDados);
         document.getElementById("filtroCessionario")?.addEventListener("change",carregarDados);
+        document.getElementById("filtroOnus")?.addEventListener("change",carregarDados);
+        // Ano e Comparar com: só recarrega com ano que existe no banco
+        ["filtroAno", "filtroComparar"].forEach(id => {
+
+            document.getElementById(id)?.addEventListener("change", e => {
+
+                if (validarAnoDigitado(e.target))
+                    carregarDados();
+
+            });
+
+        });
+        document.getElementById("filtroInicio")?.addEventListener("change",carregarDados);
         document.getElementById("filtroPesquisa")?.addEventListener(
                 "keypress",
                 function (e) {
@@ -603,6 +780,7 @@ document.addEventListener("click", function (e) {
         document.getElementById( "modalInicio").textContent = btn.dataset.inicio || "-";
         document.getElementById( "modalFim").textContent = btn.dataset.fim || "-";
         document.getElementById( "modalRetorno").textContent = btn.dataset.retorno || "-";
+        document.getElementById( "modalOnus").textContent = btn.dataset.onus || "-";
 
     }
 );
@@ -635,6 +813,23 @@ function exportarExcel() {
 
     if (pesquisa) {
         params.append("pesquisa", pesquisa);
+    }
+
+    const onus = document.getElementById("filtroOnus")?.value || "";
+
+    if (onus) {
+        params.append("onus", onus);
+    }
+
+    const ano = document.getElementById("filtroAno")?.value || "";
+    const inicio = document.getElementById("filtroInicio")?.value || "";
+
+    if (ano) {
+        params.append("ano", ano);
+    }
+
+    if (inicio) {
+        params.append("inicio", inicio);
     }
 
 
