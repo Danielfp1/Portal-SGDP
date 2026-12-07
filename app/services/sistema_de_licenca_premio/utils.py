@@ -67,7 +67,7 @@ def possui_acesso_desenvolvedor_lp() -> bool:
     for acesso in session.get("acessos", []):
         if acesso.get("sistema", {}).get("nome") != SISTEMA_LP:
             continue
-        if acesso.get("nivel_acesso", {}).get("nivel", 0) >= NIVEL_DESENVOLVEDOR_LP:
+        if acesso.get("nivel_acesso", 0) >= NIVEL_DESENVOLVEDOR_LP:
             return True
 
     return False
