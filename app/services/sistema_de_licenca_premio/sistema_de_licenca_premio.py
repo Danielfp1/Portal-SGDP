@@ -2328,7 +2328,7 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
             detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"] = 0 if detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"].strip() == "-" else int(detalhes_requerimento_data["quinquenios"][ui]["ordem_quinquenio"])
 
         nro_documento_concessorio = int(detalhes_requerimento_data.get("evento_despacho_concessorio"))
-        bloco_assinatura = int(detalhes_requerimento_data.get("blocos_assinaturas", None))
+        bloco_assinatura = int(detalhes_requerimento_data.get("blocos_assinaturas", 0))
         id_requerimento = int(detalhes_requerimento_data.get("id_requerimento", None))
         usuario_id = int(session["usuario"]["id"])
         datetime_now = datetime.now()
@@ -2350,7 +2350,7 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
         blocos_assinaturas = response.get("data").get("Blocos")
         nro_processo = int(response.get("data").get("ProcedimentoFormatado"))
 
-        if bloco_assinatura in [bloco[0] for bloco in BLOCOS_ASSINATURAS]:
+        if bloco_assinatura in [bloco[0] for bloco in BLOCOS_ASSINATURAS] and bloco_assinatura != 0:
             bloco_despacho_concessorio_gerente_secretaria = {
                 "bloco_assinatura": bloco_assinatura,
                 "usuario_id": usuario_id,
@@ -2359,7 +2359,7 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
             response = update_eventos_json_processos_service(id_requerimento=id_requerimento, nro_processo=nro_processo, bloco_despacho_concessorio_gerente_secretaria=bloco_despacho_concessorio_gerente_secretaria)
             if response.get("status") != "success":
                 raise ConnectionError("Não foi possível atualizar o JSON do requerimento solicitado com os dados do bloco de assinaturas.")
-        else:
+        elif bloco_assinatura in [bloco[0] for bloco in BLOCOS_ORIGEM] and bloco_assinatura != 0:
             bloco_despacho_concessorio_superintendente = {
                 "bloco_assinatura": bloco_assinatura,
                 "usuario_id": usuario_id,
@@ -2374,7 +2374,7 @@ def analise_sgdp_editar_detalhes_service(detalhes_requerimento_data: dict) -> di
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         try:
-            if detalhes_requerimento_data.get("blocos_assinaturas", 0) != 0:
+            if bloco_assinatura != 0:
                 # Retira dos blocos de assinaturas que está incluído
                 for bloco in blocos_assinaturas:
                     response = requisicao_retirar_documento_bloco(idUnidade=UNIDADE_SUPLIC, idBloco=bloco.get("IdBloco"), protocoloDocumento=nro_documento_concessorio)
@@ -2448,12 +2448,20 @@ def encaminhar_docs_blocos_service(encaminhar_docs_bloco_data: dict) -> dict:
                         if not consultar_requerimento:
                             response = read_requerimento_byProcesso_service(processo=nro_processo)
                             if response.get("status") != "success":
-                                logging.error(f"Service error: checar_assinaturas_bloco_service. Erro: Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{nro_processo}\".")
+                                logging.error(f"Service error: checar_assinaturas_bloco_service. Erro: Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{documento_formatado}\".")
                                 raise ConnectionError(f"Não foi possível consultar os dados do requerimento pelo nro. do processo do documento; Documento: \"{nro_processo}\".")
                             data = response.get("data")
                             if len(data) > 1:
-                                raise ValueError(f"Foram encontrados mais de um requerimento atrelado ao documento requisitado, por favor verifique a situação do documento; Documento: {documento_formatado}; Processo: {nro_processo}.")
-                            data = data[0]
+                                for ui, requerimento in enumerate(data):
+                                    requerimento_concessorio = requerimento.get("eventos_json").get("evento_despacho_concessorio")
+                                    if requerimento_concessorio:
+                                        if int(requerimento_concessorio) == int(nro_processo):
+                                            data = data[ui]
+                                            break
+                                else:
+                                    raise ValueError(f"Não foi possível encontrar o processo de requerimento do documento requisitado; Documento: \"{documento_formatado}\".")
+                            else:
+                                data = data[0]
                             consultar_requerimento = True
 
                         if not atualizar_json:
@@ -2637,6 +2645,8 @@ def tramitar_documentos_bloco_service(bloco_assinatura: int):
                             if int(requerimento_concessorio) == int(nro_documento):
                                 processo_data = data[ui]
                                 break
+                    else:
+                        raise ValueError(f"Não foi possível encontrar o processo de requerimento do documento requisitado; Documento: \"{nro_documento}\".")
                 else:
                     processo_data = data[0]
 
