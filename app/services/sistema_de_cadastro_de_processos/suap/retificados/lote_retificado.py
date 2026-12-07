@@ -81,8 +81,12 @@ def executar_lote_retificados(processos, assinaturas):
         logging.error(f"Erro crítico na execução do lote: {str(e)}")
         raise e
     finally:
-        # O driver só é fechado aqui, após o loop terminar ou em caso de erro grave
+        # O driver só é fechado aqui, após o loop terminar ou em caso de erro grave.
+        # Se o usuário já fechou o Chrome, o quit falha: o erro não pode apagar o resultado do lote
         if driver:
-            driver.quit()
+            try:
+                driver.quit()
+            except Exception:
+                pass
     
     return results
