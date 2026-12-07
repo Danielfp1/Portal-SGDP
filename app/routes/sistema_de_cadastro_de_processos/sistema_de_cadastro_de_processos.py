@@ -2883,17 +2883,22 @@ def verificar_login_duplo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def set_login_duplo():
-    data = request.get_json()
-    
-    # 1. Save to environment variables (Persistent pattern)
-    os.environ["usuario_SEI"] = data['sei_user']
-    os.environ["senha_SEI"] = data['sei_pass']
-    os.environ["usuario_Expresso"] = data['exp_user']
-    os.environ["senha_Expresso"] = data['exp_pass']
-    
-    # 2. Persist to the local file (tmp/.user)
+    # As senhas não são testadas aqui: a automação testa no login, antes de gravar qualquer coisa no SEI
     try:
-        save_user_data() 
+        data = request.get_json()
+
+        # 1. Save to environment variables (Persistent pattern)
+        os.environ["usuario_SEI"] = data['sei_user']
+        os.environ["senha_SEI"] = data['sei_pass']
+        os.environ["usuario_Expresso"] = data['exp_user']
+        os.environ["senha_Expresso"] = data['exp_pass']
+    except Exception as e:
+        logging.error(f"Erro em set_login_duplo: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": f"Não foi possível salvar as senhas do SEI e do Expresso: {e}"}), 500
+
+    # 2. Persist to the local file (tmp/.user); se falhar, as senhas valem até fechar o Portal
+    try:
+        save_user_data()
     except Exception as e:
         logging.error(f"Erro em set_login_duplo: {e}\n{traceback.format_exc()}")
 
