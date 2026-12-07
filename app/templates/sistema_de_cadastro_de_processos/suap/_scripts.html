@@ -239,6 +239,10 @@ function abrirModalDuplo() {
             if (resp.ok) {
                 meuModal.hide();
                 resolve(true);
+            } else {
+                // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                const erro = await resp.json().catch(() => ({}));
+                alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
             }
         };
     });
@@ -469,7 +473,9 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
                                     meuModal.hide();
                                     resolve(true); 
                                 } else {
-                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                    // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                                    const erro = await resp.json().catch(() => ({}));
+                                    alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
                                 }
                             };
                         });
@@ -657,7 +663,9 @@ async function executarAutomacaoLote() {
                                     meuModal.hide();
                                     resolve(true); // O usuário logou! O loop vai rodar de novo.
                                 } else {
-                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                    // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                                    const erro = await resp.json().catch(() => ({}));
+                                    alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
                                 }
                             };
                         });
@@ -874,7 +882,9 @@ async function executarAutomacaoRetificadosLote() {
                                     meuModal.hide();
                                     resolve(true); // Logou com sucesso!
                                 } else {
-                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                    // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                                    const erro = await resp.json().catch(() => ({}));
+                                    alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
                                 }
                             };
                         });
