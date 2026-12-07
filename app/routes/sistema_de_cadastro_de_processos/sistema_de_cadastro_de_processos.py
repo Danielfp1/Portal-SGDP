@@ -2784,6 +2784,8 @@ def concluir_processo_lote():
 
         sucessos = 0
         falhas = 0
+        # Processos concluídos cuja apostila não saiu do bloco (precisa ser retirada à mão no SEI)
+        apostilas_no_bloco = []
 
         # 2. Mapeamos os documentos para identificar os processos pai
         # mapa_processos = { "num_processo": "id_apostila" }
@@ -2816,21 +2818,30 @@ def concluir_processo_lote():
 
             if resp_concluir.ok:
                 # Retira a apostila do bloco após concluir o processo
-                requests_session.post(
+                resp_retirar = requests_session.post(
                     f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_documento_bloco",
                     json={
-                        "IdUnidade": id_unidade, 
-                        "IdBloco": id_bloco_apostila, 
+                        "IdUnidade": id_unidade,
+                        "IdBloco": id_bloco_apostila,
                         "ProtocoloDocumento": id_apostila
                     }
                 )
-                sucessos += 1
+                if resp_retirar.ok:
+                    sucessos += 1
+                else:
+                    apostilas_no_bloco.append(f"{num_processo} (apostila {id_apostila})")
             else:
                 falhas += 1
 
+        message = f"Processamento concluído. Processos finalizados: {sucessos + len(apostilas_no_bloco)}, Falhas: {falhas}."
+        # Com aviso, a tela mostra quais apostilas ficaram no bloco
+        if apostilas_no_bloco:
+            message += f" Em {len(apostilas_no_bloco)} deles a apostila não saiu do bloco {id_bloco_apostila}; retire pelo SEI: {', '.join(apostilas_no_bloco)}."
+
         return jsonify({
             "status": "success",
-            "message": f"Processamento concluído. Processos finalizados: {sucessos}, Falhas: {falhas}."
+            "aviso": bool(apostilas_no_bloco),
+            "message": message
         }), 200
 
     except Exception as e:
