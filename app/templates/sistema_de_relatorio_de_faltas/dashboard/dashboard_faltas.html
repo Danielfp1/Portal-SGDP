@@ -111,6 +111,40 @@
             color: #146c43;
             font-weight: 600;
         }
+
+        /* Estilo dos Cards-Botão de Filtro */
+        .kpi-filter-btn {
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            background-color: #ffffff;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .kpi-filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.35rem 0.75rem rgba(0, 0, 0, 0.08) !important;
+        }
+
+        .kpi-filter-btn:focus-visible {
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25) !important;
+        }
+
+        .kpi-filter-btn.active-secondary {
+            background-color: rgba(108, 117, 125, 0.08);
+            border-color: var(--bs-secondary) !important;
+        }
+
+        .kpi-filter-btn.active-info {
+            background-color: rgba(13, 202, 240, 0.10);
+            border-color: var(--bs-info) !important;
+        }
+
+        .kpi-filter-btn.active-warning {
+            background-color: rgba(255, 193, 7, 0.12);
+            border-color: var(--bs-warning) !important;
+        }
     </style>
 {% endblock %}
 
@@ -154,18 +188,18 @@
             </div>
         
             <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
-                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-md-end">
+                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-center">
                     <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
-                        Mês de Referência Folha
+                        Mês de Referência Desconto
                     </span>
                     <span class="fs-5 fw-bold text-success">
                         <i class="bi bi-calendar3 me-1"></i>{{ dados.mes_referencia or "Sem registros" }}
                     </span>
                 </div>
-            
-                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-md-end">
+                
+                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-center">
                     <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
-                        Previsão de Fechamento
+                        Data limite de lançamento
                     </span>
                     <span class="fs-5 fw-bold text-primary">
                         <i class="bi bi-calendar-check me-1"></i>{{ dados.mes_referencia_corte or "Sem registros" }}
@@ -188,10 +222,11 @@
         </div>
     </div>
 
-    {# Cards de KPIs #}
-    <div class="row g-3 mb-4">
+    {# Cards de KPIs (5 cards; os 3 de servidores funcionam como botões de filtro) #}
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
 
-        <div class="col-12 col-sm-6 col-lg-3">
+        {# Card 1: Unidades #}
+        <div class="col">
             <div class="card border border-dark-subtle shadow-sm h-100" style="border-left: 4px solid var(--bs-primary) !important;">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
@@ -205,35 +240,83 @@
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card border border-dark-subtle shadow-sm h-100" style="border-left: 4px solid var(--bs-secondary) !important;">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-uppercase text-muted fw-semibold small">Servidores</span>
+        {# Card 2 (Botão): Servidores com Atraso ou Falta #}
+        <div class="col">
+            <button
+                type="button"
+                id="btn-card-todos-servidores"
+                class="card kpi-filter-btn active-secondary border border-dark-subtle shadow-sm h-100 w-100 text-start p-0"
+                style="border-left: 4px solid var(--bs-secondary) !important;"
+                title="Clique para exibir todos os servidores com atraso ou falta"
+                aria-pressed="true"
+            >
+                <div class="card-body w-100">
+                    <div class="d-flex justify-content-between align-items-center gap-1">
+                        <span class="text-uppercase text-muted fw-semibold small">Servidores com Atraso ou Falta</span>
                         <i class="bi bi-people fs-4 text-secondary opacity-75"></i>
                     </div>
-                    <h2 id="kpi-total-registros" class="fw-bold text-dark mt-2 mb-0">
-                        {{ "{:,}".format(dados.resumo.total_registros or 0).replace(",", ".") }}
-                    </h2>
+                    <div class="d-flex justify-content-between align-items-end mt-2">
+                        <h2 id="kpi-total-registros" class="fw-bold text-dark mb-0">
+                            {{ "{:,}".format(dados.resumo.total_registros or 0).replace(",", ".") }}
+                        </h2>
+                        <span id="badge-card-todos" class="badge text-bg-secondary small">Filtro ativo</span>
+                    </div>
                 </div>
-            </div>
+            </button>
         </div>
 
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card border border-dark-subtle shadow-sm h-100" style="border-left: 4px solid var(--bs-warning) !important;">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
+        {# Card 3 (Botão): Servidores com Atraso #}
+        <div class="col">
+            <button
+                type="button"
+                id="btn-card-servidores-atraso"
+                class="card kpi-filter-btn border border-dark-subtle shadow-sm h-100 w-100 text-start p-0"
+                style="border-left: 4px solid var(--bs-info) !important;"
+                title="Clique para ativar ou desativar o filtro de servidores com atraso"
+                aria-pressed="false"
+            >
+                <div class="card-body w-100">
+                    <div class="d-flex justify-content-between align-items-center gap-1">
+                        <span class="text-uppercase text-muted fw-semibold small">Servidores com Atraso</span>
+                        <i class="bi bi-clock-history fs-4 text-info opacity-75"></i>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-end mt-2">
+                        <h2 id="kpi-servidores-atraso" class="fw-bold text-info-emphasis mb-0">
+                            {{ "{:,}".format(dados.resumo.servidores_com_atraso or 0).replace(",", ".") }}
+                        </h2>
+                        <span id="badge-card-atraso" class="badge text-bg-info d-none small">Filtro ativo</span>
+                    </div>
+                </div>
+            </button>
+        </div>
+
+        {# Card 4 (Botão): Servidores com Falta #}
+        <div class="col">
+            <button
+                type="button"
+                id="btn-card-servidores-falta"
+                class="card kpi-filter-btn border border-dark-subtle shadow-sm h-100 w-100 text-start p-0"
+                style="border-left: 4px solid var(--bs-warning) !important;"
+                title="Clique para ativar ou desativar o filtro de servidores com falta"
+                aria-pressed="false"
+            >
+                <div class="card-body w-100">
+                    <div class="d-flex justify-content-between align-items-center gap-1">
                         <span class="text-uppercase text-muted fw-semibold small">Servidores com Falta</span>
                         <i class="bi bi-person-exclamation fs-4 text-warning opacity-75"></i>
                     </div>
-                    <h2 id="kpi-servidores-falta" class="fw-bold text-warning-emphasis mt-2 mb-0">
-                        {{ "{:,}".format(dados.resumo.servidores_com_falta or 0).replace(",", ".") }}
-                    </h2>
+                    <div class="d-flex justify-content-between align-items-end mt-2">
+                        <h2 id="kpi-servidores-falta" class="fw-bold text-warning-emphasis mb-0">
+                            {{ "{:,}".format(dados.resumo.servidores_com_falta or 0).replace(",", ".") }}
+                        </h2>
+                        <span id="badge-card-falta" class="badge text-bg-warning d-none small">Filtro ativo</span>
+                    </div>
                 </div>
-            </div>
+            </button>
         </div>
 
-        <div class="col-12 col-sm-6 col-lg-3">
+        {# Card 5: Total de Faltas #}
+        <div class="col">
             <div class="card border border-dark-subtle shadow-sm h-100" style="border-left: 4px solid var(--bs-danger) !important;">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
@@ -336,7 +419,7 @@
                     </div>
                 </div>
 
-                {# Busca Rápida por Nome ou CPF (Autofill desativado) #}
+                {# Busca Rápida por Nome, CPF ou Vínculo (Autofill desativado) #}
                 <div class="col-12 col-md-3">
                     <label for="filtro-busca" class="form-label fw-semibold small text-uppercase text-secondary mb-1">
                         Buscar Servidor
@@ -348,7 +431,7 @@
                             id="filtro-busca"
                             name="busca_servidor_no_autofill"
                             class="form-control border-dark-subtle"
-                            placeholder="Nome ou CPF..."
+                            placeholder="Nome, CPF ou Vínculo..."
                             autocomplete="off"
                             autocorrect="off"
                             autocapitalize="off"
@@ -368,11 +451,31 @@
             </div>
 
             <div class="d-flex flex-wrap justify-content-between align-items-center border-top border-dark-subtle mt-3 pt-3 gap-2">
-                <div class="form-check">
-                    <input class="form-check-input border-dark-subtle" type="checkbox" id="filtro-apenas-com-falta">
-                    <label class="form-check-label small text-secondary" for="filtro-apenas-com-falta">
-                        Exibir apenas servidores com faltas
-                    </label>
+                <div class="d-flex flex-wrap align-items-center gap-3 gap-md-4">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input border-dark-subtle" type="checkbox" id="filtro-apenas-com-atraso">
+                        <label class="form-check-label small text-secondary" for="filtro-apenas-com-atraso">
+                            Exibir servidores com atrasos
+                        </label>
+                    </div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input border-dark-subtle" type="checkbox" id="filtro-apenas-com-falta">
+                        <label class="form-check-label small text-secondary" for="filtro-apenas-com-falta">
+                            Exibir servidores com faltas
+                        </label>
+                    </div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input border-dark-subtle" type="checkbox" id="filtro-so-atraso">
+                        <label class="form-check-label small text-secondary" for="filtro-so-atraso">
+                            Exibir servidores só com atraso
+                        </label>
+                    </div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input border-dark-subtle" type="checkbox" id="filtro-so-falta">
+                        <label class="form-check-label small text-secondary" for="filtro-so-falta">
+                            Exibir servidores só com falta
+                        </label>
+                    </div>
                 </div>
                 <span id="contador-resultados" class="small fw-medium text-muted"></span>
             </div>
@@ -381,10 +484,20 @@
 
     {# Tabela Detalhada de Servidores (Altura máxima de 500px com cabeçalho fixo) #}
     <div class="card border border-dark-subtle shadow-sm mb-4">
-        <div class="card-header bg-white border-bottom border-dark-subtle py-3 d-flex justify-content-between align-items-center">
+        <div class="card-header bg-white border-bottom border-dark-subtle py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h2 class="h6 fw-bold text-dark mb-0">
                 <i class="bi bi-table me-2 text-secondary"></i>Detalhamento por Servidor e Vínculo
             </h2>
+
+            <button
+                type="button"
+                id="btn-exportar-excel"
+                class="btn btn-outline-success btn-sm d-flex align-items-center gap-2 fw-semibold"
+                title="Exportar os dados filtrados atualmente para Excel (.xlsx)"
+            >
+                <i class="bi bi-file-earmark-spreadsheet fs-6"></i>
+                <span>Exportar Excel</span>
+            </button>
         </div>
 
         <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
@@ -471,14 +584,14 @@
 
 {# Modal de Upload da Planilha de Faltas (Apenas nível >= 3) #}
 {% if nivel_acesso is defined and nivel_acesso >= 3 %}
-<div class="modal fade" id="modalAtualizarFaltas" tabindex="-1" aria-labelledby="modalAtualizarFaltasLabel" aria-hidden="true">
+<div class="modal fade" id="modalAtualizarFaltas" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalAtualizarFaltasLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border border-dark-subtle shadow">
             <div class="modal-header bg-light border-bottom border-dark-subtle">
                 <h5 class="modal-title fw-bold text-dark" id="modalAtualizarFaltasLabel">
                     <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Atualizar Planilha de Faltas
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <button type="button" id="btn-fechar-modal-faltas" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
 
             <form
@@ -486,7 +599,6 @@
                 action="{{ url_for('.atualizar_faltas') }}"
                 method="POST"
                 enctype="multipart/form-data"
-                onsubmit="const btn = document.getElementById('btn-enviar-planilha'); btn.disabled = true; btn.innerHTML = '<span class=\'spinner-border spinner-border-sm me-2\' role=\'status\' aria-hidden=\'true\'></span>Processando...';"
             >
                 {% if csrf_token is defined %}
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -510,10 +622,19 @@
                             Arquivo padrão exportado do SFR (ex: <code>EmitirFaltaAtrasoConsolidado.xls</code>).
                         </div>
                     </div>
+
+                    <div id="aviso-processamento-modal-faltas" class="alert alert-info d-none mt-3 mb-0 small py-2" role="status">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Processando planilha e consultando vínculos. Não feche esta janela...
+                    </div>
+
+                    <div id="alerta-erro-modal-faltas" class="alert alert-danger d-none mt-3 mb-0 small py-2" role="alert"></div>
                 </div>
 
                 <div class="modal-footer bg-light border-top border-dark-subtle">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btn-cancelar-modal-faltas" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
                     <button type="submit" id="btn-enviar-planilha" class="btn btn-success fw-semibold">
                         <i class="bi bi-upload me-1"></i>Enviar e Atualizar
                     </button>

@@ -2311,59 +2311,72 @@ def marcar_ciencia_todos_novos_gefop():
         return jsonify({"status": "error", "message": str(e)}), 500
     
 # ======================================================================
-# Parâmetros SUAP (ParametroSistema)
+# Parâmetros SUAP (via API SGDP -> SGDP_PARAMETRO_SISTEMA)
 # ======================================================================
 ELEMENTOS_PARAMETROS_SUAP = (
     "nomeSGDP",
     "cargoSGDP",
-    "nomeGEVAN",
-    "cargoGEVAN",
     "blocoInterno",
     "blocoApostila",
 )
 
 
+def _normalizar_parametros_suap(raw: dict) -> dict:
+    """Extrai apenas as chaves esperadas do modal SUAP a partir de um dicionário {elemento: valor}."""
+    valores = {chave: "" for chave in ELEMENTOS_PARAMETROS_SUAP}
+    if not isinstance(raw, dict):
+        return valores
+    for chave in ELEMENTOS_PARAMETROS_SUAP:
+        val = raw.get(chave)
+        if val is not None:
+            valores[chave] = str(val).strip()
+    if not valores.get("blocoApostila") and raw.get("blocoDespacho") is not None:
+        valores["blocoApostila"] = str(raw.get("blocoDespacho")).strip()
+    return valores
+
+
 def _carregar_parametros_suap() -> dict:
     """
-    Lê os parâmetros do modal SUAP diretamente na tabela SGDP_PARAMETRO_SISTEMA (ParametroSistema).
+    Lê os parâmetros do modal SUAP via API SGDP (tabela SGDP_PARAMETRO_SISTEMA).
+    Usa a rota dedicada do módulo e faz fallback para /api/sistema_de_documentos_sei/carregar_parametros.
     """
-    valores = {chave: "" for chave in ELEMENTOS_PARAMETROS_SUAP}
-    try:
-        registros = (
-            db.session.query(ParametroSistema)
-            .filter(
-                ParametroSistema.elemento.in_(
-                    list(ELEMENTOS_PARAMETROS_SUAP) + ["blocoApostila"]
-                )
-            )
-            .order_by(ParametroSistema.id.asc())
-            .all()
-        )
-        for reg in registros:
-            chave = str(reg.elemento or "").strip()
-            val = str(reg.valor).strip() if reg.valor is not None else ""
-            if chave in valores:
-                valores[chave] = val
-            elif chave == "blocoDespacho" and not valores.get("blocoApostila"):
-                valores["blocoApostila"] = val
-    except Exception as e:
-        logging.error(f"Erro ao carregar parâmetros SUAP de ParametroSistema: {e}")
-    return valores
+    api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
+    if not api_base_url:
+        logging.error("API_BASE_URL não configurada ao carregar parâmetros SUAP.")
+        return {chave: "" for chave in ELEMENTOS_PARAMETROS_SUAP}
+
+    headers_nocache = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
+    rotas_get = (
+        f"{api_base_url}/api/sistema_de_cadastro_de_processos/suap/parametros_assinatura",
+        f"{api_base_url}/api/sistema_de_documentos_sei/carregar_parametros",
+    )
+
+    for url in rotas_get:
+        try:
+            resp = requests_session.get(url, headers=headers_nocache, timeout=15)
+            if resp.status_code == 404:
+                continue
+            if resp.ok:
+                data = resp.json() if resp.content else {}
+                bruto = data.get("parametros") or data.get("data") or data
+                if isinstance(bruto, dict):
+                    return _normalizar_parametros_suap(bruto)
+        except Exception as e:
+            logging.error(f"Erro ao carregar parâmetros SUAP via API ({url}): {e}")
+
+    return {chave: "" for chave in ELEMENTOS_PARAMETROS_SUAP}
 
 
 def _salvar_parametros_suap(dados: dict, usuario_id: int | None = None) -> dict:
     """
-    Salva ou atualiza os parâmetros do modal SUAP na tabela SGDP_PARAMETRO_SISTEMA.
+    Salva ou atualiza os parâmetros do modal SUAP via API SGDP (tabela SGDP_PARAMETRO_SISTEMA).
     """
     sgdp = dados.get("sgdp") or {}
-    gevan = dados.get("gevan") or {}
     blocos = dados.get("blocos") or {}
 
     mapa_novos = {
         "nomeSGDP": dados.get("nomeSGDP") if "nomeSGDP" in dados else sgdp.get("nome"),
         "cargoSGDP": dados.get("cargoSGDP") if "cargoSGDP" in dados else sgdp.get("cargo"),
-        "nomeGEVAN": dados.get("nomeGEVAN") if "nomeGEVAN" in dados else gevan.get("nome"),
-        "cargoGEVAN": dados.get("cargoGEVAN") if "cargoGEVAN" in dados else gevan.get("cargo"),
         "blocoInterno": dados.get("blocoInterno") if "blocoInterno" in dados else blocos.get("interno"),
         "blocoApostila": (
             dados.get("blocoApostila")
@@ -2371,37 +2384,42 @@ def _salvar_parametros_suap(dados: dict, usuario_id: int | None = None) -> dict:
             else (blocos.get("apostila") or blocos.get("assinatura"))
         ),
     }
+    parametros_limpos = {
+        k: str(v).strip() for k, v in mapa_novos.items() if v is not None
+    }
 
-    try:
-        for elemento, valor in mapa_novos.items():
-            if valor is None:
+    api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
+    if not api_base_url:
+        raise RuntimeError("API_BASE_URL não configurada ao salvar parâmetros SUAP.")
+
+    payload_api = {
+        "parametros": parametros_limpos,
+        "usuario_id": usuario_id,
+    }
+
+    rotas_post = (
+        f"{api_base_url}/api/sistema_de_cadastro_de_processos/suap/parametros_assinatura",
+        f"{api_base_url}/api/sistema_de_documentos_sei/salvar_parametros",
+    )
+
+    ultimo_erro = "Erro ao salvar parâmetros SUAP na API."
+    for url in rotas_post:
+        try:
+            resp = requests_session.post(url, json=payload_api, timeout=15)
+            if resp.status_code == 404:
                 continue
-            valor_str = str(valor).strip()
-            registro = (
-                db.session.query(ParametroSistema)
-                .filter(ParametroSistema.elemento == elemento)
-                .order_by(ParametroSistema.id.desc())
-                .first()
-            )
-            if registro:
-                registro.valor = valor_str
-                if usuario_id:
-                    registro.usuario_id = usuario_id
-                registro.atualizado_em = datetime.now()
-            else:
-                novo_reg = ParametroSistema(
-                    elemento=elemento,
-                    valor=valor_str,
-                    usuario_id=usuario_id,
-                )
-                db.session.add(novo_reg)
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        logging.error(f"Erro ao salvar parâmetros SUAP em ParametroSistema: {e}")
-        raise
+            data = resp.json() if resp.content else {}
+            if resp.ok:
+                bruto = data.get("parametros")
+                if isinstance(bruto, dict):
+                    return _normalizar_parametros_suap(bruto)
+                return _carregar_parametros_suap()
+            ultimo_erro = data.get("message") or data.get("error") or f"HTTP {resp.status_code}"
+        except Exception as e:
+            logging.error(f"Erro ao salvar parâmetros SUAP via API ({url}): {e}")
+            ultimo_erro = str(e)
 
-    return _carregar_parametros_suap()
+    raise RuntimeError(ultimo_erro)
 
 
 @sistema_de_cadastro_de_processos_blueprint.route("/suap/parametros_assinatura", methods=["GET", "POST"])

@@ -249,7 +249,14 @@ function abrirModalDuplo() {
  */
 async function carregarParametrosSuapDoBanco() {
     try {
-        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.parametros_assinatura_suap') }}");
+        const url = `{{ url_for('sistema_de_cadastro_de_processos.parametros_assinatura_suap') }}?t=${Date.now()}`;
+        const resp = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache'
+            }
+        });
         const resJson = await resp.json();
         if (resp.ok && resJson.status === 'success' && resJson.parametros) {
             window.PARAMETROS_SUAP_DB = resJson.parametros;
@@ -262,10 +269,6 @@ async function carregarParametrosSuapDoBanco() {
         sgdp: {
             nome: dbParams.nomeSGDP || "",
             cargo: dbParams.cargoSGDP || ""
-        },
-        gevan: {
-            nome: dbParams.nomeGEVAN || "",
-            cargo: dbParams.cargoGEVAN || ""
         },
         blocos: {
             interno: dbParams.blocoInterno || "",
@@ -284,10 +287,6 @@ async function salvarNovosPadroes(dados) {
         if (dados.sgdp) {
             if (dados.sgdp.nome !== undefined) payload.nomeSGDP = dados.sgdp.nome;
             if (dados.sgdp.cargo !== undefined) payload.cargoSGDP = dados.sgdp.cargo;
-        }
-        if (dados.gevan) {
-            if (dados.gevan.nome !== undefined) payload.nomeGEVAN = dados.gevan.nome;
-            if (dados.gevan.cargo !== undefined) payload.cargoGEVAN = dados.gevan.cargo;
         }
         if (dados.blocos) {
             if (dados.blocos.interno !== undefined) payload.blocoInterno = dados.blocos.interno;
@@ -323,8 +322,6 @@ function abrirModalAssinatura() {
 
         document.getElementById('nomeSGDP').value = config.sgdp.nome;
         document.getElementById('cargoSGDP').value = config.sgdp.cargo;
-        document.getElementById('nomeGEVAN').value = config.gevan.nome;
-        document.getElementById('cargoGEVAN').value = config.gevan.cargo;
         
         // Preenche os campos de blocos
         document.getElementById('blocoInterno').value = config.blocos.interno;
@@ -341,10 +338,6 @@ function abrirModalAssinatura() {
                 sgdp: {
                     nome: document.getElementById('nomeSGDP').value,
                     cargo: document.getElementById('cargoSGDP').value
-                },
-                gevan: {
-                    nome: document.getElementById('nomeGEVAN').value,
-                    cargo: document.getElementById('cargoGEVAN').value
                 },
                 blocos: {
                     interno: document.getElementById('blocoInterno').value,
@@ -368,7 +361,7 @@ function abrirModalAssinatura() {
         document.getElementById('btnConfirmarAssinatura').onclick = async () => {
             const dados = capturarDados();
             
-            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.gevan.nome || !dados.gevan.cargo || !dados.blocos.interno || !dados.blocos.apostila) {
+            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.blocos.interno || !dados.blocos.apostila) {
                 alert("Por favor, preencha todos os campos.");
                 return;
             }
