@@ -1,0 +1,444 @@
+<script>
+const CATEGORIAS_OCORRENCIA = {
+    '13_salario': { titulo: '13º Salário' },
+    'bonus':      { titulo: 'Bônus' },
+    'ferias':     { titulo: 'Férias' },
+    'devolucao':  { titulo: 'Devolução', multiplo: true }
+};
+
+function isOcorrenciaLancadaRhnet(acerto) {
+    if (!acerto || typeof acerto !== 'object') return false;
+    const status = String((acerto.detalhes && acerto.detalhes.status) || acerto.status || 'cadastrado').trim().toLowerCase();
+    return status === 'lançado_rhnet' || status === 'lancado_rhnet';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Marcar / Desmarcar todos os checkboxes
+    const checkAll = document.getElementById('checkAllProcessos');
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            document.querySelectorAll('.proc-checkbox:not(:disabled)').forEach(cb => {
+                cb.checked = this.checked;
+            });
+        });
+    }
+});
+
+window.lancarAcertoIndividual = async function(dadosProcesso, categoria, btnTrigger) {
+    let acertosSalvos = [];
+    if (btnTrigger && btnTrigger.dataset && btnTrigger.dataset.acertos) {
+        try {
+            acertosSalvos = JSON.parse(btnTrigger.dataset.acertos) || [];
+        } catch (e) {
+            acertosSalvos = [];
+        }
+    }
+
+    const nomeCategoria = (CATEGORIAS_OCORRENCIA[categoria] || {}).titulo || categoria;
+
+    if (!acertosSalvos.length) {
+        if (typeof modalAviso === 'function') {
+            modalAviso('warning', 'Atenção', `Nenhuma ocorrência de ${nomeCategoria} cadastrada para este processo.`);
+        } else {
+            alert(`Nenhuma ocorrência de ${nomeCategoria} cadastrada para este processo.`);
+        }
+        return;
+    }
+
+    // Não inclui ocorrências que já estão com status 'lançado_rhnet'
+    const acertosPendentes = acertosSalvos.filter(a => !isOcorrenciaLancadaRhnet(a));
+
+    if (!acertosPendentes.length) {
+        if (typeof modalAviso === 'function') {
+            modalAviso('warning', 'Atenção', `Todas as ocorrências de ${nomeCategoria} deste processo já estão com status 'lançado_rhnet'.`);
+        } else {
+            alert(`Todas as ocorrências de ${nomeCategoria} deste processo já estão com status 'lançado_rhnet'.`);
+        }
+        return;
+    }
+
+    if (!confirm(`Deseja lançar no RHNet a(s) ${acertosPendentes.length} ocorrência(s) pendente(s) de ${nomeCategoria} do processo ${dadosProcesso.processo}?`)) {
+        return;
+    }
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    let htmlRestaurar = btnTrigger ? btnTrigger.innerHTML : '';
+    let desabilitarAposSucesso = false;
+
+    try {
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_lancar_acerto_individual') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...dadosProcesso,
+                cpf: dadosProcesso.servidor_cpf,
+                tipo_aposentadoria: dadosProcesso.classificacao,
+                categoria: categoria,
+                tipo_de_ocorrencia: categoria,
+                mes: mes,
+                ano: ano,
+                acertos: acertosPendentes
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && (data.status === 'success' || data.success === true)) {
+            if (btnTrigger) {
+                const acertosAtualizados = Array.isArray(data.acertos_categoria)
+                    ? data.acertos_categoria
+                    : acertosSalvos.map(a => ({
+                        ...a,
+                        status: 'lançado_rhnet',
+                        detalhes: { ...(a.detalhes || {}), status: 'lançado_rhnet' }
+                    }));
+                btnTrigger.dataset.acertos = JSON.stringify(acertosAtualizados);
+                const restantesPendentes = acertosAtualizados.filter(a => !isOcorrenciaLancadaRhnet(a));
+                if (restantesPendentes.length > 0) {
+                    btnTrigger.classList.remove('btn-success', 'text-white');
+                    btnTrigger.classList.add('btn-warning', 'text-dark');
+                    btnTrigger.title = `Lançar Ocorrência - ${nomeCategoria} (Cadastrado / Pendente)`;
+                    htmlRestaurar = `<i class="bi bi-arrow-bar-up fs-6 me-1"></i>${restantesPendentes.length}`;
+                    desabilitarAposSucesso = false;
+                } else {
+                    btnTrigger.classList.remove('btn-warning', 'text-dark');
+                    btnTrigger.classList.add('btn-success', 'text-white');
+                    btnTrigger.title = `Lançar Ocorrência - ${nomeCategoria} (Lançado RHNet)`;
+                    htmlRestaurar = `<i class="bi bi-check-circle-fill fs-6"></i>`;
+                    desabilitarAposSucesso = true;
+                }
+
+                const tr = btnTrigger.closest('tr');
+                if (tr) {
+                    // Atualiza também o dataset do botão de visualizar acerto da linha
+                    const btnVis = tr.querySelector('.btn-visualizar-acerto');
+                    if (btnVis && btnVis.dataset.acertos) {
+                        try {
+                            const mapaLinha = JSON.parse(btnVis.dataset.acertos) || {};
+                            mapaLinha[categoria] = acertosAtualizados;
+                            btnVis.dataset.acertos = JSON.stringify(mapaLinha);
+                        } catch (e) {}
+                    }
+
+                    const botoesPendentesLinha = tr.querySelectorAll('.btn-lancar-coluna.btn-warning');
+                    if (botoesPendentesLinha.length === 0) {
+                        const badgeStatus = tr.querySelector('.status-lancamento-badge');
+                        if (badgeStatus) {
+                            badgeStatus.className = 'badge bg-success text-white status-lancamento-badge';
+                            badgeStatus.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Lançado RHNet';
+                        }
+                        const cb = tr.querySelector('.proc-checkbox');
+                        if (cb) {
+                            cb.checked = false;
+                            cb.disabled = true;
+                        }
+                    }
+                }
+            }
+
+            if (typeof modalAviso === 'function') {
+                modalAviso('success', 'Lançamento Concluído', data.message || `Ocorrência(s) de ${nomeCategoria} lançada(s) no RHNet com sucesso.`);
+            } else {
+                alert(data.message || `Ocorrência(s) de ${nomeCategoria} lançada(s) no RHNet com sucesso.`);
+            }
+        } else {
+            const tipoAlerta = data.status === 'warning' ? 'warning' : 'error';
+            if (typeof modalAviso === 'function') {
+                modalAviso(tipoAlerta, 'Aviso no Lançamento', data.message || 'Não foi possível concluir o lançamento no RHNet.');
+            } else {
+                alert(data.message || 'Não foi possível concluir o lançamento no RHNet.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao lançar acerto individual:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao lançar ocorrência no RHNet.');
+        } else {
+            alert('Erro de comunicação ao lançar ocorrência no RHNet.');
+        }
+    } finally {
+        if (btnTrigger) {
+            btnTrigger.disabled = desabilitarAposSucesso;
+            btnTrigger.innerHTML = htmlRestaurar;
+        }
+    }
+};
+
+window.lancarAcertoLote = async function(categoria, btnTrigger) {
+    const nomeCategoria = (CATEGORIAS_OCORRENCIA[categoria] || {}).titulo || categoria;
+    const checkedBoxes = Array.from(document.querySelectorAll('.proc-checkbox:checked'));
+
+    // Se o usuário selecionou linhas, mantém apenas aquelas que possuem ocorrências pendentes (não 'lançado_rhnet') na categoria
+    let selectedIds = [];
+    if (checkedBoxes.length > 0) {
+        selectedIds = checkedBoxes
+            .filter(cb => {
+                const tr = cb.closest('tr');
+                if (!tr) return false;
+                const btnCol = tr.querySelector(`.btn-lancar-coluna[data-categoria="${categoria}"]`);
+                if (!btnCol || !btnCol.dataset.acertos) return false;
+                try {
+                    const lista = JSON.parse(btnCol.dataset.acertos) || [];
+                    return lista.some(a => !isOcorrenciaLancadaRhnet(a));
+                } catch (e) {
+                    return false;
+                }
+            })
+            .map(cb => cb.value);
+
+        if (selectedIds.length === 0) {
+            if (typeof modalAviso === 'function') {
+                modalAviso('warning', 'Atenção', `Nenhum dos processos selecionados possui ocorrência pendente de ${nomeCategoria} (todos já estão com status 'lançado_rhnet' ou sem ocorrência nesta coluna).`);
+            } else {
+                alert(`Nenhum dos processos selecionados possui ocorrência pendente de ${nomeCategoria}.`);
+            }
+            return;
+        }
+    }
+
+    const msgConfirm = selectedIds.length > 0
+        ? `Deseja lançar em lote no RHNet as ocorrências pendentes de ${nomeCategoria} para os ${selectedIds.length} processo(s) selecionado(s)?`
+        : `Deseja lançar em lote no RHNet todas as ocorrências pendentes de ${nomeCategoria} desta referência?`;
+
+    if (!confirm(msgConfirm)) return;
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    const htmlOriginal = btnTrigger ? btnTrigger.innerHTML : '';
+
+    try {
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>${nomeCategoria}`;
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_lancar_acerto_lote') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                categoria: categoria,
+                tipo_de_ocorrencia: categoria,
+                mes: mes,
+                ano: ano,
+                selected_ids: selectedIds
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            if (typeof modalAviso === 'function') {
+                modalAviso('success', 'Lote Concluído', data.message || `Lote de ${nomeCategoria} processado com sucesso.`);
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                alert(data.message || `Lote de ${nomeCategoria} processado com sucesso.`);
+                window.location.reload();
+            }
+        } else if (data.status === 'warning') {
+            if (typeof modalAviso === 'function') {
+                modalAviso('warning', 'Atenção no Lote', data.message || 'Lote processado com avisos.');
+            } else {
+                alert(data.message || 'Lote processado com avisos.');
+            }
+        } else {
+            if (typeof modalAviso === 'function') {
+                modalAviso('error', 'Erro no Lote', data.message || 'Erro ao processar lote no RHNet.');
+            } else {
+                alert(data.message || 'Erro ao processar lote no RHNet.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao lançar acerto em lote:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao executar lote no RHNet.');
+        } else {
+            alert('Erro de comunicação ao executar lote no RHNet.');
+        }
+    } finally {
+        if (btnTrigger) {
+            btnTrigger.disabled = false;
+            btnTrigger.innerHTML = htmlOriginal;
+        }
+    }
+};
+
+window.marcarCienciaProcessoNovo = async function(superintendenteId) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_processo_novo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ superintendente_id: superintendenteId })
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+            window.location.reload();
+        } else if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', data.message || 'Erro ao registrar ciência.');
+        }
+    } catch (error) {
+        console.error(error);
+    }
+};
+
+window.verificarBloqueioIndividual = async function(dadosProcesso, btnTrigger) {
+    if (!confirm(`Deseja verificar no RHNet a situação de bloqueio de pagamento do servidor ${dadosProcesso.servidor_nome} (Processo ${dadosProcesso.processo})?`)) {
+        return;
+    }
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    const htmlOriginal = btnTrigger ? btnTrigger.innerHTML : '';
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+        }
+
+        if (typeof getCredentials === 'function' && !await getCredentials('Expresso')) {
+            return;
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_verificar_bloqueio_individual') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...dadosProcesso,
+                cpf: dadosProcesso.servidor_cpf,
+                mes: mes,
+                ano: ano
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            if (btnTrigger && data.bloqueado) {
+                btnTrigger.classList.remove('btn-outline-danger');
+                btnTrigger.classList.add('btn-danger');
+                btnTrigger.title = 'Situação de Pagamento: Bloqueado';
+
+                const tr = btnTrigger.closest('tr');
+                if (tr) {
+                    tr.classList.add('row-bloqueado');
+                    const badgeNome = tr.querySelector('.badge-bloqueado');
+                    if (badgeNome) badgeNome.classList.remove('d-none');
+                }
+            }
+            const tipoModal = data.bloqueado ? 'warning' : 'success';
+            if (typeof modalAviso === 'function') {
+                modalAviso(tipoModal, 'Verificação de Bloqueio', data.message || 'Verificação concluída.');
+            } else {
+                alert(data.message || 'Verificação concluída.');
+            }
+        } else {
+            const tipoAlerta = data.status === 'warning' ? 'warning' : 'error';
+            if (typeof modalAviso === 'function') {
+                modalAviso(tipoAlerta, 'Aviso na Verificação', data.message || 'Não foi possível verificar o bloqueio.');
+            } else {
+                alert(data.message || 'Não foi possível verificar o bloqueio.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao verificar bloqueio individual:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao verificar bloqueio no RHNet.');
+        } else {
+            alert('Erro de comunicação ao verificar bloqueio no RHNet.');
+        }
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = false;
+            btnTrigger.innerHTML = htmlOriginal;
+        }
+    }
+};
+
+window.verificarBloqueioLote = async function(btnTrigger) {
+    const checkedBoxes = Array.from(document.querySelectorAll('.proc-checkbox:checked'));
+    const selectedIds = checkedBoxes.map(cb => cb.value);
+
+    const selectMes = document.getElementById('selectMes');
+    const inputAno = document.getElementById('inputAno');
+    const mes = selectMes ? selectMes.value : '';
+    const ano = inputAno ? inputAno.value : '';
+
+    const msgConfirm = selectedIds.length > 0
+        ? `Deseja verificar o bloqueio de pagamento no RHNet para os ${selectedIds.length} processo(s) selecionado(s) na referência ${String(mes).padStart(2, '0')}/${ano}?`
+        : `Deseja verificar o bloqueio de pagamento em lote no RHNet para todos os processos desta referência (${String(mes).padStart(2, '0')}/${ano})?`;
+
+    if (!confirm(msgConfirm)) return;
+
+    const htmlOriginal = btnTrigger ? btnTrigger.innerHTML : '';
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = true;
+            btnTrigger.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Verificando...';
+        }
+
+        if (typeof getCredentials === 'function' && !await getCredentials('Expresso')) {
+            return;
+        }
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_verificar_bloqueio_lote') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                mes: mes,
+                ano: ano,
+                selected_ids: selectedIds
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && (data.status === 'success' || data.status === 'warning')) {
+            if (typeof modalAviso === 'function') {
+                modalAviso(data.status, 'Verificação de Bloqueio em Lote', data.message || 'Lote de bloqueio verificado com sucesso.');
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                alert(data.message || 'Lote de bloqueio verificado com sucesso.');
+                window.location.reload();
+            }
+        } else {
+            if (typeof modalAviso === 'function') {
+                modalAviso('error', 'Erro no Lote', data.message || 'Erro ao verificar bloqueio em lote no RHNet.');
+            } else {
+                alert(data.message || 'Erro ao verificar bloqueio em lote no RHNet.');
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao verificar bloqueio em lote:', error);
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao verificar bloqueio em lote no RHNet.');
+        } else {
+            alert('Erro de comunicação ao verificar bloqueio em lote no RHNet.');
+        }
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+        if (btnTrigger) {
+            btnTrigger.disabled = false;
+            btnTrigger.innerHTML = htmlOriginal;
+        }
+    }
+};
+</script>

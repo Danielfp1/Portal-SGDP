@@ -1,119 +1,484 @@
-<div class="modal" id="modalDocumento" tabindex="-1">
+<!-- =====================================================
+     MODAL: PRÉ-VISUALIZAÇÃO DA CESSÃO
+     IDs originais preservados (#modalDocumento, #previewDocumento, preview*).
+     O <style> do documento fica DENTRO de #previewDocumento, para que o
+     visual acompanhe o conteúdo se ele for copiado, impresso ou exportado.
+===================================================== -->
+<div class="modal fade" id="modalDocumento" tabindex="-1" aria-labelledby="modalDocumentoLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content">
+    <div class="modal-content md-content">
 
-      <div class="modal-header text-white" style="background: linear-gradient(90deg, #0f7a16, #28a745);">
-        <h5 class="modal-title">Pré-visualização da Cessão</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      <!-- ================= HEADER DO MODAL ================= -->
+      <div class="modal-header text-white md-header">
+        <div class="md-header-icon" aria-hidden="true">
+          <i class="bi bi-file-earmark-text"></i>
+        </div>
+        <div class="flex-grow-1">
+          <h5 class="modal-title" id="modalDocumentoLabel">Pré-visualização da Cessão</h5>
+          <span class="md-header-sub">Confira os dados antes de cadastrar</span>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
 
-      <div class="modal-body">                        
-                        
-    <div id="previewDocumento"
-        style="font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #f8f9fa, #eef2f7); padding: 35px; border-radius: 16px;">
+      <!-- ================= BODY ================= -->
+      <div class="modal-body md-body">
 
-        <!-- HEADER MODERNO -->
-        <div style="background: linear-gradient(90deg, #0d6efd, #3b82f6); color: white; padding: 20px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.08);">
-            <div style="font-size:14px; opacity:.85;">Gestão de Pessoas</div>
-            <div style="font-size:22px; font-weight:600;">Resumo da Cessão</div>
-            <div style="font-size:13px; margin-top:5px;" id="previewTipoCessao"></div>
+        <div id="previewDocumento"
+             style="font-family: 'Segoe UI', Inter, sans-serif; background: #f6f8fb; padding: 28px; border-radius: 16px; color: #0f172a;">
+
+          <style>
+            .pd-topo {
+              position: relative; overflow: hidden;
+              display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+              padding: 22px 24px; margin-bottom: 22px; border-radius: 14px; color: #fff;
+              background:
+                radial-gradient(circle at 85% -40%, rgba(255,255,255,.18), transparent 55%),
+                linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
+              box-shadow: 0 10px 24px rgba(20,179,28,.20);
+              -webkit-print-color-adjust: exact; print-color-adjust: exact;
+            }
+            .pd-topo::after {
+              content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+              background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+            }
+            .pd-kicker { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; opacity: .85;
+                         font-family: "JetBrains Mono", Consolas, monospace; }
+            .pd-titulo { font-size: 22px; font-weight: 700; margin-top: 2px; }
+            .pd-tipo {
+              display: inline-block; padding: 6px 16px; border-radius: 20px;
+              font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+              background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+            }
+            .pd-tipo:empty { display: none; }
+            .pd-emissao { display: block; margin-top: 6px; font-size: 11px; opacity: .85; text-align: right; }
+
+            .pd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+            .pd-full { grid-column: 1 / -1; }
+
+            .pd-card {
+              position: relative; background: #fff; padding: 18px 20px; border-radius: 12px;
+              border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+              break-inside: avoid; page-break-inside: avoid;
+            }
+            .pd-card::before {
+              content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px;
+              border-radius: 0 4px 4px 0; background: linear-gradient(180deg, #34b314, #0d9b09);
+              -webkit-print-color-adjust: exact; print-color-adjust: exact;
+            }
+            .pd-card-titulo {
+              display: flex; align-items: center; gap: 8px;
+              padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #eef1f4;
+              font-size: 12px; font-weight: 700; color: #218b1b; text-transform: uppercase; letter-spacing: .6px;
+            }
+            .pd-step {
+              font-family: "JetBrains Mono", Consolas, monospace; font-size: 10.5px; font-weight: 700;
+              color: #fff; background: #21a51b; border-radius: 6px; padding: 2px 6px;
+              -webkit-print-color-adjust: exact; print-color-adjust: exact;
+            }
+
+            .pd-nome { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+            .pd-nome:empty::before { content: "—"; color: #94a3b8; }
+
+            .pd-linha {
+              display: flex; justify-content: space-between; gap: 12px;
+              padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13.5px;
+            }
+            .pd-linha:last-child { border-bottom: 0; }
+            .pd-linha strong {
+              flex-shrink: 0; font-size: 11px; font-weight: 700; color: #64748b;
+              text-transform: uppercase; letter-spacing: .4px; padding-top: 2px;
+            }
+            .pd-linha span { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+            .pd-linha span:empty::before { content: "—"; color: #94a3b8; font-weight: 400; }
+
+            .pd-bloco { padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
+            .pd-bloco:last-child { border-bottom: 0; }
+            .pd-bloco strong {
+              display: block; font-size: 11px; font-weight: 700; color: #64748b;
+              text-transform: uppercase; letter-spacing: .4px;
+            }
+            .pd-bloco span { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+            .pd-bloco span:empty::before { content: "—"; color: #94a3b8; font-weight: 400; }
+
+            .pd-mono { font-family: "JetBrains Mono", Consolas, monospace; letter-spacing: .3px; }
+
+            .pd-periodo { display: flex; align-items: center; gap: 10px; }
+            .pd-data {
+              flex: 1; padding: 10px 12px; border-radius: 10px; text-align: center;
+              background: rgba(33,165,27,.08); border: 1px solid rgba(33,165,27,.22);
+            }
+            .pd-data strong { display: block; font-size: 10.5px; font-weight: 700; color: #1a7a15;
+                              text-transform: uppercase; letter-spacing: .5px; }
+            .pd-data span { display: block; margin-top: 3px; font-size: 14px; font-weight: 700; }
+            .pd-data span:empty::before { content: "—"; color: #94a3b8; font-weight: 400; }
+            .pd-seta { color: #21a51b; font-size: 18px; font-weight: 700; }
+            .pd-retorno { margin-top: 10px; }
+
+            .pd-obs { font-size: 13.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+            .pd-obs:empty::before { content: "Sem observação."; color: #94a3b8; font-style: italic; }
+
+            @media (max-width: 767.98px) {
+              .pd-grid { grid-template-columns: 1fr; }
+              .pd-emissao { text-align: left; }
+            }
+          
+        /* Impressão em uma folha A4 */
+        @media print {
+          #previewDocumento { padding: 0 !important; border-radius: 0 !important; }
+          .pd-topo { padding: 12px 16px; margin-bottom: 10px; box-shadow: none; }
+          .pd-titulo { font-size: 18px; }
+          .pd-emissao { text-align: right; }
+          .pd-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+          .pd-card { padding: 10px 14px; box-shadow: none; }
+          .pd-card-titulo { padding-bottom: 6px; margin-bottom: 4px; }
+          .pd-nome { font-size: 15px; margin-bottom: 4px; }
+          .pd-linha, .pd-bloco { padding: 4px 0; }
+          .pd-linha, .pd-linha span, .pd-bloco span, .pd-obs { font-size: 12.5px; }
+          .pd-data { padding: 6px 8px; }
+        }
+      </style>
+
+          <!-- ================= TOPO DO DOCUMENTO ================= -->
+          <div class="pd-topo">
+            <div>
+              <div class="pd-kicker">SGDP · Gestão de Pessoas</div>
+              <div class="pd-titulo">Resumo da Cessão</div>
+            </div>
+            <div>
+              <div class="pd-tipo" id="previewTipoCessao"></div>
+              <small class="pd-emissao" id="pdEmissao"></small>
+            </div>
+          </div>
+
+          <!-- ================= GRID ================= -->
+          <div class="pd-grid">
+
+            <!-- 01 · SERVIDOR -->
+            <div class="pd-card">
+              <div class="pd-card-titulo"><span class="pd-step">01</span> Servidor</div>
+              <div class="pd-nome" id="previewNome"></div>
+              <div class="pd-linha"><strong>CPF:</strong> <span class="pd-mono" id="previewCpf"></span></div>
+              <div class="pd-linha"><strong>Vínculo:</strong> <span id="previewVinculo"></span></div>
+              <div class="pd-linha"><strong>Nº do Processo:</strong> <span class="pd-mono" id="previewNumeroProcesso"></span></div>
+            </div>
+
+            <!-- 02 · ORIGEM -->
+            <div class="pd-card">
+              <div class="pd-card-titulo"><span class="pd-step">02</span> Cargo e lotação de origem</div>
+              <div class="pd-bloco"><strong>Cargo de Origem:</strong> <span id="previewCargoOrigem"></span></div>
+              <div class="pd-bloco"><strong>Lotação de Origem:</strong> <span id="previewLotacaoOrigem"></span></div>
+            </div>
+
+            <!-- 03 · CESSÃO -->
+            <div class="pd-card">
+              <div class="pd-card-titulo"><span class="pd-step">03</span> Informações da cessão</div>
+              <div class="pd-linha"><strong>Modalidade de Pagamento:</strong> <span id="previewModalidade"></span></div>
+              <div class="pd-bloco"><strong>Cargo da Cessão:</strong> <span id="previewCargoCessao"></span></div>
+              <div class="pd-bloco"><strong>Lotação da Cessão:</strong> <span id="previewLotacaoCessao"></span></div>
+            </div>
+
+            <!-- 04 · PERÍODO -->
+            <div class="pd-card">
+              <div class="pd-card-titulo"><span class="pd-step">04</span> Período</div>
+              <div class="pd-periodo">
+                <div class="pd-data"><strong>Início</strong> <span class="pd-mono" id="previewDataInicio"></span></div>
+                <div class="pd-seta">&rarr;</div>
+                <div class="pd-data"><strong>Fim</strong> <span class="pd-mono" id="previewDataFim"></span></div>
+              </div>
+              <div class="pd-linha pd-retorno"><strong>Retorno</strong> <span class="pd-mono" id="previewDataRetorno"></span></div>
+            </div>
+
+            <!-- RETORNO (desativado no original — mantido comentado)
+            <div class="pd-card">
+              <div class="pd-card-titulo">Retorno</div>
+              <div class="pd-linha"><strong>Tipo do Ato Retorno</strong> <span id="previewTipoAtoRetorno"></span></div>
+              <div class="pd-linha"><strong>Nº do Ato Retorno</strong> <span id="previewNumeroAtoRetorno"></span></div>
+              <div class="pd-linha"><strong>Data do Retorno</strong> <span id="previewDataAtoRetorno"></span></div>
+              <div class="pd-linha"><strong>Nº do Processo Retorno</strong> <span id="previewProcessoRetorno"></span></div>
+            </div>
+            -->
+
+            <!-- 05 · ATO -->
+            <div class="pd-card">
+              <div class="pd-card-titulo"><span class="pd-step">05</span> Ato</div>
+              <div class="pd-linha"><strong>Tipo do Ato:</strong> <span id="previewTipoAto"></span></div>
+              <div class="pd-linha"><strong>Nº do Ato:</strong> <span class="pd-mono" id="previewNumeroAto"></span></div>
+              <div class="pd-linha"><strong>Data do Documento:</strong> <span class="pd-mono" id="previewDataAto"></span></div>
+            </div>
+
+            <!-- 06 · DIÁRIO OFICIAL -->
+            <div class="pd-card">
+              <div class="pd-card-titulo"><span class="pd-step">06</span> Diário Oficial</div>
+              <div class="pd-linha"><strong>Tipo de Publicação:</strong> <span id="previewTipodePublicacao"></span></div>
+              <div class="pd-linha"><strong>Nº Diário Oficial:</strong> <span class="pd-mono" id="previewDiario"></span></div>
+              <div class="pd-linha"><strong>Data da Publicação:</strong> <span class="pd-mono" id="previewDataDiario"></span></div>
+            </div>
+
+            <!-- 07 · CASA CIVIL -->
+            <div class="pd-card pd-full">
+              <div class="pd-card-titulo"><span class="pd-step">07</span> Casa Civil</div>
+              <div class="pd-linha"><strong>Nº Ofício:</strong> <span class="pd-mono" id="previewNumOficio"></span></div>
+              <div class="pd-linha"><strong>Data Ofício:</strong> <span class="pd-mono" id="previewDataCasaCivil"></span></div>
+            </div>
+
+            <!-- 08 · OBSERVAÇÃO -->
+            <div class="pd-card pd-full">
+              <div class="pd-card-titulo"><span class="pd-step">08</span> Observação</div>
+              <div class="pd-obs" id="previewObservacao"></div>
+            </div>
+
+          </div>
         </div>
+        <!-- /#previewDocumento -->
 
-        <!-- GRID PRINCIPAL -->
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      </div>
 
-            <!-- CARD SERVIDOR -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Servidor</div>
-                <div style="font-size:18px; font-weight:600;" 
-                     id="previewNome"></div>
-                <div style="margin-top:10px; font-size:14px;">
-                    <strong>CPF:</strong> <span id="previewCpf"></span><br>
-                    <strong>Vínculo: </strong><span id="previewVinculo"></span><br>
-                    <strong>Número do Processo:</strong> <span id="previewNumeroProcesso"></span>
-                </div>
-            </div>
-
-            <!-- CARD CARGOS -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Cargos e Lotação de Origem</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>Cargo de Origem:</strong><br>
-                    <span id="previewCargoOrigem"></span>
-                    <br>
-
-                    <strong>Lotação de Origem:</strong><br>
-                    <span id="previewLotacaoOrigem"></span>
-    
-                </div>
-            </div>
-
-            <!-- CARD CESSÃO -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Informações da Cessão</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>Modalidade:</strong> <span id="previewModalidade"></span><br>
-                    <strong>Cargo da Cessão:</strong> <span id="previewCargoCessao"></span><br>
-                    <strong>Lotação da Cessão:</strong> <span id="previewLotacaoCessao"></span>
-                </div>
-            </div>
-
-            <!-- CARD PERÍODO -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Período</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>Início:</strong> <span id="previewDataInicio"></span><br>
-                    <strong>Fim:</strong> <span id="previewDataFim"></span><br>
-                    <strong>Retorno:</strong> <span id="previewDataRetorno"></span>
-                </div>
-            </div>
-
-            <!-- CARD RETORNO -->
-            <!-- <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Retorno</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>Tipo do Ato Retorno:</strong> <span id="previewTipoAtoRetorno"></span><br>
-                    <strong>N° do Ato Retorno:</strong> <span id="previewNumeroAtoRetorno"></span><br>
-                    <strong>Data do Retorno:</strong> <span id="previewDataAtoRetorno"></span><br>
-                    <strong>N° do Processo Retorno:</strong> <span id="previewProcessoRetorno"></span>
-                </div>
-            </div> -->
-
-            <!-- CARD DIPLOMA LEGAL -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Ato</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>Tipo do Diploma:</strong> <span id="previewTipoAto"></span><br>
-                    <strong>N° do Diploma:</strong> <span id="previewNumeroAto"></span><br>
-                    <strong>Data do Documento:</strong> <span id="previewDataAto"></span>
-                </div>
-            </div>
-
-            <!-- DIÁRIO OFICIAL -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Diário Oficial</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>N° Diário Oficial:</strong> <span id="previewDiario"></span><br>
-                    <strong>Data da Publicação:</strong> <span id="previewDataDiario"></span>
-                </div>
-            </div>
-
-            <!-- CASA CIVIL -->
-            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Casa Civil</div>
-                <div style="margin-top:8px; font-size:14px;">
-                    <strong>N° Ofício:</strong> <span id="previewNumOficio"></span><br>
-                    <strong>Data Ofício:</strong> <span id="previewDataCasaCivil"></span>
-                </div>
-            </div>
-
-            <!-- OBSERVAÇÃO -->
-            <div style="margin-top:0px; background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
-                <div style="font-size:12px; color:#6c757d;">Observação</div>
-                <div style="margin-top:10px; font-size:14px;" 
-                    id="previewObservacao">
-                </div>
-            </div>
+      <!-- ================= FOOTER ================= -->
+      <div class="modal-footer md-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="bi bi-x-circle me-1"></i>
+          Fechar
+        </button>
+        <button type="button" class="btn md-btn-imprimir" id="mdBtnImprimir">
+          <i class="bi bi-printer me-1"></i>
+          Imprimir
+        </button>
+      </div>
 
     </div>
+  </div>
 </div>
+
+
+<style>
+/* ---------- casca do modal (padrão verde SGDP) ---------- */
+#modalDocumento .md-content {
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
+}
+
+#modalDocumento .md-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  gap: 14px;
+  padding: 18px 24px;
+  border: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+    linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
+}
+
+#modalDocumento .md-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+
+#modalDocumento .md-header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+}
+
+#modalDocumento .md-header > * { position: relative; z-index: 1; }
+
+#modalDocumento .md-header-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(6px);
+}
+
+#modalDocumento .modal-title { font-weight: 700; margin: 0; }
+#modalDocumento .md-header-sub { font-size: 12.5px; opacity: .85; }
+
+#modalDocumento .md-body {
+  padding: 20px;
+  background: #eef2f6;
+  scrollbar-width: thin;
+  scrollbar-color: #21a51b transparent;
+}
+
+#modalDocumento .md-body::-webkit-scrollbar { width: 8px; }
+#modalDocumento .md-body::-webkit-scrollbar-thumb { background: #21a51b; border-radius: 10px; }
+
+#modalDocumento .md-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 24px;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  gap: 8px;
+}
+
+#modalDocumento .md-footer .btn {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-weight: 600;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+#modalDocumento .md-footer .btn:hover { transform: translateY(-1px); }
+
+#modalDocumento .md-btn-imprimir {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(135deg, #0d9b09, #34b314);
+  box-shadow: 0 6px 16px rgba(33,165,27,.30);
+}
+
+#modalDocumento .md-btn-imprimir:hover { color: #fff; box-shadow: 0 10px 22px rgba(33,165,27,.38); }
+
+@media (max-width: 767.98px) {
+  #modalDocumento .md-header-sub { display: none; }
+  #modalDocumento .md-body { padding: 12px; }
+}
+
+/* ---------- Padrão da página (só na tela; a impressão não muda) ---------- */
+#modalDocumento .md-header-icon { backdrop-filter: none; }
+#modalDocumento .md-body { padding: 16px; background: #f5f7fb; }
+#modalDocumento #previewDocumento { padding: 8px !important; background: transparent !important; }
+#modalDocumento .pd-topo { box-shadow: none; }
+#modalDocumento .pd-card { border-radius: 14px; }
+#modalDocumento .pd-card::before { display: none; }
+
+#modalDocumento .pd-card-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #0f172a;
+}
+
+#modalDocumento .pd-step { background: #188514; }
+
+#modalDocumento .pd-linha strong,
+#modalDocumento .pd-bloco strong {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#modalDocumento .md-footer .btn,
+#modalDocumento .md-footer .btn:hover { transform: none; }
+
+#modalDocumento .md-footer .btn-secondary {
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+#modalDocumento .md-footer .btn-secondary:hover { background: #f3f8f4; }
+
+#modalDocumento .md-btn-imprimir,
+#modalDocumento .md-btn-imprimir:hover { background: #188514; box-shadow: none; }
+#modalDocumento .md-btn-imprimir:hover { background: #126b0f; }
+
+/* ---------- Tudo em uma página, sem rolar (computador) ---------- */
+@media screen and (min-width: 992px) {
+  #modalDocumento .modal-dialog { --bs-modal-margin: 12px; max-width: min(1240px, 96vw); }
+  #modalDocumento .md-header { padding: 10px 20px; }
+  #modalDocumento .md-header-icon { width: 38px; height: 38px; font-size: 18px; }
+  #modalDocumento .md-body { padding: 8px 12px; }
+  #modalDocumento .md-footer { padding: 6px 20px; }
+  #modalDocumento .md-footer .btn { padding: 6px 16px; }
+
+  #modalDocumento #previewDocumento { padding: 0 !important; }
+  #modalDocumento .pd-topo { padding: 8px 16px; margin-bottom: 8px; }
+  #modalDocumento .pd-titulo { margin-top: 0; font-size: 17px; line-height: 1.2; }
+  #modalDocumento .pd-topo > div:last-child { display: flex; align-items: center; gap: 12px; }
+  #modalDocumento .pd-tipo { padding: 3px 14px; }
+  #modalDocumento .pd-emissao { margin-top: 0; }
+
+  #modalDocumento .pd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #modalDocumento .pd-full { grid-column: auto; }
+  #modalDocumento .pd-grid > .pd-full:last-child { grid-column: span 2; }
+
+  #modalDocumento .pd-card { padding: 8px 14px; }
+  #modalDocumento .pd-card-titulo { padding-bottom: 5px; margin-bottom: 3px; }
+  #modalDocumento .pd-nome { margin-bottom: 2px; font-size: 15px; line-height: 1.25; }
+  #modalDocumento .pd-linha,
+  #modalDocumento .pd-bloco { padding: 3px 0; line-height: 1.35; }
+  #modalDocumento .pd-linha strong { padding-top: 0; }
+  #modalDocumento .pd-linha span,
+  #modalDocumento .pd-bloco span,
+  #modalDocumento .pd-obs { font-size: 13px; line-height: 1.35; }
+  #modalDocumento .pd-bloco span { margin-top: 0; }
+  #modalDocumento .pd-data { padding: 5px 8px; line-height: 1.3; }
+  #modalDocumento .pd-data span { margin-top: 0; }
+  #modalDocumento .pd-retorno { margin-top: 4px; }
+}
+
+/* ---------- Abertura suave ---------- */
+#modalDocumento.fade { transition: opacity .45s ease-in-out; }
+.modal-backdrop.fade { transition: opacity .3s ease-in-out; }
+
+#modalDocumento.fade .modal-dialog {
+    transform: translateY(8px);
+    transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+}
+
+#modalDocumento.fade.show .modal-dialog { transform: none; }
+</style>
+
+
+<script>
+/* Complementos (não alteram o _scripts.html): data de emissão e impressão */
+(function () {
+  const modal = document.getElementById("modalDocumento");
+  if (!modal) return;
+
+  const emissao = document.getElementById("pdEmissao");
+
+  modal.addEventListener("show.bs.modal", function () {
+    if (emissao) {
+      emissao.textContent = "Gerado em " + new Date().toLocaleString("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+    }
+  });
+
+  document.getElementById("mdBtnImprimir")?.addEventListener("click", function () {
+    const doc = document.getElementById("previewDocumento");
+    if (!doc) return;
+
+    const janela = window.open("", "_blank", "width=1000,height=800");
+    if (!janela) return;
+
+    janela.document.write(
+      '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
+      '<title>Resumo da Cessão</title>' +
+      '<style>@page{margin:12mm}body{margin:0;background:#fff}' +
+      '@media print{ [id=previewDocumento]{background:#fff!important;padding:0!important} }</style>' +
+      '</head><body>' + doc.outerHTML + '</body></html>'
+    );
+    janela.document.close();
+    janela.focus();
+    /* imprime uma única vez, quando a janela terminar de carregar */
+    let impresso = false;
+    const imprimir = () => { if (impresso) return; impresso = true; janela.print(); };
+    janela.onload = imprimir;
+    setTimeout(imprimir, 500);
+  });
+})();
+</script>

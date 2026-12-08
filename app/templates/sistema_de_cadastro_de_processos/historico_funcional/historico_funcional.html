@@ -3,319 +3,708 @@
 {% block title %}Histórico Funcional - Aposentadoria{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3" style="max-width: 100% !important;">
+<style>
+    main > .container {
+        max-width: 1540px !important;
+        width: 92% !important;
+        margin-left: auto;
+        margin-right: auto;
+    }
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="fw-bold text-primary mb-0"><i class="bi bi-file-earmark-person me-2"></i>HISTÓRICO FUNCIONAL DOS SERVIDORES PÚBLICOS</h4>
-        <span class="badge bg-primary fs-6">Processo: {{ processo }}</span>
+    #pagina_historico_funcional {
+        font-size: 0.84rem;
+    }
+    #pagina_historico_funcional .card {
+        margin-bottom: 0.75rem;
+    }
+    #pagina_historico_funcional .card-header {
+        padding: 0.42rem 0.75rem;
+        font-size: 0.86rem;
+    }
+    #pagina_historico_funcional .card-body {
+        padding: 0.65rem 0.75rem;
+    }
+    #pagina_historico_funcional label.hf-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #5c6670;
+        margin-bottom: 0.15rem;
+        text-transform: uppercase;
+    }
+    #pagina_historico_funcional .form-control-sm,
+    #pagina_historico_funcional .form-select-sm {
+        font-size: 0.80rem;
+    }
+    #pagina_historico_funcional table.table {
+        font-size: 0.79rem;
+    }
+    #pagina_historico_funcional table.table th,
+    #pagina_historico_funcional table.table td {
+        padding: 0.30rem 0.42rem;
+        vertical-align: middle;
+    }
+    #pagina_historico_funcional .obs-bloco-card {
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        background: #fff;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    #pagina_historico_funcional .obs-bloco-card.ativo {
+        border-color: #0d6efd;
+        background: #f8fbff;
+    }
+    #preview_sei_documento {
+        background: #fff;
+        color: #000;
+        padding: 24px 32px;
+        border: 1px solid #ced4da;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        max-width: 860px;
+        margin: 0 auto;
+        font-family: Calibri, Arial, sans-serif;
+        font-size: 10pt;
+    }
+    .averb-grupo-card {
+        border: 1px solid #ced4da;
+        border-radius: 0.375rem;
+        margin-bottom: 0.55rem;
+        background: #fff;
+    }
+</style>
+
+<div id="pagina_historico_funcional" class="container-fluid px-2 py-2" style="max-width: 100% !important;">
+
+    <!-- CABEÇALHO E BARRA DE CONTROLE -->
+    <div class="card shadow-sm border-0 rounded-2 overflow-hidden mb-2">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 px-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-file-earmark-person-fill text-warning fs-5"></i>
+                <div>
+                    <div class="fw-bold" style="font-size: 0.96rem;">HISTÓRICO FUNCIONAL — APOSENTADORIA (SEI)</div>
+                    <div class="small text-white-50">
+                        Interessado(a): <strong class="text-white" id="hdr_nome_interessado">{{ servidor.nome_servidor or servidor.nome or '-' }}</strong>
+                        &nbsp;|&nbsp; {{ vinculo_label or 'Vínculo' }}: <strong class="text-white">{{ servidor.numero_vinculo or vinculo_id }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button"
+                        id="btn_link_processo_hf_sei"
+                        onclick="abrirProcessoNoSEIHF(this)"
+                        class="badge bg-primary text-white border-0 px-2 py-1 d-inline-flex align-items-center gap-1"
+                        style="cursor: pointer;"
+                        title="Abrir processo {{ processo }} no SEI">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>Processo: {{ processo }}</span>
+                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.68rem;"></i>
+                </button>
+                <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo, vinculo_id=vinculo_id) }}"
+                   onclick="navegarComLoadingHF(this, 'Abrindo...')"
+                   class="btn btn-sm btn-outline-light fw-semibold">
+                    <i class="bi bi-calculator me-1"></i>Cálculo de Tempo
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body bg-light-subtle py-2 px-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="hf-label d-block">Modelo Oficial do Documento (SEI)</label>
+                    <select id="modelo_documento" class="form-select form-select-sm fw-bold border-primary" onchange="aoAlterarModeloDocumento()">
+                        <option value="prof_mulher">Professora (Mulher) — Modelo 2729</option>
+                        <option value="prof_homem">Professor (Homem) — Modelo 2731</option>
+                        <option value="adm_mulher">Administrativo (Mulher) — Modelo 2406</option>
+                        <option value="adm_homem">Administrativo (Homem) — Modelo 2735</option>
+                        <option value="transposicao">Transposição (AAE) — Modelo 2883</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="hf-label d-block">Tipo de Aposentadoria</label>
+                    <select id="hf_tipo_aposentadoria" class="form-select form-select-sm fw-bold border-info" onchange="aoAlterarTipoAposentadoria()">
+                        <option value="Voluntária">Voluntária</option>
+                        <option value="Compulsória">Compulsória</option>
+                        <option value="Incapacidade">Incapacidade Permanente</option>
+                        <option value="Invalidez">Invalidez</option>
+                        <option value="Judicial">Judicial</option>
+                        <option value="Abono de Permanência">Abono de Permanência</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <div id="resumo_calculo_origem" class="alert alert-info py-1 px-2 mb-0 small d-flex align-items-center justify-content-between gap-2">
+                        <span id="resumo_calculo_texto"><i class="bi bi-info-circle me-1"></i>Carregando dados do Cálculo de Tempo...</span>
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold px-3 rounded-pill text-nowrap" onclick="abrirPreviewSEI(false, this)" title="Abre em janela separada para arrastar ao 2º monitor">
+                        <i class="bi bi-window-stack me-1"></i>Pré-visualizar / Exportar SEI (Janela)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-success fw-bold px-3 rounded-pill shadow-sm text-nowrap" id="btn_salvar_hf_topo" onclick="salvarHistoricoFuncional()">
+                        <i class="bi bi-check-circle-fill me-1"></i>Salvar
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- I - IDENTIFICAÇÃO DO SERVIDOR -->
-    <div class="card shadow-sm mb-4 border-primary">
-        <div class="card-header bg-primary text-white fw-bold py-2">
-            I - IDENTIFICAÇÃO DO SERVIDOR
+    <!-- BANNER COM LINK DO ÚLTIMO DOCUMENTO GERADO NO SEI -->
+    <div id="banner_ultimo_doc_sei" class="alert alert-success alert-dismissible fade show d-none py-2 px-3 mb-2 shadow-sm" role="alert">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <i class="bi bi-check-circle-fill fs-6"></i>
+                <span id="banner_ultimo_doc_msg" class="fw-semibold"></span>
+                <span id="banner_ultimo_doc_links" class="d-inline-flex align-items-center gap-2 flex-wrap"></span>
+            </div>
+            <button type="button" class="btn-close py-2" onclick="document.getElementById('banner_ultimo_doc_sei').classList.add('d-none')" aria-label="Fechar"></button>
         </div>
-        <div class="card-body py-2">
+    </div>
+
+    <!-- I - IDENTIFICAÇÃO -->
+    <div class="card shadow-sm border-primary border-opacity-50">
+        <div class="card-header bg-primary bg-opacity-10 text-primary fw-bold d-flex justify-content-between align-items-center">
+            <span>I – IDENTIFICAÇÃO</span>
+            <span class="badge bg-primary bg-opacity-25 text-primary">Auto-preenchido</span>
+        </div>
+        <div class="card-body">
             <div class="row g-2">
-                <div class="col-md-4">
-                    <label class="extra-small fw-bold">Nome do Servidor</label>
-                    <input type="text" class="form-control form-control-sm" id="nome_servidor" value="{{ servidor.nome or servidor.nome_servidor or '' }}" readonly>
+                <div class="col-md-6">
+                    <label class="hf-label">Cargo Único (Formato Oficial SEI)</label>
+                    <input type="text" class="form-control form-control-sm fw-semibold" id="hf_cargo_unico" placeholder='Ex.: Professor, Classe IV, Nível "E"'>
                 </div>
-                <div class="col-md-2">
-                    <label class="extra-small fw-bold">CPF</label>
-                    <input type="text" class="form-control form-control-sm text-center" id="cpf_servidor" value="{{ servidor.cpf or '' }}" readonly>
+                <div class="col-md-3">
+                    <label class="hf-label" id="lbl_hf_vinculo">{{ vinculo_label or 'Vínculo' }}</label>
+                    <input type="text" class="form-control form-control-sm text-center fw-bold" id="hf_vinculo" value="{{ servidor.numero_vinculo or vinculo_id }}">
                 </div>
-                <div class="col-md-2">
-                    <label class="extra-small fw-bold">Data de Nascimento</label>
-                    <input type="text" class="form-control form-control-sm text-center" id="nasc_servidor" value="{{ servidor.data_nascimento_br or '' }}" readonly>
-                </div>
-                <div class="col-md-2">
-                    <label class="extra-small fw-bold">Matrícula / Vínculo</label>
-                    <input type="text" class="form-control form-control-sm text-center" id="vinculo_servidor" value="{{ servidor.vinculo_id or vinculo_id }}" readonly>
-                </div>
-                <div class="col-md-2">
-                    <label class="extra-small fw-bold">Carga Horária</label>
-                    <input type="text" class="form-control form-control-sm text-center" id="ch_servidor" value="{{ servidor.ch_mensal or '' }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="extra-small fw-bold">Cargo Efetivo / Atual</label>
-                    <input type="text" class="form-control form-control-sm" id="cargo_servidor" value="{{ servidor.cargo_oficial or servidor.cargo_raw or '' }}" readonly>
-                </div>
-                <div class="col-md-4">
-                    <label class="extra-small fw-bold">Lotação / Unidade</label>
-                    <input type="text" class="form-control form-control-sm" id="lotacao_servidor" value="{{ servidor.lotacao or 'SEDUC' }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="extra-small fw-bold">Data de Exercício / Admissão</label>
-                    <input type="text" class="form-control form-control-sm text-center" id="data_exercicio" value="{{ servidor.data_inicio_vinculo or '' }}">
+                <div class="col-md-3">
+                    <label class="hf-label">CPF</label>
+                    <input type="text" class="form-control form-control-sm text-center fw-bold" id="hf_cpf" value="{{ servidor.cpf or '' }}">
                 </div>
             </div>
         </div>
     </div>
 
     <!-- II - EVOLUÇÃO DA SITUAÇÃO FUNCIONAL -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
-            <span>II - EVOLUÇÃO DA SITUAÇÃO FUNCIONAL</span>
-            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaEvolucao()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Linha
-            </button>
+    <div class="card shadow-sm border-secondary border-opacity-50">
+        <div class="card-header bg-secondary bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>II – EVOLUÇÃO DA SITUAÇÃO FUNCIONAL</span>
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-dark dropdown-toggle py-0 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-lightning-charge me-1"></i>Inserir Ato Padrão
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" id="menu_atos_padrao" style="max-height: 320px; overflow-y: auto; font-size: 0.78rem;"></ul>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="sugerirLinhaDoTempoEvolucao()" title="Gera os enquadramentos legais aplicáveis a partir da data de nomeação">
+                    <i class="bi bi-magic me-1"></i>Sugerir Enquadramentos
+                </button>
+                <button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick="adicionarLinhaEvolucao()">
+                    <i class="bi bi-plus-lg me-1"></i>Adicionar Linha
+                </button>
+            </div>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-sm table-bordered table-striped mb-0 text-center align-middle">
-                    <thead class="table-secondary extra-small">
+                <table class="table table-sm table-bordered table-hover mb-0 text-center">
+                    <thead class="table-light">
                         <tr>
-                            <th style="width: 35%;">CARGOS E NÍVEL / REFERÊNCIA</th>
-                            <th style="width: 38%;">ATOS</th>
+                            <th style="width: 30%;">CARGOS</th>
+                            <th style="width: 35%;">ATOS</th>
                             <th style="width: 12%;">REGIME JURÍDICO</th>
-                            <th style="width: 10%;">A PARTIR DE</th>
-                            <th style="width: 5%;">AÇÃO</th>
+                            <th style="width: 11%;">A PARTIR</th>
+                            <th style="width: 12%;">AÇÕES</th>
                         </tr>
                     </thead>
-                    <tbody id="tbody_evolucao_funcional">
-                        <!-- Preenchido via JS -->
-                    </tbody>
+                    <tbody id="tbody_evolucao_funcional"></tbody>
                 </table>
             </div>
         </div>
     </div>
 
-    <!-- III - PERÍODO(S) CELETISTA(S) -->
-    <div class="card shadow-sm mb-4 border-info">
-        <div class="card-header bg-info-subtle fw-bold text-dark py-2">
-            III - PERÍODO(S) CELETISTA(S) TRABALHADO(S) NO ESTADO DE GOIÁS COM FILIAÇÃO NO RGPS
-        </div>
-        <div class="card-body py-2">
-            <div class="table-responsive mb-2">
-                <table class="table table-sm table-bordered mb-0 text-center align-middle">
-                    <thead class="table-light extra-small">
-                        <tr>
-                            <th>Órgão</th>
-                            <th>Cargo / Função</th>
-                            <th>Admissão</th>
-                            <th>Demissão / Mudança Regime</th>
-                            <th>CTC / COMPREV</th>
-                            <th style="width: 50px;">Ação</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody_periodos_celetistas">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                </table>
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarLinhaCeletista()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Período Celetista
-            </button>
-        </div>
-    </div>
+    <!-- SEÇÕES III A XI (OCULTAS NO MODELO TRANSPOSIÇÃO 2883) -->
+    <div id="bloco_secoes_padrao">
 
-    <!-- IV - AVERBAÇÃO DE TEMPO DE SERVIÇO / CONTRIBUIÇÃO -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
-            <span>IV - AVERBAÇÃO DE TEMPO DE SERVIÇO / CONTRIBUIÇÃO</span>
-            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaAverbacao()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Averbação
-            </button>
+        <!-- III - PERÍODO(S) CELETISTA(S) -->
+        <div class="card shadow-sm border-info border-opacity-50">
+            <div class="card-header bg-info bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <span>III – PERÍODO(S) CELETISTA(S) TRABALHADO(S) NO ESTADO DE GOIÁS COM FILIAÇÃO NO RGPS</span>
+                    <div class="fw-normal text-muted" style="font-size: 0.74rem;">(Averbação automática, nos termos do Decreto nº 3.112/1999, artigo 10, § 2º)</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="adicionarLinhaCeletista()">
+                    <i class="bi bi-plus-lg me-1"></i>Adicionar Período
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 16%;">Órgão</th>
+                                <th style="width: 20%;">Cargo/Função</th>
+                                <th style="width: 19%;">Admissão/Enquadramento/Celetista</th>
+                                <th style="width: 17%;">Demissão/Mudança Regime</th>
+                                <th style="width: 16%;">CTC/COMPREV</th>
+                                <th style="width: 12%;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody_periodos_celetistas"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-        <div class="card-body p-0">
+
+        <!-- IV - AVERBAÇÃO DE TEMPO DE SERVIÇO -->
+        <div class="card shadow-sm border-success border-opacity-50">
+            <div class="card-header bg-success bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>IV – AVERBAÇÃO DE TEMPO DE SERVIÇO</span>
+                <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="sincronizarAverbacoesDoCalculo()">
+                        <i class="bi bi-arrow-repeat me-1"></i>Importar do Cálculo
+                    </button>
+                    <button type="button" class="btn btn-sm btn-success py-0 px-2" onclick="adicionarGrupoAverbacao()">
+                        <i class="bi bi-plus-lg me-1"></i>Adicionar Ato / Averbação
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="container_averbacoes_grupos"></div>
+                <div class="d-flex justify-content-end align-items-center gap-3 pt-2 border-top fw-bold text-success">
+                    <span>TOTAL:</span>
+                    <span>Dias: <span id="tot_av_dias">-</span></span>
+                    <span>Anos: <span id="tot_av_anos">-</span></span>
+                    <span>Meses: <span id="tot_av_meses">-</span></span>
+                    <span>Dias: <span id="tot_av_dias_rest">-</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO -->
+        <div class="card shadow-sm border-secondary border-opacity-50">
+            <div class="card-header bg-secondary bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center">
+                <span>V – LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO</span>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="adicionarLinhaLicencaPremio()">
+                    <i class="bi bi-plus-lg me-1"></i>Adicionar Licença-Prêmio
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 53%;">ATO ADMINISTRATIVO</th>
+                                <th style="width: 11%;">TOTAL EM DIAS</th>
+                                <th style="width: 8%;">ANOS</th>
+                                <th style="width: 8%;">MESES</th>
+                                <th style="width: 8%;">DIAS</th>
+                                <th style="width: 12%;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody_licenca_premio"></tbody>
+                        <tfoot class="table-secondary fw-bold">
+                            <tr>
+                                <td class="text-start ps-2">TOTAL</td>
+                                <td id="tot_lp_dias">-</td>
+                                <td id="tot_lp_anos">-</td>
+                                <td id="tot_lp_meses">-</td>
+                                <td id="tot_lp_dias_rest">-</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VI - AFASTAMENTO -->
+        <div class="card shadow-sm border-warning border-opacity-75">
+            <div class="card-header bg-warning bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>VI – AFASTAMENTO</span>
+                <div class="d-flex gap-1 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="adicionarLinhaAfastamento({ ato: 'Despacho nº XX - Concede XX anos de Licença para Tratar de Interesse Particular, a partir de DD/MM/AAAA.' })">+ Concede LIP</button>
+                    <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="adicionarLinhaAfastamento({ ato: 'Despacho nº XX - Prorroga, a partir de DD/MM/AAAA, pelo período de XX anos, a Licença para Tratar de Interesse Particular.' })">+ Prorroga LIP</button>
+                    <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="adicionarLinhaAfastamento({ ato: 'Despacho nº XX - Cancela, a partir de DD/MM/AAAA, o restante da Licença para Tratar de Interesse Particular.' })">+ Cancela LIP</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="sincronizarAfastamentosDoCalculo()">
+                        <i class="bi bi-arrow-repeat me-1"></i>Importar do Cálculo
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick="adicionarLinhaAfastamento()">
+                        <i class="bi bi-plus-lg me-1"></i>Linha Livre
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 53%;">ATO ADMINISTRATIVO</th>
+                                <th style="width: 11%;">TOTAL EM DIAS</th>
+                                <th style="width: 8%;">ANOS</th>
+                                <th style="width: 8%;">MESES</th>
+                                <th style="width: 8%;">DIAS</th>
+                                <th style="width: 12%;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody_afastamentos"></tbody>
+                        <tfoot class="table-secondary fw-bold">
+                            <tr>
+                                <td class="text-start ps-2">TOTAL</td>
+                                <td id="tot_af_dias">-</td>
+                                <td id="tot_af_anos">-</td>
+                                <td id="tot_af_meses">-</td>
+                                <td id="tot_af_dias_rest">-</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VII - DISPOSIÇÃO -->
+        <div class="card shadow-sm border-secondary border-opacity-50">
+            <div class="card-header bg-secondary bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center">
+                <span>VII – DISPOSIÇÃO</span>
+                <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="sincronizarDisposicoesDoCalculo()">
+                        <i class="bi bi-arrow-repeat me-1"></i>Importar do Cálculo
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="adicionarLinhaDisposicao()">
+                        <i class="bi bi-plus-lg me-1"></i>Adicionar Disposição
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 22%;">ATO ADMINISTRATIVO</th>
+                                <th style="width: 22%;">ÓRGÃO DE DESTINO</th>
+                                <th style="width: 14%;">COM ÔNUS PARA ORIGEM</th>
+                                <th style="width: 20%;">PERÍODO(S)</th>
+                                <th style="width: 10%;">TEMPO (DIAS)</th>
+                                <th style="width: 12%;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody_disposicoes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIII - TEMPO DE SERVIÇO APURADO -->
+        <div class="card shadow-sm border-primary border-opacity-50">
+            <div class="card-header bg-primary bg-opacity-10 text-primary fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>VIII – TEMPO DE SERVIÇO APURADO</span>
+                <div class="d-flex gap-1 flex-wrap">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-danger dropdown-toggle py-0 px-2" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-scissors me-1"></i>Inserir Exclusão
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 0.78rem;">
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="adicionarLinhaTempoApurado({ descricao: 'Exclusão de período de XX a XX, sem comprovação de efetivo exercício no magistério' })">Sem comprovação de efetivo exercício no magistério</a></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="adicionarLinhaTempoApurado({ descricao: 'Exclusão de função não amparada pela Lei nº 11.301/2006: XX a XX' })">Função não amparada pela Lei nº 11.301/2006</a></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="adicionarLinhaTempoApurado({ descricao: 'Exclusão de readaptação temporária de função: XX a XX' })">Readaptação temporária de função</a></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="adicionarLinhaTempoApurado({ descricao: 'Exclusão de averbação em função administrativa: XX a XX' })">Averbação em função administrativa</a></li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="sincronizarTempoApuradoDoCalculo()">
+                        <i class="bi bi-arrow-repeat me-1"></i>Sincronizar do Cálculo
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick="adicionarLinhaTempoApurado()">
+                        <i class="bi bi-plus-lg me-1"></i>Adicionar Linha
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 47%;">TEMPO QUE INFLUENCIA NA APOSENTADORIA</th>
+                                <th style="width: 11%;">TOTAL EM DIAS</th>
+                                <th style="width: 8%;">ANOS</th>
+                                <th style="width: 8%;">MESES</th>
+                                <th style="width: 8%;">DIAS</th>
+                                <th style="width: 6%;">Negrito</th>
+                                <th style="width: 12%;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody_tempo_apurado"></tbody>
+                    </table>
+                </div>
+                <div class="p-2 bg-light border-top d-flex align-items-center gap-4 flex-wrap">
+                    <span class="fw-bold text-muted small">ENQUADRAMENTO DO TEMPO APURADO:</span>
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="radio" name="tipo_exercicio_hf" id="radio_ex_magisterio" value="magisterio">
+                        <label class="form-check-label fw-semibold" for="radio_ex_magisterio">( X ) Em efetivo exercício em funções de magistério</label>
+                    </div>
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="radio" name="tipo_exercicio_hf" id="radio_ex_servico" value="servico_prestado" checked>
+                        <label class="form-check-label fw-semibold" for="radio_ex_servico">( X ) De serviço prestado</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IX - VANTAGENS A SEREM INCORPORADAS -->
+        <div class="card shadow-sm border-secondary border-opacity-50">
+            <div class="card-header bg-secondary bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>IX – VANTAGENS A SEREM INCORPORADAS (QUINQUÊNIOS E INCENTIVO FUNCIONAL)</span>
+                <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="sincronizarQuinqueniosDoCalculo()">
+                        <i class="bi bi-arrow-repeat me-1"></i>Importar do Cálculo
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick="adicionarLinhaQuinquenio()">
+                        <i class="bi bi-plus-lg me-1"></i>Adicionar Adicional
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 22%;">Gratificação Adicional</th>
+                                <th style="width: 24%;">Data de Implementação</th>
+                                <th style="width: 18%;">Valor do Adicional (%)</th>
+                                <th style="width: 12%;">Quant. (10%)</th>
+                                <th style="width: 12%;">Quant. (5%)</th>
+                                <th style="width: 12%;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody_quinquenios"></tbody>
+                        <tfoot class="table-info fw-bold">
+                            <tr>
+                                <td>TOTAL</td>
+                                <td>-------------------------------</td>
+                                <td id="tot_qq_perc">0%</td>
+                                <td id="tot_qq_10">-</td>
+                                <td id="tot_qq_5">-</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="p-2 border-top bg-light">
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="checkbox" id="chk_incentivo_funcional" onchange="toggleIncentivoFuncional()">
+                        <label class="form-check-label fw-bold small" for="chk_incentivo_funcional">
+                            Incluir Gratificação de Incentivo Funcional (modelos Administrativos)
+                        </label>
+                    </div>
+                    <div id="box_incentivo_funcional" class="d-none">
+                        <textarea id="txt_incentivo_funcional" class="form-control form-control-sm" rows="2"
+                                  placeholder="Gratificação de Incentivo Funcional (XX%): Despacho nº XX, a partir de XX; ..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- X - OBSERVAÇÃO -->
+        <div class="card shadow-sm border-info border-opacity-75">
+            <div class="card-header bg-info bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>X – OBSERVAÇÃO (CLÁUSULAS OFICIAIS + LIVRES)</span>
+                <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="reaplicarClausulasPadraoPorModelo()">
+                        <i class="bi bi-arrow-repeat me-1"></i>Reaplicar Padrão do Modelo
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick="adicionarObservacaoLivre()">
+                        <i class="bi bi-plus-lg me-1"></i>Parágrafo Livre
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="small text-muted mb-2">
+                    Marque apenas os blocos aplicáveis ao processo e ajuste os detalhes diretamente nos campos abaixo. Os textos já são adaptados ao gênero e aos dados do Cálculo de Tempo.
+                </div>
+                <div id="container_blocos_observacao" class="d-flex flex-column gap-2"></div>
+                <div id="container_observacoes_livres" class="d-flex flex-column gap-2 mt-2"></div>
+            </div>
+        </div>
+
+        <!-- XI - FUNDAMENTAÇÃO LEGAL DA APOSENTADORIA REQUERIDA -->
+        <div class="card shadow-sm border-success border-opacity-75">
+            <div class="card-header bg-success bg-opacity-10 text-success fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>XI – FUNDAMENTAÇÃO LEGAL DA APOSENTADORIA REQUERIDA</span>
+                <div class="form-check form-check-inline mb-0">
+                    <input class="form-check-input" type="checkbox" id="chk_lei_11301" onchange="atualizarSufixoLei11301()">
+                    <label class="form-check-label small fw-bold text-dark" for="chk_lei_11301">Acrescentar "e Lei nº 11.301/2006."</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-md-9">
+                        <label class="hf-label">Selecionar Enquadramento Legal Oficial</label>
+                        <select id="select_fundamentacao_preset" class="form-select form-select-sm" onchange="aplicarFundamentacaoPreset()">
+                            <option value="">— Selecione uma frase oficial (ou edite livremente abaixo) —</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="sincronizarFundamentacaoDoCalculo()">
+                            <i class="bi bi-magic me-1"></i>Puxar Regra do Cálculo
+                        </button>
+                    </div>
+                </div>
+                <textarea id="txt_fundamentacao_legal" class="form-control form-control-sm fw-semibold" rows="3"
+                          placeholder="Sua situação se enquadra..."></textarea>
+            </div>
+        </div>
+
+    </div> <!-- /#bloco_secoes_padrao -->
+
+    <!-- BLOCO DE TRANSPOSIÇÃO (SEMPRE VISÍVEL NO MODELO 2883; OPCIONAL NOS MODELOS ADM) -->
+    <div id="card_bloco_transposicao" class="card shadow-sm border-secondary border-opacity-50 d-none">
+        <div class="card-header bg-secondary bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center">
+            <span>ESCLARECIMENTO E QUADRO DE TRANSPOSIÇÃO (LEIS Nº 11.865/92, 13.910/01 E 14.940/04)</span>
+            <div class="form-check form-switch mb-0" id="wrap_toggle_transposicao">
+                <input class="form-check-input" type="checkbox" id="chk_incluir_transposicao" onchange="toggleCamposTransposicao()">
+                <label class="form-check-label small fw-bold" for="chk_incluir_transposicao">Incluir no Documento</label>
+            </div>
+        </div>
+        <div class="card-body" id="corpo_bloco_transposicao">
+            <textarea id="txt_transposicao" class="form-control form-control-sm mb-2" rows="4"></textarea>
             <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0 text-center align-middle">
-                    <thead class="table-secondary extra-small">
+                <table class="table table-sm table-bordered text-center mb-0">
+                    <thead class="table-light">
                         <tr>
-                            <th>Órgão / Empresa</th>
-                            <th>Cargo / Função</th>
-                            <th>Período (Início - Fim)</th>
-                            <th>Dias</th>
-                            <th>Finalidade / Processo</th>
-                            <th style="width: 50px;">Ação</th>
+                            <th colspan="2">Lei nº 11.865/92</th>
+                            <th colspan="2">Lei nº 13.910/01</th>
+                            <th colspan="2">Lei nº 14.940/04</th>
+                        </tr>
+                        <tr>
+                            <th>Cargo</th><th>Símbolo</th>
+                            <th>Cargo</th><th>Nível</th>
+                            <th>Cargo</th><th>Quadro</th>
                         </tr>
                     </thead>
-                    <tbody id="tbody_averbacoes">
-                        <!-- Preenchido via JS -->
+                    <tbody>
+                        <tr>
+                            <td><input type="text" class="form-control form-control-sm text-center" id="tr_11865_cargo" value="ASG"></td>
+                            <td><input type="text" class="form-control form-control-sm text-center" id="tr_11865_simbolo" value="A-2"></td>
+                            <td><input type="text" class="form-control form-control-sm text-center" id="tr_13910_cargo" value="AAE"></td>
+                            <td><input type="text" class="form-control form-control-sm text-center" id="tr_13910_nivel" value="I"></td>
+                            <td><input type="text" class="form-control form-control-sm text-center" id="tr_14940_cargo" value="AAE"></td>
+                            <td><input type="text" class="form-control form-control-sm text-center" id="tr_14940_quadro" value="Apoio"></td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 
-    <!-- V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
-            <span>V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO</span>
-            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaLicencaPremio()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Licença
+    <!-- INFORMANTE E ASSINATURAS -->
+    {% set ass_sup = assinaturas_padrao[0] if assinaturas_padrao and assinaturas_padrao|length > 0 else {'nome': 'Elisangela Silva Moreira', 'cargo': 'Supervisora de Aposentadoria'} %}
+    {% set ass_ger = assinaturas_padrao[1] if assinaturas_padrao and assinaturas_padrao|length > 1 else {'nome': 'Jaqueline Batista Lago', 'cargo': 'Gerente de Direitos e Vantagens'} %}
+    {% set ass_sgt = assinaturas_padrao[2] if assinaturas_padrao and assinaturas_padrao|length > 2 else {'nome': 'Hudson Amarau de Oliveira', 'cargo': 'Superintendente de Gestão e Desenvolvimento de Pessoas'} %}
+    <div class="card shadow-sm border-secondary border-opacity-50">
+        <div class="card-header bg-secondary bg-opacity-10 text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>INFORMANTE E ASSINATURAS (RODAPÉ SEI)</span>
+            <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" id="btn_salvar_assinaturas_db" onclick="salvarAssinaturasPadraoDB()" title="Atualiza os nomes padrão na tabela ParametroSistema">
+                <i class="bi bi-database-check me-1"></i>Salvar Assinaturas Padrão
             </button>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered table-striped mb-0 text-center align-middle">
-                    <thead class="table-secondary extra-small">
-                        <tr>
-                            <th style="width: 40%;">ATO ADMINISTRATIVO</th>
-                            <th style="width: 15%;">TOTAL EM DIAS</th>
-                            <th style="width: 12%;">ANOS</th>
-                            <th style="width: 12%;">MESES</th>
-                            <th style="width: 12%;">DIAS</th>
-                            <th style="width: 9%;">AÇÃO</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody_licenca_premio">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- VI - AFASTAMENTOS E LICENÇAS SEM REMUNERAÇÃO / FALTAS -->
-    <div class="card shadow-sm mb-4 border-warning">
-        <div class="card-header bg-warning-subtle fw-bold text-dark d-flex justify-content-between align-items-center py-2">
-            <span>VI - AFASTAMENTOS / LICENÇAS SEM REMUNERAÇÃO / FALTAS / SUSPENSÕES</span>
-            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaAfastamento()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Ocorrência
-            </button>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0 text-center align-middle">
-                    <thead class="table-light extra-small">
-                        <tr>
-                            <th>Tipo de Ocorrência</th>
-                            <th>Início</th>
-                            <th>Fim</th>
-                            <th>Dias</th>
-                            <th>Fundamentação / Ato</th>
-                            <th style="width: 50px;">Ação</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody_afastamentos">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- VII - ALTERAÇÃO DE CARGA HORÁRIA / MODULAÇÃO -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
-            <span>VII - ALTERAÇÃO DE CARGA HORÁRIA / MODULAÇÃO / DEDICAÇÃO EXCLUSIVA</span>
-            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaModulacao()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Alteração
-            </button>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0 text-center align-middle">
-                    <thead class="table-secondary extra-small">
-                        <tr>
-                            <th>Carga Horária</th>
-                            <th>Vigência (Início - Fim)</th>
-                            <th>Ato / Portaria</th>
-                            <th>Observação</th>
-                            <th style="width: 50px;">Ação</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody_modulacao">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- VIII - GRATIFICAÇÃO ADICIONAL POR TEMPO DE SERVIÇO (QUINQUÊNIOS) -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
-            <span>VIII - GRATIFICAÇÃO ADICIONAL POR TEMPO DE SERVIÇO (QUINQUÊNIOS)</span>
-            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaQuinquenio()">
-                <i class="bi bi-plus-circle me-1"></i>Adicionar Quinquênio
-            </button>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0 text-center align-middle">
-                    <thead class="table-secondary extra-small">
-                        <tr>
-                            <th>Adicional / Quinquênio</th>
-                            <th>Data Aquisitiva</th>
-                            <th>Percentual (%)</th>
-                            <th>Ato Administrativo</th>
-                            <th style="width: 50px;">Ação</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody_quinquenios">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- IX - SITUAÇÃO DISCIPLINAR / PAD / SINDICÂNCIA -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark py-2">
-            IX - SITUAÇÃO DISCIPLINAR / PAD / SINDICÂNCIA
-        </div>
-        <div class="card-body py-2">
-            <div class="row g-2">
+        <div class="card-body">
+            <div class="row g-2 mb-2">
                 <div class="col-md-4">
-                    <label class="extra-small fw-bold">Possui PAD / Sindicância em andamento?</label>
-                    <select class="form-select form-select-sm" id="possui_pad">
-                        <option value="Não">Não consta registros</option>
-                        <option value="Sim">Sim (Descrever abaixo)</option>
-                    </select>
+                    <label class="hf-label">Informante</label>
+                    <input type="text" class="form-control form-control-sm fw-semibold" id="hf_informante" value="{{ usuario_nome or '' }}" placeholder="Nome do informante">
                 </div>
-                <div class="col-md-8">
-                    <label class="extra-small fw-bold">Detalhamento Disciplinar</label>
-                    <input type="text" class="form-control form-control-sm" id="detalhe_pad" placeholder="Informar nº do processo disciplinar ou despacho de liquidação se houver...">
+                <div class="col-md-8 d-flex align-items-end">
+                    <small class="text-muted">No documento SEI será exibido: <em>"Data da Assinatura Eletrônica. | Informante: &lt;nome&gt;"</em></small>
+                </div>
+            </div>
+            <div class="row g-2" id="box_assinaturas_oficiais">
+                <div class="col-md-4">
+                    <label class="hf-label">Supervisora (ParametroSistema)</label>
+                    <input type="text" class="form-control form-control-sm mb-1" id="ass_1_nome" value="{{ ass_sup.nome }}">
+                    <input type="text" class="form-control form-control-sm" id="ass_1_cargo" value="{{ ass_sup.cargo }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="hf-label">Gerente (ParametroSistema)</label>
+                    <input type="text" class="form-control form-control-sm mb-1" id="ass_2_nome" value="{{ ass_ger.nome }}">
+                    <input type="text" class="form-control form-control-sm" id="ass_2_cargo" value="{{ ass_ger.cargo }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="hf-label">Superintendente (ParametroSistema)</label>
+                    <input type="text" class="form-control form-control-sm mb-1" id="ass_3_nome" value="{{ ass_sgt.nome }}">
+                    <input type="text" class="form-control form-control-sm" id="ass_3_cargo" value="{{ ass_sgt.cargo }}">
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- X - OBSERVAÇÃO / RESSALVAS -->
-    <div class="card shadow-sm mb-4 border-info">
-        <div class="card-header bg-info-subtle fw-bold text-dark py-2">
-            X - OBSERVAÇÃO / RESSALVAS
+    <!-- BARRA DE AÇÕES (RODAPÉ) -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 mb-4 pt-2 border-top">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a id="btn_voltar_aposentadoria_hf"
+               href="javascript:void(0)"
+               onclick="voltarParaAposentadoriaComLoading(this)"
+               class="btn btn-sm btn-outline-secondary fw-bold px-3 rounded-pill">
+                <i class="bi bi-arrow-left me-1"></i>Voltar
+            </a>
+            <a id="btn_voltar_calculo_hf"
+               href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo, vinculo_id=vinculo_id) }}"
+               onclick="navegarComLoadingHF(this, 'Abrindo Cálculo...')"
+               class="btn btn-sm btn-outline-dark fw-bold px-3 rounded-pill">
+                <i class="bi bi-calculator me-1"></i>Voltar ao Cálculo de Tempo
+            </a>
         </div>
-        <div class="card-body p-2">
-            <textarea id="observacoes_finais" class="form-control border-0" rows="5" placeholder="Insira as observações pertinentes a PAD, previdência complementar, averbações e decisões judiciais aqui..."></textarea>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-primary fw-bold px-3 rounded-pill" onclick="abrirPreviewSEI(false, this)" title="Abre em janela separada para arrastar ao 2º monitor">
+                <i class="bi bi-window-stack me-1"></i>Pré-visualizar / Exportar SEI (Janela)
+            </button>
+            <button type="button" class="btn btn-sm btn-success fw-bold px-4 rounded-pill shadow-sm" id="btn_salvar_hf_rodape" onclick="salvarHistoricoFuncional()">
+                <i class="bi bi-check-circle-fill me-1"></i>Salvar Histórico Funcional
+            </button>
         </div>
     </div>
 
-    <!-- XI - RESPONSÁVEL PELA EMISSÃO -->
-    <div class="card shadow-sm mb-4 border-secondary">
-        <div class="card-header bg-light fw-bold text-dark py-2">
-            XI - IDENTIFICAÇÃO DO RESPONSÁVEL PELA EMISSÃO
-        </div>
-        <div class="card-body py-2">
-            <div class="row g-2">
-                <div class="col-md-3">
-                    <label class="extra-small fw-bold">Data da Emissão</label>
-                    <input type="date" class="form-control form-control-sm" id="data_emissao">
-                </div>
-                <div class="col-md-6">
-                    <label class="extra-small fw-bold">Nome do Responsável / Servidor</label>
-                    <input type="text" class="form-control form-control-sm" id="nome_responsavel" placeholder="Nome do responsável">
-                </div>
-                <div class="col-md-3">
-                    <label class="extra-small fw-bold">Matrícula</label>
-                    <input type="text" class="form-control form-control-sm" id="matricula_responsavel" placeholder="Matrícula">
+</div>
+
+<!-- MODAL POPUP: ADICIONAR LINHA ACIMA OU ABAIXO -->
+<div class="modal fade" id="modalPosicaoNovaLinha" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content shadow border-0">
+            <div class="modal-header bg-primary text-white py-2 px-3">
+                <h6 class="modal-title fw-bold mb-0">
+                    <i class="bi bi-plus-circle me-1"></i>Adicionar Linha
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body text-center py-3 px-3">
+                <p class="mb-3 fw-semibold text-secondary small">Deseja adicionar a nova linha acima ou abaixo?</p>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="confirmarInserirLinhaRelativa('acima')">
+                        <i class="bi bi-arrow-bar-up me-1"></i>Adicionar Acima
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="confirmarInserirLinhaRelativa('abaixo')">
+                        <i class="bi bi-arrow-bar-down me-1"></i>Adicionar Abaixo
+                    </button>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- BOTÕES DE AÇÃO -->
-    <div class="d-flex justify-content-end gap-2 mb-4">
-        <button type="button" class="btn btn-secondary" onclick="window.history.back()">Voltar</button>
-        <button type="button" class="btn btn-success fw-bold" onclick="salvarHistoricoFuncional()">
-            <i class="bi bi-save me-1"></i>Salvar Histórico Funcional
-        </button>
+<!-- MODAL POPUP: SUCESSO AO GERAR DOCUMENTO NO SEI -->
+<div class="modal fade" id="modalSucessoSEI" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0">
+            <div class="modal-header bg-success text-white py-2 px-3">
+                <h6 class="modal-title fw-bold mb-0">
+                    <i class="bi bi-check-circle-fill me-1"></i>Documento Inserido no SEI
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body py-3 px-3">
+                <p id="modal_sucesso_sei_msg" class="mb-3 fw-semibold text-dark"></p>
+                <div id="modal_sucesso_sei_links" class="d-grid gap-2"></div>
+            </div>
+            <div class="modal-footer py-2 px-3 bg-light">
+                <button type="button" class="btn btn-sm btn-secondary fw-semibold" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
     </div>
-
 </div>
 
 {% include "sistema_de_cadastro_de_processos/historico_funcional/_scripts.html" %}

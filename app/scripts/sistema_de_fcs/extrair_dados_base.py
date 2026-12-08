@@ -1,4 +1,5 @@
 import os
+import logging
 import pandas as pd
 import numpy as np
 from datetime import datetime
@@ -116,7 +117,7 @@ def extrair_dados_excel(mes: int = None, ano: int = None) -> list:
         return dados_normalizados
 
     except Exception as e:
-        print(f"[BASE] ERRO ao extrair dados: {e}")
+        logging.error(f"[BASE] Erro ao extrair dados da planilha: {e}", exc_info=True)
         return []
 
 

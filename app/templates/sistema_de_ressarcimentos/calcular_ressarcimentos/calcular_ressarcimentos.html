@@ -3,1167 +3,1388 @@
 
 {% block content %}
 
-<style>.container {max-width: 99%;}</style>
-
 <style>
+/* =========================================================
+   VARIÁVEIS
+========================================================= */
+:root {
+    --sidebar-width: 280px;
 
+    --primary: #14b31c;
+    --primary-dark: #0c832a;
+    --primary-light: #e8f5e9;
 
-.content{
-    flex:1;
-    display:flex;
-    flex-direction:column;
-    min-width:0;
-    margin-right:80px;
+    --success: #16a34a;
+    --warning: #f59e0b;
+    --danger: #dc2626;
+    --info: #2563eb;
+
+    --background: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border: #e2e8f0;
+
+    --text: #0f172a;
+    --text-light: #64748b;
+    --text-muted: #94a3b8;
+
+    --hover-bg: #f3f8f4;
+
+    --shadow-sm: 0 4px 12px rgba(15, 23, 42, .05);
+    --shadow: 0 10px 25px rgba(15, 23, 42, .07);
+    --shadow-lg: 0 16px 35px rgba(15, 23, 42, .10);
+
+    --green-gradient: linear-gradient(135deg, #0d9b09, #34b314);
+
+    /* novos tokens (padrão cadastro/consulta/renovação) */
+    --grafite: #218b1b;
+    --grafite-gradient:
+        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
+    --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    --step-bg: #34b314;
+    --step-text: #ffffff;
+    --titulo-secao: #218b1b;
 }
 
-/* =====================================================
-   ROOT (VARIÁVEIS BASE)
-===================================================== */
+/* =========================================================
+   DARK MODE
+========================================================= */
+body.dark-mode {
+    --background: #0f172a;
+    --surface: #111827;
+    --surface-soft: #1e293b;
+    --border: #273449;
 
-:root{
+    --text: #f8fafc;
+    --text-light: #94a3b8;
+    --text-muted: #64748b;
 
-    --sidebar-width:290px;
+    --hover-bg: #1e293b;
 
-    --primary:#14b31c;
-    --primary-dark:#0c832a;
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, .20);
+    --shadow: 0 10px 25px rgba(0, 0, 0, .30);
+    --shadow-lg: 0 16px 35px rgba(0, 0, 0, .40);
 
-    --success:#16a34a;
-    --warning:#f59e0b;
-    --danger:#dc2626;
-
-    --background:#f5f7fb;
-    --surface:#ffffff;
-
-    --border:#e2e8f0;
-
-    --text:#0f172a;
-    --text-light:#64748b;
-
-    --hover-bg:#eff6ff;
-    --active-bg:#dbeafe;
-
-    --shadow:0 10px 25px rgba(15,23,42,.05);
-
-    --container-cadastro:#e8f5e9;
+    --step-bg: #34b314;
+    --step-text: #0f172a;
+    --titulo-secao: #4ade80;
 }
 
-/* =====================================================
-   DARK MODE (SÓ ALTERA VARIÁVEIS)
-===================================================== */
-
-body.dark-mode{
-
-    --background:#0f172a;
-    --surface:#111827;
-
-    --border:#1f2937;
-
-    --text:#f8fafc;
-    --text-light:#94a3b8;
-
-    --hover-bg:#1e293b;
-    --active-bg:#334155;
-
-    --container-cadastro:#18261a;
-
-    --shadow:0 10px 25px rgba(0,0,0,.35);
-}
-
-/* =====================================================
+/* =========================================================
    GLOBAL
-===================================================== */
+========================================================= */
+.container { max-width: 99%; }
 
-body{
-    margin:0;
-    background:var(--background);
-    color:var(--text);
-    font-family:Inter, Segoe UI, sans-serif;
-    overflow-x:hidden;
-
-    transition:background .3s ease, color .3s ease;
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", sans-serif;
+    overflow-x: hidden;
+    transition: background .3s ease, color .3s ease;
 }
 
-a{
-    text-decoration:none;
+a { text-decoration: none; }
+
+.cr-mono {
+    font-family: var(--mono) !important;
+    letter-spacing: .3px;
 }
 
-.wrapper{
-    display:flex;
-    min-height:100vh;
-}
-
-/* =====================================================
-   SIDEBAR
-===================================================== */
-
-.sidebar {
-
-    width: var(--sidebar-width);
-
-    min-height: 100vh;
-
-    background:
-        linear-gradient(
-            180deg,
-            #ffffff 0%,
-            #fafafa 100%
-        );
-
-    border-right: 1px solid #e8ecef;
-
+/* =========================================================
+   LAYOUT
+========================================================= */
+.ressarcimento-wrapper {
     display: flex;
-
-    flex-direction: column;
-
-    flex-shrink: 0;
-
-    box-shadow:
-        4px 0 20px rgba(0,0,0,.04);
-
-    transition: .3s ease;
-
+    width: 100%;
+    min-height: 100vh;
 }
 
-
-
-/* =====================================================
-   HEADER
-===================================================== */
-
+/* =========================================================
+   SIDEBAR (inalterado)
+========================================================= */
+.sidebar {
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
+    min-height: 100vh;
+    background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+    border-right: 1px solid #e8ecef;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, .04);
+    transition: .3s ease;
+}
 
 .sidebar-header {
-
     padding: 28px 24px;
-
     border-bottom: 1px solid #edf1f4;
-
 }
 
-
-
-/* LOGO */
-
 .sidebar-logo {
-
+    margin: 0;
     font-size: 22px;
     font-weight: 700;
     letter-spacing: 2px;
     color: var(--primary);
     text-transform: uppercase;
-
 }
-
-
-
-/* SUBTITULO */
 
 .sidebar-subtitle {
-
-    margin-top: 6px;
-
+    margin: 6px 0 0;
     font-size: 12px;
-
+    line-height: 1.5;
     color: #8b949e;
-
 }
-
-
-
-/* =====================================================
-   MENU
-===================================================== */
-
 
 .sidebar-menu {
-
+    flex: 1;
     padding: 18px;
-
     overflow-y: auto;
-
-    flex:1;
-
 }
-
-
-
-/* =====================================================
-   SEÇÕES
-===================================================== */
-
 
 .sidebar-section h2 {
-
     margin: 24px 0 10px;
-
     padding-left: 12px;
-
     font-size: 11px;
-
     font-weight: 700;
-
     letter-spacing: 1.5px;
-
     color: #9aa5b1;
-
     text-transform: uppercase;
-
 }
 
-
-
-/* =====================================================
-   LINKS
-===================================================== */
-
+.sidebar-section:first-child h2 { margin-top: 4px; }
 
 .sidebar-link {
-
     position: relative;
-
-    display:flex;
-
-    align-items:center;
-
-    gap:14px;
-
-
-    padding:13px 16px;
-
-
-    margin-bottom:8px;
-
-
-    border-radius:14px;
-
-
-    text-decoration:none;
-
-
-    color:#374151;
-
-
-    transition:
-        background .25s ease,
-        transform .25s ease,
-        color .25s ease;
-
-
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    margin-bottom: 7px;
+    border-radius: 13px;
+    color: #374151;
+    transition: background .25s ease, transform .25s ease, color .25s ease;
 }
-
-
-
-/* HOVER */
 
 .sidebar-link:hover {
-
-    background:#f3f8f4;
-
-    color:var(--primary);
-
-    transform:translateX(5px);
-
+    background: var(--hover-bg);
+    color: var(--primary);
+    transform: translateX(4px);
 }
-
-
-
-/* ITEM ATIVO */
 
 .sidebar-link.active {
-
-
-    background:
-        linear-gradient(
-            90deg,
-            rgba(20,179,28,.15),
-            rgba(20,179,28,.05)
-        );
-
-
-    color:var(--primary);
-
-
-    font-weight:700;
-
-
+    background: linear-gradient(90deg, rgba(20, 179, 28, .15), rgba(20, 179, 28, .04));
+    color: var(--primary);
+    font-weight: 700;
 }
-
-
-
-/* BARRA LATERAL DO ATIVO */
 
 .sidebar-link.active::before {
-
-
-    content:"";
-
-
-    position:absolute;
-
-
-    left:-18px;
-
-
-    top:10px;
-
-
-    width:5px;
-
-
-    height:32px;
-
-
-    border-radius:10px;
-
-
-    background:var(--primary);
-
-
+    content: "";
+    position: absolute;
+    left: -18px;
+    top: 9px;
+    width: 5px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--primary);
 }
-
-
-
-/* =====================================================
-   ICONES
-===================================================== */
-
 
 .sidebar-link i {
-
-
-    width:38px;
-
-
-    height:38px;
-
-
-    display:flex;
-
-
-    align-items:center;
-
-
-    justify-content:center;
-
-
-    border-radius:12px;
-
-
-    background:#f5f6f8;
-
-
-    color:#6b7280;
-
-
-    font-size:18px;
-
-
-    transition:.25s ease;
-
-
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: #f5f6f8;
+    color: #6b7280;
+    font-size: 18px;
+    transition: .25s ease;
 }
-
-
-
-/* ICONE ATIVO */
 
 .sidebar-link.active i {
-
-
-    background:
-        linear-gradient(
-            135deg,
-            #14b31c,
-            #70e879
-        );
-
-
-    color:white;
-
-
-    box-shadow:
-
-        0 8px 18px rgba(20,179,28,.30);
-
-
+    background: linear-gradient(135deg, #14b31c, #70e879);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(20, 179, 28, .30);
 }
 
+.sidebar-link:hover i { transform: scale(1.06) rotate(-4deg); }
 
+.sidebar-menu::-webkit-scrollbar { width: 6px; }
+.sidebar-menu::-webkit-scrollbar-track { background: transparent; }
+.sidebar-menu::-webkit-scrollbar-thumb { background: #d5dadd; border-radius: 10px; }
+.sidebar-menu::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
-/* HOVER ICONE */
-
-.sidebar-link:hover i {
-
-
-    transform:
-
-        scale(1.08)
-
-        rotate(-5deg);
-
-
+/* =========================================================
+   CONTENT / MAIN
+========================================================= */
+.content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
 }
 
-
-
-/* =====================================================
-   FOOTER SIDEBAR (CASO USE)
-===================================================== */
-
-
-.sidebar-footer {
-
-
-    padding:18px;
-
-
-    border-top:1px solid #edf1f4;
-
-
+.main {
+    width: 100%;
+    padding: 28px;
+    animation: pageEnter .45s ease;
 }
 
-
-
-/* =====================================================
-   SCROLLBAR
-===================================================== */
-
-
-.sidebar-menu::-webkit-scrollbar {
-
-
-    width:6px;
-
-
+@keyframes pageEnter {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
-
-
-.sidebar-menu::-webkit-scrollbar-track {
-
-
-    background:transparent;
-
-
+/* =========================================================
+   HERO
+========================================================= */
+.hero-calculo {
+    position: relative;
+    overflow: hidden;
+    min-height: 165px;
+    border-radius: 18px;
+    background: var(--grafite-gradient);
+    color: #ffffff;
+    box-shadow: 0 14px 30px rgba(20, 179, 28, .20);
 }
 
-
-
-.sidebar-menu::-webkit-scrollbar-thumb {
-
-
-    background:#d5dadd;
-
-
-    border-radius:10px;
-
-
+/* grade "tech" */
+.hero-calculo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
 }
 
-
-
-.sidebar-menu::-webkit-scrollbar-thumb:hover {
-
-
-    background:var(--primary);
-
-
+/* linha luminosa inferior */
+.hero-calculo::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
 }
 
-
-
-/* =====================================================
-   RESPONSIVIDADE
-===================================================== */
-
-
-@media(max-width:900px){
-
-
-    .sidebar {
-
-        width:80px;
-
-    }
-
-
-    .sidebar-logo,
-    .sidebar-subtitle,
-    .sidebar-section h2,
-    .sidebar-link span {
-
-        display:none;
-
-    }
-
-
-    .sidebar-link {
-
-        justify-content:center;
-
-        padding:12px;
-
-    }
-
-
-    .sidebar-link i {
-
-        margin:0;
-
-    }
-
-
+.hero-calculo-content {
+    position: relative;
+    z-index: 1;
+    min-height: 165px;
+    padding: 28px 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
 }
 
-/* =====================================================
-   CONTENT
-===================================================== */
+.hero-calculo-text { max-width: 800px; }
 
-.content{
-    flex:1;
-    display:flex;
-    flex-direction:column;
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    margin-bottom: 10px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, .10);
+    border: 1px solid rgba(255, 255, 255, .18);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
 }
 
-/* =====================================================
-   TOPBAR
-===================================================== */
-
-.topbar{
-    background:var(--surface);
-    border-bottom:1px solid var(--border);
-    height:75px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:0 25px;
+.hero-calculo h2 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
 }
 
-.page-title{
-    font-size:22px;
-    font-weight:700;
+.hero-calculo p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    opacity: .85;
 }
 
-.page-subtitle{
-    font-size:12px;
-    color:var(--text-light);
+.hero-calculo-icon {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(6px);
+    color: rgba(255, 255, 255, .85);
+    font-size: 48px;
 }
 
-/* BOTÃO TEMA */
-.theme-toggle{
-    width:42px;
-    height:42px;
-    border-radius:50%;
-    border:none;
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:18px;
-    background:#f8fafc;
-    transition:.3s;
+/* =========================================================
+   CARD PRINCIPAL
+========================================================= */
+.sgdp-card {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: border-color .2s ease, box-shadow .2s ease;
 }
 
-body.dark-mode .theme-toggle{
-    background:#1f2937;
-    color:#fff;
+/* barra lateral em gradiente */
+.sgdp-card::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 4px;
+    z-index: 2;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #34b314, #0d9b09);
 }
 
-/* =====================================================
-   MAIN
-===================================================== */
-
-.main{
-    padding:30px;
-    animation:pageEnter .45s ease;
+.sgdp-card:focus-within {
+    border-color: rgba(33, 165, 27, .55);
+    box-shadow: 0 0 0 4px rgba(33, 165, 27, .08), var(--shadow);
 }
 
-@keyframes pageEnter{
-    from{opacity:0; transform:translateY(15px);}
-    to{opacity:1; transform:translateY(0);}
+.sgdp-card-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    color: var(--titulo-secao);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
 }
 
-/* =====================================================
-   CARDS
-===================================================== */
-
-.card-sgdp{
-    border:none;
-    border-radius:20px;
-    background:var(--surface);
-    box-shadow:var(--shadow);
+.cr-step {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--step-text);
+    background: var(--step-bg);
+    border-radius: 6px;
+    padding: 3px 7px;
+    margin-right: 8px;
 }
 
-/* =====================================================
-   KPI
-===================================================== */
-
-.kpi-card{
-    border:none;
-    border-radius:20px;
-    background:var(--surface);
-    box-shadow:var(--shadow);
-    transition:.3s;
+.cr-tag {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    padding: 3px 10px;
+    border-radius: 20px;
+    color: var(--text-light);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
 }
 
-.kpi-card:hover{
-    transform:translateY(-5px);
+.sgdp-card-body { padding: 20px; }
+
+/* subtítulos internos */
+.cr-subtitulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: .6px;
 }
 
-.kpi-number{
-    font-size:42px;
-    font-weight:700;
+.cr-subtitulo::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
 }
 
-/* =====================================================
-   CONTAINER CADASTRO
-===================================================== */
+.cr-grupo { margin-bottom: 14px; }
 
-.res-container-cadastro{
-    width:100%;
-    max-width:95%;
-    margin:0 auto;
-    padding:12px;
-    background:var(--container-cadastro);
-    border-radius:12px;
+/* bloco destacado: seleção do cálculo */
+.cr-grupo-destaque {
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(33, 165, 27, .06);
+    border: 1px dashed rgba(33, 165, 27, .40);
 }
 
-/* =====================================================
-   RESPONSIVO
-===================================================== */
-
-@media(max-width:991px){
-    .sidebar{
-        width:100%;
-        height:auto;
-    }
-
-    .wrapper{
-        flex-direction:column;
-    }
+/* =========================================================
+   FORMULÁRIOS
+========================================================= */
+.form-floating > .form-control,
+.form-floating > .form-select {
+    min-height: 52px;
+    border-color: var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    transition: border-color .2s ease, box-shadow .2s ease;
 }
 
-</style>
+.form-floating > textarea.form-control { min-height: 100px; }
 
-<!-- Estilo padrão dos botões -->
-<style>
+.form-floating > .form-control:focus,
+.form-floating > .form-select:focus {
+    border-color: rgba(20, 179, 28, .60);
+    box-shadow: 0 0 0 .22rem rgba(20, 179, 28, .15);
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.form-floating > label {
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+.form-control:disabled,
+.form-select:disabled {
+    background-color: var(--surface-soft);
+    color: var(--text);
+    font-weight: 400;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+.selectNome { height: 38px; }
+
+/* =========================================================
+   BOTÕES PADRÃO
+========================================================= */
 .btn-padrao {
-  font-size: 0.875rem;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 10px;
-  color: #fff;
-  border: none;
-  transition: all .25s ease;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    min-height: 38px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .12);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
 }
 
 .btn-padrao:hover {
-  transform: scale(1.05);
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .16);
 }
 
-#selectNome {
+.btn-padrao:active { transform: translateY(0); }
+
+.btn-relatorio-proventos {
+    background: linear-gradient(135deg, #0d9b09, #34b314);
+    box-shadow: 0 6px 16px rgba(33, 165, 27, .28);
+}
+
+.btn-relatorio-descontos {
+    background: linear-gradient(135deg, #eebe22, #ee9d08);
+    color: #1f1f1f;
+}
+
+.btn-calcular {
+    background: linear-gradient(135deg, #1565c0, #1e88e5);
+    box-shadow: 0 6px 16px rgba(30, 136, 229, .25);
+}
+
+.btn-salvar {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, .25);
+}
+
+body.dark-mode .btn-salvar {
+    background: linear-gradient(135deg, #475569, #334155);
+}
+
+/* =========================================================
+   BOTÕES DE AÇÃO DA CESSÃO
+========================================================= */
+.acoes-cessao {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.btn-limpar-calculo {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.btn-limpar-calculo:hover {
+    background: #fff7ed;
+    border-color: #f59e0b;
+    color: #b45309;
+}
+
+.btn-atualizar-processo {
+    background: linear-gradient(135deg, #1565c0, #0d47a1);
+    border: none;
+    border-radius: 10px;
+    color: #ffffff;
+    font-weight: 600;
+    transition: all .2s ease;
+    box-shadow: 0 6px 16px rgba(30, 136, 229, .25);
+}
+
+.btn-atualizar-processo:hover {
+    background: linear-gradient(135deg, #0d47a1, #0a2f6e);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(30, 136, 229, .32);
+}
+
+.btn-atualizar-processo:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 5px rgba(37, 99, 235, .20);
+}
+
+/* =========================================================
+   VALORES
+========================================================= */
+.valores-scroll {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #21a51b transparent;
+}
+
+.valores-scroll::-webkit-scrollbar { height: 8px; }
+.valores-scroll::-webkit-scrollbar-thumb { background: #21a51b; border-radius: 10px; }
+
+/* colunas idênticas às originais (o script monta as linhas nessa grade) */
+.valores-header {
+    min-width: 1280px;
+    display: grid;
+    grid-template-columns: 70px 150px 100px 130px 130px 150px 140px 190px 170px 210px;
+    align-items: center;
+    padding: 12px 0;
+    margin-bottom: 4px;
+    background: var(--grafite);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.valores-header div { text-align: center; }
+
+#containerExibir {
+    min-width: 1280px;
+    padding: 0 0 4px;
+}
+
+/* estado vazio enquanto o script não preenche */
+#containerExibir:empty::before {
+    content: "Selecione os dados da cessão e clique em “Calcular Valores”.";
+    display: block;
+    padding: 34px 16px;
+    text-align: center;
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+/* =========================================================
+   AÇÕES DOS VALORES
+========================================================= */
+.valores-acoes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+}
+
+.valores-acoes-esquerda,
+.valores-acoes-direita {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cr-acoes-rotulo {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    margin-right: 4px;
+}
+
+/* =========================================================
+   MODAL PDF
+========================================================= */
+#modalPdf .modal-content {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+}
+
+#modalPdf .modal-header {
+    position: relative;
+    gap: 12px;
+    border: 0;
+    background: var(--grafite-gradient);
+    color: #ffffff;
+}
+
+#modalPdf .modal-header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+}
+
+#modalPdf .cr-modal-icon {
+    width: 38px;
     height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .10);
+    border: 1px solid rgba(255, 255, 255, .18);
+}
+
+#modalPdf .modal-title {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+}
+
+#modalPdf .modal-body {
+    height: 80vh;
+    padding: 0;
+    background: var(--surface-soft);
+}
+
+#pdfFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* =========================================================
+   MODAL DE ALERTA
+========================================================= */
+.modal-alerta {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    background: rgba(15, 23, 42, .55);
+    backdrop-filter: blur(4px);
+}
+
+.modal-alerta.ativo { display: flex; }
+
+.modal-alerta-conteudo {
+    position: relative;
+    width: 100%;
+    max-width: 450px;
+    padding: 30px;
+    border-radius: 16px;
+    box-sizing: border-box;
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+    overflow: hidden;
+    animation: aparecerAlerta .2s ease;
+}
+
+.modal-alerta-conteudo::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+@keyframes aparecerAlerta {
+    from { opacity: 0; transform: translateY(-15px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-alerta-icone {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(245, 158, 11, .12);
+    border: 1px solid rgba(245, 158, 11, .30);
+    color: #f59e0b;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.modal-alerta-texto h3 {
+    margin: 0 0 10px;
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.modal-alerta-texto p {
+    margin: 0;
+    color: var(--text-light);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.modal-alerta-botao {
+    min-width: 110px;
+    margin-top: 24px;
+    padding: 10px 24px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--grafite);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease;
+}
+
+.modal-alerta-botao:hover {
+    background: #000000;
+    transform: translateY(-1px);
+}
+
+body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
+
+/* =========================================================
+   VOLTAR
+========================================================= */
+.page-footer {
+    display: flex;
+    justify-content: flex-start;
+    padding: 4px 0 20px;
+}
+
+.btn-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background .2s ease, transform .2s ease;
+}
+
+.btn-voltar:hover {
+    background: rgba(20, 179, 28, .08);
+    color: var(--primary-dark);
+    transform: translateX(-2px);
+}
+
+.btn-voltar img { width: 20px; height: 20px; }
+
+/* =========================================================
+   RESPONSIVIDADE
+========================================================= */
+@media (max-width: 1200px) {
+    :root { --sidebar-width: 240px; }
+    .main { padding: 22px; }
+    .hero-calculo h2 { font-size: 28px; }
+}
+
+@media (max-width: 992px) {
+    .ressarcimento-wrapper { flex-direction: column; }
+
+    .sidebar {
+        width: 100%;
+        min-width: 100%;
+        min-height: auto;
+        border-right: 0;
+        border-bottom: 1px solid #e8ecef;
+    }
+
+    .sidebar-header { padding: 18px 22px; }
+
+    .sidebar-menu {
+        display: flex;
+        gap: 8px;
+        padding: 10px 18px;
+        overflow-x: auto;
+    }
+
+    .sidebar-section { display: contents; }
+    .sidebar-section h2 { display: none; }
+    .sidebar-link { min-width: max-content; margin-bottom: 0; }
+    .sidebar-link.active::before { display: none; }
+
+    .hero-calculo-content { padding: 24px; }
+
+    .valores-acoes { align-items: flex-start; flex-direction: column; }
+    .valores-acoes-esquerda,
+    .valores-acoes-direita { width: 100%; }
+}
+
+@media (max-width: 768px) {
+    .main { padding: 18px; }
+
+    .hero-calculo-content { min-height: 0; padding: 24px; }
+    .hero-calculo h2 { font-size: 25px; }
+    .hero-calculo p { font-size: 13px; }
+    .hero-calculo-icon { display: none; }
+
+    .cr-tag { display: none; }
+
+    .acoes-cessao { justify-content: stretch; flex-wrap: wrap; }
+    .acoes-cessao .btn { flex: 1; }
+
+    .valores-acoes-esquerda,
+    .valores-acoes-direita { flex-wrap: wrap; }
+    .valores-acoes .btn-padrao { flex: 1; }
+    .cr-acoes-rotulo { width: 100%; }
+}
+
+@media (max-width: 576px) {
+    .sidebar-menu { padding: 8px 12px; }
+    .sidebar-link { padding: 9px 11px; gap: 8px; }
+    .sidebar-link i { width: 32px; height: 32px; font-size: 15px; }
+    .sidebar-link span { font-size: 12px; }
+
+    .main { padding: 12px; }
+    .hero-calculo { border-radius: 15px; }
+    .hero-calculo-content { padding: 20px; }
+    .hero-calculo h2 { font-size: 22px; }
+
+    .sgdp-card { border-radius: 14px; }
+    .sgdp-card-body { padding: 15px; }
+
+    .acoes-cessao { flex-direction: column; align-items: stretch; }
+    .acoes-cessao .btn { width: 100%; }
+
+    .valores-acoes-esquerda,
+    .valores-acoes-direita { width: 100%; flex-direction: column; }
+    .valores-acoes .btn-padrao { width: 100%; }
+
+    .modal-alerta-conteudo { padding: 25px 20px; }
+    .modal-alerta-texto h3 { font-size: 18px; }
+    .modal-alerta-texto p { font-size: 14px; }
+}
+
+/* ---------- Cessão que atravessa o ano ---------- */
+.cr-periodo-info {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border-left: 4px solid #0ea5e9;
+    background: #eef8fd;
+    color: #0c4a6e;
+    font-size: 13px;
+}
+
+.cr-periodo-info > i { font-size: 20px; }
+.cr-periodo-info ul { margin: 4px 0 0; padding-left: 18px; }
+.cr-periodo-info.cr-periodo-alerta { border-left-color: #f59e0b; background: #fff8eb; color: #78350f; }
+
+/* Separador de ano e subtotais (não são .linha-ressarcimento,
+   então o "Salvar" ignora essas linhas) */
+.cr-ano-separador {
+    margin: 14px 0 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #ecfdf3;
+    color: #166534;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .4px;
+}
+
+.cr-subtotal-ano,
+.cr-total-geral {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 6px 12px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.cr-total-geral {
+    margin-top: 10px;
+    border-top: 2px solid #166534;
+    color: #166534;
+    font-size: 14px;
 }
 </style>
 
 
+<!-- =========================================================
+     LAYOUT PRINCIPAL
+========================================================= -->
+{% include 'sistema_de_ressarcimentos/navbar/style.html' %}
 
+<div class="ressarcimento-wrapper">
 
+    {% include 'sistema_de_ressarcimentos/navbar/navbar.html' %}
 
-<body>
-  <div class="wrapper">
-    <!-- SIDEBAR - MENU LATERAL -->
-    <aside class="sidebar">
+    <div class="content">
+        <main class="main">
 
-      <header class="sidebar-header">
-          <h1 class="sidebar-logo">SGDP</h1>
-          <p class="sidebar-subtitle">Sistema de Gestão de Pessoas</p>
-      </header>
+            <!-- =================================================
+                 HERO
+            ================================================== -->
+            <section class="mb-4">
+                <article class="hero-calculo">
+                    <div class="hero-calculo-content">
 
-      <nav class="sidebar-menu">
+                        <div class="hero-calculo-text">
+                            <span class="hero-badge">
+                                <i class="bi bi-calculator"></i>
+                                SGDP · Ressarcimentos
+                            </span>
 
-        <section class="sidebar-section"><h2>Principal</h2>
+                            <h2>Cálculo do Ressarcimento</h2>
 
-          <a href="/sistema_de_ressarcimentos/disposicao" class="sidebar-link"><i class="bi bi-graph-up-arrow"></i>Dashboard</a>
-          <a href="/sistema_de_ressarcimentos/cadastrar_cessao" class="sidebar-link"><i class="bi bi-grid"></i>Cadastro</a>
-          <a href="/sistema_de_ressarcimentos/consultar_cessoes" class="sidebar-link"><i class="bi bi-people"></i>Consultar</a>
-          <!-- <a href="#" class="sidebar-link">
-              <i class="bi bi-building"></i>
-              Órgãos
-          </a> -->
-          <!-- <a href="#" class="sidebar-link">
-              <i class="bi bi-arrow-left-right"></i>
-              Movimentações
-          </a> -->
-          <a href="/sistema_de_ressarcimentos/calcular_ressarcimentos" class="sidebar-link active"><i class="bi bi-calculator"></i>Calcular</a>
-
-        </section>
-
-          <section class="sidebar-section"><h2>Processos</h2>
-
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-person-check"></i>
-                Disposição
-            </a> -->
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-person-workspace"></i>
-                Requisições
-            </a> -->
-            <a href="/sistema_de_ressarcimentos/servidores_ressarcidos" class="sidebar-link"><i class="bi bi-cash-stack"></i>Ressarcimentos</a>
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-arrow-return-left"></i>
-                Devoluções
-            </a> -->
-          </section>
-
-          <section class="sidebar-section"><h2>Administração</h2>
-            <a href="/sistema_de_ressarcimentos/menu_relatorio" class="sidebar-link"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-gear"></i>
-                Configurações
-            </a> -->
-          </section>
-        
-      </nav>
-
-    </aside>
-
-    <main class="content"> <!-- CONTENT -->
-
-      <header class="topbar"> <!-- TOPBAR -->
-
-        <section>
-          <h1 class="page-title">Calculo de Ressarcimento do servidor</h1>
-          <div class="page-subtitle">Calcula o Ressarcimento do servidor no periodo requisitado</div>
-        </section>
-
-          <div class="topbar-right">
-            <button class="btn btn-light" id="toggleTheme"><i class="bi bi-moon"></i></button>
-            <!-- <div class="notification-btn">
-                <i class="bi bi-bell"></i>
-            </div> -->
-
-            <!-- <div class="user-box">
-                  <div class="user-avatar">LF</div>
-
-                  <div>
-                      <div style="font-weight:600">Lucas França</div>
-
-                      <small class="text-secondary">Administrador</small>
-                  </div>
-
-              </div> -->
-          </div>
-      </header>
-
-      <!-- MAIN -->
-      <main class="main">
-        <!-- HERO -->
-        <section class="row mb-4">
-
-          <div class="col-12">
-
-            <article class="card-sgdp" style="background:linear-gradient(135deg,#0d9b09,#34b314); color:white; min-height:150px;">
-
-              <div class="card-body-sgdp">
-
-                <div class="row align-items-center">
-
-                  <header class="col-lg-8 ps-4">
-                    <h2 style=" font-size:34px; font-weight:700;">Calculo do Ressarcimento</h2>
-                    <p style="font-size:16px; opacity:.9; margin-bottom:0;">Registro detalhado do Calculo do Ressarcimento.</p>
-                  </header>
-
-                  <div class="col-lg-4 text-end"><i class="bi bi-calculator" style=" font-size:90px; opacity:.2; margin-right:30px;"></i>
-
-                </div>
-
-              </div>
-
-            </article>
-
-          </div>
-          
-        </section>
-
-        <!-- CONTEÚDO PRINCIPAL -->
-        <section class="container-fluid py-0">
-
-            <div class="row">
-
-              <!-- Coluna da esquerda - Dados Cessão -->
-              <div class="col-md-12">
-
-                <div class="card shadow-sm rounded-4 mb-4 h-100">
-
-                  <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
-                  <div class="card-body">
-
-                    <!-- Nome + Ano + Vínculo -->
-                    <div class="row g-1 mb-1">
-
-                      <div class="col-md-4">
-                        <div class="form-floating">
-                          <select class="form-select" id="selectNome" disabled><option value="">Selecione o Nome</option></select>
-                          <label for="selectNome">Nome</label>
+                            <p>
+                                Consulte os dados da cessão e realize o cálculo detalhado
+                                dos valores de ressarcimento do servidor.
+                            </p>
                         </div>
-                      </div>
 
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="text" class="form-control" id="inputCpf" name="inputCpf" disabled>
-                          <label for="inputCpf">CPF</label>
+                        <div class="hero-calculo-icon" aria-hidden="true">
+                            <i class="bi bi-calculator"></i>
                         </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <select class="form-select" id="selectVinculo" disabled><option value="">Selec. vínculo</option></select>
-                          <label for="selectVinculo">Vínculo</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="text" class="form-control" id="visualizarNumProcesso" disabled>
-                          <label for="visualizarNumProcesso">N° Processo Cessão</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-
-                          <input type="text" class="form-control" id="selectAno" list="listaAnos" placeholder="Selecione/Digite o Ano" disabled>
-
-                          <datalist id="listaAnos"></datalist>
-
-                          <label for="selectAno">Digite o Ano</label>
-
-                        </div>
-                      </div>
-                      <!-- <div class="col-md-2">
-                        <div class="form-floating">
-                          <select class="form-select" id="selectAno" disabled>
-                            <option value="">Selecione o ano</option>
-                          </select>
-                          <label for="selectAno">Ano</label>
-                        </div>
-                      </div> -->
 
                     </div>
+                </article>
+            </section>
 
-                    <!-- Cargo Interno -->
-                    <div class="row g-2 mb-1">
+            <!-- =================================================
+                 01 · DADOS DA CESSÃO
+            ================================================== -->
+            <section class="sgdp-card mb-4">
 
-                      <div class="col-6">
-                        <div class="form-floating">
-                          <input type="text" 
-                                 class="form-control" 
-                                 id="visualizarCargoInternoCadastro" disabled>
-                          <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
-                        </div>
-                      </div>
+                <header class="sgdp-card-header">
+                    <span class="cr-step">01</span>
+                    <i class="bi bi-person-vcard me-2"></i>
+                    Dados da Cessão
+                </header>
 
-                      <div class="col-6">
-                        <div class="form-floating">
-                          <input type="text" 
-                                 class="form-control" 
-                                 id="visualizarLotacaoInternaCadastro" disabled>
-                          <label for="visualizarLotacaoInternaCadastro">Lotação Interna</label>
-                        </div>
-                      </div>
+                <div class="sgdp-card-body">
 
-                    </div>
-
-                    <!-- Cessionário + Portaria -->
-                    <div class="row g-2 mb-1">
-
-                      <div class="col-md-6">
-                        <div class="form-floating">
-                          <input type="text" 
-                                 class="form-control" 
-                                 id="visualizarCessionario" disabled>
-                          <label for="visualizarCessionario">Requisitante</label>
-                        </div>
-                      </div>
-                      <div class="col-md-6">
-                        <div class="form-floating">
-                          <input type="text" 
-                                 class="form-control" 
-                                 id="visualizarOrigem" disabled>
-                          <label for="visualizarOrigem">Origem</label>
-                        </div>
-                      </div>
-
-                    </div>
-
-                    <!-- Origem + Data Portaria -->
-                    <div class="row g-2 mb-1">
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <select class="form-select" 
-                                  id="visualizarDiplomaLegal" disabled>
-                            <option value="">Selecione</option>
-                            <option value="decreto">Decreto</option>
-                            <option value="portaria">Portaria</option>
-                          </select>
-                          <label for="visualizarDiplomaLegal">Tipo do Ato</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="number" 
-                                 class="form-control" 
-                                 id="visualizarNumPortaria" disabled>
-                          <label for="visualizarNumPortaria">Nº Portaria</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="date" 
-                                 class="form-control" 
-                                 id="selectDataPortaria" disabled>
-                          <label for="selectDataPortaria">Data Portaria</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="date" 
-                                 class="form-control" 
-                                 id="selectDataInicio" disabled>
-                          <label for="selectDataInicio">Data Início</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="date" 
-                                 class="form-control" 
-                                 id="selectDataFim" disabled>
-                          <label for="selectDataFim">Data Fim</label>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2">
-                        <div class="form-floating">
-                          <input type="text" 
-                                 class="form-control" 
-                                 id="visualizarNumeroRessarcimento" disabled>
-                          
-                          <label for="visualizarNumeroRessarcimento">N° Processo Ressarcimento</label>
-                        </div>
-                      </div>
-
-                    </div>
-
-                    <!-- Observação -->
-                    <div class="row g-2 mt-1">
-                      <div class="col-md-12">
-                        <div class="form-floating">
-                          <textarea class="form-control" 
-                                    id="visualizarObservacao" 
-                                    rows="3" disabled></textarea>
-                          <label for="visualizarObservacao">Observação</label>
-                        </div>
-                      </div>
-                    </div>
-
-                  </div>
-
-                    <!-- Botão -->
-                    <div class="d-flex justify-content-end mt-2">
-                      <button
-                          id="btnAtualizarNumProcesso"
-                          type="button"
-                          class="btn btn-primary btn-sm px-3 shadow-sm"
-                          style="
-                              border-radius: 8px;
-                              font-weight: 500;
-                              transition: all .2s ease;
-                          "
-                          onmouseover="
-                              this.style.transform='translateY(-2px)';
-                              this.style.boxShadow='0 8px 20px rgba(13,110,253,.25)';
-                          "
-                          onmouseout="
-                              this.style.transform='translateY(0)';
-                              this.style.boxShadow='';
-                          ">
-                          <i class="bi bi-arrow-repeat me-2"></i>
-                          Atualizar Processo
-                      </button>
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-              <br>
-              
-              <!-- Coluna Valores -->
-              <div class="col-md-12">
-                <div class="card shadow-sm rounded-4 mb-4 h-100">
-                  <div class="card-header bg-custom-green-1 text-white fw-bold">Valores</div>
-                  <div class="card-body">
-                    <div class="row g-1">
-                      <!-- <div class="col-md-1">
-                        <div class="form-floating">
-                          <button type="button" id="valorButtonData" class="btn btn-primary w-200">Ver</button>
-                        </div>
-                      </div> -->
-                      <!-- Cabeçalho (opcional, mas recomendado) -->
-                      <div class="d-flex fw-medium mb-2 border-bottom pb-1">
-
-                        <div style="width: 70px;" 
-                             class="text-center">Ref.
+                    <!-- SELEÇÃO DO CÁLCULO -->
+                    <div class="cr-grupo cr-grupo-destaque">
+                        <div class="cr-subtitulo">
+                            <i class="bi bi-crosshair"></i>
+                            Seleção do cálculo
                         </div>
 
-                        <div style="width: 150px;" 
-                             class="text-center">Bruto
-                        </div>
+                        <div class="row g-2">
 
-                        <div style="width: 100px;" 
-                             class="text-center">Férias
-                        </div>
-
-                        <div style="width: 130px;" 
-                             class="text-center">13°
-                        </div>
-
-                        <div style="width: 130px;" 
-                             class="text-center">Patronal
-                        </div>
-
-                        <div style="width: 150px;" 
-                             class="text-center">Total
-                        </div>
-
-                        <div style="width: 140px;" 
-                             class="text-center">status
-                        </div>
-
-                        <div style="width: 190px;" 
-                             class="text-center">Data pagamento
-                        </div>
-
-                        <div style="width: 170px;" 
-                             class="text-center">Observação
-                        </div>
-
-                        <div style="width: 150px;" 
-                             class="text-center">Ver
-                        </div>
-                        <!-- <div style="width: 60px;" class="text-center">Sel.</div> -->
-
-                      </div>
-
-                      <!-- container dinâmico -->
-                      <div id="containerExibir" class="mt-2"></div>
-
-                    <div class="d-flex justify-content-between align-items-center">
-
-                      <!-- Lado esquerdo -->
-                      <div class="d-flex gap-2">
-                        <button type="button"
-                                id="btnRelatorioProventos"   
-                                class="btn-padrao" 
-                                style="background: linear-gradient(135deg,#15b838,#116d20);">Relatório Proventos
-                        </button>
-
-                        <button type="button" 
-                                id="btnRelatorioDescontos" 
-                                class="btn-padrao" 
-                                style="background: linear-gradient(135deg,#eebe22,#ee9d08); color:#1f1f1f;">Relatório Descontos
-                              </button>
-                      </div>
-
-                      <!-- Lado direito -->
-                      <div class="d-flex gap-2 mt-2">
-                        <button type="button" 
-                                id="btnCalcular"
-                                class="btn-padrao" 
-                                style="background: linear-gradient(135deg,#2563eb,#1e3a8a);">Calcular Valores
-                        </button>
-
-                        <!-- <button type="button" id="gerar_documento_sei" class="btn-padrao" style="background: linear-gradient(135deg,#7c3aed,#4c1d95);">Gerar Documento SEI</button> -->
-                        <button type="button" 
-                                id="btnSalvarDados" 
-                                class="btn-padrao" 
-                                style="background: linear-gradient(135deg,#6b7280,#374151);">Atualizar e Salvar Dados
-                        </button>
-                      </div>
-
-                    </div>
-
-                      <div class="modal fade" 
-                            id="modalPdf" 
-                            tabindex="-1" 
-                            aria-labelledby="modalPdfLabel" 
-                            aria-hidden="true">
-
-                        <div class="modal-dialog modal-xl modal-dialog-centered">
-
-                          <div class="modal-content">
-
-                            <div class="modal-header">
-                              <h5 class="modal-title" 
-                                  id="modalPdfLabel">Pré-visualização do Relatório
-                              </h5>
-
-                              <button type="button" 
-                                      class="btn-close" 
-                                      data-bs-dismiss="modal">
-                              </button>
+                            <!-- NOME -->
+                            <div class="col-xl-4 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="selectNome" disabled>
+                                        <option value="">Selecione o Nome</option>
+                                    </select>
+                                    <label for="selectNome">Nome</label>
+                                </div>
                             </div>
 
-                            <div class="modal-body p-0" 
-                                 style="height:80vh;">
-                              <iframe id="pdfFrame" 
-                                      style="width:100%; height:100%; border:none;">
-                              </iframe>
+                            <!-- CPF -->
+                            <div class="col-xl-2 col-lg-2 col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control cr-mono" id="inputCpf"
+                                           name="inputCpf" placeholder=" " disabled>
+                                    <label for="inputCpf">CPF</label>
+                                </div>
                             </div>
 
-                          </div>
+                            <!-- VÍNCULO -->
+                            <div class="col-xl-2 col-lg-2 col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="selectVinculo" disabled>
+                                        <option value="">Selecione o vínculo</option>
+                                    </select>
+                                    <label for="selectVinculo">Vínculo</label>
+                                </div>
+                            </div>
+
+                            <!-- PROCESSO -->
+                            <div class="col-xl-2 col-lg-2 col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="selectProcesso" disabled>
+                                        <option value="">Selecione o processo</option>
+                                    </select>
+                                    <label for="selectProcesso">Nº Processo Cessão</label>
+                                </div>
+                            </div>
+
+                            <!-- ANO -->
+                            <div class="col-xl-2 col-lg-2 col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control cr-mono" id="selectAno"
+                                           list="listaAnos" placeholder="Selecione/Digite o Ano"
+                                           inputmode="numeric" autocomplete="off">
+                                    <datalist id="listaAnos"></datalist>
+                                    <label for="selectAno">Ano de referência</label>
+                                </div>
+                            </div>
 
                         </div>
-
-                      </div>
-
                     </div>
-      
-                  </div>
+
+                    <!-- LOTAÇÃO E PARTES -->
+                    <div class="cr-grupo">
+                        <div class="cr-subtitulo">
+                            <i class="bi bi-diagram-3"></i>
+                            Lotação e partes
+                        </div>
+
+                        <div class="row g-2">
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="visualizarCargoInternoCadastro"
+                                           placeholder=" " disabled>
+                                    <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="visualizarLotacaoInternaCadastro"
+                                           placeholder=" " disabled>
+                                    <label for="visualizarLotacaoInternaCadastro">Lotação Interna</label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="visualizarCessionario"
+                                           placeholder=" " disabled>
+                                    <label for="visualizarCessionario">Requisitante</label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="visualizarOrigem"
+                                           placeholder=" " disabled>
+                                    <label for="visualizarOrigem">Origem</label>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- ATO E PERÍODO -->
+                    <div class="cr-grupo">
+                        <div class="cr-subtitulo">
+                            <i class="bi bi-calendar-range"></i>
+                            Ato e período
+                        </div>
+
+                        <div class="row g-2">
+
+                            <!-- TIPO DO ATO -->
+                            <div class="col-xl-2 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="visualizarDiplomaLegal" disabled>
+                                        <option value="">Selecione</option>
+                                        <option value="decreto">Decreto</option>
+                                        <option value="portaria">Portaria</option>
+                                    </select>
+                                    <label for="visualizarDiplomaLegal">Tipo do Ato</label>
+                                </div>
+                            </div>
+
+                            <!-- Nº PORTARIA -->
+                            <div class="col-xl-2 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control cr-mono" id="visualizarNumPortaria"
+                                           placeholder=" " disabled>
+                                    <label for="visualizarNumPortaria">Nº Portaria</label>
+                                </div>
+                            </div>
+
+                            <!-- DATA PORTARIA -->
+                            <div class="col-xl-2 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="selectDataPortaria" disabled>
+                                    <label for="selectDataPortaria">Data Portaria</label>
+                                </div>
+                            </div>
+
+                            <!-- DATA INÍCIO -->
+                            <div class="col-xl-2 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="selectDataInicio" disabled>
+                                        <option value="">Selecione a data</option>
+                                    </select>
+                                    <label for="selectDataInicio">Data Início</label>
+                                </div>
+                            </div>
+
+                            <!-- DATA FIM -->
+                            <div class="col-xl-2 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="selectDataFim" disabled>
+                                    <label for="selectDataFim">Data Fim</label>
+                                </div>
+                            </div>
+
+                            <!-- PROCESSO RESSARCIMENTO -->
+                            <div class="col-xl-2 col-lg-4 col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control cr-mono" id="visualizarNumeroRessarcimento"
+                                           placeholder=" " disabled>
+                                    <label for="visualizarNumeroRessarcimento">Nº Proc. Ressarcimento</label>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- OBSERVAÇÃO -->
+                    <div class="cr-grupo mb-0">
+                        <div class="cr-subtitulo">
+                            <i class="bi bi-chat-left-text"></i>
+                            Observação
+                        </div>
+
+                        <div class="form-floating">
+                            <textarea class="form-control" id="visualizarObservacao"
+                                      placeholder=" " disabled></textarea>
+                            <label for="visualizarObservacao">Observação</label>
+                        </div>
+                    </div>
+
+                    <!-- AÇÕES -->
+                    <div class="acoes-cessao">
+                        <button id="btnLimparCalculo" type="button" class="btn btn-limpar-calculo">
+                            <i class="bi bi-eraser me-2"></i>
+                            Limpar
+                        </button>
+
+                        <button id="btnAtualizarNumProcesso" type="button" class="btn btn-primary btn-atualizar-processo">
+                            <i class="bi bi-arrow-repeat me-2"></i>
+                            Atualizar Processo
+                        </button>
+                    </div>
 
                 </div>
-                  <footer class="page-footer">
-                    <!-- BOTÃO VOLTAR -->
-                    <a href="/sistema_de_ressarcimentos/" class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center" style="max-width: 120px;" id="btn-voltar">
-                        
-                        <img src="/static/base/template/_voltar/arrow-left.svg" 
-                              alt="Voltar" 
-                              height="20">
-                                
-                        <span>Voltar</span>
-                    </a>
-                  </footer>  
+            </section>
 
-              </div>  <!-- Fim da coluna direita -->
+            <!-- =================================================
+                 02 · VALORES
+            ================================================== -->
+            <section class="sgdp-card mb-4">
 
-            </div>  <!-- Fim da linha -->
+                <header class="sgdp-card-header">
+                    <span class="cr-step">02</span>
+                    <i class="bi bi-cash-stack me-2"></i>
+                    Valores
+                    <span class="cr-tag">
+                        <i class="bi bi-arrows-expand-vertical me-1"></i>Role para ver todas as colunas
+                    </span>
+                </header>
 
-          </div>  <!-- Fim do container -->
+                <div class="sgdp-card-body">
 
-        </section>
-        
-      </main>
-    </main>
-  </div>
-</body>
+                    <!-- RESUMO DO PERÍODO (preenchido após calcular) -->
+                    <div id="infoPeriodoCalculo" class="cr-periodo-info" hidden></div>
+
+                    <!-- MESES EXCLUÍDOS (até clicar em Calcular de novo) -->
+                    <div id="avisoMesesExcluidos" class="cr-periodo-info cr-periodo-alerta" hidden></div>
+
+                    <!-- TABELA DE VALORES -->
+                    <div class="valores-scroll">
+
+                        <div class="valores-header" role="row">
+                            <div role="columnheader">Ref.</div>
+                            <div role="columnheader">Bruto</div>
+                            <div role="columnheader">Férias</div>
+                            <div role="columnheader">13°</div>
+                            <div role="columnheader">Patronal</div>
+                            <div role="columnheader">Total</div>
+                            <div role="columnheader">Status</div>
+                            <div role="columnheader">Data Pagamento</div>
+                            <div role="columnheader">Observação</div>
+                            <div role="columnheader">Ações</div>
+                        </div>
+
+                        <!-- CONTEÚDO DINÂMICO (preenchido pelo script) -->
+                        <div id="containerExibir" class="mt-2"></div>
+
+                    </div>
+
+                    <!-- AÇÕES DOS VALORES -->
+                    <div class="valores-acoes">
+
+                        <div class="valores-acoes-esquerda">
+                            <span class="cr-acoes-rotulo">Relatórios</span>
+
+                            <button type="button" id="btnRelatorioProventos" class="btn-padrao btn-relatorio-proventos">
+                                <i class="bi bi-file-earmark-text me-1"></i>
+                                Relatório Proventos
+                            </button>
+
+                            <button type="button" id="btnRelatorioDescontos" class="btn-padrao btn-relatorio-descontos">
+                                <i class="bi bi-file-earmark-minus me-1"></i>
+                                Relatório Descontos
+                            </button>
+                        </div>
+
+                        <div class="valores-acoes-direita">
+                            <span class="cr-acoes-rotulo">Cálculo</span>
+
+                            <button type="button" id="btnCalcular" class="btn-padrao btn-calcular">
+                                <i class="bi bi-calculator me-1"></i>
+                                Calcular Valores
+                            </button>
+
+                            <button type="button" id="btnSalvarDados" class="btn-padrao btn-salvar">
+                                <i class="bi bi-save me-1"></i>
+                                Atualizar e Salvar Dados
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- =================================================
+                 VOLTAR
+            ================================================== -->
+            <footer class="page-footer">
+                <a href="/sistema_de_ressarcimentos/" class="btn-voltar" id="btn-voltar">
+                    <img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar">
+                    <span>Voltar</span>
+                </a>
+            </footer>
+
+        </main>
+    </div>
+
+</div>
 
 
+<!-- =========================================================
+     MODAL PDF
+========================================================= -->
+<div class="modal fade" id="modalPdf" tabindex="-1" aria-labelledby="modalPdfLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div class="cr-modal-icon" aria-hidden="true">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                </div>
+
+                <h5 class="modal-title" id="modalPdfLabel">
+                    Pré-visualização do Relatório
+                </h5>
+
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="pdfFrame" title="Pré-visualização do relatório"></iframe>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- =========================================================
+     MODAL DE ALERTA PERSONALIZADO
+========================================================= -->
+<div id="modalAlerta" class="modal-alerta" role="dialog" aria-modal="true" aria-labelledby="modalAlertaTitulo">
+    <div class="modal-alerta-conteudo">
+
+        <div class="modal-alerta-icone" aria-hidden="true">
+            <i class="bi bi-exclamation-triangle"></i>
+        </div>
+
+        <div class="modal-alerta-texto">
+            <h3 id="modalAlertaTitulo">Atenção</h3>
+            <p id="modalAlertaMensagem"></p>
+        </div>
+
+        <button type="button" id="modalAlertaBotao" class="modal-alerta-botao" onclick="fecharAlerta()">
+            OK
+        </button>
+
+    </div>
+</div>
+
+
+<!-- =========================================================
+     MODAIS DO SISTEMA
+========================================================= -->
 {% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/modals/modal_informativos_documento.html' %}
+
+
+<!-- =========================================================
+     SCRIPTS
+========================================================= -->
 {% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/_scripts.html' %}
 
 {% endblock %}

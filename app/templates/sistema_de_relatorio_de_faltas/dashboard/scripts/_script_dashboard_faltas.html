@@ -1,0 +1,1055 @@
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const payloadElement = document.getElementById("dados-bi-payload");
+    if (!payloadElement) return;
+
+    const payload = JSON.parse(payloadElement.textContent);
+
+    const dropdownCoord = document.getElementById("dropdown-coordenacao");
+    const dropdownUnidade = document.getElementById("dropdown-unidade");
+    const hiddenCoord = document.getElementById("filtro-coordenacao");
+    const hiddenModoCoord = document.getElementById("filtro-coordenacao-modo");
+    const hiddenUnidade = document.getElementById("filtro-unidade");
+
+    const inputBusca = document.getElementById("filtro-busca");
+    const checkApenasAtraso = document.getElementById("filtro-apenas-com-atraso");
+    const checkApenasFalta = document.getElementById("filtro-apenas-com-falta");
+    const checkSoAtraso = document.getElementById("filtro-so-atraso");
+    const checkSoFalta = document.getElementById("filtro-so-falta");
+    const btnLimpar = document.getElementById("btn-limpar-filtros");
+    const tbody = document.getElementById("tabela-servidores-body");
+    const contadorResultados = document.getElementById("contador-resultados");
+
+    // Cards-botão de filtro
+    const btnCardTodos = document.getElementById("btn-card-todos-servidores");
+    const btnCardAtraso = document.getElementById("btn-card-servidores-atraso");
+    const btnCardFalta = document.getElementById("btn-card-servidores-falta");
+    const badgeCardTodos = document.getElementById("badge-card-todos");
+    const badgeCardAtraso = document.getElementById("badge-card-atraso");
+    const badgeCardFalta = document.getElementById("badge-card-falta");
+
+    let chartCoordInstance = null;
+    let chartUnidInstance = null;
+    let chartHistoricoGeralInstance = null;
+
+    // =========================================================================
+    // UTILITÁRIOS
+    // =========================================================================
+
+    function normalizarTexto(texto) {
+        return String(texto || "")
+            .trim()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    }
+
+    function formatarMilhar(numero) {
+        return Number(numero || 0).toLocaleString("pt-BR");
+    }
+
+    // =========================================================================
+    // GERENCIAMENTO DOS DROPDOWNS PESQUISÁVEIS (.dropdown-box)
+    // =========================================================================
+
+    window.addEventListener("click", (windowClickEvent) => {
+        const target = windowClickEvent.target;
+        const clickedHeader = target.closest(".selected-item");
+
+        if (clickedHeader) {
+            const currentDropdown = clickedHeader.closest(".dropdown-box");
+
+            if (currentDropdown && !currentDropdown.classList.contains("disabled")) {
+                const isActive = currentDropdown.classList.contains("active");
+
+                fecharTodosDropdowns();
+
+                if (!isActive) {
+                    currentDropdown.classList.add("active");
+
+                    const searchInput = currentDropdown.querySelector(".search-input input");
+                    if (searchInput) {
+                        setTimeout(() => searchInput.focus(), 50);
+                    }
+                }
+            }
+        } else if (!target.closest(".dropdown-content")) {
+            fecharTodosDropdowns();
+        }
+    });
+
+    function fecharTodosDropdowns() {
+        document.querySelectorAll(".dropdown-box.active").forEach(dropdown => {
+            dropdown.querySelectorAll(".dropdown-item.teclado-foco").forEach(item => {
+                item.classList.remove("teclado-foco");
+            });
+            dropdown.classList.remove("active");
+        });
+    }
+
+    function selecionarItemDropdown(dropdownItem, dropdownBox, dispararEventos = true) {
+        const todosItens = dropdownBox.querySelectorAll(".dropdown-item");
+        todosItens.forEach(item => item.classList.remove("active"));
+
+        dropdownItem.classList.add("active");
+
+        const idSelecionado = dropdownItem.getAttribute("data-id") ?? "";
+        const modoSelecionado = dropdownItem.getAttribute("data-modo") ?? "todos";
+        const textoSelecionado = dropdownItem.textContent.trim();
+
+        const selectedItemInput = dropdownBox.querySelector(".selected-item input");
+        const inputHidden = dropdownBox.querySelector("input[type='hidden']");
+
+        if (selectedItemInput) {
+            selectedItemInput.value = textoSelecionado;
+        }
+
+        if (inputHidden) {
+            inputHidden.value = idSelecionado;
+        }
+
+        if (dropdownBox.id === "dropdown-coordenacao" && hiddenModoCoord) {
+            hiddenModoCoord.value = modoSelecionado;
+        }
+
+        fecharTodosDropdowns();
+
+        if (dispararEventos) {
+            if (dropdownBox.id === "dropdown-coordenacao") {
+                atualizarOpcoesUnidade();
+                atualizarSecaoGraficos(idSelecionado, modoSelecionado);
+            }
+            aplicarFiltros();
+        }
+    }
+
+    function vincularEventosItensDropdown(dropdownBox) {
+        const dropdownItems = dropdownBox.querySelectorAll(".dropdown-item");
+        dropdownItems.forEach(item => {
+            item.addEventListener("click", (e) => {
+                e.stopPropagation();
+                selecionarItemDropdown(item, dropdownBox, true);
+
+                const headerInput = dropdownBox.querySelector(".selected-item input");
+                if (headerInput) headerInput.focus();
+            });
+        });
+    }
+
+    function inicializarFiltroPesquisa(dropdownBox) {
+        const searchInput = dropdownBox.querySelector(".search-input input");
+        const selectedItemInput = dropdownBox.querySelector(".selected-item input");
+
+        if (!searchInput) return;
+
+        searchInput.addEventListener("keyup", (e) => {
+            if (["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(e.key)) return;
+
+            const itens = dropdownBox.querySelectorAll(".dropdown-item:not(.disabled)");
+            const filter = normalizarTexto(searchInput.value);
+
+            itens.forEach(dropdownItem => {
+                const itemText = normalizarTexto(dropdownItem.textContent);
+
+                if (itemText.includes(filter)) {
+                    dropdownItem.classList.remove("hide");
+                } else {
+                    dropdownItem.classList.add("hide");
+                    dropdownItem.classList.remove("teclado-foco");
+                }
+            });
+        });
+
+        searchInput.addEventListener("keydown", (e) => {
+            const itensVisiveis = Array.from(
+                dropdownBox.querySelectorAll(".dropdown-item:not(.hide):not(.disabled)")
+            );
+
+            if (itensVisiveis.length === 0) return;
+
+            const indiceAtual = itensVisiveis.findIndex(item => item.classList.contains("teclado-foco"));
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                e.stopPropagation();
+
+                let proximoIndice = indiceAtual + 1;
+                if (proximoIndice >= itensVisiveis.length) proximoIndice = 0;
+
+                if (indiceAtual >= 0) itensVisiveis[indiceAtual].classList.remove("teclado-foco");
+                itensVisiveis[proximoIndice].classList.add("teclado-foco");
+                itensVisiveis[proximoIndice].scrollIntoView({ block: "nearest" });
+
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                e.stopPropagation();
+
+                let indiceAnterior = indiceAtual - 1;
+                if (indiceAnterior < 0) indiceAnterior = itensVisiveis.length - 1;
+
+                if (indiceAtual >= 0) itensVisiveis[indiceAtual].classList.remove("teclado-foco");
+                itensVisiveis[indiceAnterior].classList.add("teclado-foco");
+                itensVisiveis[indiceAnterior].scrollIntoView({ block: "nearest" });
+
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const itemAlvo = indiceAtual >= 0 ? itensVisiveis[indiceAtual] : itensVisiveis[0];
+                selecionarItemDropdown(itemAlvo, dropdownBox, true);
+                if (selectedItemInput) selectedItemInput.focus();
+
+            } else if (e.key === "Escape") {
+                e.stopPropagation();
+                fecharTodosDropdowns();
+                if (selectedItemInput) selectedItemInput.focus();
+            }
+        });
+    }
+
+    function definirCoordenacaoProgramaticamente(coordId, modo = "todos") {
+        const alvoId = String(coordId ?? "");
+        const itemCorrespondente =
+            dropdownCoord.querySelector(`.dropdown-item[data-id="${alvoId}"][data-modo="${modo}"]`) ||
+            dropdownCoord.querySelector(`.dropdown-item[data-id="${alvoId}"]`);
+
+        const searchCoord = dropdownCoord.querySelector(".search-input input");
+        if (searchCoord) {
+            searchCoord.value = "";
+            dropdownCoord.querySelectorAll(".dropdown-item").forEach(li => li.classList.remove("hide"));
+        }
+
+        if (itemCorrespondente) {
+            selecionarItemDropdown(itemCorrespondente, dropdownCoord, true);
+        }
+    }
+
+    // =========================================================================
+    // CASCATA DE UNIDADES (BASEADA NO CAMPO `eh_sede` VINDO DO SERVICE)
+    // =========================================================================
+
+    function atualizarOpcoesUnidade() {
+        const coordId = hiddenCoord.value;
+        const modo = hiddenModoCoord.value || "todos";
+        const ulUnidade = dropdownUnidade.querySelector("ul");
+        const inputDisplayUnidade = dropdownUnidade.querySelector(".selected-item input");
+        const searchInputUnidade = dropdownUnidade.querySelector(".search-input input");
+
+        ulUnidade.innerHTML = "";
+        hiddenUnidade.value = "";
+        if (searchInputUnidade) searchInputUnidade.value = "";
+
+        if (!coordId) {
+            dropdownUnidade.classList.add("disabled");
+            inputDisplayUnidade.value = "Selecione primeiro uma coordenação...";
+            return;
+        }
+
+        const coordObj = payload.coordenacoes.find(c => String(c.id) === String(coordId));
+        const todasUnidades = coordObj && coordObj.unidades ? coordObj.unidades : [];
+
+        const unidadesDisponiveis = modo === "escolas"
+            ? todasUnidades.filter(u => !u.eh_sede)
+            : todasUnidades;
+
+        dropdownUnidade.classList.remove("disabled");
+
+        const labelPadrao = modo === "escolas"
+            ? `Todas as escolas (${unidadesDisponiveis.length})`
+            : `Todas as unidades (${unidadesDisponiveis.length})`;
+
+        inputDisplayUnidade.value = labelPadrao;
+
+        const liTodas = document.createElement("li");
+        liTodas.className = "dropdown-item active";
+        liTodas.setAttribute("data-id", "");
+        liTodas.textContent = labelPadrao;
+        ulUnidade.appendChild(liTodas);
+
+        unidadesDisponiveis.forEach(u => {
+            const li = document.createElement("li");
+            li.className = "dropdown-item";
+            li.setAttribute("data-id", String(u.id));
+
+            if (u.mdl) {
+                li.innerHTML = `<strong>${u.mdl}</strong> - ${u.nome}`;
+            } else {
+                li.textContent = u.nome;
+            }
+
+            ulUnidade.appendChild(li);
+        });
+
+        vincularEventosItensDropdown(dropdownUnidade);
+
+        if (modo === "sede") {
+            const unidadeSede = unidadesDisponiveis.find(u => u.eh_sede);
+            if (unidadeSede) {
+                const liSede = ulUnidade.querySelector(`.dropdown-item[data-id="${unidadeSede.id}"]`);
+                if (liSede) {
+                    selecionarItemDropdown(liSede, dropdownUnidade, false);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // GRÁFICOS BI (CHART.JS)
+    // =========================================================================
+
+    function atualizarSecaoGraficos(coordIdSelecionada = "", modo = "todos") {
+        const cardHistoricoGeral = document.getElementById("card-chart-historico-geral");
+
+        if (!coordIdSelecionada) {
+            if (cardHistoricoGeral) cardHistoricoGeral.classList.remove("d-none");
+            renderChartCoordenacoesGeral();
+            renderChartUnidades("", "todos");
+            renderChartHistoricoGeral();
+        } else {
+            if (cardHistoricoGeral) cardHistoricoGeral.classList.add("d-none");
+            renderChartHistoricoCoordenacaoUnica(coordIdSelecionada);
+            renderChartUnidades(coordIdSelecionada, modo);
+        }
+    }
+
+    // 1A. Superior Esquerdo (Sem filtro): Faltas por Coordenação Regional
+    function renderChartCoordenacoesGeral() {
+        const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
+        const titulo = document.getElementById("titulo-chart-coordenacoes");
+        const subtitulo = document.getElementById("subtitulo-chart-coordenacoes");
+
+        titulo.textContent = "Faltas por Coordenação Regional";
+        subtitulo.textContent = "Clique em uma barra para filtrar a coordenação";
+
+        const labels = payload.grafico_coordenacoes.map(c => c.nome);
+        const valores = payload.grafico_coordenacoes.map(c => c.total_faltas);
+
+        if (chartCoordInstance) {
+            chartCoordInstance.destroy();
+        }
+
+        chartCoordInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Total de Faltas",
+                    data: valores,
+                    backgroundColor: "#198754",
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const idx = elements[0].index;
+                        const coordClicada = payload.grafico_coordenacoes[idx];
+                        definirCoordenacaoProgramaticamente(coordClicada.id, "todos");
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 1B. Superior Esquerdo (Com coordenação selecionada): Início do Mês vs. Atual lado a lado
+    function renderChartHistoricoCoordenacaoUnica(coordIdSelecionada) {
+        const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
+        const titulo = document.getElementById("titulo-chart-coordenacoes");
+        const subtitulo = document.getElementById("subtitulo-chart-coordenacoes");
+
+        const histCoord = (payload.historico_coordenacoes || []).find(
+            h => String(h.coordenacao_id) === String(coordIdSelecionada)
+        );
+        const coordObj = payload.coordenacoes.find(
+            c => String(c.id) === String(coordIdSelecionada)
+        );
+
+        const nomeCoord = histCoord
+            ? histCoord.coordenacao_nome
+            : (coordObj ? coordObj.nome : "Coordenação Selecionada");
+
+        titulo.textContent = "Comparativo no Mês: Início do Mês vs. Atual";
+        subtitulo.textContent = `${nomeCoord} — Evolução por indicador`;
+
+        const inicial = histCoord
+            ? histCoord.inicial
+            : { falta: 0, num_servidores_falta: 0, num_servidores_atraso: 0 };
+        const atual = histCoord
+            ? histCoord.atual
+            : { falta: 0, num_servidores_falta: 0, num_servidores_atraso: 0 };
+
+        if (chartCoordInstance) {
+            chartCoordInstance.destroy();
+        }
+
+        chartCoordInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: ["Total de Faltas", "Servidores c/ Falta", "Servidores c/ Atraso"],
+                datasets: [
+                    {
+                        label: "Início do Mês",
+                        data: [
+                            inicial.falta || 0,
+                            inicial.num_servidores_falta || 0,
+                            inicial.num_servidores_atraso || 0
+                        ],
+                        backgroundColor: [
+                            "rgba(220, 53, 69, 0.38)",
+                            "rgba(245, 158, 11, 0.42)",
+                            "rgba(13, 110, 253, 0.38)"
+                        ],
+                        borderColor: [
+                            "#dc3545",
+                            "#f59e0b",
+                            "#0d6efd"
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        barPercentage: 0.75,
+                        categoryPercentage: 0.65
+                    },
+                    {
+                        label: "Atual",
+                        data: [
+                            atual.falta || 0,
+                            atual.num_servidores_falta || 0,
+                            atual.num_servidores_atraso || 0
+                        ],
+                        backgroundColor: [
+                            "#dc3545",
+                            "#f59e0b",
+                            "#0d6efd"
+                        ],
+                        borderRadius: 5,
+                        barPercentage: 0.75,
+                        categoryPercentage: 0.65
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top",
+                        labels: {
+                            // Garante uma amostra neutra na legenda já que cada barra tem sua própria cor semântica
+                            generateLabels: (chart) => {
+                                return chart.data.datasets.map((dataset, i) => ({
+                                    text: dataset.label,
+                                    fillStyle: i === 0 ? "rgba(108, 117, 125, 0.35)" : "#495057",
+                                    strokeStyle: "#495057",
+                                    lineWidth: i === 0 ? 1 : 0,
+                                    hidden: !chart.isDatasetVisible(i),
+                                    datasetIndex: i
+                                }));
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) =>
+                                ` ${context.dataset.label}: ${formatarMilhar(context.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Quantidade"
+                        },
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Superior Direito: Faltas por Unidade
+    function renderChartUnidades(coordIdSelecionada = "", modo = "todos") {
+        const ctx = document.getElementById("chartUnidades").getContext("2d");
+        const titulo = document.getElementById("titulo-chart-unidades");
+
+        let listaUnidades = payload.grafico_unidades;
+        if (coordIdSelecionada) {
+            listaUnidades = listaUnidades.filter(u => String(u.coordenacao_id) === String(coordIdSelecionada));
+            if (modo === "escolas") {
+                listaUnidades = listaUnidades.filter(u => !u.eh_sede);
+                titulo.textContent = "Faltas por Escola (Coordenação Selecionada)";
+            } else if (modo === "sede") {
+                listaUnidades = listaUnidades.filter(u => u.eh_sede);
+                titulo.textContent = "Faltas na Sede (Coordenação Selecionada)";
+            } else {
+                titulo.textContent = "Faltas por Unidade (Coordenação Selecionada)";
+            }
+        } else {
+            titulo.textContent = "Top 15 Unidades por Faltas";
+        }
+
+        const topUnidades = listaUnidades.slice(0, 15);
+        const labels = topUnidades.map(u => u.nome);
+        const valores = topUnidades.map(u => u.total_faltas);
+
+        if (chartUnidInstance) {
+            chartUnidInstance.destroy();
+        }
+
+        chartUnidInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Total de Faltas",
+                    data: valores,
+                    backgroundColor: "#dc3545",
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.x)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 3. Inferior Largo (Sem filtro): Top 15 Coordenações com mais num_servidores no início do mês
+    function renderChartHistoricoGeral() {
+        const canvas = document.getElementById("chartHistoricoGeral");
+        if (!canvas) return;
+
+        const ctx = canvas.getContext("2d");
+
+        const historicoTop15 = [...(payload.historico_coordenacoes || [])]
+            .sort((a, b) => (b.inicial?.num_servidores || 0) - (a.inicial?.num_servidores || 0))
+            .slice(0, 15);
+
+        const labels = historicoTop15.map(h => h.coordenacao_nome);
+
+        const faltasInicial = historicoTop15.map(h => h.inicial?.falta || 0);
+        const faltasAtual = historicoTop15.map(h => h.atual?.falta || 0);
+
+        const servFaltaInicial = historicoTop15.map(h => h.inicial?.num_servidores_falta || 0);
+        const servFaltaAtual = historicoTop15.map(h => h.atual?.num_servidores_falta || 0);
+
+        const servAtrasoInicial = historicoTop15.map(h => h.inicial?.num_servidores_atraso || 0);
+        const servAtrasoAtual = historicoTop15.map(h => h.atual?.num_servidores_atraso || 0);
+
+        if (chartHistoricoGeralInstance) {
+            chartHistoricoGeralInstance.destroy();
+        }
+
+        chartHistoricoGeralInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: "Faltas (Início do Mês)",
+                        data: faltasInicial,
+                        backgroundColor: "rgba(220, 53, 69, 0.38)",
+                        borderColor: "#dc3545",
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Faltas (Atual)",
+                        data: faltasAtual,
+                        backgroundColor: "#dc3545",
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Falta (Início do Mês)",
+                        data: servFaltaInicial,
+                        backgroundColor: "rgba(245, 158, 11, 0.42)",
+                        borderColor: "#f59e0b",
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Falta (Atual)",
+                        data: servFaltaAtual,
+                        backgroundColor: "#f59e0b",
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Atraso (Início do Mês)",
+                        data: servAtrasoInicial,
+                        backgroundColor: "rgba(13, 110, 253, 0.38)",
+                        borderColor: "#0d6efd",
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Servidores c/ Atraso (Atual)",
+                        data: servAtrasoAtual,
+                        backgroundColor: "#0d6efd",
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const idx = elements[0].index;
+                        const itemClicado = historicoTop15[idx];
+                        if (itemClicado) {
+                            definirCoordenacaoProgramaticamente(itemClicado.coordenacao_id, "todos");
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top"
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) =>
+                                ` ${context.dataset.label}: ${formatarMilhar(context.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Quantidade"
+                        },
+                        ticks: {
+                            precision: 0,
+                            callback: (value) => formatarMilhar(value)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // =========================================================================
+    // ESTADO VISUAL DOS CARDS-BOTÃO DE FILTRO
+    // =========================================================================
+
+    function atualizarEstadoVisualCardsFiltro() {
+        const apenasAtraso = checkApenasAtraso.checked;
+        const apenasFalta = checkApenasFalta.checked;
+        const soAtraso = checkSoAtraso.checked;
+        const soFalta = checkSoFalta.checked;
+
+        const nenhumFiltroEspecifico = !apenasAtraso && !apenasFalta && !soAtraso && !soFalta;
+        const modoTodosAtivo = nenhumFiltroEspecifico || (apenasAtraso && apenasFalta);
+        const modoAtrasoAtivo = apenasAtraso && !apenasFalta;
+        const modoFaltaAtivo = apenasFalta && !apenasAtraso;
+
+        btnCardTodos.classList.toggle("active-secondary", modoTodosAtivo);
+        btnCardTodos.setAttribute("aria-pressed", String(modoTodosAtivo));
+        badgeCardTodos.classList.toggle("d-none", !modoTodosAtivo);
+
+        btnCardAtraso.classList.toggle("active-info", modoAtrasoAtivo);
+        btnCardAtraso.setAttribute("aria-pressed", String(modoAtrasoAtivo));
+        badgeCardAtraso.classList.toggle("d-none", !modoAtrasoAtivo);
+
+        btnCardFalta.classList.toggle("active-warning", modoFaltaAtivo);
+        btnCardFalta.setAttribute("aria-pressed", String(modoFaltaAtivo));
+        badgeCardFalta.classList.toggle("d-none", !modoFaltaAtivo);
+    }
+
+    // =========================================================================
+    // FILTRAGEM DE KPIs E TABELA
+    // =========================================================================
+
+    function aplicarFiltros() {
+        const coordId = hiddenCoord.value;
+        const modoCoord = hiddenModoCoord.value || "todos";
+        const unidadeId = hiddenUnidade.value;
+        const termoBusca = inputBusca.value.trim().toLowerCase();
+        const termoNormalizado = normalizarTexto(termoBusca);
+
+        const apenasComAtraso = checkApenasAtraso.checked;
+        const apenasComFalta = checkApenasFalta.checked;
+        const soComAtraso = checkSoAtraso.checked;
+        const soComFalta = checkSoFalta.checked;
+
+        atualizarEstadoVisualCardsFiltro();
+
+        // 1. Base filtrada por localização e busca (alimenta os totais dos 3 cards-botão)
+        const baseFiltrados = payload.registros.filter(r => {
+            if (coordId && String(r.coordenacao_regional_id) !== String(coordId)) return false;
+            if (modoCoord === "escolas" && r.eh_sede) return false;
+            if (modoCoord === "sede" && !r.eh_sede) return false;
+            if (unidadeId && String(r.unidade_id) !== String(unidadeId)) return false;
+
+            if (termoBusca) {
+                const matchNome = normalizarTexto(r.servidor_nome).includes(termoNormalizado);
+                const matchCpf = String(r.servidor_cpf || "").toLowerCase().includes(termoBusca);
+                const matchVinculo = String(r.vinculo_num ?? "").toLowerCase().includes(termoBusca);
+                if (!matchNome && !matchCpf && !matchVinculo) return false;
+            }
+            return true;
+        });
+
+        // 2. Aplica os filtros de atraso e/ou falta para a tabela
+        const filtrados = baseFiltrados.filter(r => {
+            const temAtraso = (r.atraso_minutos || 0) > 0;
+            const temFalta = (r.falta || 0) > 0;
+
+            if (soComAtraso) {
+                return temAtraso && !temFalta;
+            }
+            if (soComFalta) {
+                return temFalta && !temAtraso;
+            }
+            if (apenasComAtraso && apenasComFalta) {
+                return temAtraso || temFalta;
+            }
+            if (apenasComAtraso) {
+                return temAtraso;
+            }
+            if (apenasComFalta) {
+                return temFalta;
+            }
+            return true;
+        });
+
+        // Atualiza KPIs
+        const servComAtrasoBase = baseFiltrados.filter(r => (r.atraso_minutos || 0) > 0).length;
+        const servComFaltaBase = baseFiltrados.filter(r => (r.falta || 0) > 0).length;
+        const somaFaltas = filtrados.reduce((acc, r) => acc + (r.falta || 0), 0);
+        const unidadesUnicas = new Set(filtrados.map(r => r.unidade_id)).size;
+
+        document.getElementById("kpi-total-registros").textContent = formatarMilhar(baseFiltrados.length);
+        document.getElementById("kpi-servidores-atraso").textContent = formatarMilhar(servComAtrasoBase);
+        document.getElementById("kpi-servidores-falta").textContent = formatarMilhar(servComFaltaBase);
+        document.getElementById("kpi-total-faltas").textContent = formatarMilhar(somaFaltas);
+        document.getElementById("kpi-total-unidades").textContent = formatarMilhar(unidadesUnicas);
+
+        contadorResultados.textContent =
+            `Exibindo ${formatarMilhar(filtrados.length)} de ${formatarMilhar(payload.registros.length)} registros`;
+
+        filtrados.sort((a, b) =>
+            (a.servidor_nome || "").localeCompare(b.servidor_nome || "", "pt-BR", { sensitivity: "base" })
+        );
+
+        if (filtrados.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-4 d-block mb-1"></i>
+                        Nenhum registro encontrado para os filtros selecionados.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtrados.map(r => {
+            const badgeFalta = r.falta > 0
+                ? `<span class="badge rounded-pill text-bg-danger px-2 py-1">${r.falta}</span>`
+                : `<span class="badge rounded-pill text-bg-light border text-secondary px-2 py-1">0</span>`;
+
+            return `
+                <tr>
+                    <td class="px-3 py-2 fw-semibold text-dark">${r.servidor_nome}</td>
+                    <td class="px-3 py-2 text-secondary text-nowrap">${r.servidor_cpf}</td>
+                    <td class="px-3 py-2 text-secondary">${r.cargo_descricao}</td>
+                    <td class="px-3 py-2 text-center font-monospace">${r.vinculo_num}</td>
+                    <td class="px-3 py-2 text-secondary">${r.unidade_nome}</td>
+                    <td class="px-3 py-2 text-center font-monospace">${r.atraso}</td>
+                    <td class="px-3 py-2 text-center">${badgeFalta}</td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    // =========================================================================
+    // EVENTOS DOS CARDS-BOTÃO DE FILTRO
+    // =========================================================================
+
+    btnCardTodos.addEventListener("click", () => {
+        checkApenasAtraso.checked = false;
+        checkApenasFalta.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        aplicarFiltros();
+    });
+
+    btnCardAtraso.addEventListener("click", () => {
+        const jaEstavaApenasAtraso = checkApenasAtraso.checked && !checkApenasFalta.checked;
+        checkApenasAtraso.checked = !jaEstavaApenasAtraso;
+        checkApenasFalta.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        aplicarFiltros();
+    });
+
+    btnCardFalta.addEventListener("click", () => {
+        const jaEstavaApenasFalta = checkApenasFalta.checked && !checkApenasAtraso.checked;
+        checkApenasFalta.checked = !jaEstavaApenasFalta;
+        checkApenasAtraso.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        aplicarFiltros();
+    });
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+
+    document.querySelectorAll(".dropdown-box").forEach(dropdown => {
+        inicializarFiltroPesquisa(dropdown);
+        vincularEventosItensDropdown(dropdown);
+    });
+
+    const coordInicialId = payload.coordenacao_filtrada_id ? String(payload.coordenacao_filtrada_id) : "";
+
+    inputBusca.addEventListener("input", aplicarFiltros);
+
+    checkApenasAtraso.addEventListener("change", () => {
+        if (checkApenasAtraso.checked) {
+            checkSoAtraso.checked = false;
+            checkSoFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    checkApenasFalta.addEventListener("change", () => {
+        if (checkApenasFalta.checked) {
+            checkSoAtraso.checked = false;
+            checkSoFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    checkSoAtraso.addEventListener("change", () => {
+        if (checkSoAtraso.checked) {
+            checkSoFalta.checked = false;
+            checkApenasAtraso.checked = false;
+            checkApenasFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    checkSoFalta.addEventListener("change", () => {
+        if (checkSoFalta.checked) {
+            checkSoAtraso.checked = false;
+            checkApenasAtraso.checked = false;
+            checkApenasFalta.checked = false;
+        }
+        aplicarFiltros();
+    });
+
+    btnLimpar.addEventListener("click", () => {
+        inputBusca.value = "";
+        checkApenasAtraso.checked = false;
+        checkApenasFalta.checked = false;
+        checkSoAtraso.checked = false;
+        checkSoFalta.checked = false;
+        definirCoordenacaoProgramaticamente(coordInicialId, "todos");
+    });
+
+    if (coordInicialId) {
+        definirCoordenacaoProgramaticamente(coordInicialId, "todos");
+    } else {
+        atualizarSecaoGraficos("", "todos");
+        aplicarFiltros();
+    }
+
+    // =========================================================================
+    // UPLOAD E ATUALIZAÇÃO DA PLANILHA DE FALTAS
+    // =========================================================================
+
+    const formAtualizarFaltas = document.getElementById("form-atualizar-faltas");
+
+    if (formAtualizarFaltas) {
+        const avisoProcessamento = document.getElementById("aviso-processamento-modal-faltas");
+        const alertaErroModal = document.getElementById("alerta-erro-modal-faltas");
+        const btnEnviar = document.getElementById("btn-enviar-planilha");
+        const btnCancelarModal = document.getElementById("btn-cancelar-modal-faltas");
+        const btnFecharModal = document.getElementById("btn-fechar-modal-faltas");
+        const modalEl = document.getElementById("modalAtualizarFaltas");
+
+        let emProcessamento = false;
+
+        function definirEstadoCarregando(carregando) {
+            emProcessamento = carregando;
+            btnEnviar.disabled = carregando;
+            btnCancelarModal.disabled = carregando;
+            btnFecharModal.disabled = carregando;
+
+            if (carregando) {
+                alertaErroModal.classList.add("d-none");
+                avisoProcessamento.classList.remove("d-none");
+                btnEnviar.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processando...`;
+            } else {
+                avisoProcessamento.classList.add("d-none");
+                btnEnviar.innerHTML = `<i class="bi bi-upload me-1"></i>Enviar e Atualizar`;
+            }
+        }
+
+        function exibirErroModal(mensagem) {
+            definirEstadoCarregando(false);
+            alertaErroModal.textContent = mensagem || "Ocorreu um erro durante a atualização.";
+            alertaErroModal.classList.remove("d-none");
+        }
+
+        formAtualizarFaltas.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            if (emProcessamento) return;
+
+            definirEstadoCarregando(true);
+
+            try {
+                const formData = new FormData(formAtualizarFaltas);
+                const response = await fetch(formAtualizarFaltas.action, {
+                    method: "POST",
+                    body: formData,
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "sucesso") {
+                    exibirErroModal(data.mensagem || "Não foi possível atualizar a planilha.");
+                    return;
+                }
+
+                window.location.reload();
+            } catch (err) {
+                exibirErroModal("Erro de comunicação ao enviar o arquivo para o servidor.");
+            }
+        });
+
+        if (modalEl) {
+            modalEl.addEventListener("hidden.bs.modal", function () {
+                if (!emProcessamento) {
+                    formAtualizarFaltas.reset();
+                    alertaErroModal.classList.add("d-none");
+                    alertaErroModal.textContent = "";
+                    definirEstadoCarregando(false);
+                }
+            });
+        }
+    }
+    
+    // =========================================================================
+    // EXPORTAÇÃO PARA EXCEL COM OS FILTROS ATIVOS
+    // =========================================================================
+
+    const btnExportarExcel = document.getElementById("btn-exportar-excel");
+
+    if (btnExportarExcel) {
+        btnExportarExcel.addEventListener("click", async function () {
+            const textoOriginal = btnExportarExcel.innerHTML;
+            btnExportarExcel.disabled = true;
+            btnExportarExcel.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Gerando Excel...</span>`;
+
+            const inputTextoCoord = dropdownCoord.querySelector(".selected-item input");
+            const inputTextoUnidade = dropdownUnidade.querySelector(".selected-item input");
+
+            const payloadFiltros = {
+                coordenacao_id: hiddenCoord.value || "",
+                coordenacao_label: inputTextoCoord ? inputTextoCoord.value.trim() : "",
+                modo_coordenacao: hiddenModoCoord.value || "todos",
+                unidade_id: hiddenUnidade.value || "",
+                unidade_label: hiddenCoord.value && inputTextoUnidade ? inputTextoUnidade.value.trim() : "Todas as unidades",
+                busca: inputBusca.value.trim(),
+                apenas_atraso: checkApenasAtraso.checked,
+                apenas_falta: checkApenasFalta.checked,
+                so_atraso: checkSoAtraso.checked,
+                so_falta: checkSoFalta.checked,
+            };
+
+            const headers = {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+            };
+
+            const csrfInput = document.querySelector("input[name='csrf_token']");
+            if (csrfInput) {
+                headers["X-CSRFToken"] = csrfInput.value;
+            }
+
+            try {
+                const response = await fetch("{{ url_for('.exportar_excel_faltas') }}", {
+                    method: "POST",
+                    headers: headers,
+                    body: JSON.stringify(payloadFiltros),
+                });
+
+                if (!response.ok) {
+                    const erroData = await response.json().catch(() => ({}));
+                    alert(erroData.mensagem || "Não foi possível exportar a planilha Excel.");
+                    return;
+                }
+
+                // Extrai o nome do arquivo vindo do header Content-Disposition
+                const disposition = response.headers.get("Content-Disposition") || "";
+                const matchNome = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                const nomeArquivo = matchNome
+                    ? matchNome[1].replace(/['"]/g, "")
+                    : "Relatorio_Faltas.xlsx";
+
+                const blob = await response.blob();
+                const urlBlob = window.URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = urlBlob;
+                link.download = nomeArquivo;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(urlBlob);
+            } catch (err) {
+                alert("Erro de comunicação ao tentar gerar o arquivo Excel.");
+            } finally {
+                btnExportarExcel.disabled = false;
+                btnExportarExcel.innerHTML = textoOriginal;
+            }
+        });
+    }
+});
+</script>

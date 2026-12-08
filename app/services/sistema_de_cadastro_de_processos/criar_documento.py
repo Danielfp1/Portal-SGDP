@@ -29,6 +29,7 @@ Ante a orientação imprimida, somos pelo encaminhamento dos autos à Coordenaç
 from flask import session
 from datetime import date, datetime
 from app.config.requests import requests_session
+import logging
 import traceback
 import re
 import os
@@ -51,7 +52,6 @@ def inserir_documento_service(
         tipo_documento='diligencia', 
         tipo_certidao=None, 
         tipo_aposentadoria=None, 
-        lp_processo=None, 
         evento_certidao_aposentadoria=None, 
         evento_certidao_lp=None, 
         evento_despacho_lp=None, 
@@ -104,15 +104,6 @@ def inserir_documento_service(
                 texto = texto.replace(char, html_entity)
             return texto
 
-        def processar_links_evento(text):
-            if not text: return ""
-            pattern = r"\{n°evento\((\d+)\)\}"
-            def replace_link(match):
-                numero_evento = match.group(1)
-                link = f'<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=41791109&id_documento=42857388" target="_blank" style="color: blue; text-decoration: underline;">{numero_evento}</a>'
-                return link
-            return re.sub(pattern, replace_link, text)
-        
         def processar_links_fixos(text):
             if not text: return ""
             processo_alvo = "202100016031193"
@@ -154,7 +145,7 @@ def inserir_documento_service(
                             link_evento = data["data"].get("LinkAcesso")
                             numero_despacho_api = data["data"].get("Numero")
             except Exception as e:
-                print(f"Erro ao buscar link evento {evento}: {e}")
+                logging.error(f"Erro em inserir_documento_service: {e}\n{traceback.format_exc()}")
 
             # Se achou número do despacho na API, usa ele
             if numero_despacho_api:
@@ -171,7 +162,6 @@ def inserir_documento_service(
         # 1.1 PROCESSAMENTO FINAL DO TEXTO
         # --------------------------------------------------------------------------
         texto_intro_processado = clean_html(texto_intro)
-        texto_intro_processado = processar_links_evento(texto_intro_processado)
         texto_intro_processado = processar_links_fixos(texto_intro_processado)
 
         # ==============================================================================
@@ -197,7 +187,7 @@ def inserir_documento_service(
                             if data_resp.get("status") == "success" or "LinkAcesso" in data_resp:
                                 link_evento_certidao = data_resp.get("LinkAcesso") or (data_resp.get("data") or {}).get("LinkAcesso")
                     except Exception as e:
-                        print(f"Erro ao buscar link do processo LP: {e}")
+                        logging.error(f"Erro em inserir_documento_service: {e}\n{traceback.format_exc()}")
 
                 numero_formatado = evento_certidao_aposentadoria if evento_certidao_aposentadoria else "NÃO INFORMADO"
                 if evento_certidao_aposentadoria and link_evento_certidao:
@@ -333,28 +323,6 @@ def inserir_documento_service(
         elif tipo_documento == 'diligencia':
             id_unidade_sei = "06631"
             serie_documento = "1125"
-
-            link_processo_lp = None
-            if lp_processo:
-                try:
-                    unidade_busca = "15916"
-                    payload_lp = {
-                        "IdUnidade": unidade_busca, "ProtocoloProcedimento": str(lp_processo), 
-                        "SinRetornarAndamentoGeracao": "", "SinRetornarAssinaturas": "", "SinRetornarPublicacao": "", "SinRetornarCampos": "", "SinRetornarBlocos": ""
-                    }
-                    resp_lp = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento", json=payload_lp)
-                    if resp_lp.ok:
-                        data_lp = resp_lp.json()
-                        if data_lp.get("status") == "success" or "LinkAcesso" in data_lp:
-                            link_processo_lp = data_lp.get("LinkAcesso") or (data_lp.get("data") or {}).get("LinkAcesso")
-                except Exception as e:
-                    print(f"Erro ao buscar link LP: {e}")
-
-            if texto_intro_processado and lp_processo:
-                numero_formatado = lp_processo
-                if link_processo_lp:
-                    numero_formatado = f'<a href="{link_processo_lp}" target="_blank" style="color: blue; text-decoration: underline;">{lp_processo}</a>'
-                texto_intro_processado = texto_intro_processado.replace(str(lp_processo), numero_formatado)
 
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
 
@@ -498,7 +466,7 @@ def inserir_documento_service(
             rodape = f"""
                 <p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
                 <br>
-                <p class='Texto_Centralizado'><b>Elisângela Silva Moreira</b></p>
+                <p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p>
                 <p class='Texto_Centralizado'>Supervisora de Aposentadoria</p>
                 <br>
                 <p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p>
@@ -638,7 +606,6 @@ def inserir_documento_service(
                     html_table += "</tr>"
 
                 html_table += "</tbody></table>"
-                html_table += "</tbody></table>"
                 
                 # --- 3. LEGEND HTML (Subtitle) ---
                 # ALTERAÇÃO: Adicionado 'text-align: center;' para centralizar a legenda também
@@ -742,6 +709,7 @@ def inserir_documento_service(
                 #     }
                 
             except Exception as e:
+                logging.error(f"Erro em inserir_documento_service: {e}\n{traceback.format_exc()}")
                 return {"status": "error", "message": f"Erro na geração: {str(e)}"}
 
         elif tipo_documento == 'planilha_carga_horaria':
@@ -916,7 +884,9 @@ def inserir_documento_service(
                 # 4. TABELA 3: CÁLCULO ANUAL INTEGRAL (Separada)
                 val_venc_anual = formatar_valor(fin.get('vencimento_anual'))
                 val_vencimento = formatar_valor(fin.get('vencimento_mensal'))
-                val_salario_minimo = formatar_valor(fin.get('salario_minimo', 0)) 
+                # Salário mínimo e ano vêm da API, para o documento não ficar preso a um ano fixo
+                val_salario_minimo = f"R$ {fin.get('salario_minimo')}"
+                ano_salario_minimo = dados_planilha_ch.get('ano_salario_minimo')
                 
                 html_integral = f"""
                 <p class="Texto_Centralizado"><b>CÁLCULO ANUAL DOS PROVENTOS</b></p>
@@ -935,9 +905,9 @@ def inserir_documento_service(
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_vencimento}</td>
                     </tr>
                     <tr>
-                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE 2026</td>
+                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE {ano_salario_minimo}</td>
                         <td style="text-align:center; font-weight:bold; {style_td}">-</td>
-                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"><b>R$ 1.621,00</b></td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"><b>{val_salario_minimo}</b></td>
                     </tr>
                 </table>
                 <br>
@@ -1149,16 +1119,17 @@ def inserir_documento_service(
                 # =====================================================================
                 # NOVO: VERIFICAÇÃO PARA PULAR O TERMO DE CIÊNCIA (ART. 3 E ART. 6)
                 # =====================================================================
-                artigo_limpo = artigo_termo_ciencia.strip()
+                # A planilha já foi criada no SEI: um artigo vazio não pode quebrar aqui e levar a uma segunda planilha
+                artigo_limpo = (artigo_termo_ciencia or "").strip()
                 
                 if not (artigo_limpo.startswith("Art. 3") or artigo_limpo.startswith("Art. 6")):
                     
-                    if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
+                    if artigo_limpo.startswith("Art. 4") or artigo_limpo.startswith("Art. 20"):
                         # Force the long standard text
                         artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
                     else:
                         # Use the value exactly as it came from the HTML
-                        artigo = artigo_termo_ciencia
+                        artigo = artigo_limpo
 
                     corpo_texto_termo = f"""
                     <div style="margin-top:20px; {style_calibri}">
@@ -1183,7 +1154,7 @@ def inserir_documento_service(
                     """
 
                     data_termo = f"""
-                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
+                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de {datetime.now().year}</p>
                     <br>
                     <br>
                     <br>
@@ -1220,6 +1191,7 @@ def inserir_documento_service(
                 return {"status": "success", "message": "Documento(s) gerado(s) com sucesso no SEI!"}
 
             except Exception as e:
+                logging.error(f"Erro em inserir_documento_service: {e}\n{traceback.format_exc()}")
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
 
         elif tipo_documento == 'retificacao_casa_civil':
@@ -1239,7 +1211,7 @@ def inserir_documento_service(
                 <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
                 <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
                 <br>
-                <p class='Texto_Centralizado'><b>Helena da Costa Bezerra</b></p>
+                <p class='Texto_Centralizado'><b>Aparecida de Fátima Gavioli Soares Pereira</b></p>
                 <p class='Texto_Centralizado'>Secretária de Estado de Educação</p>
                 <br>
                 <br>
@@ -1265,6 +1237,7 @@ def inserir_documento_service(
                 }
 
             except Exception as e:
+                logging.error(f"Erro em inserir_documento_service: {e}\n{traceback.format_exc()}")
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
 
         # ==============================================================================
@@ -1462,5 +1435,5 @@ def inserir_documento_service(
 
 
     except Exception as e:
-        print(f"Erro no service: {e}")
+        logging.error(f"Erro em inserir_documento_service: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": str(e)}

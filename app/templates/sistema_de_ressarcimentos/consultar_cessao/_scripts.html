@@ -1,21 +1,40 @@
 <script>
-
+// ========================================================
+// FUNÇÃO: FORMATAR DATA
+// OBJETIVO:
+// Converter uma data para o formato brasileiro DD/MM/AAAA.
+// Caso o valor esteja ausente ou seja inválido, retorna "-"
+// para evitar que informações vazias apareçam na tela.
+// ========================================================
 function formatarData(data) {
 
+    // Verifica se a data foi informada.
     if (!data) {
         return "-";
     }
 
+    // Converte o valor recebido em um objeto Date.
     const dataObj = new Date(data);
+
+    // Verifica se a conversão produziu uma data válida.
     if (isNaN(dataObj.getTime())) {
         return "-";
     }
 
-    return dataObj.toLocaleDateString("pt-BR", {timeZone: "UTC"});
+    // Formata a data para o padrão brasileiro.
+    // O UTC evita alterações de dia causadas pelo fuso horário.
+    return dataObj.toLocaleDateString("pt-BR", {
+        timeZone: "UTC"
+    });
 }
 
 
-// NOME → TODAS MAIÚSCULAS
+// ========================================================
+// FUNÇÃO: FORMATAR NOME EM MAIÚSCULAS
+// OBJETIVO:
+// Padronizar nomes e outros textos exibidos na interface.
+// Se o valor não existir, retorna "-".
+// ========================================================
 function formatarUppercase(valor) {
 
     if (!valor) {
@@ -26,707 +45,2070 @@ function formatarUppercase(valor) {
 }
 
 
-// CARGO → PRIMEIRA LETRA DAS PALAVRAS MAIÚSCULA
-// EXCETO: de, da, do, das, dos, du, a, e, i, o, u
-function formatarCargo(valor) {
+// ========================================================
+// FUNÇÃO: FORMATAR TEXTO PARA EXIBIÇÃO
+// Mostra em maiúsculas. Usada somente na tela: nunca usar o
+// resultado para preencher campos ou enviar ao backend.
+// ========================================================
+function formatarTextoExibicao(valor) {
+    return valor ? String(valor).trim().toUpperCase() : "-";
+}
 
-    if (!valor) {
-        return "-";
-    }
 
-    const palavrasIgnoradas = ["de","da", "do", "das", "dos", "du", "a", "e", "i", "o", "u"];
-    return valor
-        .toString()
+// ========================================================
+// PADRÃO DO BANCO
+// Mesmas regras da tela de cadastro (textoMaiusculo e textoCargo).
+// Se mudar lá, mude aqui também.
+// ========================================================
+function padraoBancoMaiusculo(texto) {
+
+    return String(texto ?? "")
+        .trim()
+        .replace(/\s{2,}/g, " ")
+        .toUpperCase();
+}
+
+function padraoBancoCargo(texto) {
+
+    return padraoCargoDigitando(
+        String(texto ?? "").trim().replace(/\s{2,}/g, " ")
+    );
+}
+
+// Não mexe nos espaços, para não atrapalhar quem está digitando.
+function padraoCargoDigitando(texto) {
+
+    const minusculas = ["da", "de", "di", "do", "du"];
+
+    return texto
         .toLowerCase()
-        .split(/\s+/)
-        .map((palavra, index) => {
-
-            // Primeira palavra sempre começa com maiúscula
-            if (index === 0) {
-                return palavra.charAt(0).toUpperCase() + palavra.slice(1);
-            }
-
-            // Palavras que devem permanecer minúsculas
-            if (palavrasIgnoradas.includes(palavra)) {
-                return palavra;
-            }
-
-            // Demais palavras → primeira letra maiúscula
-            return palavra.charAt(0).toUpperCase() + palavra.slice(1);
-
-        })
+        .split(" ")
+        .map((palavra, indice) =>
+            indice > 0 && minusculas.includes(palavra)
+                ? palavra
+                : palavra.charAt(0).toUpperCase() + palavra.slice(1)
+        )
         .join(" ");
 }
 
-// ESCURECER A PAGINA
-document.addEventListener("DOMContentLoaded", function () {
+// Nomes dos campos no modal de consulta e no de renovação.
+const PADRAO_BANCO = {
+    cargo_cadastro: padraoBancoCargo,
+    lotacao_cadastro: padraoBancoMaiusculo,
+    cargo_cessao: padraoBancoCargo,
+    lotacao_cessao: padraoBancoMaiusculo
+};
 
-    const toggleTheme = document.getElementById("toggleTheme");
-    toggleTheme.addEventListener("click", function () {
+function padronizarParaBanco(nomeCampo, valor) {
 
-        document.body.classList.toggle("dark-mode");
+    const padronizar = PADRAO_BANCO[nomeCampo];
 
-        const icon = toggleTheme.querySelector("i");
-        if(document.body.classList.contains("dark-mode")){
-            icon.classList.remove("bi-moon");
-            icon.classList.add("bi-sun");
-        }else{
-            icon.classList.remove("bi-sun");
-            icon.classList.add("bi-moon");
+    return padronizar ? padronizar(valor) : String(valor ?? "").trim();
+}
+
+// Texto que já existe no banco vai igual; texto novo vai no padrão.
+function valorParaBanco(campo, nomeCampo, valor) {
+
+    const texto = String(valor ?? "").trim();
+
+    return campo?.sugestoesBanco?.get(texto.toUpperCase())
+        ?? padronizarParaBanco(nomeCampo, texto);
+}
+
+
+// ========================================================
+// SUGESTÕES DE CARGO E LOTAÇÃO
+// Mostra o que já existe no banco enquanto a pessoa digita.
+// Se não houver a opção, o texto digitado é salvo como novo.
+// ========================================================
+function criarSugestoes(campo, tipo) {
+
+    if (!campo) {
+        return;
+    }
+
+    const lista = document.createElement("div");
+    lista.className = "cs-sugestoes";
+    lista.hidden = true;
+
+    campo.parentElement.style.position = "relative";
+    campo.parentElement.appendChild(lista);
+    campo.autocomplete = "off";
+    campo.maxLength = 100;
+
+    // Sugestões já recebidas: texto em maiúsculas -> texto do banco.
+    campo.sugestoesBanco = new Map();
+
+    let espera = null;
+    let busca = 0;
+
+    function fechar() {
+        clearTimeout(espera);
+        busca++;
+        lista.hidden = true;
+        lista.replaceChildren();
+    }
+
+    function mostrar(opcoes) {
+
+        lista.replaceChildren();
+
+        opcoes.forEach(texto => {
+
+            campo.sugestoesBanco.set(texto.trim().toUpperCase(), texto);
+
+            const opcao = document.createElement("button");
+            opcao.type = "button";
+            opcao.className = "cs-sugestao";
+            opcao.textContent = texto;
+
+            // mousedown: escolhe antes de o campo perder o foco.
+            opcao.addEventListener("mousedown", function (event) {
+                event.preventDefault();
+                campo.value = texto;
+                fechar();
+            });
+
+            lista.appendChild(opcao);
+        });
+
+        if (opcoes.length === 0) {
+            const aviso = document.createElement("div");
+            aviso.className = "cs-sugestao-nova";
+            aviso.textContent =
+                "Nenhuma opção encontrada. O texto digitado será salvo como novo.";
+            lista.appendChild(aviso);
         }
 
+        lista.hidden = false;
+    }
+
+    function padronizarDigitacao() {
+
+        if (tipo !== "cargo") {
+            return;
+        }
+
+        const texto = padraoCargoDigitando(campo.value);
+
+        if (texto !== campo.value) {
+            const inicio = campo.selectionStart;
+            const fim = campo.selectionEnd;
+
+            campo.value = texto;
+            campo.setSelectionRange(inicio, fim);
+        }
+    }
+
+    // Letra com acento: espera o acento ser concluído.
+    campo.addEventListener("compositionend", padronizarDigitacao);
+
+    campo.addEventListener("input", function (event) {
+
+        if (!event.isComposing) {
+            padronizarDigitacao();
+        }
+
+        fechar();
+
+        const termo = this.value.trim();
+
+        if (termo.length < 2) {
+            return;
+        }
+
+        const atual = busca;
+
+        espera = setTimeout(async () => {
+
+            try {
+                const resposta = await fetch(
+                    "/sistema_de_ressarcimentos/sugestoes_cargo_lotacao" +
+                    `?campo=${tipo}&q=${encodeURIComponent(termo)}`
+                );
+
+                if (!resposta.ok) {
+                    throw new Error(`Erro HTTP: ${resposta.status}`);
+                }
+
+                const opcoes = await resposta.json();
+
+                // Ignora resposta atrasada.
+                if (atual === busca) {
+                    mostrar(opcoes);
+                }
+
+            } catch (erro) {
+                // Sem sugestões, a pessoa ainda pode digitar.
+                console.error("Erro ao buscar sugestões:", erro);
+            }
+        }, 300);
     });
 
+    campo.addEventListener("keydown", function (event) {
+
+        if (lista.hidden) {
+            return;
+        }
+
+        const opcoes = Array.from(lista.querySelectorAll(".cs-sugestao"));
+        const posicao = opcoes.findIndex(o => o.classList.contains("ativa"));
+
+        if (event.key === "Escape") {
+            // Fecha só a lista, não o modal.
+            event.preventDefault();
+            event.stopPropagation();
+            fechar();
+
+        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+
+            event.preventDefault();
+
+            if (opcoes.length === 0) {
+                return;
+            }
+
+            const passo = event.key === "ArrowDown" ? 1 : -1;
+            const nova = posicao < 0
+                ? (passo === 1 ? 0 : opcoes.length - 1)
+                : (posicao + passo + opcoes.length) % opcoes.length;
+
+            opcoes.forEach((o, i) => o.classList.toggle("ativa", i === nova));
+            opcoes[nova].scrollIntoView({ block: "nearest" });
+
+        } else if (event.key === "Enter" && posicao >= 0) {
+            event.preventDefault();
+            campo.value = opcoes[posicao].textContent;
+            fechar();
+        }
+    });
+
+    campo.addEventListener("blur", fechar);
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    criarSugestoes(document.getElementById("editCargoCessao"), "cargo");
+    criarSugestoes(document.getElementById("editLotacaoCessao"), "lotacao");
+    criarSugestoes(document.getElementById("renovarCargoCessao"), "cargo");
+    criarSugestoes(document.getElementById("renovarLotacaoCessao"), "lotacao");
 });
 
 
+/* ========================================================
+ * EVENTO: CARREGAMENTO DA PÁGINA
+ * OBJETIVO:
+ * Registrar os eventos de clique nas linhas da tabela
+ * somente depois que o HTML estiver carregado.
+ * ======================================================== */
 
-// ABRIR O MODAL JA COM OS DADOS DO SERVIDOR QUE FOI CLICADO PREENCHIDO, PEGO PELO PROCESSO
 document.addEventListener("DOMContentLoaded", function () {
 
     document.querySelectorAll(".linha-servidor").forEach(linha => {
-        linha.addEventListener("click", function (event) {
 
-            // Não abrir o modal ao clicar no input de vínculo
-            if (event.target.closest(".input-vinculo")) {
+        linha.addEventListener("click", async function (event) {
+
+            // Não abre o modal ao interagir com o vínculo ou ações.
+            if (
+                event.target.closest(".input-vinculo") ||
+                event.target.closest(".coluna-acoes")
+            ) {
                 return;
             }
 
-            // Não abrir o modal ao clicar nos botões de ação
-            if (event.target.closest(".coluna-acoes")) {
-                return;
-            }
-
-            // PEGAR ID DA CESSÃO
             const idCessao = linha.dataset.id;
-            console.log("ID da cessão:", idCessao);
 
-            // BUSCAR OS DADOS
-            fetch(`/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}`)
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error(
-                            `Erro HTTP: ${response.status}`
+            if (!idCessao) {
+                console.error("ID da cessão não encontrado na linha.");
+                return;
+            }
+
+
+            try {
+
+                const resposta = await fetch(
+                    `/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}?t=${Date.now()}`,
+                    { cache: "no-store" }
+                );
+
+                const resultado = await resposta.json();
+
+                if (!resposta.ok) {
+                    throw new Error(
+                        resultado.message ||
+                        resultado.mensagem ||
+                        `Erro HTTP: ${resposta.status}`
+                    );
+                }
+
+                // Aceita retorno envelopado em "data" ou direto.
+                const cessao = resultado.data ?? resultado;
+
+                if (
+                    !cessao ||
+                    typeof cessao !== "object"
+                ) {
+                    throw new Error(
+                        "A resposta não contém os dados da cessão."
+                    );
+                }
+
+
+                // ========================================================
+                // VÍNCULO DA LINHA
+                // ========================================================
+
+                const campoVinculo = linha.querySelector(".input-vinculo");
+
+                if (campoVinculo) {
+
+                    // Atualiza o campo com o vínculo retornado pelo backend.
+                    // Se vier null, undefined ou vazio, limpa o campo.
+                    campoVinculo.value = cessao.vinculo ?? "";
+
+
+                } else {
+
+                    console.warn(
+                        `Campo .input-vinculo não encontrado na cessão ${idCessao}.`
+                    );
+
+                }
+
+                // ========================================================
+                // FUNÇÃO PARA PREENCHER OS TEXTOS DO MODAL
+                // ========================================================
+
+                const preencherTexto = (
+                    id,
+                    valor,
+                    formatador = null
+                ) => {
+
+                    const elemento = document.getElementById(id);
+
+                    if (!elemento) {
+                        console.warn(
+                            `Elemento #${id} não encontrado no HTML.`
                         );
+                        return;
                     }
 
-                    return response.json();
-
-                })
+                    elemento.textContent = formatador
+                        ? formatador(valor)
+                        : (valor ?? "") || "-";
+                };
 
-                .then(data => {
-
-                    console.log("Dados recebidos:", data);
+                // ========================================================
+                // DADOS PRINCIPAIS
+                // ========================================================
 
-                    // Os dados da cessão estão dentro de data.data
-                    const cessao = data.data;
-                    console.log("Dados da cessão:", cessao);
+                preencherTexto("modalTipoCessao", cessao.tipo_cessao, formatarTextoExibicao);
+                preencherTexto("modalCpf", cessao.cpf);
+                preencherTexto("modalNome", cessao.nome, formatarUppercase);
+                preencherTexto("modalVinculo", cessao.vinculo);
+                preencherTexto("modalCargoOrigem", cessao.cargo);
+                preencherTexto("modalLotacaoOrigem", cessao.lotacao, formatarTextoExibicao);
+                preencherTexto("modalNumProcesso", cessao.processo_cessao);
+                preencherTexto("modalProcessoRessarcimento", cessao.processo_ressarcimento);
 
-                    //TIPO DE CESSAO
-                    document.getElementById("modalTipoCessao").textContent = cessao.tipo_cessao
+                preencherTexto("modalModalidade", cessao.onus, formatarTextoExibicao);
+                preencherTexto("modalVinculoCessao", cessao.vinculo);
+                preencherTexto("modalCessionario", cessao.cessionario, formatarTextoExibicao);
+                preencherTexto("modalCedente", cessao.origem, formatarTextoExibicao);
 
-                    // DADOS DO SERVIDOR
-                    document.getElementById("modalCpf").textContent = cessao.cpf || "-";
-                    document.getElementById("modalNome").textContent = formatarUppercase(cessao.nome) || "-";
-                    document.getElementById("modalVinculo").textContent =cessao.vinculo || "-";
-                    document.getElementById("modalCargoOrigem").textContent = formatarCargo(cessao.cargo) || "-";
-                    document.getElementById("modalLotacaoOrigem").textContent =cessao.lotacao || "-";
+                preencherTexto("modalCargoCessao", cessao.cargo_cadastro);
+                preencherTexto("modalLotacaoCessao", cessao.lotacao_cadastro, formatarTextoExibicao);
 
-                    // DADOS DA CESSÃO
-                    document.getElementById("modalNumProcesso").textContent =cessao.processo_cessao || "-";
-                    document.getElementById("modalModalidade").textContent =cessao.onus || "-";
-                    document.getElementById("modalVinculoCessao").textContent =cessao.vinculo || "-";
-                    document.getElementById("modalCessionario").textContent =cessao.cessionario || "-";
-                    document.getElementById("modalCedente").textContent =cessao.origem || "-";
-                    document.getElementById("modalCargoCessao").textContent =formatarCargo(cessao.cargo_cadastro) || "-";
-                    document.getElementById("modalLotacaoCessao").textContent=formatarUppercase(cessao.lotacao_cadastro) || "-";
+                // ========================================================
+                // ATO DE ORIGEM
+                // ========================================================
 
-                    // DOCUMENTOS ATO
-                    document.getElementById("modalTipoAto").textContent =cessao.ato || "-"
-                    document.getElementById("modalNumeroAto").textContent =cessao.ato_numero || "-"
-                    document.getElementById("modalDataAto").textContent =formatarData(cessao.ato_data);
+                preencherTexto("modalTipoAto", cessao.ato, formatarTextoExibicao);
+                preencherTexto("modalNumeroAto", cessao.ato_numero);
 
-                    // RETORNO
-                    document.getElementById("modalTipoAtoRetorno").textContent =cessao.ato_retorno || "-"
-                    document.getElementById("modalNumeroAtoRetorno").textContent =cessao.numero_ato_retorno || "-"
-                    document.getElementById("modalDataAtoRetorno").textContent =formatarData(cessao.data_retorno) || "-"
-                    document.getElementById("modalProcessoRetorno").textContent=cessao.processo_retorno || "-"
+                preencherTexto("modalDataAto", cessao.ato_data, formatarData);
+                
+                // Publicação do cadastro
+                preencherTexto("modalTipoPublicacao", cessao.tipo_publicacao_cadastro, formatarTextoExibicao);
 
-                    document.getElementById("modalNumeroDiario").textContent =cessao.numero_diario_oficial || "-"
-                    document.getElementById("modalDataDiario").textContent =formatarData(cessao.data_diario_oficial);
-                    document.getElementById("modalObservacao").textContent =cessao.observacao_diario_oficial || "-"
+                // ========================================================
+                // ATO DE RETORNO
+                // ========================================================
 
-                    document.getElementById("modalNumCasaCivil").textContent =cessao.numero_casa_civil || "-"
-                    document.getElementById("modalDataCasaCivil").textContent =formatarData(cessao.data_casa_civil)
-                    
-                    // DATAS
-                    document.getElementById("modalDataInicio").textContent =formatarData(cessao.data_inicio_cessao);
-                    document.getElementById("modalDataFim").textContent =formatarData(cessao.data_fim_cessao);
+                preencherTexto("modalTipoAtoRetorno", cessao.ato_retorno, formatarTextoExibicao);
+                preencherTexto("modalNumeroAtoRetorno", cessao.numero_ato_retorno);
+                preencherTexto("modalDataAtoRetorno", cessao.data_ato_retorno, formatarData);
+                preencherTexto("modalDataRetornoServidor", cessao.data_retorno, formatarData);
+                preencherTexto("modalProcessoRetorno", cessao.processo_retorno);
 
-                    // ABRIR MODAL
-                    const modalElemento = document.getElementById("modalVisualizarConsulta");
+                preencherTexto("modalNumeroDiarioRetorno", cessao.numero_diario_retorno);
+                preencherTexto("modalDataPublicacaoRetorno", cessao.data_publicacao_retorno,formatarData);
+                preencherTexto("modalTipoPublicacaoRetorno",cessao.tipo_publicacao_retorno, formatarTextoExibicao);
 
-                    // GUARDAR ID DA CESSÃO NO MODAL
-                    modalElemento.dataset.cessaoId = idCessao;
-                    modalElemento.dataset.cpf = cessao.cpf || "";
-                    modalElemento.dataset.vinculo = cessao.vinculo || "";
-                    modalElemento.dataset.tipo_cessao = cessao.tipo_cessao || "";
+                // ========================================================
+                // DIÁRIO OFICIAL
+                // ========================================================
 
-                    console.log("ID da cessão armazenado no modal:", modalElemento.dataset.cessaoId);
-                    console.log("CPF:", modalElemento.dataset.cpf);
-                    console.log("Vínculo:", modalElemento.dataset.vinculo);
+                preencherTexto("modalNumeroDiario", cessao.numero_diario_oficial);
 
-                    const modal = new bootstrap.Modal(modalElemento);
-                    modal.show();
+                preencherTexto("modalDataDiario", cessao.data_diario_oficial,formatarData);
 
-                })
-                .catch(error => {console.error("Erro ao carregar cessão:", error);
-            });
-        });
+                // preencherTexto("editTipoPublicacao", cessao.tipo_publicacao_cadastro);
 
-    });
+                preencherTexto("modalObservacao", cessao.observacao_diario_oficial);
 
-});
+                // ========================================================
+                // CASA CIVIL
+                // ========================================================
 
-// BOTÕES
-const btnEditar = document.getElementById("btnEditar");
-const btnCancelar = document.getElementById("btnCancelar");
-const btnSalvar = document.getElementById("btnSalvar");
+                preencherTexto("modalNumCasaCivil", cessao.numero_casa_civil);
 
+                preencherTexto("modalDataCasaCivil", cessao.data_casa_civil, formatarData);
 
-// FUNÇÃO PARA CONVERTER DATA
-// DD/MM/YYYY -> YYYY-MM-DD
-function converterDataParaInput(valor) {
+                // ========================================================
+                // VIGÊNCIA
+                // ========================================================
 
-    if (!valor || valor === "-") {
-        return "";
-    }
+                preencherTexto("modalDataInicio", cessao.data_inicio_cessao, formatarData);
 
-    // Já está no formato YYYY-MM-DD
-    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
-        return valor;
-    }
+                preencherTexto("modalDataFim", cessao.data_fim_cessao,formatarData);
 
-    // Está no formato DD/MM/YYYY
-    const partes = valor.split("/");
+                // ========================================================
+                // REFERÊNCIAS DO MODAL
+                // ========================================================
 
-    if (partes.length === 3) {
+                const modalElemento = document.getElementById(
+                    "modalVisualizarConsulta"
+                );
 
-        const dia = partes[0];
-        const mes = partes[1];
-        const ano = partes[2];
+                if (!modalElemento) {
+                    throw new Error(
+                        "Modal #modalVisualizarConsulta não encontrado no HTML."
+                    );
+                }
 
-        return `${ano}-${mes}-${dia}`;
-    }
+                modalElemento.dataset.cessaoId = idCessao;
+                modalElemento.dataset.cpf = cessao.cpf || "";
 
-    return "";
-}
+                // Dados sem formatação, usados na edição e no salvamento.
+                modalElemento.dadosCessao = cessao;
+                modalElemento.dataset.tipo_cessao =
+                    cessao.tipo_cessao || "";
 
-// EDITAR
-btnEditar.addEventListener("click", function () {
+                // ========================================================
+                // ABRIR MODAL
+                // ========================================================
 
-    console.log("Modo edição ativado");
+                bootstrap.Modal
+                    .getOrCreateInstance(modalElemento)
+                    .show();
 
-    valoresOriginaisEdicao = {};
+            } catch (erro) {
 
-    document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+                console.error(
+                    "Erro ao carregar os dados da cessão:",
+                    erro
+                );
 
-        const infoCaixa = campo.closest(".info-caixa");
-        if (!infoCaixa) {
-            return;
-        }
+                alert(
+                    "Não foi possível carregar os dados da cessão. " +
+                    "Confira o console do navegador (F12)."
+                );
 
-        const visualizacao = infoCaixa.querySelector("strong");
-        if (!visualizacao) {
-            return;
-        }
-
-        // GUARDAR VALOR ORIGINAL
-
-        valoresOriginaisEdicao[campo.id] = {
-            valor: visualizacao.textContent.trim(),
-            valorCampo: campo.value
-        };
-
-        const valorAtual = visualizacao.textContent.trim();
-
-        // INPUT DATE
-        if (campo.type === "date") {
-
-            campo.value = converterDataParaInput(valorAtual);
-
-        }
-
-        // SELECT
-        else if (campo.tagName === "SELECT") {
-            campo.value = valorAtual;
-        }
-
-        // INPUT / TEXTAREA
-        else {campo.value = valorAtual === "-" ? "" : valorAtual;}
-
-        // LIBERAR CAMPO
-        campo.disabled = false;
-        campo.readOnly = false;
-
-        // TROCAR VISUALIZAÇÃO PELA EDIÇÃO
-        visualizacao.classList.add("d-none");
-        campo.classList.remove("d-none");
-
-    });
-
-    // BOTÕES
-    btnEditar.classList.add("d-none");
-    btnCancelar.classList.remove("d-none");
-    btnSalvar.classList.remove("d-none");
-
-});
-
-// CANCELAR
-btnCancelar.addEventListener("click", function () {
-
-    console.log("Edição cancelada");
-    document.querySelectorAll('[data-edit="true"]').forEach(campo => {
-
-        const infoCaixa = campo.closest(".info-caixa");
-
-        if (!infoCaixa) {return;}
-
-        const visualizacao = infoCaixa.querySelector("strong");
-        if (!visualizacao) {return;}
-
-
-        
-        // RECUPERAR VALOR ORIGINAL
-        const original = valoresOriginaisEdicao[campo.id];
-        if (original) {
-
-            // Restaurar o valor do campo
-            campo.value = original.valorCampo;
-
-            // Restaurar o texto que estava sendo exibido
-            visualizacao.textContent = original.valor || "-";
-        }
-
-        // ESCONDER CAMPO DE EDIÇÃO
-        campo.classList.add("d-none");
-
-        // MOSTRAR NOVAMENTE A VISUALIZAÇÃO
-        visualizacao.classList.remove("d-none");
-
-        // BLOQUEAR NOVAMENTE O CAMPO
-        campo.disabled = true;
-        campo.readOnly = true;
-
-    });
-
-    // LIMPAR SNAPSHOT
-    valoresOriginaisEdicao = {};
-
-    // BOTÕES
-    btnEditar.classList.remove("d-none");
-    btnCancelar.classList.add("d-none");
-    btnSalvar.classList.add("d-none");
-
-});
-
-// SALVAR
-btnSalvar.addEventListener("click", async function () {
-
-    console.log("Salvar clicado");
-
-    // ========================================================
-    // CONFIRMAÇÃO
-    // ========================================================
-
-    const confirmar = confirm(
-        "Certeza que deseja salvar os campos alterados?"
-    );
-
-    if (!confirmar) {
-        console.log("Salvamento cancelado pelo usuário.");
-        return;
-    }
-
-    // ========================================================
-    // PEGAR DADOS DO MODAL
-    // ========================================================
-
-    const modal = document.getElementById("modalVisualizarConsulta");
-
-    const cessaoId = modal.dataset.cessaoId;
-    const cpf = modal.dataset.cpf;
-    const tipo_cessao = modal.dataset.tipo_cessao;
-
-    console.log("ID da cessão para salvar:", cessaoId);
-    console.log("CPF:", cpf);
-    console.log("Tipo de cessão:", tipo_cessao);
-
-    if (!cessaoId) {
-        console.error("ID da cessão não encontrado.");
-        alert("Não foi possível identificar a cessão.");
-        return;
-    }
-
-    // ========================================================
-    // MONTAR DADOS
-    // ========================================================
-
-    const dados = {
-        id_cessao: cessaoId,
-        cpf: cpf,
-        tipo_cessao: tipo_cessao
-    };
-
-    // ========================================================
-    // PEGAR SOMENTE OS CAMPOS EDITÁVEIS DO MODAL
-    // ========================================================
-
-    modal
-        .querySelectorAll('[data-edit="true"]')
-        .forEach(campo => {
-
-            const nome = campo.dataset.field;
-
-            if (!nome) {
-                return;
             }
 
-            dados[nome] = campo.value || null;
         });
 
-    console.log("Dados para salvar:", dados);
+    });
 
-    // ========================================================
-    // ENVIAR PARA O BACKEND
-    // ========================================================
+});
+
+
+
+
+
+
+
+
+
+// ========================================================
+// FUNÇÃO: RESTAURAR DADOS ORIGINAIS DA CESSÃO
+// OBJETIVO:
+// Consultar novamente os dados salvos no backend e
+// restaurar os campos do formulário de finalização.
+//
+// UTILIZAÇÃO:
+// Quando a finalização falha, evita manter no formulário
+// valores que não foram efetivamente salvos no banco.
+// ========================================================
+async function restaurarDadosOriginaisCessao(idCessao) {
+
+    // Localiza o formulário correspondente à cessão.
+    const formulario = document.getElementById(
+        `formFinalizarCessao${idCessao}`
+    );
+
+    // Interrompe a operação se o formulário não existir.
+    if (!formulario) {
+        console.error(
+            "Formulário não encontrado:",
+            `formFinalizarCessao${idCessao}`
+        );
+
+        return false;
+    }
+
+    // Limita a busca dos campos ao modal da cessão.
+    const escopo = formulario.closest(".modal") || formulario;
 
     try {
 
+        // Consulta novamente os dados persistidos no backend.
+        // O parâmetro de tempo ajuda a evitar o uso de cache.
         const resposta = await fetch(
-            "/sistema_de_ressarcimentos/salvar_alteracao",
+            `/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}?t=${Date.now()}`,
+            { cache: "no-store" }
+        );
+
+        // Converte a resposta HTTP para JSON.
+        const resultado = await resposta.json();
+
+        // Trata respostas HTTP com erro.
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.message ||
+                resultado.mensagem ||
+                "Não foi possível consultar os dados salvos."
+            );
+        }
+
+        // Aceita tanto uma resposta envelopada em "data"
+        // quanto um objeto que contenha diretamente a cessão.
+        const cessao = resultado.data ?? resultado;
+
+        // Relaciona os nomes dos campos HTML às propriedades
+        // devolvidas pelo backend.
+        const mapeamento = {
+            data_retorno: "data_retorno",
+            processo_ato_retorno: "processo_retorno",
+            numero_ato_retorno: "numero_ato_retorno",
+            ato_retorno: "ato_retorno",
+            data_publicacao_retorno: "data_publicacao_retorno",
+            tipo_publicacao_retorno: "tipo_publicacao_retorno",
+            numero_diario_oficial_retorno: "numero_diario_retorno"
+        };
+
+        // Percorre cada campo que deve ser restaurado.
+        for (const [nomeCampo, propriedade] of Object.entries(mapeamento)) {
+
+            // Procura o campo pelo atributo name.
+            const campo = escopo.querySelector(
+                `[name="${nomeCampo}"]`
+            );
+
+            // Se o campo não existir no modal, registra o
+            // problema e continua com os demais campos.
+            if (!campo) {
+                console.error(
+                    `Campo ${nomeCampo} não encontrado no modal.`
+                );
+
+                continue;
+            }
+
+            // Recupera o valor retornado pelo backend.
+            let valor = cessao[propriedade] ?? "";
+
+            // Converte datas para o formato exigido por input date.
+            if (campo.type === "date" && valor) {
+
+                const texto = String(valor);
+
+                // Se a data já estiver no formato ISO,
+                // utiliza somente AAAA-MM-DD.
+                if (/^\d{4}-\d{2}-\d{2}/.test(texto)) {
+                    valor = texto.slice(0, 10);
+
+                } else {
+
+                    // Tenta converter outros formatos de data.
+                    const data = new Date(texto);
+
+                    if (Number.isNaN(data.getTime())) {
+                        valor = "";
+                    } else {
+                        valor = [
+                            data.getUTCFullYear(),
+                            String(data.getUTCMonth() + 1)
+                                .padStart(2, "0"),
+                            String(data.getUTCDate())
+                                .padStart(2, "0")
+                        ].join("-");
+                    }
+                }
+            }
+
+            // Restaura selects comparando os valores sem
+            // diferenças de maiúsculas e espaços externos.
+            if (campo.tagName === "SELECT") {
+
+                const valorNormalizado = String(valor)
+                    .trim()
+                    .toUpperCase();
+
+                const opcaoEncontrada = Array.from(
+                    campo.options
+                ).find(opcao =>
+                    opcao.value.trim().toUpperCase()
+                        === valorNormalizado
+                );
+
+                // Seleciona a opção correspondente ou deixa
+                // o campo vazio se nenhuma opção for encontrada.
+                campo.value = opcaoEncontrada
+                    ? opcaoEncontrada.value
+                    : "";
+
+                // Ajuda a identificar divergências entre
+                // os valores do banco e as opções do HTML.
+                if (valor && !opcaoEncontrada) {
+                    console.warn(
+                        `Valor "${valor}" não encontrado nas opções do campo ${nomeCampo}.`
+                    );
+                }
+
+            } else {
+
+                // Restaura inputs comuns e campos de data.
+                campo.value = String(valor);
+            }
+
+        }
+
+        // Informa que a restauração foi concluída.
+        return true;
+
+    } catch (erro) {
+
+        // Registra qualquer falha na consulta ou restauração.
+        console.error(
+            "Erro ao restaurar os dados:",
+            erro
+        );
+
+        alert(
+            "Não foi possível recuperar os dados originais da cessão."
+        );
+
+        return false;
+    }
+}
+
+
+
+// ========================================================
+// FUNÇÃO: FINALIZAR CESSÃO
+// OBJETIVO:
+// Validar os dados do formulário, enviá-los para a rota
+// do frontend e tratar o resultado retornado pelo backend.
+//
+// FLUXO:
+// Formulário HTML -> fetch -> rota do frontend -> API/backend
+// ========================================================
+async function finalizarCessao(idCessao) {
+
+    // Localiza o formulário da cessão selecionada.
+    const formulario = document.getElementById(`formFinalizarCessao${idCessao}`);
+
+    // Interrompe a execução se o formulário não existir.
+    if (!formulario) {
+        alert("Não foi possível localizar o formulário de finalização.");
+
+        return;
+    }
+
+    // Cessão que já tem dados de retorno não pode ser finalizada
+    // de novo (o back também bloqueia).
+    if (formulario.dataset.finalizada === "1") {
+        alert("Esta cessão já foi finalizada. Não é possível confirmar a finalização novamente.");
+        return;
+    }
+
+    // Executa as validações HTML, incluindo campos required.
+    if (!formulario.reportValidity()) {
+        return;
+    }
+
+    // Monta os dados do formulário para envio via POST.
+    const dados = new FormData(formulario);
+
+    // Campos desabilitados não entram automaticamente no
+    // FormData. Por isso, adicionamos os selects desabilitados
+    // que ainda precisam ser enviados ao backend.
+    formulario.querySelectorAll("select:disabled").forEach(campo => {
+
+        if (campo.name && !dados.has(campo.name)) {
+            dados.append(campo.name, campo.value);
+        }
+    });
+
+    // Lista dos campos obrigatórios para a operação.
+    const camposRetorno = [
+        "data_retorno",
+        "processo_ato_retorno",
+        "numero_ato_retorno",
+        "ato_retorno",
+        "data_publicacao_retorno",
+        "tipo_publicacao_retorno",
+        "numero_diario_oficial_retorno"
+    ];
+
+    // Verifica se todos os campos esperados estão presentes.
+    // Atenção: isso verifica a presença no FormData, não se
+    // o valor de cada campo está preenchido.
+    const camposAusentes = camposRetorno.filter(
+        nome => !dados.has(nome)
+    );
+
+    if (camposAusentes.length > 0) {
+
+        console.error("Campos ausentes:", camposAusentes);
+
+        alert(
+            "Campos ausentes no formulário:\n" +
+            camposAusentes.join("\n")
+        );
+
+        return;
+    }
+
+    try {
+
+        // Envia os dados para a rota de finalização do frontend.
+        const resposta = await fetch(`/sistema_de_ressarcimentos/finalizar/${idCessao}`,
             {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(dados)
+                method: "POST",
+                body: dados
             }
         );
 
-        console.log("Status HTTP:", resposta.status);
-        console.log("URL final:", resposta.url);
-        console.log(
-            "Content-Type:",
-            resposta.headers.get("content-type")
-        );
+        // Converte o retorno da rota para JSON.
+        const resultado = await resposta.json();
 
-        // ====================================================
-        // VERIFICAR SE A RESPOSTA É JSON
-        // ====================================================
 
-        const contentType =
-            resposta.headers.get("content-type") || "";
+        // TRATAMENTO DE ERRO:
+        // Se a operação falhar, recupera os dados que já estão
+        // salvos no backend e não recarrega a página.
+        if (!resposta.ok || resultado.status !== "success") {
 
-        if (!contentType.includes("application/json")) {
-
-            const texto = await resposta.text();
-
-            console.error(
-                "Servidor não retornou JSON:",
-                texto
+            console.warn(
+                "Finalização rejeitada:",
+                resultado.message || resultado.mensagem
             );
 
-            alert(
-                "O servidor não retornou uma resposta válida. " +
-                "Verifique o login, as permissões ou o servidor da API."
-            );
+            const restaurado =
+                await restaurarDadosOriginaisCessao(idCessao);
+
+            // Só exibe a mensagem após a tentativa de restauração
+            // quando os dados tiverem sido recuperados.
+            if (restaurado) {
+                alert(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    "Não foi possível finalizar a cessão."
+                );
+            }
 
             return;
         }
+
+        // SUCESSO:
+        // Informa o resultado ao usuário.
+        alert(
+            resultado.message ||
+            resultado.mensagem ||
+            "Cessão finalizada com sucesso."
+        );
+
+        // Recarrega a página para atualizar a tabela
+        // com os dados mais recentes.
+        window.location.reload();
+
+    } catch (erro) {
+
+        // Trata erros de comunicação ou falhas inesperadas.
+        console.error(
+            "Erro ao finalizar a cessão:",
+            erro
+        );
+
+        alert(
+            "Ocorreu um erro ao processar a solicitação. " +
+            "Confira o console do navegador."
+        );
+
+        // Tenta recuperar os dados que estão salvos no backend.
+        await restaurarDadosOriginaisCessao(idCessao);
+    }
+}
+
+
+
+
+
+
+
+/**
+ * Salva os vínculos preenchidos na página atual.
+ *
+ * Fluxo:
+ * HTML -> rota Flask do frontend -> service do frontend -> API.
+ */
+async function salvarVinculo() {
+    const botao = document.querySelector(".btn-salvar-vinculos");
+
+    if (!botao) {
+        console.error("Botão Salvar Vínculo(s) não encontrado.");
+        return;
+    }
+
+    // Coleta os inputs de vínculo que ainda precisam ser salvos.
+    const campos = Array.from(
+        document.querySelectorAll(".input-vinculo")
+    );
+
+    const vinculos = campos
+        .map(campo => ({
+            processo_id: campo.id.replace("vinculo_", ""),
+            vinculo: campo.value.trim()
+        }))
+        .filter(item => item.vinculo !== "");
+
+    if (vinculos.length === 0) {
+        alert("Informe pelo menos um vínculo antes de salvar.");
+        return;
+    }
+
+    // Valida os identificadores e impede o envio de dados inválidos.
+    const dadosInvalidos = vinculos.some(item =>
+        !/^\d+$/.test(item.processo_id)
+    );
+
+    if (dadosInvalidos) {
+        alert("Não foi possível identificar uma das cessões.");
+        return;
+    }
+
+    const textoOriginal = botao.innerHTML;
+
+    botao.disabled = true;
+    botao.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span>' +
+        "Salvando...";
+
+    try {
+        const resposta = await fetch(
+            "/sistema_de_ressarcimentos/salvar_vinculo",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ vinculos })
+            }
+        );
 
         const resultado = await resposta.json();
 
-        console.log("Resposta da API:", resultado);
-
-        // ====================================================
-        // VERIFICAR ERRO
-        // ====================================================
-
-        if (!resposta.ok) {
-
-            console.error(resultado);
-
-            alert(
+        if (!resposta.ok || resultado.success !== true) {
+            throw new Error(
                 resultado.message ||
-                "Não foi possível salvar a alteração."
+                "Não foi possível salvar os vínculos."
             );
-
-            return;
         }
 
-        // ====================================================
-        // SUCESSO
-        // ====================================================
+        // Atualiza somente as linhas que foram salvas.
+        vinculos.forEach(item => {
+            const campo = document.getElementById(
+                `vinculo_${item.processo_id}`
+            );
 
-        console.log("Cessão alterada com sucesso.");
+            if (!campo) {
+                return;
+            }
 
-        // ====================================================
-        // ATUALIZAR VISUALIZAÇÃO
-        // ====================================================
+            const celula = campo.closest(".coluna-vinculo");
 
-        modal
-            .querySelectorAll('[data-edit="true"]')
-            .forEach(campo => {
+            if (!celula) {
+                return;
+            }
 
-                const infoCaixa =
-                    campo.closest(".info-caixa");
+            const texto = document.createElement("span");
+            texto.textContent = item.vinculo;
 
-                if (!infoCaixa) {
-                    return;
-                }
-
-                const visualizacao =
-                    infoCaixa.querySelector("strong");
-
-                if (!visualizacao) {
-                    return;
-                }
-
-                // ------------------------------------------------
-                // DATA
-                // ------------------------------------------------
-
-                if (campo.type === "date") {
-
-                    if (campo.value) {
-
-                        const [ano, mes, dia] =
-                            campo.value.split("-");
-
-                        visualizacao.textContent =
-                            `${dia}/${mes}/${ano}`;
-
-                    } else {
-
-                        visualizacao.textContent = "-";
-                    }
-                }
-
-                // ------------------------------------------------
-                // SELECT
-                // ------------------------------------------------
-
-                else if (campo.tagName === "SELECT") {
-
-                    const opcao =
-                        campo.options[campo.selectedIndex];
-
-                    visualizacao.textContent =
-                        opcao && opcao.value
-                            ? opcao.textContent
-                            : "-";
-                }
-
-                // ------------------------------------------------
-                // INPUT / TEXTAREA
-                // ------------------------------------------------
-
-                else {
-
-                    visualizacao.textContent =
-                        campo.value.trim() || "-";
-                }
-
-                // ------------------------------------------------
-                // VOLTAR PARA VISUALIZAÇÃO
-                // ------------------------------------------------
-
-                campo.classList.add("d-none");
-                visualizacao.classList.remove("d-none");
-            });
-
-        // ========================================================
-        // BOTÕES
-        // ========================================================
-
-        btnEditar.classList.remove("d-none");
-        btnCancelar.classList.add("d-none");
-        btnSalvar.classList.add("d-none");
-    }
-
-    catch (erro) {
-
-        console.error("Erro ao salvar:", erro);
+            celula.replaceChildren(texto);
+        });
 
         alert(
-            "Erro ao comunicar com o servidor."
+            resultado.message ||
+            "Vínculo(s) salvo(s) com sucesso."
         );
+
+    } catch (erro) {
+        console.error("Erro ao salvar vínculos:", erro);
+
+        alert(
+            erro.message ||
+            "Erro de comunicação ao salvar os vínculos."
+        );
+
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = textoOriginal;
+    }
+}
+
+// Registra o evento do botão após carregar o HTML.
+document.addEventListener("DOMContentLoaded", function () {
+    const botao = document.querySelector(".btn-salvar-vinculos");
+
+    if (botao) {
+        botao.addEventListener("click", salvarVinculo);
     }
 });
 
 
 
 
-function finalizarCessao(idCessao) {
-    const formData = new FormData();
-
-    formData.append("data_retorno", document.querySelector("#data_retorno").value);
-    formData.append("processo_ato_retorno", document.querySelector("#processo_ato_retorno").value);
-    formData.append("numero_ato_retorno", document.querySelector("#numero_ato_retorno").value);
-    formData.append("ato_retorno", document.querySelector("#ato_retorno").value);
-
-    fetch(`/sistema_de_ressarcimentos/finalizar/${idCessao}`, {
-        method: "POST",
-        body: formData
-    })
-    .then(res => res.json())
-    .then(data => {
-
-        console.log("Resposta:", data);
-
-        if (data.status === "success") {
-
-            // Atualiza somente a linha
-            atualizarLinhaCessao(idCessao, data);
-
-        } else {
-
-            alert(data.message || "Erro ao finalizar cessão.");
-
-        }
-    })
-    .catch(err => {
-        console.error("Erro ao finalizar cessão:", err);
-        alert("Erro ao comunicar com o servidor.");
-    });
-}
-
-// .then(res => res.json())
-//     .then(data => {
-//         console.log(data);
-//         location.reload();
-//     })
-//     .catch(err => console.error(err));
-// }
-
-function atualizarVinculosNaTabela(vinculos) {
-
-    vinculos.forEach(item => {
-
-        const input = document.getElementById(
-            `vinculo_${item.processo_id}`
-        );
-
-        if (!input) {
-            return;
-        }
-
-        const td = input.closest(".coluna-vinculo");
-
-        if (!td) {
-            return;
-        }
-
-        // Substitui o input pelo vínculo salvo
-        td.textContent = item.vinculo;
-
-        // Mantém o alinhamento
-        td.classList.add("text-center");
-    });
-}
 
 
-function salvarVinculo() {
 
-    const vinculos = [];
 
-    document.querySelectorAll(".input-vinculo").forEach(input => {
 
-        if (input.value.trim() !== "") {
 
-            vinculos.push({
-                processo_id: input.id.replace("vinculo_", ""),
-                vinculo: input.value.trim()
-            });
+/* ========================================================
+ * EDIÇÃO DO MODAL DE CONSULTA DE CESSÃO
+ *
+ * Editar -> habilita os campos
+ * Salvar -> envia os dados ao backend
+ * Cancelar -> descarta as alterações
+ * ======================================================== */
 
-        }
-    });
+document.addEventListener("DOMContentLoaded", function () {
 
-    if (vinculos.length === 0) {
-        alert("Nenhum vínculo foi informado.");
+    const modal = document.getElementById("modalVisualizarConsulta");
+
+    if (!modal) {
+        console.error("Modal de consulta não encontrado.");
         return;
     }
 
-    fetch("/sistema_de_ressarcimentos/salvar_vinculo", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({vinculos: vinculos})
-    })
-    .then(response => {
+    const botaoEditar = modal.querySelector("#btnEditar");
+    const botaoSalvar = modal.querySelector("#btnSalvar");
+    const botaoCancelar = modal.querySelector("#btnCancelar");
 
-        if (!response.ok) {
-            throw new Error(`Erro HTTP: ${response.status}`);
+    // Guarda os valores originais para permitir cancelar.
+    let valoresOriginais = {};
+
+    // Retorna apenas os campos editáveis deste modal.
+    function obterCamposEditaveis() {
+        return Array.from(
+            modal.querySelectorAll('[data-edit="true"][data-field]')
+        );
+    }
+
+    // Converte uma data ISO para o formato esperado pelo input date.
+    function normalizarDataInput(valor) {
+
+        if (!valor) {
+            return "";
         }
 
-        return response.json();
-    })
-    .then(data => {
+        const texto = String(valor);
 
-        console.log("Resposta:", data);
+        if (/^\d{4}-\d{2}-\d{2}/.test(texto)) {
+            return texto.slice(0, 10);
+        }
 
-        if (data.status === "success") {
+        // Data no formato DD/MM/AAAA.
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
+            const [dia, mes, ano] = texto.split("/");
+            return `${ano}-${mes}-${dia}`;
+        }
 
-            // Atualiza somente as células alteradas
-            atualizarVinculosNaTabela(vinculos);
+        // Data da API, por exemplo: Fri, 04 Sep 2026 00:00:00 GMT
+        const data = new Date(texto);
 
-            alert(data.message);
+        return Number.isNaN(data.getTime())
+            ? ""
+            : data.toISOString().slice(0, 10);
+    }
 
-        } else {
+    // Campos com letras padronizadas apenas na exibição.
+    const camposFormatados = new Set([
+        "onus", "lotacao_cadastro", "ato",
+        "ato_retorno", "tipo_publicacao_cadastro",
+        "tipo_publicacao_retorno"
+    ]);
+
+    // Procura o elemento de visualização associado ao campo.
+    function obterElementoTexto(campo) {
+
+        const mapaIds = {
+            // Dados principais
+            processo_cessao: "modalNumProcesso",
+            onus: "modalModalidade",
+            vinculo: "modalVinculoCessao",
+            processo_ressarcimento: "modalProcessoRessarcimento",
+            cargo_cadastro: "modalCargoCessao",
+            lotacao_cadastro: "modalLotacaoCessao",
+
+
+            // Ato de origem
+            ato: "modalTipoAto",
+            ato_numero: "modalNumeroAto",
+            ato_data: "modalDataAto",
+            tipo_publicacao_cadastro: "modalTipoPublicacao",
+
+            // Ato de retorno
+            ato_retorno: "modalTipoAtoRetorno",
+            numero_ato_retorno: "modalNumeroAtoRetorno",
+            data_ato_retorno: "modalDataAtoRetorno",
+            processo_retorno: "modalProcessoRetorno",
+
+            // Retorno do servidor
+            data_retorno: "modalDataRetornoServidor",
+
+            // Publicação do retorno
+            tipo_publicacao_retorno: "modalTipoPublicacaoRetorno",
+            data_publicacao_retorno: "modalDataPublicacaoRetorno",
+            numero_diario_retorno: "modalNumeroDiarioRetorno",
+
+            // Diário Oficial de origem
+            numero_diario_oficial: "modalNumeroDiario",
+            data_diario_oficial: "modalDataDiario",
+            observacao_diario_oficial: "modalObservacao",   
+
+            // Casa Civil
+            numero_casa_civil: "modalNumCasaCivil",
+            data_casa_civil: "modalDataCasaCivil"
+        };
+
+        const id = mapaIds[campo.dataset.field];
+
+        return id ? modal.querySelector(`#${id}`) : null;
+    }
+
+    // Copia os valores atuais dos campos para permitir cancelar.
+    function guardarValoresOriginais() {
+
+        valoresOriginais = {};
+
+        obterCamposEditaveis().forEach(campo => {
+            valoresOriginais[campo.dataset.field] = campo.value;
+        });
+    }
+
+    // Mostra ou esconde os campos de edição.
+    function definirModoEdicao(editar) {
+
+        obterCamposEditaveis().forEach(campo => {
+
+            const elementoTexto = obterElementoTexto(campo);
+
+            if (editar) {
+
+                // Evita perder a referência dos valores antes de editar.
+                if (elementoTexto) {
+                    elementoTexto.classList.add("d-none");
+                }
+
+                campo.classList.remove("d-none");
+
+            } else {
+
+                campo.classList.add("d-none");
+
+                if (elementoTexto) {
+                    elementoTexto.classList.remove("d-none");
+                }
+            }
+        });
+
+        botaoEditar.classList.toggle("d-none", editar);
+        botaoSalvar.classList.toggle("d-none", !editar);
+        botaoCancelar.classList.toggle("d-none", !editar);
+    }
+
+    // Preenche os inputs com os dados originais da API,
+    // e não com o texto formatado que aparece na tela.
+    function preencherCamposParaEdicao() {
+
+        const cessao = modal.dadosCessao ?? {};
+
+        obterCamposEditaveis().forEach(campo => {
+
+            const valor = String(cessao[campo.dataset.field] ?? "");
+
+            if (campo.type === "date") {
+
+                campo.value = normalizarDataInput(valor);
+
+            } else if (campo.tagName === "SELECT") {
+
+                const opcao = Array.from(campo.options).find(item =>
+                    item.value.trim().toUpperCase() ===
+                    valor.trim().toUpperCase()
+                );
+
+                campo.value = opcao ? opcao.value : "";
+
+            } else {
+
+                campo.value = valor;
+            }
+        });
+    }
+
+    // Mostra no campo o texto do jeito que será salvo.
+    obterCamposEditaveis().forEach(campo => {
+
+        if (!PADRAO_BANCO[campo.dataset.field]) {
+            return;
+        }
+
+        campo.addEventListener("change", function () {
+            if (this.value !== valoresOriginais[this.dataset.field]) {
+                this.value = valorParaBanco(
+                    this,
+                    this.dataset.field,
+                    this.value
+                );
+            }
+        });
+    });
+
+    // 1. EDITAR
+    botaoEditar.addEventListener("click", function () {
+
+        preencherCamposParaEdicao();
+        guardarValoresOriginais();
+        definirModoEdicao(true);
+    });
+
+    // 2. CANCELAR
+    botaoCancelar.addEventListener("click", function () {
+
+        obterCamposEditaveis().forEach(campo => {
+            campo.value =
+                valoresOriginais[campo.dataset.field] ?? "";
+        });
+
+        definirModoEdicao(false);
+    });
+
+    // 3. SALVAR
+    botaoSalvar.addEventListener("click", async function () {
+
+        const idCessao = modal.dataset.cessaoId;
+        const cpf = modal.dataset.cpf;
+        const tipoCessao = modal.dataset.tipo_cessao;
+
+        if (!idCessao || !cpf) {
+            alert("Não foi possível identificar a cessão ou o CPF.");
+            return;
+        }
+
+        // Monta o objeto enviado ao backend.
+        const dados = {
+            id_cessao: idCessao,
+            cpf: cpf,
+            tipo_cessao: tipoCessao
+        };
+
+        obterCamposEditaveis().forEach(campo => {
+
+            const nomeCampo = campo.dataset.field;
+
+            if (!nomeCampo) {
+                return;
+            }
+
+            // Campo não alterado volta com o valor original.
+            // Assim, abrir e salvar não muda as letras no banco.
+            const naoAlterado =
+                campo.value === valoresOriginais[nomeCampo];
+
+            dados[nomeCampo] = naoAlterado && campo.type !== "date"
+                ? modal.dadosCessao?.[nomeCampo] ?? ""
+                : valorParaBanco(campo, nomeCampo, campo.value);
+        });
+
+        // Validação básica dos campos de data.
+        const dataInicio = modal.querySelector(
+            "#modalDataInicio"
+        )?.textContent.trim();
+
+        const campoDataRetorno = modal.querySelector(
+            '[data-field="data_retorno"]'
+        );
+
+        if (campoDataRetorno?.value && dataInicio) {
+
+            let inicioISO = "";
+
+            if (/^\d{2}\/\d{2}\/\d{4}$/.test(dataInicio)) {
+                const [dia, mes, ano] = dataInicio.split("/");
+                inicioISO = `${ano}-${mes}-${dia}`;
+            } else {
+                inicioISO = normalizarDataInput(dataInicio);
+            }
+
+            if (
+                inicioISO &&
+                campoDataRetorno.value <= inicioISO
+            ) {
+                alert(
+                    "A data do retorno do servidor deve ser posterior à data de início."
+                );
+                return;
+            }
+        }
+
+        // A data do ato de retorno não pode ser posterior à
+        // data em que o servidor efetivamente retornou.
+        const campoDataAtoRetorno = modal.querySelector(
+            '[data-field="data_ato_retorno"]'
+        );
+
+        if (
+            campoDataAtoRetorno?.value &&
+            campoDataRetorno?.value &&
+            campoDataAtoRetorno.value > campoDataRetorno.value
+        ) {
+            alert(
+                "A data do documento de retorno não pode ser posterior à data do retorno do servidor."
+            );
+            return;
+        }
+
+        const textoOriginal = botaoSalvar.innerHTML;
+
+        botaoSalvar.disabled = true;
+        botaoSalvar.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>' +
+            "Salvando...";
+
+        try {
+
+            const resposta = await fetch(
+                "/sistema_de_ressarcimentos/salvar_alteracao",
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(dados)
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok || resultado.status !== "success") {
+                throw new Error(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    "Não foi possível salvar as alterações."
+                );
+            }
+
+            // Atualiza os dados originais e os textos da tela.
+            obterCamposEditaveis().forEach(campo => {
+
+                const nomeCampo = campo.dataset.field;
+                const valor = dados[nomeCampo];
+
+                modal.dadosCessao[nomeCampo] = valor;
+
+                const elementoTexto = obterElementoTexto(campo);
+
+                if (!elementoTexto) {
+                    return;
+                }
+
+                if (campo.type === "date") {
+                    elementoTexto.textContent = formatarData(valor);
+
+                } else if (camposFormatados.has(nomeCampo)) {
+                    elementoTexto.textContent = formatarTextoExibicao(valor);
+
+                } else {
+                    elementoTexto.textContent = valor || "-";
+                }
+            });
+
+            definirModoEdicao(false);
 
             alert(
-                data.message ||
-                "Não foi possível salvar o(s) vínculo(s)."
+                resultado.message ||
+                "Cessão alterada com sucesso."
+            );
+
+        } catch (erro) {
+
+            console.error("Erro ao salvar a cessão:", erro);
+
+            alert(
+                erro.message ||
+                "Erro de comunicação ao salvar as alterações."
+            );
+
+        } finally {
+
+            botaoSalvar.disabled = false;
+            botaoSalvar.innerHTML = textoOriginal;
+        }
+    });
+
+    // Ao fechar o modal, descarta o modo de edição.
+    modal.addEventListener("hidden.bs.modal", function () {
+
+        definirModoEdicao(false);
+        valoresOriginais = {};
+    });
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ========================================================
+ * RENOVAÇÃO DE CESSÃO
+ *
+ * Reaproveita a rota já existente:
+ * /consultar_cessao_modal/<id>
+ *
+ * Carrega os dados da cessão selecionada e preenche
+ * o modal #modalRenovarCessao.
+ * ======================================================== */
+
+// Estado das datas do modal de renovação (usado no preenchimento
+// e na confirmação, que ficam em blocos diferentes do script)
+const renovacaoEstado = {
+    encerramento: "",           // retorno ou data fim da cessão anterior (AAAA-MM-DD)
+    origemEncerramento: "",     // "retorno" | "fim" | ""
+    semEncerramento: false,     // anterior sem retorno e sem data fim
+    dataFimVeioDaAnterior: false
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modalElemento = document.getElementById("modalRenovarCessao");
+
+    if (!modalElemento) {
+        console.error("Modal #modalRenovarCessao não encontrado.");
+        return;
+    }
+
+    if (typeof bootstrap === "undefined") {
+        console.error("Bootstrap não foi carregado.");
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElemento);
+
+    // ----------------------------------------------------
+    // CONVERTE DATA PARA O FORMATO AAAA-MM-DD
+    // ----------------------------------------------------
+
+    function normalizarDataInput(valor) {
+
+        if (!valor) {
+            return "";
+        }
+
+        const texto = String(valor).trim();
+
+        // Data já está no formato ISO: AAAA-MM-DD.
+        if (/^\d{4}-\d{2}-\d{2}/.test(texto)) {
+            return texto.slice(0, 10);
+        }
+
+        // Data no formato DD/MM/AAAA.
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
+
+            const [dia, mes, ano] = texto.split("/");
+
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        // Datas retornadas pela API, por exemplo:
+        // Fri, 04 Sep 2026 00:00:00 GMT
+        const data = new Date(texto);
+
+        if (!Number.isNaN(data.getTime())) {
+
+            const ano = data.getUTCFullYear();
+
+            const mes = String(data.getUTCMonth() + 1)
+                .padStart(2, "0");
+
+            const dia = String(data.getUTCDate())
+                .padStart(2, "0");
+
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        console.warn("Data em formato não reconhecido:", valor);
+
+        return "";
+    }
+
+    // ----------------------------------------------------
+    // PREENCHE INPUTS, SELECTS E ELEMENTOS DE TEXTO
+    // ----------------------------------------------------
+
+    function preencherCampo(id, valor) {
+
+        const campo = document.getElementById(id);
+
+        if (!campo) {
+            console.warn(`Campo #${id} não encontrado.`);
+            return;
+        }
+
+        const valorFinal = valor ?? "";
+
+        // SELECT
+        if (campo.tagName === "SELECT") {
+
+            const valorNormalizado = String(valorFinal)
+                .trim()
+                .toUpperCase();
+
+            const opcao = Array.from(campo.options).find(item =>
+                item.value.trim().toUpperCase() === valorNormalizado
+            );
+
+            campo.value = opcao ? opcao.value : "";
+
+            if (valorFinal && !opcao) {
+                console.warn(
+                    `Valor "${valorFinal}" não encontrado em #${id}.`
+                );
+            }
+
+            return;
+        }
+
+        // INPUT DATE
+        if (campo.tagName === "INPUT" && campo.type === "date") {
+
+            campo.value = normalizarDataInput(valorFinal);
+
+            return;
+        }
+
+        // INPUT E TEXTAREA
+        if (
+            campo.tagName === "INPUT" ||
+            campo.tagName === "TEXTAREA"
+        ) {
+
+            campo.value = String(valorFinal);
+
+            return;
+        }
+
+        // DIV E OUTROS ELEMENTOS DE TEXTO
+        campo.textContent = String(valorFinal || "-");
+    }
+
+    // Órgão (campo só de leitura): mostra o texto formatado e
+    // guarda o valor do banco para o envio.
+    function preencherOrgao(id, valor) {
+
+        preencherCampo(id, valor ? formatarTextoExibicao(valor) : "");
+
+        const campo = document.getElementById(id);
+
+        if (campo) {
+            campo.dataset.valorBanco = valor ?? "";
+        }
+    }
+
+    // ----------------------------------------------------
+    // ESTADO DAS DATAS DA RENOVAÇÃO
+    // ----------------------------------------------------
+
+    function mostrarDicaRenovacao(texto, alerta = false) {
+        const dica = document.getElementById("renovarDicaDataFim");
+        if (!dica) return;
+
+        dica.hidden = !texto;
+        dica.classList.toggle("rc-dica-alerta", alerta);
+        dica.innerHTML = texto
+            ? `<i class="bi bi-${alerta ? "exclamation-triangle" : "info-circle"} me-1"></i>${texto}`
+            : "";
+    }
+
+    // Data de início alterada: se a Data de fim ainda é a da
+    // cessão anterior, troca por 31/12 do ano da nova data.
+    document.getElementById("renovarDataInicio")
+        ?.addEventListener("change", function () {
+
+            if (!renovacaoEstado.dataFimVeioDaAnterior) return;
+
+            const inicio = this.value;
+
+            // Data incompleta (ano parcial enquanto digita): espera
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return;
+            if (Number(inicio.slice(0, 4)) < 1900) return;
+
+            // Só ajusta quando a nova data já é válida
+            if (renovacaoEstado.encerramento && inicio <= renovacaoEstado.encerramento) return;
+
+            const campoFim = document.getElementById("renovarDataFim");
+            campoFim.value = `${inicio.slice(0, 4)}-12-31`;
+            renovacaoEstado.dataFimVeioDaAnterior = false;
+
+            mostrarDicaRenovacao(
+                `Data de fim ajustada para 31/12/${inicio.slice(0, 4)}. ` +
+                `Confira o ano e altere se necessário.`
+            );
+
+            campoFim.classList.add("rc-destaque");
+            setTimeout(() => campoFim.classList.remove("rc-destaque"), 2500);
+        });
+
+    // Usuário mexeu na Data de fim: respeita o valor dele
+    document.getElementById("renovarDataFim")
+        ?.addEventListener("change", function () {
+            renovacaoEstado.dataFimVeioDaAnterior = false;
+            if (!renovacaoEstado.semEncerramento) mostrarDicaRenovacao("");
+        });
+
+    // ----------------------------------------------------
+    // PREENCHE OS DADOS DA CESSÃO SELECIONADA
+    // ----------------------------------------------------
+
+    function preencherModalRenovacao(cessao, idCessao) {
+
+    // -----------------------------------------------
+    // IDENTIFICAÇÃO DA CESSÃO ORIGINAL
+    // -----------------------------------------------
+
+    preencherCampo("renovarIdCessaoOriginal", idCessao);
+
+        // -----------------------------------------------
+        // DADOS DO SERVIDOR
+        // -----------------------------------------------
+
+        preencherCampo("renovarCpf", cessao.cpf);
+        preencherCampo("renovarNome", String(cessao.nome ?? "").toUpperCase());
+        preencherCampo("renovarVinculo", String(cessao.vinculo ?? "").toUpperCase());
+        preencherCampo("renovarCargoOrigem", cessao.cargo);
+        preencherCampo("renovarLotacaoOrigem", formatarTextoExibicao(cessao.lotacao));
+
+        // -----------------------------------------------
+        // DADOS INSTITUCIONAIS DA CESSÃO
+        // -----------------------------------------------
+
+        preencherCampo("renovarTipoCessao", cessao.tipo_cessao);
+        preencherCampo("renovarModalidade", cessao.onus);
+        preencherCampo("renovarProcesso", cessao.processo_cessao);
+        preencherCampo("renovarVinculoCessao", cessao.vinculo);
+
+        preencherOrgao("renovarCessionario", cessao.cessionario);
+        preencherOrgao("renovarCedente", cessao.origem);
+
+        preencherCampo("renovarCargoCessao", cessao.cargo_cadastro);
+        document.getElementById("renovarCargoCessao").dataset.valorBanco =
+            cessao.cargo_cadastro ?? "";
+        preencherCampo("renovarLotacaoCessao", cessao.lotacao_cadastro);
+
+        preencherCampo("renovarDataInicioCessao", cessao.data_inicio_cessao);
+        preencherCampo("renovarDataFimCessao", cessao.data_fim_cessao);
+
+        // -----------------------------------------------
+        // ATO DA CESSÃO ORIGINAL
+        // -----------------------------------------------
+
+        preencherCampo("renovarTipoAto", cessao.ato);
+        preencherCampo("renovarNumeroAto", cessao.ato_numero);
+        preencherCampo("renovarDataAto", cessao.ato_data);
+
+        // -----------------------------------------------
+        // CASA CIVIL
+        // -----------------------------------------------
+
+        preencherCampo("renovarNumeroCasaCivil", cessao.numero_casa_civil);
+        preencherCampo("renovarDataCasaCivil", cessao.data_casa_civil);
+
+        // -----------------------------------------------
+        // DIÁRIO OFICIAL DA CESSÃO ORIGINAL
+        // -----------------------------------------------
+
+        preencherCampo("renovarTipoPublicacao", cessao.tipo_publicacao_cadastro);
+        preencherCampo("renovarNumeroDiario", cessao.numero_diario_oficial);
+        preencherCampo("renovarDataDiario", cessao.data_diario_oficial);
+
+        // -----------------------------------------------
+        // OBSERVAÇÃO
+        // -----------------------------------------------
+
+        preencherCampo("renovarObservacao", cessao.observacao_diario_oficial);
+
+        // -----------------------------------------------
+        // VIGÊNCIA DA NOVA CESSÃO
+        // -----------------------------------------------
+
+        /*
+         * Prioridade (mesma regra do back):
+         * 1. data_retorno;
+         * 2. data_fim_cessao, caso não exista data_retorno.
+         */
+
+        const retornoISO = normalizarDataInput(cessao.data_retorno);
+        const fimAnteriorISO = normalizarDataInput(cessao.data_fim_cessao);
+        const dataLimiteISO = retornoISO || fimAnteriorISO;
+
+        // Guarda a data de encerramento anterior no campo hidden.
+        preencherCampo("renovarDataFimAnterior", dataLimiteISO);
+
+        renovacaoEstado.encerramento = dataLimiteISO;
+        renovacaoEstado.origemEncerramento = retornoISO ? "retorno" : (fimAnteriorISO ? "fim" : "");
+        renovacaoEstado.semEncerramento = !dataLimiteISO;
+
+        /*
+         * Igual ao cadastro: traz a data de início da cessão
+         * anterior e, na Data de fim, o retorno (ou a data fim).
+         * Quando o usuário trocar a Data de início, a Data de fim
+         * passa para 31/12 do ano da nova data.
+         */
+        preencherCampo("renovarDataInicio", cessao.data_inicio_cessao);
+        preencherCampo("renovarDataFim", dataLimiteISO);
+
+        renovacaoEstado.dataFimVeioDaAnterior = Boolean(dataLimiteISO);
+
+        if (retornoISO) {
+            mostrarDicaRenovacao(
+                `Data de retorno da cessão anterior. Altere a Data de início ` +
+                `para depois dela; a Data de fim passará para 31/12.`
+            );
+        } else if (fimAnteriorISO) {
+            mostrarDicaRenovacao(
+                `Data de fim da cessão anterior (sem retorno registrado). ` +
+                `Altere a Data de início para depois dela; a Data de fim passará para 31/12.`
+            );
+        } else {
+            mostrarDicaRenovacao(
+                `A cessão anterior não tem data de retorno nem data de fim. ` +
+                `Regularize a cessão anterior antes de renovar.`,
+                true
             );
         }
 
-    })
-    .catch(erro => {
+        // -----------------------------------------------
+        // DEFINE A DATA MÍNIMA DA NOVA CESSÃO
+        // -----------------------------------------------
 
-        console.error(
-            "Erro ao salvar vínculo(s):",
-            erro
+        const campoDataInicio = document.getElementById(
+            "renovarDataInicio"
         );
 
-        alert("Erro ao salvar vínculo(s).");
+        if (campoDataInicio) {
 
+            campoDataInicio.removeAttribute("min");
+
+            if (dataLimiteISO) {
+
+                const [ano, mes, dia] = dataLimiteISO
+                    .split("-")
+                    .map(Number);
+
+                // Calcula o dia seguinte à data anterior.
+                const proximoDia = new Date(
+                    Date.UTC(ano, mes - 1, dia + 1)
+                );
+
+                const anoMin = proximoDia.getUTCFullYear();
+
+                const mesMin = String(
+                    proximoDia.getUTCMonth() + 1
+                ).padStart(2, "0");
+
+                const diaMin = String(
+                    proximoDia.getUTCDate()
+                ).padStart(2, "0");
+
+                const dataMinima = `${anoMin}-${mesMin}-${diaMin}`;
+
+                campoDataInicio.min = dataMinima;
+
+            }
+        }
+
+        // -----------------------------------------------
+        // DOCUMENTOS DA NOVA CESSÃO
+        // -----------------------------------------------
+
+       
+         /* Os documentos anteriores não são reaproveitados.
+         * Devem ser preenchidos novamente na renovação.
+         */
+
+         /*preencherCampo("renovarTipoAto", "");
+        preencherCampo("renovarNumeroAto", "");
+        preencherCampo("renovarDataAto", "");
+
+        preencherCampo("renovarNumeroCasaCivil", "");
+        preencherCampo("renovarDataCasaCivil", "");
+
+        preencherCampo("renovarTipoPublicacao", "");
+        preencherCampo("renovarNumeroDiario", "");
+        preencherCampo("renovarDataDiario", "");
+
+        preencherCampo("renovarObservacao", "");
+
+        */
+    }
+
+    // ----------------------------------------------------
+    // EVENTO DE CLIQUE NO BOTÃO RENOVAR
+    // ----------------------------------------------------
+
+    document.addEventListener("click", async function (event) {
+
+        const botaoRenovar = event.target.closest(
+            ".btn-abrir-renovacao"
+        );
+
+        if (!botaoRenovar) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const idCessao = botaoRenovar.dataset.id;
+
+        if (!idCessao) {
+
+            alert(
+                "Não foi possível identificar a cessão selecionada."
+            );
+
+            return;
+        }
+
+        const textoOriginal = botaoRenovar.innerHTML;
+
+        botaoRenovar.disabled = true;
+
+        try {
+
+
+            // -------------------------------------------
+            // CONSULTA A CESSÃO NA ROTA EXISTENTE
+            // -------------------------------------------
+
+            const resposta = await fetch(
+                `/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}?t=${Date.now()}`,
+                {
+                    method: "GET",
+                    cache: "no-store"
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok || resultado.status === "error") {
+
+                throw new Error(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    `Erro HTTP: ${resposta.status}`
+                );
+            }
+
+            /*
+             * A rota front já retorna diretamente os dados
+             * da cessão, sem o envelope "data".
+             */
+
+            const cessao = resultado;
+
+            if (
+                !cessao ||
+                typeof cessao !== "object" ||
+                !cessao.id
+            ) {
+
+                throw new Error(
+                    "Os dados da cessão não foram encontrados."
+                );
+            }
+
+
+            // -------------------------------------------
+            // PREENCHE O MODAL
+            // -------------------------------------------
+
+            preencherModalRenovacao(cessao, idCessao);
+
+            // -------------------------------------------
+            // EXIBE O MODAL APÓS O PREENCHIMENTO
+            // -------------------------------------------
+
+            modal.show();
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao carregar a cessão para renovação:",
+                erro
+            );
+
+            alert(
+                erro.message ||
+                "Não foi possível carregar os dados para renovação."
+            );
+
+        } finally {
+
+            botaoRenovar.disabled = false;
+
+            botaoRenovar.innerHTML = textoOriginal;
+        }
+    });
+
+});
+
+
+
+
+
+
+
+
+// ========================================================
+// CONFIRMAR RENOVAÇÃO DA CESSÃO
+//
+// Fluxo:
+// Formulário HTML
+//      ↓
+// JavaScript (fetch)
+//      ↓
+// Rota Flask do frontend
+//      ↓
+// Service do frontend
+//      ↓
+// Rota da API
+//      ↓
+// Banco de dados
+// ========================================================
+
+const formularioRenovacao = document.getElementById(
+    "formRenovarCessao"
+);
+
+const botaoConfirmarRenovacao = document.getElementById(
+    "btnConfirmarRenovacao"
+);
+
+if (formularioRenovacao && botaoConfirmarRenovacao) {
+
+    // Cargo e lotação: mostra no campo o texto do jeito que será salvo.
+    ["cargo_cessao", "lotacao_cessao"].forEach(nome => {
+
+        const campo = formularioRenovacao.elements[nome];
+
+        campo?.addEventListener("change", function () {
+
+            if (this.value !== this.dataset.valorBanco) {
+                this.value = valorParaBanco(this, nome, this.value);
+            }
+        });
+    });
+
+    formularioRenovacao.addEventListener("submit", async function (event) {
+
+        // Impede o envio tradicional do formulário.
+        event.preventDefault();
+
+        // Executa as validações HTML, incluindo required e min.
+        if (!formularioRenovacao.reportValidity()) {
+            return;
+        }
+
+        // Recupera o ID da cessão original.
+        const idCessaoOriginal = document.getElementById(
+            "renovarIdCessaoOriginal"
+        ).value;
+
+        if (!idCessaoOriginal) {
+            alert("Não foi possível identificar a cessão original.");
+            return;
+        }
+
+        // Recupera as datas para validar a vigência.
+        const dataInicio = document.getElementById(
+            "renovarDataInicio"
+        ).value;
+
+        const dataFimAnterior = document.getElementById(
+            "renovarDataFimAnterior"
+        ).value;
+
+        // Cessão anterior sem retorno e sem data fim: o back bloqueia,
+        // então avisa antes de enviar.
+        if (renovacaoEstado.semEncerramento) {
+            alert(
+                "Não é possível renovar: a cessão anterior não tem " +
+                "data de retorno nem data de fim. Regularize a cessão " +
+                "anterior antes de renovar."
+            );
+            return;
+        }
+
+        // A nova data de início precisa ser posterior ao retorno
+        // (ou, sem retorno, à data de fim) da cessão anterior.
+        if (dataFimAnterior && dataInicio <= dataFimAnterior) {
+
+            const [a, m, d] = dataFimAnterior.split("-");
+            const referencia = renovacaoEstado.origemEncerramento === "retorno"
+                ? "data de retorno"
+                : "data de fim";
+
+            alert(
+                "A data de início da nova cessão deve ser posterior " +
+                `à ${referencia} da cessão anterior (${d}/${m}/${a}).`
+            );
+
+            document.getElementById("renovarDataInicio").focus();
+            return;
+        }
+
+        // Data de fim antes da data de início
+        const dataFimNova = document.getElementById("renovarDataFim").value;
+
+        if (dataFimNova && dataFimNova < dataInicio) {
+            alert("A data de fim não pode ser anterior à data de início.");
+            document.getElementById("renovarDataFim").focus();
+            return;
+        }
+
+        // Captura os dados do formulário.
+        // O campo readonly renovarVinculoCessao será incluído.
+        const dados = new FormData(formularioRenovacao);
+
+        // Nova cessão: envia os textos no padrão do banco.
+        // Cargo que ninguém mudou segue como está no banco, para
+        // não alterar siglas (SEDUC viraria Seduc).
+        ["cargo_cessao", "lotacao_cessao"].forEach(nome => {
+
+            const campo = formularioRenovacao.elements[nome];
+            const valor = dados.get(nome);
+
+            if (nome === "cargo_cessao" && valor === campo?.dataset.valorBanco) {
+                return;
+            }
+
+            dados.set(nome, valorParaBanco(campo, nome, valor));
+        });
+
+        // Órgãos: envia o valor do banco, não o texto formatado da tela.
+        ["cessionario", "cedente"].forEach(nome => {
+
+            const campo = formularioRenovacao.elements[nome];
+
+            dados.set(
+                nome,
+                padraoBancoMaiusculo(campo?.dataset.valorBanco ?? dados.get(nome))
+            );
+        });
+
+        const textoOriginal = botaoConfirmarRenovacao.innerHTML;
+
+        botaoConfirmarRenovacao.disabled = true;
+
+        botaoConfirmarRenovacao.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>' +
+            "Processando renovação...";
+
+        try {
+
+            // Envia os dados para a rota Flask do frontend.
+            const resposta = await fetch(
+                "/sistema_de_ressarcimentos/renovar_cessao",
+                {
+                    method: "POST",
+                    body: dados
+                }
+            );
+
+            // Converte a resposta para JSON.
+            const resultado = await resposta.json();
+
+
+            // Trata erros retornados pela rota.
+            if (
+                !resposta.ok ||
+                resultado.status !== "success"
+            ) {
+
+                throw new Error(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    "Não foi possível renovar a cessão."
+                );
+            }
+
+            // Informa que a nova cessão foi criada.
+            alert(
+                resultado.message ||
+                "Nova cessão criada com sucesso."
+            );
+
+            // Fecha o modal. ("modal" só existe dentro do bloco
+            // DOMContentLoaded; aqui é preciso buscar a instância,
+            // senão dava erro depois de renovar com sucesso.)
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById("modalRenovarCessao")
+            ).hide();
+
+            // Atualiza a tabela para exibir o novo registro.
+            window.location.reload();
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao renovar a cessão:",
+                erro
+            );
+
+            alert(
+                erro.message ||
+                "Ocorreu um erro ao processar a renovação."
+            );
+
+        } finally {
+
+            botaoConfirmarRenovacao.disabled = false;
+
+            botaoConfirmarRenovacao.innerHTML = textoOriginal;
+        }
     });
 }
-    // .then(data => {
 
-    //     alert(data.message);
-
-    //     if (data.status === "success") {
-    //         location.reload();
-    //     }
-
-    // })
-//     .catch(erro => {
-
-//         console.error("Erro ao salvar vínculo(s):", erro);
-
-//         alert("Erro ao salvar vínculo(s).");
-//     });
-// }
-document.querySelector(".btn-salvar-vinculos").addEventListener("click", salvarVinculo);
-
-// document.getElementById("btnEditar").addEventListener("click", function () {
-//     // liberar campos do modal
-// });
-
-
-// document.getElementById("btnSalvar").addEventListener("click", function () {
-//     // validar e salvar alterações
-// });
 
 </script>

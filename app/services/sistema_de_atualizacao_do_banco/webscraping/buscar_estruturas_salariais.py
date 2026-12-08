@@ -18,7 +18,7 @@ from flask import has_app_context
 from app.utils.formatacoes_utils import mes_para_numero
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import *
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_ESTRUTURAS_SALARIAIS
 from app.models.base.Cargo import Cargo
 from app.models.base.CargoGrupo import CargoGrupo
@@ -42,9 +42,10 @@ def _extrair_estruturas_salariais() -> list:
 
     # Inicia o driver
     with iniciar_chrome() as driver:
-
+        driver.maximize_window()
         # Realiza o login
         realizar_login(driver)
+        # realizar_login_portal_antigo(driver)
 
         # Navega para a página de estruturas salariais
         click(driver, (By.XPATH ,'//*[text()="RHNet"]'))
@@ -57,7 +58,7 @@ def _extrair_estruturas_salariais() -> list:
             .filter(
                 or_(
                     and_(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo"),
-                    CargoGrupo.id == 19
+                    CargoGrupo.id.in_([6, 12, 19])
                 )
             )\
             .all()

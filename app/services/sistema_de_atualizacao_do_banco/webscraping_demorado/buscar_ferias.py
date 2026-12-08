@@ -18,7 +18,7 @@ from sqlalchemy import text
 from app.config.db import db
 from app.models.base.Ferias import Ferias
 from app.utils.selenium_utils import iniciar_chrome
-from app.utils.expresso_utils import realizar_login_portal_antigo
+from app.utils.expresso_utils import realizar_login
 from app.utils.rhnet_utils import acessar_rhnet, buscar_dados_ferias
 from app.utils.multiprocessing_utils import split_ordered_data
 from app.utils.db_utils import set_ultima_atualizacao
@@ -48,6 +48,7 @@ def buscar_registros_db():
     """
     global num_processos
 
+    # Vínculos ativos no SGDP que não foram lidos desde ontem e que não estão gravados como inativos no RHNet
     resultado = db.session.execute(text("""
     SELECT
     SGDP_VINCULOS.ID,
@@ -65,7 +66,10 @@ def buscar_registros_db():
             SELECT 1
             FROM SGDP_FERIAS
             WHERE SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID
-            AND SGDP_FERIAS.ATUALIZADO_EM >= DATEADD(DAY, -2, CAST(GETDATE() AS DATE))
+            AND (
+                    SGDP_FERIAS.ATUALIZADO_EM >= DATEADD(DAY, -1, CAST(GETDATE() AS DATE))
+                    OR SGDP_FERIAS.TIPO = 'inativo'
+                )
         )
     ORDER BY SGDP_VINCULOS.ID ASC;
     """)
@@ -100,7 +104,8 @@ def iniciar_driver():
     while True:
         try:
             driver = iniciar_chrome()
-            realizar_login_portal_antigo(driver, goias_prev=True)
+            driver.maximize_window()
+            realizar_login(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
             return driver
         except Exception as e:
@@ -113,34 +118,42 @@ def buscar_periodos(rows: list, result_queue) -> None:
     Busca no RHNet os períodos aquisitivos e as parcelas de gozo de cada vínculo do lote.
     """
     driver = None
-    for row in rows:
-        tentativas = 0
-        while True:
-            try:
-                if not driver:
-                    driver = iniciar_driver()
+    try:
+        # O processo filho não herda o log do Portal: configura o próprio para os erros irem para o tmp/.log
+        from app.config.config import configure_logging
+        configure_logging()
 
-                periodos = buscar_dados_ferias(driver, row.get("cpf"), row.get("vinculo"))
-                result_queue.put({"vinculo_id": row.get("vinculo_id"), "cpf": row.get("cpf"), "vinculo": row.get("vinculo"), "periodos": periodos})
-                break
-            except Exception as e:
-                tentativas += 1
-                if tentativas >= 5:
-                    result_queue.put({"vinculo_id": row.get("vinculo_id"), "cpf": row.get("cpf"), "vinculo": row.get("vinculo"), "periodos": []})
-                    break
-
-                # Fecha a janela de férias que ficou aberta e volta para o RHNet
+        for row in rows:
+            tentativas = 0
+            while True:
                 try:
-                    if len(driver.window_handles) > 1:
-                        driver.switch_to.window(driver.window_handles[1])
-                        driver.close()
-                        driver.switch_to.window(driver.window_handles[0])
-                    acessar_rhnet(driver, portal="Portal Goiás")
-                except Exception as e:
-                    driver = finalizar_driver(driver)
+                    if not driver:
+                        driver = iniciar_driver()
 
-    # Fecha o navegador ao terminar o lote
-    finalizar_driver(driver)
+                    periodos = buscar_dados_ferias(driver, row.get("cpf"), row.get("vinculo"))
+                    result_queue.put({"vinculo_id": row.get("vinculo_id"), "cpf": row.get("cpf"), "vinculo": row.get("vinculo"), "periodos": periodos})
+                    break
+                except Exception as e:
+                    tentativas += 1
+                    logging.error(f"Erro ao buscar as férias do vínculo {row.get('vinculo')} do CPF {row.get('cpf')} (tentativa {tentativas}): {e}")
+                    if tentativas >= 5:
+                        result_queue.put({"vinculo_id": row.get("vinculo_id"), "cpf": row.get("cpf"), "vinculo": row.get("vinculo"), "periodos": []})
+                        break
+
+                    # Fecha a janela de férias que ficou aberta e volta para o RHNet
+                    try:
+                        if len(driver.window_handles) > 1:
+                            driver.switch_to.window(driver.window_handles[1])
+                            driver.close()
+                            driver.switch_to.window(driver.window_handles[0])
+                        acessar_rhnet(driver, portal="Portal Goiás")
+                    except Exception as e:
+                        driver = finalizar_driver(driver)
+
+    finally:
+        # Avisa a gravação que o lote acabou antes de fechar o navegador, que às vezes trava ao fechar
+        result_queue.put("FIM")
+        finalizar_driver(driver)
 
 
 def atualizar_db(result):
@@ -149,13 +162,25 @@ def atualizar_db(result):
     """
     vinculo_id = result.get("vinculo_id")
 
-    # Ignora e registra o vínculo que o RHNet não devolveu (vínculo inativo, sem período aquisitivo ou alerta na tela)
+    # Vínculo que aparece no RHNet sem nenhuma linha "Ativo"
+    inativo = len(result.get("periodos")) > 0 and result.get("periodos")[0].get("observacao") == "Vínculo inativo no RHNet."
+
+    # Ignora e registra o vínculo que o RHNet não devolveu (sem período aquisitivo, alerta na tela ou 5 falhas), que é buscado de novo na próxima execução
     periodos = [periodo for periodo in result.get("periodos") if periodo.get("data_de_inicio")]
-    if not periodos:
-        logging.warning(f"Nenhum período aquisitivo lido para o vínculo {result.get('vinculo')} do CPF {result.get('cpf')} (vinculo_id {vinculo_id}).")
+    if not periodos and not inativo:
+        motivo = result.get("periodos")[0].get("observacao") if result.get("periodos") else "5 tentativas sem sucesso."
+        logging.warning(f"Nenhum período aquisitivo lido para o vínculo {result.get('vinculo')} do CPF {result.get('cpf')} (vinculo_id {vinculo_id}): {motivo}")
         return
 
     try:
+
+        # Troca as férias do vínculo inativo por uma linha só, com tipo "inativo", que o tira das próximas buscas
+        if inativo:
+            Ferias.query.filter(Ferias.vinculo_id == vinculo_id).delete()
+            db.session.add(Ferias(vinculo_id=vinculo_id, parcela=0, tipo="inativo"))
+            db.session.commit()
+            logging.info(f"Vínculo {result.get('vinculo')} do CPF {result.get('cpf')} (vinculo_id {vinculo_id}) gravado como inativo.")
+            return
 
         # Busca de uma vez só as férias que o vínculo já tem no banco
         ferias_db = {
@@ -204,7 +229,7 @@ def atualizar_db(result):
         logging.error(f"Erro ao gravar as férias do vínculo {result.get('vinculo')} do CPF {result.get('cpf')} (vinculo_id {vinculo_id}): {e}")
 
 
-def result_writer(result_queue):
+def result_writer(result_queue, num_lotes):
     """
     Processo dedicado a escrever no banco de dados dentro do contexto do App.
     """
@@ -216,12 +241,15 @@ def result_writer(result_queue):
     with app.app_context():
         try:
             processados = 0
-            while True:
+            lotes_concluidos = 0
+
+            # Grava até todos os lotes avisarem que acabaram
+            while lotes_concluidos < num_lotes:
                 result = result_queue.get()
 
-                if result == "DONE":
-                    logging.info(f"Gravação das férias finalizada. {processados} vínculos processados.")
-                    return
+                if result == "FIM":
+                    lotes_concluidos += 1
+                    continue
 
                 # Atualiza os dados do banco usando SQLAlchemy
                 atualizar_db(result)
@@ -230,6 +258,8 @@ def result_writer(result_queue):
                 processados += 1
                 if processados % 500 == 0:
                     logging.info(f"{processados} vínculos gravados.")
+
+            logging.info(f"Gravação das férias finalizada. {processados} vínculos processados.")
 
         finally:
             # Remove a sessão ao finalizar o processo
@@ -252,23 +282,26 @@ def buscar_ferias():
         chunks = buscar_registros_db()
 
         result_queue = Queue()
-        writer_process = Process(target=result_writer, args=(result_queue,))
+        writer_process = Process(target=result_writer, args=(result_queue, len(chunks)))
         writer_process.start()
 
         # Inicia o restante dos processos que extraem os dados
-        logging.info("Iniciando busca de férias.")
+        logging.info(f"Iniciando busca de férias de {sum(len(chunk) for chunk in chunks)} vínculos.")
         processes = []
         for chunk in chunks:
             p = Process(target=buscar_periodos, args=(chunk, result_queue))
             processes.append(p)
             p.start()
 
-        for p in processes:
-            p.join()
-
-        # Envia sinal de finalização
-        result_queue.put("DONE")
+        # A gravação termina quando todos os lotes avisam que acabaram
         writer_process.join()
+
+        # Encerra o processo de busca que travou ao fechar o navegador
+        for p in processes:
+            p.join(timeout=60)
+            if p.is_alive():
+                logging.warning("Um processo de busca de férias travou ao fechar o navegador e foi encerrado.")
+                p.terminate()
 
         # Marca a data da última atualização da tabela
         set_ultima_atualizacao("SGDP_FERIAS")

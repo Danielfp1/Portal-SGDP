@@ -55,12 +55,100 @@
         margin-top: 2px;
     }
 
+    .btn-loading {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        pointer-events: none;
+    }
+
 </style>
 
 <div class="container my-3 my-md-5 px-2 px-md-3" style="max-width: 900px;">
     <h3 class="text-center fw-bold mb-3 mb-md-4 text-primary-emphasis">
         EDITAR SOLICITAÇÃO DE ATESTADO
     </h3>
+
+    <div name="dados_servidor" class="card bg-light shadow mb-4 border-0">
+        <div class="card-body p-3">
+            {% if vinculos_usuario and vinculos_usuario|length > 0 %}
+        
+            <!-- Cabeçalho -->
+            <div class="d-flex align-items-center mb-3">
+                <div>
+                    <div class="text-uppercase text-muted fw-semibold small">
+                        Servidor(a)
+                    </div>
+                    <h6 class="fw-semibold mb-0">
+                        {{ vinculos_usuario[0]['nome_servidor'] }}
+                    </h6>
+                </div>
+            </div>
+        
+            <hr class="my-2">
+        
+            <!-- Vínculos -->
+            <div class="d-flex flex-column gap-2">
+                {% for vinculo in vinculos_usuario %}
+                <div class="border rounded-3 p-3 bg-light-subtle">
+                
+                    <!-- Vínculo -->
+                    <div class="row g-2">
+                        <div class="col-12 col-lg-4">
+                            <div class="d-flex align-items-start mb-3">
+                                <i class="bi bi-person-badge text-primary me-2"></i>
+                                <div>
+                                    <div class="text-muted small">Cargo do vínculo</div>
+                                    <div class="fw-semibold pe-3">{{ vinculo['cargo_descricao'] }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-lg-8">
+                            <!-- Modulações -->
+                            {% for modulacao in vinculo['modulacoes'] %}
+                                <div class="row g-2 mb-2">
+                                
+                                    <div class="col-12 col-lg-7">
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-building text-secondary me-2"></i>
+                                            <div>
+                                                <div class="text-muted small">Unidade</div>
+                                                <div class="fw-semibold small">{{ modulacao['unidade_lotacao'] }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                
+                                    <div class="col-12 col-lg-5">
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-briefcase text-secondary me-2"></i>
+                                            <div>
+                                                <div class="text-muted small">Função</div>
+                                            
+                                                {% if modulacao['funcoes'] %}
+                                                    {% for funcao in modulacao['funcoes'] %}
+                                                        <div class="fw-semibold small">{{ funcao['funcao'] }}</div>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <div class="text-muted">—</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    
+                </div>
+                {% endfor %}
+            </div>
+        
+            {% endif %}
+        </div>
+    </div>
 
     <form action="{{ url_for('sistema_de_atestados.editar_solicitacao_page') }}" method="POST"
         enctype="multipart/form-data" id="form-principal">
@@ -204,6 +292,7 @@
                 </div>
 
                 <div id="div_alerta" class="col-12"></div>
+                <div id="div_mesma-data" class="col-12"></div>
             </div>
 
             <hr class="my-3 my-md-4 text-muted">
@@ -211,7 +300,7 @@
             <!-- Profissional de Saúde -->
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
-                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
+                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional da Saúde</label>
                     <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}" required>
                 
                     <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
@@ -223,7 +312,7 @@
                 </div>
 
                 <div class="col-12 col-md-6">
-                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
+                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Número do Registro no Conselho (CRM, CRO...)</label>
                     <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}" required>
                 
                     <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
@@ -256,20 +345,25 @@
 
             <!-- Anexo de Arquivos -->
             <div class="row g-3 g-md-4 mb-3 mb-md-4">
+                
+                <!-- ATESTADO -->
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold text-secondary mb-2">Alterar Atestado</label>
+                    
+                    <!-- Card do Arquivo Atual -->
                     <div id="container-arquivo-atestado"
                         class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-3">
                         <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
                         <div class="overflow-hidden me-2">
-                            <span class="d-block text-truncate fw-semibold small text-dark">atestado.pdf</span>
-                            <small class="text-muted d-block">Atestado atual</small>
+                            <span class="d-block text-truncate fw-semibold small text-dark" id="label-arquivo-atual-atestado">atestado.pdf</span>
+                            <small class="text-muted d-block" id="subtext-arquivo-atual-atestado">Atestado atual</small>
                         </div>
                         <a href="{{ url_atestado }}" id="btn-ver-atestado" data-title="Atestado" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
                         </a>
-                        
                     </div>
+
+                    <!-- Caixa de Upload do Novo Arquivo -->
                     <div class="position-relative">
                         <input type="file" accept=".pdf" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
 
@@ -280,23 +374,30 @@
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
                     </div>
+
+                    <!-- Botão para Conferir o Novo Arquivo Selecionado -->
+                    <div id="preview-container-atestado" class="mt-2" style="display: none;">
+                        <button type="button" id="btn-preview-atestado" class="btn btn-sm btn-outline-primary w-100">
+                            <i class="bi bi-eye-fill me-1"></i> Conferir novo arquivo selecionado
+                        </button>
+                    </div>
                 </div>
 
+                <!-- COMPROVANTE DE PARENTESCO -->
                 <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
                     <label class="form-label fw-bold text-secondary mb-2">Alterar Comprovante de Parentesco</label>
+                    
                     {% if tem_comprovante_parentesco %}
                     <div id="container-arquivo-comprovante"
                         class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-3">
                         <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
                         <div class="overflow-hidden me-2">
-                            <span
-                                class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
+                            <span class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
                             <small class="text-muted d-block">Arquivo atual</small>
                         </div>
                         <a href="{{ url_comprovante_de_parentesco }}" id="btn-ver-comprovante" data-title="Comprovante de Parentesco" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
                         </a>
-
                     </div>
                     {% else %}
                     <div id="container-arquivo-comprovante"
@@ -308,6 +409,8 @@
                         </div>
                     </div>
                     {% endif %}
+
+                    <!-- Caixa de Upload do Novo Comprovante -->
                     <div class="position-relative">
                         <input type="file" accept=".pdf" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" data-tem-comprovante="{{ 'true' if tem_comprovante_parentesco else 'false' }}">
 
@@ -317,6 +420,13 @@
                             <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um novo arquivo</span>
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
+                    </div>
+
+                    <!-- Botão para Conferir o Novo Comprovante Selecionado -->
+                    <div id="preview-container-parentesco" class="mt-2" style="display: none;">
+                        <button type="button" id="btn-preview-parentesco" class="btn btn-sm btn-outline-primary w-100">
+                            <i class="bi bi-eye-fill me-1"></i> Conferir novo comprovante selecionado
+                        </button>
                     </div>
                 </div>
             </div>
@@ -337,7 +447,7 @@
                 <div class="mt-3">
                     <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
                     <div class="list-group">
-                        {% for j in justificativas %}
+                        {% for j in dados_editar.justificativas %}
                             {% if j['entidade'] == "Sistema" %}
                                 <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
                                     <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>
@@ -361,8 +471,10 @@
         <!-- Botões de Ação Adaptativos para Mobile -->
         <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-2 mt-4">
             <input type="hidden" name="solicitacao_id" id="solicitacao_id" value="{{ dados_editar.solicitacao_id }}" required>
-            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}"
-                class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
+            {% if dados_editar.cadastro_terceirizado %}
+                <input type="hidden" name="cadastro_terceirizado" id="cadastro_terceirizado" value="True">
+            {% endif %}
+            <a href="{% if dados_editar.cadastro_terceirizado %}{{ url_for('sistema_de_atestados.solicitacoes_unidade_page') }}{% else %}{{ url_for('sistema_de_atestados.solicitacao_page') }}{% endif %}" class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
             <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Editar Solicitação</button>
         </div>
     </form>

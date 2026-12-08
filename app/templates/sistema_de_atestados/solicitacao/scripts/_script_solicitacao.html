@@ -9,6 +9,7 @@
         const erroVinculo = document.getElementById('erro-vinculo');
         const divQuantidadeAtestados = document.getElementById('div_quantidade_atestados');
         const divAlerta = document.getElementById('div_alerta');
+        const divMesmaData = document.getElementById('div_mesma-data');
 
         const tipoPeriodo = document.getElementById("tipo_periodo");
         const duracaoInput = document.getElementById("duracao_periodo");
@@ -21,9 +22,73 @@
         const inputDependente = document.getElementById('dependente');
         const inputsParentesco = [inputPai, inputConjuge, inputFilho, inputDependente];
 
+        if (document.getElementById('servidor_select')){
+            document.getElementById('servidor_select').addEventListener('change', async (e) => {
+                const servidorId = e.target.value;
+                const divVinculos = document.getElementById('diVinculosServidor');
+                const opcaoSelecionada = e.target.options[e.target.selectedIndex];
+
+                cpfServidor.value = ''
+
+                if (servidorId === '') {
+                    divVinculos.innerHTML = '';
+                    return;
+                }
+
+                cpfServidor.value = opcaoSelecionada.getAttribute("data-cpf");
+
+                divVinculos.innerHTML = '<span class="text-muted"><i class="bi bi-hourglass-split"></i> Carregando vínculos...</span>';
+
+                try {
+                    const response = await fetch("{{ url_for('sistema_de_atestados.buscar_vinculos_servidor') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ servidor_id: servidorId })
+                    });
+
+                    if (!response.ok) {
+                        divVinculos.innerHTML = '<span class="text-danger">Erro ao buscar vínculos do servidor.</span>';
+                        return;
+                    }
+
+                    const data = await response.json();
+                    const vinculos = data.dados;
+
+                    if (!vinculos || vinculos.length === 0) {
+                        divVinculos.innerHTML = '<span class="text-muted">Nenhum vínculo encontrado para este servidor.</span>';
+                        return;
+                    }
+
+                    divVinculos.innerHTML = vinculos.map((vinculo, index) => `
+                        <div class="form-check">
+                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_${index + 1}" name="vinculo[]" value="${vinculo.vinculo_id}" data-tipo="${vinculo.tipo_vinculo}">
+                            <label class="form-check-label" for="vinculo_${index + 1}">
+                                <strong>${vinculo.vinculo_usuario}</strong> - ${vinculo.cargo_descricao}
+                            </label>
+                        </div>
+                    `).join('');
+
+                } catch (err) {
+                    divVinculos.innerHTML = '<span class="text-danger">Erro de conexão ao buscar vínculos.</span>';
+                }
+            });
+        }
+
+        if (document.getElementById('diVinculosServidor')){
+            document.getElementById('diVinculosServidor').addEventListener('change', (e) => {
+                if (e.target.classList.contains('checkbox-vinculo')) {
+                    gerenciarRegrasFormulario();
+                    atualizarChefias();
+                    verificarQuantidadeAtestados();
+                }
+            });
+        }
+
         formPrincipal.addEventListener('submit', function (event) {
             // Verifica se pelo menos um vínculo está checado
-            const algumVinculoMarcado = Array.from(checkboxesVinculo).some(checkbox => checkbox.checked);
+            const algumVinculoMarcado = document.querySelectorAll('.checkbox-vinculo:checked').length > 0;
 
             if (!algumVinculoMarcado) {
                 event.preventDefault();
@@ -38,8 +103,25 @@
                     checkboxesVinculo[0].focus();
                 }
 
-                // alert('Atenção: Você precisa selecionar pelo menos um vínculo antes de enviar!');
                 return false;
+            }
+
+            if (!formPrincipal.checkVisibility()) {
+                return;
+            }
+
+            const btnEnviar = document.getElementById('btn_enviar');
+
+            if (btnEnviar) {
+                btnEnviar.innerHTML = `
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Enviando...
+                `;
+                btnEnviar.classList.add('btn-loading');
+
+                setTimeout(() => {
+                    btnEnviar.disabled = true;
+                }, 10);
             }
         });
 
@@ -544,6 +626,18 @@
                     if (htmlAlerta) {
                         divAlerta.insertAdjacentHTML('beforeend', htmlAlerta);
                     }
+
+                    if(divMesmaData.firstChild) {
+                        divMesmaData.innerHTML = ''
+                    }
+                    if(data.atestado_mesma_data) {
+                        const divMesmaDataAlerta = document.createElement('div');
+                        divMesmaDataAlerta.className = 'p-3 border border-warning-subtle rounded bg-warning-subtle fw-semibold text-warning-emphasis d-flex align-items-center shadow-sm"';
+                        divMesmaDataAlerta.style = 'margin-bottom: 10px';
+                        divMesmaDataAlerta.id = "mesma-data";
+                        divMesmaDataAlerta.innerHTML = `<i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i> <div> <span class="d-block fw-bold">Conflito de Datas Detectado</span> <span class="text-muted text-warning-emphasis opacity-75">Já existe outro atestado cadastrado para a mesma data de início.</span> </div>`;
+                        divMesmaData.appendChild(divMesmaDataAlerta);
+                    }
                 });
             
                 if (erroDetectado) {
@@ -582,37 +676,62 @@
 
         gerenciarRegrasFormulario();
 
-        // Lógica para o arquivo de Atestado
+        // Lógica para o arquivo de Atestado com Preview
         const inputAtestado = document.getElementById('arquivoAtestado');
         const textAtestado = document.getElementById('upload-text-atestado');
         const boxAtestado = document.getElementById('upload-box-atestado');
+        const previewContainerAtestado = document.getElementById('preview-container-atestado');
+        const btnPreviewAtestado = document.getElementById('btn-preview-atestado');
 
         inputAtestado.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
-                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                const arquivo = e.target.files[0];
+                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${arquivo.name}</span>`;
                 boxAtestado.style.borderColor = '#198754';
                 boxAtestado.style.backgroundColor = '#f8fff9';
+                
+                // Exibe o botão de conferir
+                previewContainerAtestado.style.display = 'block';
+
+                // Configura o evento do botão para abrir o PDF em uma nova aba de forma segura
+                btnPreviewAtestado.onclick = function() {
+                    const fileURL = URL.createObjectURL(arquivo);
+                    window.open(fileURL, 'Popup', "location,status,scrollbars,resizable,width=800, height=800");
+                };
             } else {
                 textAtestado.textContent = "Selecionar um arquivo";
                 boxAtestado.style.borderColor = '#dee2e6';
                 boxAtestado.style.backgroundColor = '';
+                previewContainerAtestado.style.display = 'none';
             }
         });
 
-        // Lógica para o arquivo de Parentesco
+        // Lógica para o arquivo de Parentesco com Preview
         const inputParentesco = document.getElementById('arquivoParentesco');
         const textParentesco = document.getElementById('upload-text-parentesco');
         const boxParentesco = document.getElementById('upload-box-parentesco');
+        const previewContainerParentesco = document.getElementById('preview-container-parentesco');
+        const btnPreviewParentesco = document.getElementById('btn-preview-parentesco');
 
         inputParentesco.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
-                textParentesco.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                const arquivo = e.target.files[0];
+                textPlaceholder = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${arquivo.name}</span>`;
+                textParentesco.innerHTML = textPlaceholder;
                 boxParentesco.style.borderColor = '#198754';
                 boxParentesco.style.backgroundColor = '#f8fff9';
+                
+                previewContainerParentesco.style.display = 'block';
+
+                btnPreviewParentesco.onclick = function() {
+                    const fileURL = URL.createObjectURL(arquivo);
+                    window.open(fileURL, 'Popup', "location,status,scrollbars,resizable,width=800, height=800");
+                };
             } else {
                 textParentesco.textContent = "Selecionar um arquivo";
                 boxParentesco.style.borderColor = '#dee2e6';
                 boxParentesco.style.backgroundColor = '';
+                previewContainerParentesco.style.display = 'none';
             }
         });
 
@@ -651,7 +770,7 @@
             const hoje = new Date();
             hoje.setHours(0, 0, 0, 0);
 
-            const dataLimite = obterDiaUtilAnterior(hoje, 3);
+            const dataLimite = obterDiaUtilAnterior(hoje, 2);
 
             if (dataEscolhida < dataLimite) {
                 justificativa.required = true;
@@ -661,10 +780,10 @@
 
                 if (!divJustificativaObrigatoriaExistente) {
                     const divJustificativaObrigatoria = document.createElement('div');
-                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.className = 'p-2 border border-warning rounded bg-warning-subtle fw-semibold text-warning-emphasi';
+                    divJustificativaObrigatoria.style = 'margin-bottom: 10px';
                     divJustificativaObrigatoria.id = "justificativa_obrigatoria";
-                    divJustificativaObrigatoria.style = "color: orange;";
-                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
                     divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
 

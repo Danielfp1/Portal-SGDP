@@ -56,7 +56,7 @@
 
                 tbodyCargosComissionados.innerHTML = data["dados"]["aceleradores"]['cargo_em_comissao'].map((atuacao, index) => {
                     
-                    return`
+                    const part_01 = `
                         <tr>
                             <td hidden>
                                 <input
@@ -99,8 +99,9 @@
                                 required
                                 readonly
                                 >
-                            </td>
+                            </td>`
                             
+                    const dt_fim = `
                             <td>
                                 <input
                                 type="date"
@@ -110,8 +111,20 @@
                                 value="${atuacao.dt_fim || ""}"
                                 readonly
                                 >
-                            </td>
-    
+                            </td>`
+
+                    const dt_fim_em_curso = `
+                            <td>
+                                <input
+                                class="form-control form-control-sm w-5 text-center"
+                                name="data_fim_cargo_comissao[]"
+                                id="data_fim_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                readonly
+                                >
+                            </td>`
+
+                    const part_02 = `
                             <td>
                                 <div class="input-group input-group-sm flex-nowrap">
                                     ${
@@ -139,6 +152,13 @@
     
                         </tr>
                     `
+
+                    if (atuacao.dt_fim === "Em curso") {
+                        return part_01 + dt_fim_em_curso + part_02
+                    }
+                    else {
+                        return part_01 + dt_fim + part_02
+                    }
                 })
                 .join("")
             }
@@ -162,7 +182,7 @@
                         </option>
                     `).join("")
 
-                    return`
+                    const part_01 = `
                         <tr>
                             <td>
                                 <input
@@ -216,8 +236,9 @@
                                 required
                                 readonly
                                 >
-                            </td>
+                            </td>`
                             
+                    const dt_fim = `
                             <td>
                                 <input
                                 type="date"
@@ -227,8 +248,20 @@
                                 value="${atuacao.dt_fim || ""}"
                                 readonly
                                 >
-                            </td>
+                            </td>`
+
+                    const dt_fim_em_curso = `
+                            <td>
+                                <input
+                                class="form-control form-control-sm w-5 text-center"
+                                name="data_fim_cargo_comissao[]"
+                                id="data_fim_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                readonly
+                                >
+                            </td>`
     
+                    const part_02 = `
                             <td>
                                 <div class="input-group input-group-sm flex-nowrap">
                                     ${
@@ -256,6 +289,13 @@
     
                         </tr>
                     `
+
+                    if (atuacao.dt_fim === "Em curso") {
+                        return part_01 + dt_fim_em_curso + part_02
+                    }
+                    else {
+                        return part_01 + dt_fim + part_02
+                    }
                 })
                 .join("")
             }
@@ -266,7 +306,7 @@
 
                 tbodyFuncoesDesignadas.innerHTML = data["dados"]["aceleradores"]['funcao_designada'].map((atuacao, index) => {
                     
-                    return`
+                    const part_01 = `
                         <tr>
                             <td hidden>
                                 <input
@@ -308,8 +348,9 @@
                                 required
                                 readonly
                                 >
-                            </td>
+                            </td>`
                             
+                    const dt_fim = `
                             <td>
                                 <input
                                 type="date"
@@ -319,8 +360,20 @@
                                 value="${atuacao.dt_fim || ""}"
                                 readonly
                                 >
-                            </td>
+                            </td>`
+
+                    const dt_fim_em_curso = `
+                            <td>
+                                <input
+                                class="form-control form-control-sm w-5 text-center"
+                                name="data_fim_cargo_comissao[]"
+                                id="data_fim_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                readonly
+                                >
+                            </td>`
     
+                    const part_02 = `
                             <td>
                                 <div class="input-group input-group-sm flex-nowrap">
                                     ${
@@ -348,6 +401,13 @@
     
                         </tr>
                     `
+
+                    if (atuacao.dt_fim === "Em curso") {
+                        return part_01 + dt_fim_em_curso + part_02
+                    }
+                    else {
+                        return part_01 + dt_fim + part_02
+                    }
                 })
                 .join("")
             }

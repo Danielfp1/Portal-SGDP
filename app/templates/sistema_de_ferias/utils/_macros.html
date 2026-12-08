@@ -1,0 +1,7 @@
+{# Cabeçalho ordenável: o botão dá acesso pelo teclado e o tipo diz ao script das Automações como comparar a coluna. Nas telas
+   ordenadas pela API, `ordenar` e `direcao` são a ordem da página, e o aria-sort marca a coluna dela #}
+{% macro th_ordenavel(coluna, texto, tipo='texto', ordenar='', direcao='') %}
+  <th data-coluna="{{ coluna }}" data-tipo="{{ tipo }}" aria-sort="{{ 'none' if coluna != ordenar else 'descending' if direcao == 'desc' else 'ascending' }}">
+    <button type="button" class="th-ordenar">{{ texto }}</button>
+  </th>
+{% endmacro %}

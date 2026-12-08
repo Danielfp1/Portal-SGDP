@@ -15,54 +15,6 @@ from selenium.webdriver.common.alert import Alert
 from selenium import webdriver
 from app.config.socketio import socketio
 
-def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
-    # Acessa a página de login
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-
-    time.sleep(2)
-
-    # Verifica se já estava logado
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    usuario = os.getenv("usuario_Expresso")
-    senha = os.getenv("senha_Expresso")
-
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), usuario)
-
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), senha)
-
-    # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
-
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 5).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
-    # Retorna False se o login falhou
-    return False
-
 def automate_RHnet(processo, cpf_number, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano, driver=None):
     try:
         # Chama a função de preenchimento
@@ -281,11 +233,22 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
 
         # Preencher o campo 
 
+        # Preencher o campo Órgão de Lotação apenas se ainda não estiver com "575" e estiver editável
         orgao_lotacao = WebDriverWait(driver, 30).until(
             EC.presence_of_element_located((By.NAME, "orrhCodg"))
         )
-        orgao_lotacao.clear()
-        orgao_lotacao.send_keys("575")
+        valor_atual = (orgao_lotacao.get_attribute("value") or "").strip()
+        eh_editavel = orgao_lotacao.is_enabled() and not orgao_lotacao.get_attribute("readonly")
+
+        if valor_atual != "575" and eh_editavel:
+            orgao_lotacao.clear()
+            orgao_lotacao.send_keys("575")
+
+        # orgao_lotacao = WebDriverWait(driver, 30).until(
+        #     EC.presence_of_element_located((By.NAME, "orrhCodg"))
+        # )
+        # orgao_lotacao.clear()
+        # orgao_lotacao.send_keys("575")
 
         # Clicar no botão e selecionar Unidade Administrativa de Exercício
         # ua_button = WebDriverWait(driver, 30).until(

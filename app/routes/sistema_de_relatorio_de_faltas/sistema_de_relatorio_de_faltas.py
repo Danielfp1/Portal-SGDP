@@ -1,0 +1,178 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import os
+import tempfile
+
+# Imports de terceiros
+from datetime import date, datetime
+from email.utils import parsedate_to_datetime
+from flask import Blueprint, flash, redirect, request, url_for, render_template, jsonify, session, send_file
+from werkzeug.utils import secure_filename
+
+# Imports locais
+from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
+from app.services.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import (
+    atualizar_tabela_service,
+    obter_dados_dashboard_faltas_service,
+    gerar_excel_dashboard_faltas_service,
+)
+
+################################################################################################################################################################################################
+# Blueprint
+################################################################################################################################################################################################
+
+sistema_de_relatorio_de_faltas_blueprint = Blueprint("sistema_de_relatorio_de_faltas", __name__)
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
+
+def modulacao_esta_ativa(modulacao: dict, hoje: date) -> bool:
+    data_fim = _para_date(modulacao.get("data_fim"))
+    data_retirada = _para_date(modulacao.get("data_retirada"))
+
+    fim_valido = data_fim is None or data_fim > hoje
+    retirada_valida = data_retirada is None or data_retirada > hoje
+    return fim_valido and retirada_valida
+
+def _para_date(valor) -> date | None:
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str):
+        try:
+            # Converte o formato da session do Flask: 'Tue, 19 May 2026 00:00:00 GMT'
+            return parsedate_to_datetime(valor).date()
+        except (TypeError, ValueError):
+            # Fallback caso venha em formato ISO: '2026-05-19'
+            return datetime.fromisoformat(valor).date()
+    return None
+
+@sistema_de_relatorio_de_faltas_blueprint.route("/", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def dashboard_faltas():
+
+    hoje = date.today()
+
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
+    
+    modulacoes = session.get("modulacao") or []
+    if isinstance(modulacoes, dict):
+        modulacoes = [modulacoes]
+
+    coordenacoes_ids = []
+
+    for mod in modulacoes:
+        if modulacao_esta_ativa(mod, hoje):
+            coordenacoes_ids.append(mod["unidade"]["coordenacao_regional_id"])
+
+    if nivel_acesso < 2:
+        dados_bi = obter_dados_dashboard_faltas_service(coordenacoes_ids=coordenacoes_ids)
+    else:
+        dados_bi = obter_dados_dashboard_faltas_service()
+    
+    return render_template("sistema_de_relatorio_de_faltas/dashboard/dashboard_faltas.html", dados=dados_bi, nivel_acesso=nivel_acesso)
+
+@sistema_de_relatorio_de_faltas_blueprint.route("/atualizar_faltas", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+def atualizar_faltas():
+    if request.method == "GET":
+        return redirect(url_for(".dashboard_faltas"))
+
+    arquivo = request.files.get("arquivo_faltas")
+
+    if not arquivo or arquivo.filename == "":
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Nenhum arquivo foi selecionado para atualização.",
+        }), 400
+
+    nome_seguro = secure_filename(arquivo.filename)
+    if not nome_seguro.lower().endswith(".xls"):
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Formato inválido. Envie o relatório no formato .xls exportado pelo SFR.",
+        }), 400
+
+    caminho_temporario = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".xls") as temp_file:
+            arquivo.save(temp_file.name)
+            caminho_temporario = temp_file.name
+
+        resultado = atualizar_tabela_service(caminho_temporario)
+
+        if resultado.get("status") != "sucesso":
+            return jsonify({
+                "status": "erro",
+                "mensagem": resultado.get("mensagem") or "Falha ao atualizar a planilha de faltas.",
+            }), 400
+
+        flash(
+            f"Planilha atualizada com sucesso (Ref: {resultado['mes_referencia']})! "
+            f"Inseridos: {resultado['registros_inseridos']} | "
+            f"Atualizados: {resultado['registros_atualizados']} | "
+            f"Abonados/Removidos: {resultado['registros_removidos_abono']}.",
+            "success",
+        )
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        return jsonify({
+            "status": "erro",
+            "mensagem": f"Falha ao atualizar a planilha: {str(e)}",
+        }), 500
+
+    finally:
+        if caminho_temporario and os.path.exists(caminho_temporario):
+            try:
+                os.remove(caminho_temporario)
+            except OSError:
+                pass
+
+@sistema_de_relatorio_de_faltas_blueprint.route("/exportar_excel", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def exportar_excel_faltas():
+    hoje = date.today()
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
+
+    coordenacoes_restritas_ids = None
+    if nivel_acesso < 2:
+        modulacoes = session.get("modulacao") or []
+        if isinstance(modulacoes, dict):
+            modulacoes = [modulacoes]
+        coordenacoes_restritas_ids = [
+            mod["unidade"]["coordenacao_regional_id"]
+            for mod in modulacoes
+            if modulacao_esta_ativa(mod, hoje)
+        ]
+
+    filtros_ui = request.get_json(silent=True) or {}
+
+    try:
+        arquivo_excel, nome_arquivo = gerar_excel_dashboard_faltas_service(
+            coordenacoes_restritas_ids=coordenacoes_restritas_ids,
+            filtros_ui=filtros_ui,
+        )
+
+        return send_file(
+            arquivo_excel,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            as_attachment=True,
+            download_name=nome_arquivo,
+        )
+    except Exception as e:
+        return jsonify({
+            "status": "erro",
+            "mensagem": f"Falha ao gerar arquivo Excel: {str(e)}",
+        }), 500

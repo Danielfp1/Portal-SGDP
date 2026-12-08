@@ -37,14 +37,14 @@ async def acessar_rhnet(page: Page) -> Frame:
         Frame: Conteúdo da Frame "Principal".
     """
     await page.goto("https://aplicacoes.expresso.go.gov.br/")
-    await page.get_by_label("Usuário").fill(os.getenv("USUARIO_EXPRESSO"))
-    await page.get_by_label("Senha").fill(os.getenv("SENHA_EXPRESSO"))
+    await page.get_by_placeholder("Digite seu nome de usuário").fill(os.getenv("USUARIO_EXPRESSO"))
+    await page.get_by_placeholder("Digite sua senha").fill(os.getenv("SENHA_EXPRESSO"))
     await page.get_by_role("button", name=re.compile(r"^Entrar$", re.IGNORECASE)).click()
     # await expect(page.get_by_role("heading", name="RHNet")).to_be_visible()
     await page.locator("a").filter(has_text="RHNetSistema de Recursos").click()
+    await page.locator("frame[name=\"menu\"]").wait_for(timeout=15000)
 
-    frame = page.locator("frame[name=\"principal\"]").content_frame
-    return frame
+    return page
 
 
 async def buscar_faltas_rhnet(page: Page, servidor_cpf: str, ocorrencia_identificador: str | int) -> list[dict]:

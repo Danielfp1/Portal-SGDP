@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+    <head>
+        <meta charset="utf-8" />
+        <title>Relatório de progressão - PROMOVE</title>
+        <style>
+            @page {
+                size: A4;
+                margin: 3cm 2cm 2cm 3cm;
+            }
+
+            {# @media print { #}
+                {# table { #}
+                    {# break-inside: avoid; #}
+                    {# page-break-inside: avoid; /* Legacy browser fallback */ #}
+                {# } #}
+            {# } #}
+
+            html,
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                margin: 0;
+                padding: 0;
+            }
+        
+            body {
+                font-family: Inter;
+                font-size: 12pt;
+                color: #000;
+            }
+
+            table {
+                border: none;
+                border-collapse: collapse;
+            }            
+
+            td {
+                border: 0.1rem solid black;
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            th {
+                border: 0.1rem solid black;
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            /* ── Página genérica ── */
+            .page {
+                width: auto;
+                min-height: auto;
+                padding: 0;
+                box-sizing: border-box;
+                position: relative;
+                page-break-after: always;
+            }
+        
+            .page:last-child {
+                page-break-after: avoid;
+            }
+
+            .text-center {
+                text-align: center;
+            }
+
+            .table-p {
+                margin: 4px 0 4px 0 !important;
+                font-size: medium !important;
+            }
+            .table-label {
+                background-color: #e9ecef;
+            }
+
+            .custom-bg-green-1 {
+                background-color: #3b9c20;
+                color: white;
+            }
+            .subtle-bg-danger {
+                background-color: #f8d7da;
+            }
+            .subtle-bg-info {
+                background-color: #cff4fc;
+            }
+
+            .mb-3 {
+                margin-bottom: 1.5cm;
+            }
+            .mt-3 {
+                margin-top: 1.5cm;
+            }
+            .w-100 {
+                width: 100%;
+            }
+
+        </style>
+    </head>
+    <body>
+        <div style="display: flex; flex-direction: row; justify-content: center; height: 115px; max-height: 115px; align-items: center; width: 100%;">
+            <h1>RELATÓRIO PROMOVE</h1>
+        </div>
+        <main style="width: 100%; margin-top: 1.5cm;">
+
+            {# Dados do Servidor #}
+            <table class="w-100">
+                <colgroup>
+                    <col style="width: 30%;">
+                    <col style="width: 35%;">
+                    <col style="width: 15%;">
+                    <col style="width: 20%;">
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Dados do Servidor</b></p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Nome Completo:</b></p></td>
+                        <td colspan="3"><p class="table-p">{{ dados_servidor["nome_servidor"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>CPF:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            <td><p class="table-p">{{ dados_servidor["cpf_servidor"][:4] }}***.***-{{ dados_servidor["cpf_servidor"][-2:] }}</p></td>
+                        {% else %}
+                            <td><p class="table-p">{{ dados_servidor["cpf_servidor"] }}</p></td>
+                        {% endif %}
+                        <td class="table-label"><p class="table-p"><b>Telefone:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            {% if dados_chefia["telefone"]|length == 8 %}
+                                <td><p class="table-p">{{ dados_servidor["telefone"][:2] }}**-**{{ dados_servidor["telefone"][6:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 9 %}
+                                <td><p class="table-p">{{ dados_servidor["telefone"][:3] }}**-**{{ dados_servidor["telefone"][7:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 10 %}
+                                <td><p class="table-p">({{ dados_servidor["telefone"][:1] }}*) {{ dados_servidor["telefone"][2:4] }}**-**{{ dados_servidor["telefone"][8:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 11 %}
+                                <td><p class="table-p">({{ dados_servidor["telefone"][:1] }}*) {{ dados_servidor["telefone"][2:5] }}**-**{{ dados_servidor["telefone"][9:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 12 %}
+                                <td><p class="table-p">+{{ dados_servidor["telefone"][:2] }} ({{ dados_servidor["telefone"][2:3] }}*) {{ dados_servidor["telefone"][4:6] }}**-**{{ dados_servidor["telefone"][10:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 13 %}
+                                <td><p class="table-p">+{{ dados_servidor["telefone"][:2] }} ({{ dados_servidor["telefone"][2:3] }}*) {{ dados_servidor["telefone"][4:7] }}**-**{{ dados_servidor["telefone"][11:] }}</p></td>
+                            {% else %}
+                                <td><p class="table-p">—</p></td>
+                            {% endif %}
+                        {% else %}
+                            {% if dados_chefia["telefone"]|length == 8 %}
+                                <td><p class="table-p">{{ dados_servidor["telefone"][:4] }}-{{ dados_servidor["telefone"][4:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 9 %}
+                                <td><p class="table-p">{{ dados_servidor["telefone"][:5] }}-{{ dados_servidor["telefone"][5:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 10 %}
+                                <td><p class="table-p">{{ dados_servidor["telefone"][:2] }} {{ dados_servidor["telefone"][2:6] }}-{{ dados_servidor["telefone"][6:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 11 %}
+                                <td><p class="table-p">({{ dados_servidor["telefone"][:2] }}) {{ dados_servidor["telefone"][2:7] }}-{{ dados_servidor["telefone"][7:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 12 %}
+                                <td><p class="table-p">+{{ dados_servidor["telefone"][:2] }} ({{ dados_servidor["telefone"][2:4] }}) {{ dados_servidor["telefone"][4:8] }}-{{ dados_servidor["telefone"][8:] }}</p></td>
+                            {% elif dados_servidor["telefone"]|length == 13 %}
+                                <td><p class="table-p">+{{ dados_servidor["telefone"][:2] }} ({{ dados_servidor["telefone"][2:4] }}) {{ dados_servidor["telefone"][4:9] }}-{{ dados_servidor["telefone"][9:] }}</p></td>
+                            {% else %}
+                                <td><p class="table-p">{{ dados_servidor["telefone"] }}</p></td>
+                            {% endif %}
+                        {% endif %}
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Cargo:</b></p></td>
+                        <td><p class="table-p">{{ dados_servidor["cargo_efetivo"] }}</p></td>
+                        <td class="table-label"><p class="table-p"><b>Vínculo:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            <td><p class="table-p">{{ "*" * dados_servidor["vinculo_efetivo"]|length }}</p></td>
+                        {% else %}
+                            <td><p class="table-p">{{ dados_servidor["vinculo_efetivo"] }}</p></td>
+                        {% endif %}
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>E-mail:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            <td><p class="table-p">{{ dados_servidor["e_mail"][:2] }}{{ "*" * e_mail_servidor_length }}{{ e_mail_servidor_dominio }}</p></td>
+                        {% else %}
+                            <td colspan="3"><p class="table-p">{{ dados_servidor["e_mail"] }}</p></td>
+                        {% endif %}
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Aposentadoria especial?</b></p></td>
+                        <td colspan="3"><p class="table-p">{% if dados_servidor["aposentadoria_especial"] %}Sim, possui direito{% else %}Não, não possui direito{% endif %}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Órgão de origem:</b></p></td>
+                        <td colspan="3"><p class="table-p">{{ dados_servidor["orgao_origem"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Órgão de lotação:</b></p></td>
+                        <td colspan="3"><p class="table-p">{{ dados_servidor["orgao_lotacao"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Unidade de lotação:</b></p></td>
+                        <td colspan="3"><p class="table-p">{{ dados_servidor["unidade_lotacao"] }}</p></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {# Resumo da Progressão #}
+            <table class="w-100 mt-3">
+                <colgroup>
+                    <col style="width: 35%;">
+                    <col style="width: 15%;">
+                    <col style="width: 35%;">
+                    <col style="width: 15%;">
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Resumo da Progressão</b></p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Nível Atual:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ dados_servidor["nivel_atual"] }}</p></td>
+                        <td class="table-label"><p class="table-p"><b>Próximo Nível:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ detalhes_progressao["proximo_nivel"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Dt. Início dos Pontos:</b></p></td>
+                        {% set dt_inicio = efetivo_exercicio["dados_documento"]["dt_inicio_pontos"] %}
+                        <td class="text-center"><p class="table-p">{{ dt_inicio[-2:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
+                        <td class="table-label"><p class="table-p"><b>Interstício:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ detalhes_progressao["intersticio"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Pontuação:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ dados_progressao["pontos"] }}</p></td>
+                        <td class="table-label"><p class="table-p"><b>Excedente:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ detalhes_progressao["excedente"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Dt. Pontuação:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ dados_progressao["dt_pontuacao_atingida"] }}</p></td>
+                        <td class="table-label"><p class="table-p"><b>Dt. Enquadramento:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ detalhes_progressao["dt_enquadramento"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Portaria:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ detalhes_progressao["portaria"] }}</p></td>
+                        <td class="table-label"><p class="table-p"><b>Processo SEI:</b></p></td>
+                        <td class="text-center"><p class="table-p">{{ nro_processo }}</p></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {# Dados da Chefia Imediata #}
+            <table class="w-100 mb-3 mt-3">
+                <colgroup>
+                    <col style="width: 30%;">
+                    <col style="width: 35%;">
+                    <col style="width: 15%;">
+                    <col style="width: 20%;">
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Dados da Chefia Imediata</b></p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>Nome Completo:</b></p></td>
+                        <td colspan="3"><p class="table-p">{{ dados_chefia["nome_chefia"] }}</p></td>
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>E-mail:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            <td><p class="table-p">{{ dados_chefia["e_mail"][:2] }}{{ "*" * e_mail_chefia_length }}{{ e_mail_chefia_dominio }}</p></td>
+                        {% else %}
+                            <td colspan="3"><p class="table-p">{{ dados_chefia["e_mail"] }}</p></td>
+                        {% endif %}
+                    </tr>
+                    <tr>
+                        <td class="table-label"><p class="table-p"><b>CPF:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            {% if dados_chefia["cpf_chefia"]|length == 14 %}
+                                <td><p class="table-p">{{ dados_chefia["cpf_chefia"][:4] }}***.***-{{ dados_chefia["cpf_chefia"][-2:] }}</p></td>
+                            {% else %}
+                                <td><p class="table-p">—</p></td>
+                            {% endif %}
+                        {% else %}
+                            <td><p class="table-p">{{ dados_chefia["cpf_chefia"] }}</p></td>
+                        {% endif %}
+                        <td class="table-label"><p class="table-p"><b>Telefone:</b></p></td>
+                        {% if hide_sensitive_data %}
+                            {% if dados_chefia["telefone"]|length == 8 %}
+                                <td><p class="table-p">{{ dados_chefia["telefone"][:2] }}**-**{{ dados_chefia["telefone"][6:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 9 %}
+                                <td><p class="table-p">{{ dados_chefia["telefone"][:3] }}**-**{{ dados_chefia["telefone"][7:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 10 %}
+                                <td><p class="table-p">({{ dados_chefia["telefone"][:1] }}*) {{ dados_chefia["telefone"][2:4] }}**-**{{ dados_chefia["telefone"][8:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 11 %}
+                                <td><p class="table-p">({{ dados_chefia["telefone"][:1] }}*) {{ dados_chefia["telefone"][2:5] }}**-**{{ dados_chefia["telefone"][9:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 12 %}
+                                <td><p class="table-p">+{{ dados_chefia["telefone"][:2] }} ({{ dados_chefia["telefone"][2:3] }}*) {{ dados_chefia["telefone"][4:6] }}**-**{{ dados_chefia["telefone"][10:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 13 %}
+                                <td><p class="table-p">+{{ dados_chefia["telefone"][:2] }} ({{ dados_chefia["telefone"][2:3] }}*) {{ dados_chefia["telefone"][4:7] }}**-**{{ dados_chefia["telefone"][11:] }}</p></td>
+                            {% else %}
+                                <td><p class="table-p">—</p></td>
+                            {% endif %}
+                        {% else %}
+                            {% if dados_chefia["telefone"]|length == 8 %}
+                                <td><p class="table-p">{{ dados_chefia["telefone"][:4] }}-{{ dados_chefia["telefone"][4:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 9 %}
+                                <td><p class="table-p">{{ dados_chefia["telefone"][:5] }}-{{ dados_chefia["telefone"][5:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 10 %}
+                                <td><p class="table-p">{{ dados_chefia["telefone"][:2] }} {{ dados_chefia["telefone"][2:6] }}-{{ dados_chefia["telefone"][6:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 11 %}
+                                <td><p class="table-p">({{ dados_chefia["telefone"][:2] }}) {{ dados_chefia["telefone"][2:7] }}-{{ dados_chefia["telefone"][7:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 12 %}
+                                <td><p class="table-p">+{{ dados_chefia["telefone"][:2] }} ({{ dados_chefia["telefone"][2:4] }}) {{ dados_chefia["telefone"][4:8] }}-{{ dados_chefia["telefone"][8:] }}</p></td>
+                            {% elif dados_chefia["telefone"]|length == 13 %}
+                                <td><p class="table-p">+{{ dados_chefia["telefone"][:2] }} ({{ dados_chefia["telefone"][2:4] }}) {{ dados_chefia["telefone"][4:9] }}-{{ dados_chefia["telefone"][9:] }}</p></td>
+                            {% else %}
+                                <td><p class="table-p">{{ dados_chefia["telefone"] }}</p></td>
+                            {% endif %}
+                        {% endif %}
+                    </tr>
+                </tbody>
+            </table>
+
+            {# Dados da Comissão Técnica #}
+            {% if "Atuações Únicas" in aceleradores or "Titulação Acadêmica" in aceleradores %}
+                <table class="w-100 mb-3">
+                    <colgroup>
+                        <col style="width: 30%;">
+                        <col style="width: 35%;">
+                        <col style="width: 15%;">
+                        <col style="width: 20%;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Dados da Comissão Técnica</b></p></td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Membro 01</b></p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>Nome Completo:</b></p></td>
+                            <td colspan="3"><p class="table-p">@nome_completo_csef_01@</p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>E-mail:</b></p></td>
+                            <td colspan="3"><p class="table-p">@e_mail_csef_01@</p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>CPF:</b></p></td>
+                            <td><p class="table-p">@cpf_csef_01@</p></td>
+                            <td class="table-label"><p class="table-p"><b>Telefone:</b></p></td>
+                            <td><p class="table-p">@telefone_csef_01@</p></td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Membro 02</b></p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>Nome Completo:</b></p></td>
+                            <td colspan="3"><p class="table-p">@nome_completo_csef_02@</p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>E-mail:</b></p></td>
+                            <td colspan="3"><p class="table-p">@e_mail_csef_02@</p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>CPF:</b></p></td>
+                            <td><p class="table-p">@cpf_csef_02@</p></td>
+                            <td class="table-label"><p class="table-p"><b>Telefone:</b></p></td>
+                            <td><p class="table-p">@telefone_csef_02@</p></td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Membro 03</b></p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>Nome Completo:</b></p></td>
+                            <td colspan="3"><p class="table-p">@nome_completo_csef_03@</p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>E-mail:</b></p></td>
+                            <td colspan="3"><p class="table-p">@e_mail_csef_03@</p></td>
+                        </tr>
+                        <tr>
+                            <td class="table-label"><p class="table-p"><b>CPF:</b></p></td>
+                            <td><p class="table-p">@cpf_csef_03@</p></td>
+                            <td class="table-label"><p class="table-p"><b>Telefone:</b></p></td>
+                            <td><p class="table-p">@telefone_csef_03@</p></td>
+                        </tr>
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {# Afastamentos #}
+            <table class="w-100 mb-3">
+                <colgroup>
+                    <col style="width: 55%;">
+                    <col style="width: 15%;">
+                    <col style="width: 15%;">
+                    <col style="width: 15%;">
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Afastamento</b></p></td>
+                    </tr>
+                    {% if not afastamentos %}
+                        <tr>
+                            <td class="text-center subtle-bg-info" colspan="4"><p class="table-p"><b>Nenhum afastamento foi cadastrado para a progressão</b></p></td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="text-center table-label"><p class="table-p"><b>Tipo</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Qtd. Dias</b></p></td>
+                        </tr>
+                        {% for item in afastamentos %}
+                            <tr>
+                                <td><p class="table-p">{{ item["tipo_afastamento"] }}</p></td>
+                                {% set data = item["dt_inicio"] %}
+                                <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                {% set data = item["dt_fim"] %}
+                                <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                <td class="text-center"><p class="table-p">{{ item["total_dias"] }}</p></td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {# Desempenho #}
+            <table class="w-100 mb-3">
+                <colgroup>
+                    <col style="width: 25%;">
+                    <col style="width: 25%;">
+                    <col style="width: 25%;">
+                    <col style="width: 25%;">
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <td colspan="4" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Desempenho por Semestre</b></p></td>
+                    </tr>
+                    <tr>
+                        <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Desconto de Afastamento<br/>(em pontos)</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Pontuação Final</b></p></td>
+                    </tr>
+                    {% for item in desempenho["dados_documento"]["detalhes_por_semestre"] %}
+                        <tr>
+                            {% set data = item["dt_inicio_semestre"] %}
+                            <td class="text-center"><p class="table-p">{{ data[:2] }}/{{ data[3:5] }}/{{ data[-4:] }}</p></td>
+                            {% set data = item["dt_fim_semestre"] %}
+                            <td class="text-center"><p class="table-p">{{ data[:2] }}/{{ data[3:5] }}/{{ data[-4:] }}</p></td>
+                            <td class="text-center"><p class="table-p">{% if item["pontuacao_descontada_afastamento"] <= 0 %}{{ item["pontuacao_descontada_afastamento"] }}{% else %}-{{ item["pontuacao_descontada_afastamento"] }}{% endif %}</p></td>
+                            <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {# Aperfeiçoamento #}
+            <table class="w-100 mb-3">
+                <colgroup>
+                    <col style="width: 20%;">
+                    <col style="width: 16%;">
+                    <col style="width: 16%;">
+                    <col style="width: 16%;">
+                    <col style="width: 16%;">
+                    <col style="width: 16%;">
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <td colspan="6" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Aperfeiçoamento</b></p></td>
+                    </tr>
+                    <tr>
+                        <td class="text-center table-label"><p class="table-p"><b>Tipo</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Carga Horária<br/>(horas)</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                    </tr>
+                    {% for item in dados_aceleradores["Aperfeiçoamento"]["Aperfeiçoamento"]["aperfeicoamentos"]["aperfeicoamentos"] %}
+                        <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                            <td><p class="table-p">{{ item["tipo_capacitacao"] }}</p></td>
+                            <td class="text-center"><p class="table-p">{{ item["carga_horaria"] }}</p></td>
+                            <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                            <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Aperfeiçoamento"]["dt_assinatura_chefia"]) }}</p></td>
+                            <td class="text-center"><p class="table-p">{{ dados_aceleradores["Aperfeiçoamento"]["evento_chefia"] }}</p></td>
+                            <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {# Titulação Acadêmica #}
+            {% if "Titulação Acadêmica" in aceleradores %}
+                <table class="w-100 mb-3">
+                    <colgroup>
+                        <col style="width: 16%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Titulação Acadêmica</b></p></td>
+                        </tr>
+                        <tr>
+                            <td class="text-center table-label"><p class="table-p"><b>Tipo</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Comissão</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Comissão</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Comissão</b></p></td>
+                            <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                        </tr>
+                        {% for item in dados_aceleradores["Titulação Acadêmica"]["Titulação Acadêmica"]["titulacoes_academicas"]["titulacoes"] %}
+                            <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                <td><p class="table-p">{{ item["tipo_titulacao"] }}</p></td>
+                                <td class="text-center"><p class="table-p">{{ dados_aceleradores["Titulação Acadêmica"]["evento_chefia"] }}</p></td>
+                                <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Favorável{% else %}Desfavorável{% endif %}</p></td>
+                                <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Titulação Acadêmica"]["dt_assinatura_chefia"]) }}</p></td>
+                                <td class="text-center"><p class="table-p">{{ dados_aceleradores["Titulação Acadêmica"]["evento_comissao"] }}</p></td>
+                                <td class="text-center"><p class="table-p">{% if item["validacao_csef"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Titulação Acadêmica"]["dt_assinatura_comissao"]) }}</p></td>
+                                <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {# Mensais - Geral #}
+            {% if "Mensais - Geral" in aceleradores %}
+                <table class="w-100 mb-3">
+                    <colgroup>
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 16%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Assunções Mensais - Geral</b></p></td>
+                        </tr>
+
+                        {% if dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["cargo_em_comissao"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Cargo em Comissão</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Símbolo</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["cargo_em_comissao"]["cargos_em_comissao"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["simbolo"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Geral"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Geral"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["fcs_grats"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Função Comissionada / Gratificada</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Valor</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["fcs_grats"]["fcs_grats"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["valor"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Geral"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Geral"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["funcao_designada"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Função Designada</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td colspan="2" class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["funcao_designada"]["funcoes_designada"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Geral"]["evento_chefia"] }}</p></td>
+                                    <td colspan="2" class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Geral"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["conselhos_comites"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td colspan="2" class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["conselhos_comites"]["atuacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Geral"]["evento_chefia"] }}</p></td>
+                                    <td colspan="2" class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Geral"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["prioritarias"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Atuação em Função Prioritária</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td colspan="2" class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["prioritarias"]["atuacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Geral"]["evento_chefia"] }}</p></td>
+                                    <td colspan="2" class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Geral"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {# Mensais - Contratos #}
+            {% if "Mensais - Contratos" in aceleradores %}
+                <table class="w-100 mb-3">
+                    <colgroup>
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 16%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Assunções Mensais - Contratos ou Convênios</b></p></td>
+                        </tr>
+                        {% if dados_aceleradores["Mensais - Contratos"]["Mensais - Contratos"]["agente_contratacao"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Agente de contratação</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Contratos"]["Mensais - Contratos"]["agente_contratacao"]["atuacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Contratos"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Contratos"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+                    
+                        {% if dados_aceleradores["Mensais - Contratos"]["Mensais - Contratos"]["gestor_fiscal"] %}
+                            <tr>
+                                <td colspan="7" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Gestor ou fiscal de contratos ou convênios</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Mensais - Contratos"]["Mensais - Contratos"]["gestor_fiscal"]["atuacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    {% set data = item["dt_inicio"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    {% set data = item["dt_fim"] %}
+                                    <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Mensais - Contratos"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Mensais - Contratos"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {# Atuações Únicas #}
+            {% if dados_aceleradores["Atuações Únicas"] %}
+                <table class="w-100 mb-3">
+                    <colgroup>
+                        <col style="width: 16%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                        <col style="width: 12%;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 12px 0 10px 0; font-size: large;"><b>Atuações Únicas</b></p></td>
+                        </tr>
+                        {% if dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_issn"] %}
+                            <tr>
+                                <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Publicação de Artigos ou Pesquisas Científicos com ISSN</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_issn"]["publicacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    <td><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_comissao"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_csef"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_isbn"] %}
+                            <tr>
+                                <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Publicações de Livros com Corpo Editorial e ISBN</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_isbn"]["publicacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    <td><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_comissao"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_csef"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_eventos"] %}
+                            <tr>
+                                <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_eventos"]["publicacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    <td><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_comissao"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_csef"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_patente_cultivar"] %}
+                            <tr>
+                                <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Registro de Patente ou Cultivar</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_patente_cultivar"]["publicacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    <td><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_comissao"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_csef"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["estagio_pos_doutoral"] %}
+                            <tr>
+                                <td colspan="8" class="custom-bg-green-1"><p class="text-center" style="margin: 4px 0 4px 0; font-size: medium;"><b>Estágio Pós-doutoral Desenvolvido no Órgão</b></p></td>
+                            </tr>
+                            <tr>
+                                <td class="text-center table-label"><p class="table-p"><b>Faixa</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Chefia</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Documento SEI<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Dt. Validação<br/>Comissão</b></p></td>
+                                <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
+                            </tr>
+                            {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["estagio_pos_doutoral"]["atuacoes"] %}
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
+                                    <td><p class="table-p">{{ item["faixa"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_comissao"] }}</p></td>
+                                    <td class="text-center"><p class="table-p">{% if item["validacao_csef"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ conveter_datas(dados_aceleradores["Atuações Únicas"]["dt_assinatura_chefia"]) }}</p></td>
+                                    <td class="text-center"><p class="table-p">{{ item["pontuacao"] }}</p></td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+        </main>
+    </body>
+</html>

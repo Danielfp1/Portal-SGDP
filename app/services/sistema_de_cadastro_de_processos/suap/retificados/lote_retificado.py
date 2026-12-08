@@ -1,6 +1,7 @@
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
 from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
 import logging
+import re
 
 def executar_lote_retificados(processos, assinaturas):
     """
@@ -17,7 +18,7 @@ def executar_lote_retificados(processos, assinaturas):
     driver = None
 
     try:
-        # Iniciamos o driver UMA VEZ para o lote todo
+        # Iniciamos 1 único driver para o lote todo (usando 2 abas: Aba 1 = SEI, Aba 2 = RHNet)
         driver = start_new_driver_session()
         
         for proc in processos:
@@ -26,33 +27,54 @@ def executar_lote_retificados(processos, assinaturas):
             vinculo = proc.get('vinculo')
 
             # EXTRAÇÃO DO ANO
-            ano_vinc = ""
-            if vinculo:
-                import re
-                match = re.search(r'/(\d{4})', vinculo)
-                ano_vinc = match.group(1) if match else ""
-                ano_vinculo = int(ano_vinc)
+            # Sem o ano de início do vínculo não dá para saber se precisa de edital: o processo fica como falha, sem tocar no SEI
+            match = re.search(r'/(\d{4})', vinculo or "")
+            if not match:
+                logging.warning(f"Processo {processo} sem data de início do vínculo: '{vinculo}'")
+                results.append({
+                    'processo': processo,
+                    'success': False,
+                    'message': 'Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos.'
+                })
+                continue
+            ano_vinculo = int(match.group(1))
 
-            # Extração do Cargo
-            cargo_vinculo = ""
-            if vinculo:
-                import re
-                # Busca o que está entre o primeiro " - " e o " ["
-                match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
-                cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+            # Extração do Cargo: o que está entre o primeiro " - " e o " ["
+            match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+            cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
             
-            # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
-            result = gerar_docs_retificados(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+            # Passamos o driver ativo (com 2 abas internas).
+            for tentativa in range(2):
+                result = gerar_docs_retificados(
+                    processo,
+                    cpf,
+                    vinculo,
+                    assinaturas,
+                    driver=driver,
+                    ano_vinculo=ano_vinculo,
+                    cargo_vinculo=cargo_vinculo,
+                )
+                try:
+                    driver.current_url
+                    break
+                except Exception:
+                    logging.warning(f"Janela do Chrome fechada durante o processo {processo}. Abrindo outra.")
+                    try:
+                        driver.quit()
+                    except Exception:
+                        pass
+                    driver = start_new_driver_session()
+                    if result.get('success'):
+                        break
 
             if result.get('login_failed'):
-                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI expirada.")
+                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI/RHNet expirada.")
             
             results.append({
                 'processo': processo,
                 'success': result.get('success', False),
-                'message': result.get('message', ''),
-                'steps': result.get('steps', {}),
-                'data': result.get('data', {})
+                'aviso': result.get('aviso', False),
+                'message': result.get('message', '')
             })
             
     except Exception as e:

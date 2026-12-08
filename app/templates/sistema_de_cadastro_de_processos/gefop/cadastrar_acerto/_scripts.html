@@ -1,0 +1,31 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Marcar / Desmarcar todos os checkboxes
+    const checkAll = document.getElementById('checkAllProcessos');
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            document.querySelectorAll('.proc-checkbox:not(:disabled)').forEach(cb => {
+                cb.checked = this.checked;
+            });
+        });
+    }
+});
+
+window.marcarCienciaProcessoNovo = async function(superintendenteId) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_processo_novo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ superintendente_id: superintendenteId })
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+            window.location.reload();
+        } else if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', data.message || 'Erro ao registrar ciência.');
+        }
+    } catch (error) {
+        console.error(error);
+    }
+};
+</script>

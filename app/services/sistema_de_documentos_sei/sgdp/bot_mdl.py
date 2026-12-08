@@ -23,123 +23,11 @@ from selenium.common.exceptions import TimeoutException
 
 # Imports locais
 from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
-#from app.utils.expresso_utils import realizar_login as realizar_login_expresso
-#from app.utils.mdl_utils import realizar_login as realizar_login_mdl
+
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
 
-from app.utils.mdl_utils import realizar_login as realizar_login_mdl_utils
-
-def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
-    """
-    Realiza o login no sistema Expresso.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
-        exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
-
-    Returns:
-        bool: Indica se o login foi realizado com sucesso.
-    """
-
-    # Acessa a página de login
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-
-    # Envia o usuário
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.element_to_be_clickable((By.ID, "usernameUserInput"))))
-
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
-
-    # Envia a senha
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.element_to_be_clickable((By.ID, "password"))))
-
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
-
-    # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
-
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        driver.quit()
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
-    # Retorna False se o login falhou
-    return False
-
-def realizar_login_portal_antigo(driver, exception: bool = True, socket: bool = True, goias_prev: bool = False) -> bool:
-    """
-    Realiza o login no sistema Expresso.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
-        exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
-
-    Returns:
-        bool: Indica se o login foi realizado com sucesso.
-    """
-
-    # Acessa a página de login
-    driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps")
-
-    # Envia o usuário
-    clear(driver, (By.ID, "username"))
-    send_keys(driver, (By.ID, "username"), os.getenv("usuario_Expresso"))
-
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
-
-    # Clica no botão de login
-    click(driver, (By.NAME, 'submit'))
-
-    # ---------------------------------------------------------
-    # NOVO: Tratamento do Modal Intermitente de Boas-Vindas
-    # ---------------------------------------------------------
-    try:
-        # Aguarda até 3 segundos para ver se o botão "Pular" aparece
-        pular_btn = WebDriverWait(driver, 3).until(
-            EC.element_to_be_clickable((By.XPATH, "//a[contains(@class, 'introjs-skipbutton')]"))
-        )
-        pular_btn.click()
-    except TimeoutException:
-        # Se o botão não aparecer no tempo determinado, apenas ignora e segue a vida
-        pass
-    # ---------------------------------------------------------
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        # Assumindo que 'socketio' está importado ou acessível no seu contexto real
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-    
-    # Retorna False se o login falhou
-    return False
-
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     """
@@ -156,8 +44,8 @@ def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     flag_multiplas_inclusoes = False
 
     # Inicia o driver
+    realizar_login(driver)
     # realizar_login_portal_antigo(driver)
-    realizar_login_expresso(driver)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
     # Consulta de vínculos
@@ -332,7 +220,6 @@ def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver
     limpar_diretorio(download_folder)
 
     realizar_login_mdl(driver)
-    # realizar_login_mdl_utils(driver)
 
     # Navegação inicial
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()

@@ -1,0 +1,298 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<!-- CSS para padronizar o tamanho da fonte da tabela e formulário -->
+<style>
+    .container {max-width: 90%;}
+    .font-standard { font-size: 0.85rem; }
+    .table-standard td, .table-standard th { font-size: 0.82rem; }
+    .row-concluido,
+    .row-concluido > td,
+    .row-concluido > th {
+        background-color: #e9ecef !important;
+        color: #212529 !important;
+    }
+    .row-concluido td,
+    .row-concluido th {
+        border-color: rgba(33,37,41,.12) !important;
+    }
+    .row-concluido .badge {
+        background-color: #adb5bd !important;
+        color: #212529 !important;
+    }
+    .table-hover .row-concluido:hover > td,
+    .table-hover .row-concluido:hover > th {
+        background-color: #dee2e6 !important;
+    }
+    tr.row-bloqueado,
+    tr.row-bloqueado > td,
+    tr.row-bloqueado > th {
+        background-color: #ffe5e5 !important;
+    }
+    tr.row-bloqueado > td:first-child {
+        border-left: 4px solid #dc3545 !important;
+    }
+    .table-hover tr.row-bloqueado:hover > td,
+    .table-hover tr.row-bloqueado:hover > th {
+        background-color: #ffd6d6 !important;
+    }
+</style>
+
+    <h1 class="text-center fw-bold my-3">Analisar Acerto</h1>
+
+    <div class="">
+
+        <div class="card shadow border border-secondary-subtle rounded-3 h-100 mb-3"> 
+            
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                
+                <!-- 1. LADO ESQUERDO: Badge -->
+                <div style="width: 120px;">
+                    <span class="badge bg-light text-dark border font-standard" id="rowCountBadge">{{ total_consulta }} registros</span>
+                </div>
+                
+                <!-- 2. CENTRO: BARRA DE BUSCA -->
+                <div class="flex-grow-1 d-flex justify-content-center">
+                    <div style="width: 100%; max-width: 1100px;">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_analisar_acerto', **request.args) }}" method="GET">
+                            <div class="input-group input-group-sm w-100">
+
+                                <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
+                                    {% for m in range(1, 13) %}
+                                        <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <input type="number" class="form-control" name="ano" id="inputAno" style="max-width: 80px;" value="{{ ano }}" required onchange="this.form.submit()">
+
+                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
+
+                                <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
+                                    <i class="bi bi-search"></i>
+                                </button>
+
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro" 
+                                        onclick="window.location.href = window.location.pathname;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+
+                                <!-- CUSTOM MULTI-SELECT DROPDOWN -->
+                                <div class="dropdown">
+                                    <button class="form-select text-start" type="button" id="dropdownStatus" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" style="width: 180px; background-color: white;">
+                                        Filtros de Status
+                                    </button>
+                                    <ul class="dropdown-menu p-2 shadow" aria-labelledby="dropdownStatus" style="min-width: 220px; max-height: 400px; overflow-y: auto;">
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="todos" id="statusTodos" {% if 'todos' in status or not status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusTodos">Todos Status</label>
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="novos" id="statusNovos" {% if 'novos' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100 fw-bold text-info" for="statusNovos">Apenas Novos</label>
+                                            </div>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="pendentes" id="statusPendentes" {% if 'pendentes' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusPendentes">Pendentes</label>
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="calculado" id="statusCalculado" {% if 'calculado' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusCalculado">Calculado</label>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <button type="button" class="btn btn-primary ms-2 text-nowrap fw-bold shadow-sm" id="btnExecutarLoteFinalizar" title="Analisar ocorrências no RHnet para todos os processos pendentes">
+                                    <i class="bi bi-play-circle-fill me-1"></i> Executar Lote (RHnet)
+                                </button>
+
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
+
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                    
+                <!-- 3. LADO DIREITO: Div vazia -->
+                <div style="width: 120px;"></div>
+                
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle table-standard">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input" id="checkAllProcessos">
+                                </th>
+                                <th>Processo</th>
+                                <th>Ref.</th>
+                                <th>Servidor</th>
+                                <th>Cargo</th>
+                                <th class="text-center">Sobrestado</th>
+                                <th class="text-center">Tipo Aposentadoria</th>
+                                <th class="text-center">Portaria</th>
+                                <th>Data Pub.</th>
+                                <th>Data Retroativa</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in processos if p.status not in ['lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}
+                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
+                            <!-- CORREÇÃO DA COR DE FUNDO -->
+                            <tr class="{% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}" {% if p.status in ['calculado', 'lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                </td>
+                                <td class="fw-bold text-dark">{{ p.processo }}</td>
+                                <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
+                                <td>
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <span class="fw-bold">{{ p.servidor_nome }}</span>
+                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">{{ p.servidor_cpf }}</small>
+                                </td>
+                                <td>
+                                    <div class="display-flex">{{ p.cargo }} [{{ p.vinculo }}]</div>
+                                </td>
+                                
+                                <td class="text-center fw-bold">
+                                    {% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}
+                                        <span class="text-danger">Sim</span>
+                                    {% else %}
+                                        Não
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-center">{{ p.classificacao }}</td>
+                                <td class="text-center">{{ p.portaria }}</td>
+                                <td>{{ p.data_publicacao }}</td>
+                                <td>{{ p.data_retroativa }}</td>
+
+                                <!-- STATUS COLUMN -->
+                                <td class="text-center">
+                                    {% if p.status == 'calculado' %}
+                                        <span class="badge bg-primary text-white"><i class="bi bi-calculator me-1"></i>Calculado</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Pendente</span>
+                                    {% endif %}
+                                </td>
+
+                                <!-- ACTIONS COLUMN (AGORA COM 3 BOTÕES INTELIGENTES) -->
+                                <td class="text-center display-flex">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        
+                                        {% if p.is_novo %}
+                                            <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        {% endif %}
+
+                                        <!-- BOTÃO 1: CALCULADO -->
+                                        <!-- <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" 
+                                            title="Marcar como Calculado" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['calculado', 'lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-calculator"></i>
+                                        </button> -->
+
+                                        <!-- BOTÃO 2: LANÇADO RHNET -->
+                                        <!-- <button type="button" class="btn btn-sm btn-warning py-0 shadow-sm" 
+                                            title="Marcar como Lançado RHNet" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'lancado_rhnet', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-cloud-upload"></i>
+                                        </button> -->
+
+                                        <!-- BOTÃO 3: ENVIADO GOIASPREV -->
+                                        <!-- <button type="button" class="btn btn-sm btn-success py-0 shadow-sm" 
+                                            title="Marcar como Enviado GOIASPREV" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'enviado_goiasprev', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-check-circle"></i>
+                                        </button> -->
+
+                                        <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" 
+                                            title="Buscar ocorrências (RHnet)" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['calculado', 'lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-calculator"></i>
+                                        </button>
+
+                                        {% if p.status == 'calculado' %}
+                                        <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm"
+                                            title="Visualizar Dados de Devolução"
+                                            onclick="abrirModalDadosDevolucao('{{ p.vinculo }}', '{{ p.processo }}', '{{ p.servidor_nome }}', '{{ p.servidor_cpf }}')">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                        </button>
+                                        {% endif %}
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="rowEmpty">
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    Nenhum processo encontrado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_analisar_acerto', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_analisar_acerto', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+<!-- Passa os templates do banco para o JavaScript -->
+<script>
+    const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+</script>
+
+{% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_modal_dados_devolucao/_modal_dados_devolucao.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_scripts.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/analisar_acerto/_modal_dados_devolucao/_scripts.html' ignore missing %}
+
+{% endblock %}

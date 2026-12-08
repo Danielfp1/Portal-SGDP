@@ -6,10 +6,6 @@
 // Vínculos da última busca por CPF do modal de cadastro.
 let vinculosCadastro = [];
 
-// Cada consulta das parcelas lançadas ganha um número: a resposta de uma consulta
-// já superada (o usuário trocou as datas no meio do caminho) é descartada.
-let consultaLancadas = 0;
-
 // Servidor e vínculos da última busca do modal "Criar processo", e o vínculo escolhido.
 let vinculosCriarProcesso = [];
 let servidorCriarProcesso = '';
@@ -22,11 +18,6 @@ let indiceVinculoCriarProcesso = -1;
 /* ---------------------------------------------------------------------------
  *  Modal de cadastro de férias
  * ------------------------------------------------------------------------- */
-
-function fecharModalCadastro() {
-    alternarOverlay('modalCadastroOverlay', false);
-    limparFormularioCadastro();
-}
 
 /** "Cadastrar férias" do topo: o modal abre em branco, para digitar o processo e o CPF. */
 function abrirModalCadastroVazio() {
@@ -96,28 +87,6 @@ async function abrirModalCadastro(processo) {
     el('inputCpf')?.focus();
 }
 
-function limparFormularioCadastro() {
-    el('formCadastroProcesso')?.reset();
-
-    vinculosCadastro = [];
-    travarDadosServidor(false);
-    el('inputProcesso')?.toggleAttribute('readonly', false);
-    definirHint('cadastroCpfHint', '', '');
-    limparLista('cadastroVinculosResultado');
-
-    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
-    descartarParcelasLancadas();
-    reiniciarParcelas();
-}
-
-/** Trava (ou libera) a busca por CPF. Nome, vínculo, lotação e cargo são sempre readonly, pelo HTML do modal. */
-function travarDadosServidor(travado) {
-    el('inputCpf')?.toggleAttribute('readonly', travado);
-
-    const botaoBuscar = el('btnBuscarCpf');
-    if (botaoBuscar) botaoBuscar.disabled = travado;
-}
-
 /** Copia para o formulário os dados do vínculo escolhido na lista. */
 function aplicarVinculoNoCadastro(indice) {
     const v = vinculosCadastro[indice];
@@ -145,11 +114,11 @@ function aplicarVinculoNoCadastro(indice) {
  * ------------------------------------------------------------------------- */
 
 /** A tabela muda com o cadastro, então fechar o resumo recarrega a página. */
-function fecharModalResumo() {
+function fecharResumoCadastro() {
     window.location.reload();
 }
 
-function abrirModalResumo(dados) {
+function abrirResumoCadastro(dados) {
     const lancadas = dados.lancadas || 0;
     const extemporaneas = dados.extemporaneas || [];
 
@@ -220,278 +189,6 @@ function selecionarVinculoCriarProcesso(indice) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Parcelas do período de gozo
- *  O servidor pode fracionar as férias, então a seção aceita várias parcelas,
- *  cadastradas num único envio. As já lançadas no RHNet (SGDP_FERIAS) entram
- *  bloqueadas, para não serem cadastradas de novo.
- * ------------------------------------------------------------------------- */
-
-function linhasDeParcela() {
-    return Array.from(document.querySelectorAll('#parcelasGozo .parcela-row'));
-}
-
-/** Parcela já lançada no RHNet, exibida somente leitura. */
-function linhaBloqueada(linha) {
-    return linha.dataset.bloqueada === '1';
-}
-
-/**
- * As parcelas preenchidas, no formato que a API espera. As lançadas vêm marcadas
- * com `bloqueada`: contam na crítica, mas não vão no envio.
- */
-function lerParcelas() {
-    return linhasDeParcela()
-        .map((linha) => ({
-            pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
-            pg_fim: linha.querySelector('[data-parcela-fim]').value,
-            bloqueada: linhaBloqueada(linha),
-            // Na nova, os dias digitados; na lançada, os do RHNet
-            dias: Number(linha.querySelector('[data-parcela-dias]').value) || null,
-            // Na lançada o campo fica escondido e vazio: vai null
-            documento_sei: Number(linha.querySelector('[data-parcela-documento]').value) || null
-        }))
-        // Linhas em branco são descartadas: o usuário pode ter adicionado sem preencher
-        .filter((p) => p.pg_inicio || p.pg_fim || p.dias)
-        // A numeração só é atribuída depois do filtro, para ficar sempre 1..N
-        // mesmo que o usuário tenha deixado uma linha do meio vazia.
-        .map((p, i) => ({ parcela: i + 1, ...p }));
-}
-
-/**
- * Crítica das parcelas: a mensagem do primeiro problema, ou null quando estão todas válidas.
- * Com `aoVivo`, ignora o que só não foi preenchido ainda, para o aviso que acompanha a
- * digitação não cobrar campo em branco a cada tecla. As mensagens são curtas porque
- * aparecem num badge ao lado do título da seção.
- */
-function validarParcelas(parcelas, aoVivo) {
-    const novas = parcelas.filter((p) => !p.bloqueada);
-
-    if (novas.length === 0) {
-        const lancados = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
-
-        // Sem espaço para parcela nova, o aviso vale mesmo antes de enviar
-        if (periodoEsgotado(parcelas.length, lancados)) {
-            return 'todas as parcelas deste período já foram lançadas';
-        }
-        if (aoVivo) return null;
-        return parcelas.length ? 'informe ao menos um novo período de gozo' : 'informe ao menos um período de gozo';
-    }
-
-    const quantidade = criticarQuantidade(parcelas);
-    if (quantidade) return quantidade;
-
-    for (const p of parcelas) {
-        if (!p.pg_inicio || !p.pg_fim) {
-            // Parcela ainda pela metade: só vira crítica na hora de enviar
-            if (aoVivo) continue;
-            return `preencha o início e os dias da ${p.parcela}ª parcela`;
-        }
-        if (p.pg_fim < p.pg_inicio) {
-            return `na ${p.parcela}ª parcela o fim é anterior ao início`;
-        }
-        // A lançada já está no RHNet como está: o mínimo só vale para as novas
-        const minimo = !p.bloqueada && criticarMinimoDeDias(`${p.parcela}ª parcela`, p.dias);
-        if (minimo) return minimo;
-        // Campo em branco só vira crítica na hora de enviar; a lançada não tem documento
-        if (!aoVivo && !p.bloqueada && !p.documento_sei) {
-            return `informe o documento SEI da ${p.parcela}ª parcela`;
-        }
-    }
-
-    // Em ordem de início: as lançadas ficam no topo da lista, mas uma parcela
-    // nova pode vir antes delas no calendário.
-    const completas = parcelas
-        .filter((p) => p.pg_inicio && p.pg_fim)
-        .sort((a, b) => a.pg_inicio.localeCompare(b.pg_inicio));
-
-    for (let i = 1; i < completas.length; i++) {
-        const [anterior, atual] = [completas[i - 1], completas[i]];
-        if (atual.pg_inicio > anterior.pg_fim) continue;
-
-        const [nova, outra] = atual.bloqueada ? [anterior, atual] : [atual, anterior];
-        return `a ${nova.parcela}ª parcela se sobrepõe à ${outra.parcela}ª${outra.bloqueada ? ', já lançada' : ''}`;
-    }
-
-    return criticarSomaDosDias(parcelas);
-}
-
-/** Crítica das parcelas no cabeçalho da seção "PERÍODO DE GOZO", junto do campo a corrigir. */
-function definirAvisoParcelas(mensagem) {
-    const aviso = el('parcelasAviso');
-    if (!aviso) return;
-
-    aviso.textContent = mensagem || '';
-    aviso.hidden = !mensagem;
-}
-
-/**
- * Mostra o total de dias distribuído, esconde o botão de adicionar quando o período
- * se esgota e atualiza a crítica: o usuário vê a regra quebrada na hora, e não só ao salvar.
- */
-function atualizarResumoParcelas() {
-    const quantidade = linhasDeParcela().length;
-
-    // Linhas em branco ficam fora da lista, mas somariam 0 dias de qualquer forma.
-    const parcelas = lerParcelas();
-    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
-    const lancados = parcelas.filter((p) => p.bloqueada).reduce((soma, p) => soma + (p.dias || 0), 0);
-
-    // Período esgotado: o botão some em vez de ficar visível e inerte.
-    const botaoAdicionar = el('btnAdicionarParcela');
-    if (botaoAdicionar) botaoAdicionar.hidden = periodoEsgotado(quantidade, lancados);
-
-    definirHint('parcelasResumo', `${total} de 30 dias distribuídos.`, 'loading');
-
-    definirAvisoParcelas(validarParcelas(parcelas, true));
-}
-
-/** Reescreve os rótulos "1ª", "2ª"… conforme a posição atual das linhas. */
-function renumerarParcelas() {
-    const linhas = linhasDeParcela();
-    const editaveis = linhas.filter((linha) => !linhaBloqueada(linha));
-
-    linhas.forEach((linha, i) => {
-        linha.querySelector('[data-parcela-numero]').textContent = `${i + 1}ª parcela`;
-        // A lançada nunca sai; das editáveis, só faz sentido remover quando há mais de uma
-        linha.querySelector('[data-parcela-remover]').hidden = linhaBloqueada(linha) || editaveis.length === 1;
-    });
-
-    atualizarResumoParcelas();
-}
-
-/**
- * Mantém início, dias e fim coerentes. Dos dias e do fim, vale o último que o
- * usuário informou (data-informado) e o outro é calculado.
- */
-function recalcularParcela(linha) {
-    const inicio = linha.querySelector('[data-parcela-inicio]').value;
-    const dias = linha.querySelector('[data-parcela-dias]');
-    const fim = linha.querySelector('[data-parcela-fim]');
-
-    if (linha.dataset.informado === 'fim') {
-        // Com o fim antes do início, os dias ficam em branco
-        const total = contarDias(inicio, fim.value);
-        dias.value = total > 0 ? total : '';
-    } else {
-        fim.value = Number(dias.value) > 0 ? deslocarData(inicio, Number(dias.value) - 1) : '';
-    }
-
-    atualizarResumoParcelas();
-}
-
-/**
- * Cria uma linha de parcela, opcionalmente já preenchida. `bloqueada` é a parcela
- * já lançada no RHNet: entra somente leitura, com o badge "Concluído", no topo da
- * lista e fora do limite de parcelas, porque o que já está lançado aparece inteiro.
- */
-function adicionarParcela(dados, bloqueada) {
-    const container = el('parcelasGozo');
-    const molde = el('templateParcela');
-    if (!container || !molde) return null;
-
-    // No limite o botão some, mas as lançadas também passam por aqui ao chegar da API.
-    if (!bloqueada && periodoEsgotado(linhasDeParcela().length, 0)) return null;
-
-    const linha = molde.content.firstElementChild.cloneNode(true);
-    const inicio = linha.querySelector('[data-parcela-inicio]');
-    const dias = linha.querySelector('[data-parcela-dias]');
-    const fim = linha.querySelector('[data-parcela-fim]');
-    const documento = linha.querySelector('[data-parcela-documento]');
-
-    // As datas e os dias vêm como estão na API; na lançada vale a contagem de dias do RHNet
-    if (dados) {
-        inicio.value = dataDoRegistro(dados, 'inicio_gozo');
-        fim.value = dataDoRegistro(dados, 'fim_gozo');
-        dias.value = dados.dias ?? '';
-    }
-
-    if (bloqueada) {
-        linha.dataset.bloqueada = '1';
-        linha.classList.add('is-bloqueada');
-        linha.querySelector('[data-parcela-status]').hidden = false;
-        [inicio, dias, fim].forEach((campo) => {
-            campo.readOnly = true;
-            campo.tabIndex = -1;
-        });
-        // A lançada no RHNet não tem documento do pedido
-        linha.querySelector('[data-parcela-documento-bloco]').hidden = true;
-    } else {
-        // Início + dias calcula o fim, e início + fim calcula os dias. Nos dias, só números
-        inicio.addEventListener('change', () => recalcularParcela(linha));
-        dias.addEventListener('input', () => {
-            dias.value = dias.value.replace(/\D/g, '');
-            linha.dataset.informado = 'dias';
-            recalcularParcela(linha);
-        });
-        fim.addEventListener('change', () => {
-            linha.dataset.informado = 'fim';
-            recalcularParcela(linha);
-        });
-
-        // Máscara do documento SEI: só números.
-        documento.addEventListener('input', () => {
-            documento.value = String(documento.value ?? '').replace(/\D/g, '');
-        });
-    }
-
-    // Lançadas vão antes da 1ª editável, na ordem em que chegam; editáveis, para o fim.
-    const primeiraEditavel = bloqueada ? linhasDeParcela().find((l) => !linhaBloqueada(l)) : null;
-    container.insertBefore(linha, primeiraEditavel || null);
-    // A renumeração já recalcula o resumo e a crítica das parcelas.
-    renumerarParcelas();
-
-    return linha;
-}
-
-/** Remove uma linha, garantindo que sempre reste ao menos uma. */
-function removerParcela(linha) {
-    linha.remove();
-
-    if (!document.querySelector('#parcelasGozo .parcela-row')) {
-        adicionarParcela();
-        return;
-    }
-
-    renumerarParcelas();
-}
-
-/** Deixa a seção com uma única linha em branco. */
-function reiniciarParcelas() {
-    const container = el('parcelasGozo');
-    if (!container) return;
-
-    container.innerHTML = '';
-    adicionarParcela();
-}
-
-/** Troca as linhas bloqueadas pelas da lista, sem mexer no que o usuário digitou. */
-function aplicarParcelasLancadas(lista) {
-    linhasDeParcela().filter(linhaBloqueada).forEach((linha) => linha.remove());
-    lista.forEach((item) => adicionarParcela(item, true));
-
-    const editaveis = linhasDeParcela().filter((linha) => !linhaBloqueada(linha));
-    const lancados = lista.reduce((soma, p) => soma + (p.dias || 0), 0);
-
-    if (periodoEsgotado(lista.length, lancados)) {
-        // Período esgotado: uma linha em branco só convidaria a digitar o que não cabe
-        editaveis
-            .filter((linha) => ['inicio', 'dias', 'fim'].every((campo) => !linha.querySelector(`[data-parcela-${campo}]`).value))
-            .forEach((linha) => linha.remove());
-    } else if (!editaveis.length) {
-        adicionarParcela();
-    }
-
-    renumerarParcelas();
-}
-
-/** Tira da tela as parcelas lançadas e invalida a consulta em andamento. */
-function descartarParcelasLancadas() {
-    consultaLancadas++;
-    aplicarParcelasLancadas([]);
-    definirHint('parcelasLancadasHint', '', '');
-}
-
-/* ---------------------------------------------------------------------------
  *  Lista de vínculos, usada pelos dois modais
  * ------------------------------------------------------------------------- */
 
@@ -537,36 +234,6 @@ function ligarCampoCpf(id, aoConfirmar) {
         e.preventDefault();
         aoConfirmar();
     });
-}
-
-/* ---------------------------------------------------------------------------
- *  Helpers de DOM
- * ------------------------------------------------------------------------- */
-
-function definirValor(id, valor) {
-    const campo = el(id);
-    if (campo) campo.value = valor ?? '';
-}
-
-function limparLista(id) {
-    const container = el(id);
-    if (!container) return;
-    container.hidden = true;
-    container.innerHTML = '';
-}
-
-/* ===========================================================================
- *  3. Utilitários — formatação e contas simples
- * ========================================================================= */
-
-/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
-function formatarCpf(valor) {
-    return String(valor || '')
-        .replace(/\D/g, '')
-        .slice(0, 11)
-        .replace(/^(\d{3})(\d)/, '$1.$2')
-        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
-        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
 /* ===========================================================================
@@ -626,7 +293,8 @@ async function buscarServidorPorCpfCadastro() {
 
     vinculosCadastro = [];
     limparLista('cadastroVinculosResultado');
-    // As lançadas na tela são do servidor da busca anterior
+    // Os dados e as lançadas na tela são do servidor da busca anterior
+    ['inputNome', 'inputVinculo', 'inputLotacao', 'inputCargo', 'paInicio', 'paFim'].forEach((id) => definirValor(id, ''));
     descartarParcelasLancadas();
 
     const achado = await buscarVinculosPorCpf(
@@ -673,52 +341,6 @@ async function verificarVinculosCpf() {
  *  No cadastro a API grava as parcelas já lançadas como "Concluído" junto das novas.
  * ------------------------------------------------------------------------- */
 
-/**
- * Busca as parcelas do período aquisitivo já lançadas no RHNet para o CPF e o
- * vínculo do formulário. Sem esses quatro dados completos, só limpa a tela.
- */
-async function carregarParcelasLancadas() {
-    const params = {
-        cpf: formatarCpf(el('inputCpf')?.value),
-        vinculo: (el('inputVinculo')?.value || '').trim(),
-        inicio_aquisitivo: el('paInicio')?.value || '',
-        fim_aquisitivo: el('paFim')?.value || ''
-    };
-
-    if (Object.values(params).some((valor) => !valor)) {
-        descartarParcelasLancadas();
-        return;
-    }
-
-    const consulta = ++consultaLancadas;
-    definirHint('parcelasLancadasHint', 'Verificando parcelas já lançadas no RHNet…', 'loading');
-
-    const resultado = await pedirJson(`/sistema_de_ferias/processos_sei/parcelas_lancadas?${new URLSearchParams(params)}`);
-
-    if (consulta !== consultaLancadas) return;
-
-    const erro = erroDe(resultado, 'Não foi possível verificar as parcelas já lançadas');
-    if (erro) {
-        // As lançadas que estavam na tela podem ser de outro período. A API
-        // ainda recusa parcela repetida na hora do cadastro.
-        aplicarParcelasLancadas([]);
-        definirHint('parcelasLancadasHint', erro, 'error');
-        return;
-    }
-
-    const lancadas = resultado.data.parcelas || [];
-    aplicarParcelasLancadas(lancadas);
-
-    const dias = lancadas.reduce((soma, p) => soma + (p.dias || 0), 0);
-    definirHint(
-        'parcelasLancadasHint',
-        lancadas.length
-            ? `Já lançado no RHNet: ${dias} dia(s) distribuídos em ${lancadas.length} parcela(s).`
-            : '',
-        'loading'
-    );
-}
-
 async function enviarCadastroFerias(form) {
     const botaoSalvar = form.querySelector('.btn-salvar');
     const dados = Object.fromEntries(new FormData(form).entries());
@@ -737,8 +359,10 @@ async function enviarCadastroFerias(form) {
 
     definirAvisoParcelas('');
 
-    // As lançadas só entram na crítica: a API as busca por conta própria.
-    dados.parcelas = parcelas.filter((p) => !p.bloqueada).map(({ bloqueada, ...p }) => p);
+    if (!confirmarGozoNoPassado(parcelas)) return;
+
+    // As lançadas só entram na crítica: a API as busca por conta própria. As novas não têm id.
+    dados.parcelas = parcelas.filter((p) => !p.bloqueada).map(({ bloqueada, id, ...p }) => p);
 
     // O botão tem ícone: o conteúdo original volta inteiro, não só o texto
     const conteudoOriginal = botaoSalvar.innerHTML;
@@ -762,7 +386,7 @@ async function enviarCadastroFerias(form) {
 
     // A página recarrega quando o resumo é fechado
     fecharModalCadastro();
-    abrirModalResumo(resultado.data);
+    abrirResumoCadastro(resultado.data);
 }
 
 /* ---------------------------------------------------------------------------
@@ -844,34 +468,16 @@ async function atualizarProcessosSei(botao) {
  * ========================================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Cabeçalho da tabela: a ordem é feita pela API, e o clique recarrega a página
+    document.querySelectorAll('thead .th-ordenar').forEach((botao) => {
+        botao.addEventListener('click', () => ordenarPelaUrl(botao.closest('th')));
+    });
+
     aoClicar('btnAtualizarProcessos', (e) => atualizarProcessosSei(e.currentTarget));
 
     // Modal de cadastro
     aoClicar('btnBuscarCpf', buscarServidorPorCpfCadastro);
     ligarCampoCpf('inputCpf', buscarServidorPorCpfCadastro);
-
-    // Período aquisitivo: uma ponta completa a outra, 364 dias depois do início ou antes do fim, e o
-    // período novo pode ter outras parcelas lançadas. Atribuir .value por script não dispara o 'change'.
-    const paInicio = el('paInicio');
-    const paFim = el('paFim');
-
-    paInicio?.addEventListener('change', () => {
-        if (paInicio.value) paFim.value = deslocarData(paInicio.value, 364);
-        carregarParcelasLancadas();
-    });
-
-    paFim?.addEventListener('change', () => {
-        if (paFim.value) paInicio.value = deslocarData(paFim.value, -364);
-        carregarParcelasLancadas();
-    });
-
-    // Parcelas do período de gozo
-    aoClicar('btnAdicionarParcela', () => adicionarParcela());
-    aoClicar('parcelasGozo', (e) => {
-        const botao = e.target.closest('[data-parcela-remover]');
-        if (botao) removerParcela(botao.closest('.parcela-row'));
-    });
-    reiniciarParcelas();
 
     aoClicar('cadastroVinculosResultado', (e) => {
         const item = e.target.closest('.cp-item');
@@ -891,6 +497,12 @@ document.addEventListener('DOMContentLoaded', () => {
     aoClicar('btnVerificarVinculos', verificarVinculosCpf);
     ligarCampoCpf('inputCpfCriarProcesso', verificarVinculosCpf);
 
+    // CPF editado depois da busca: os vínculos listados são de outro servidor, e o CRIAR trava até a nova busca
+    el('inputCpfCriarProcesso')?.addEventListener('input', () => {
+        limparLista('criarProcessoResultado');
+        reiniciarSelecaoCriarProcesso();
+    });
+
     aoClicar('criarProcessoResultado', (e) => {
         const item = e.target.closest('.cp-item');
         if (item) selecionarVinculoCriarProcesso(Number(item.dataset.indice));
@@ -900,13 +512,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fechar clicando no fundo escurecido
     aoClicar('modalCriarProcessoOverlay', (e) => { if (e.target.id === 'modalCriarProcessoOverlay') fecharModalCriarProcesso(); });
     aoClicar('modalCadastroOverlay', (e) => { if (e.target.id === 'modalCadastroOverlay') fecharModalCadastro(); });
-    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharResumoCadastro(); });
 
     // ESC fecha o modal aberto, do mais interno para o mais externo
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
 
-        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharResumoCadastro();
         else if (el('modalCriarProcessoOverlay')?.classList.contains('open')) fecharModalCriarProcesso();
         else if (el('modalCadastroOverlay')?.classList.contains('open')) fecharModalCadastro();
     });

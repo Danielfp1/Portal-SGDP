@@ -15,21 +15,23 @@ from app.utils.rhnet_utils import acessar_rhnet
 
 def iniciar_driver():
     """
-    Continua tentando fazer login indefinidamente.
+    Tenta fazer login no RHNet até 3 vezes; na última falha, levanta o erro.
     """
-    login_sucesso = False
-    while not login_sucesso:
-        try: 
+    for tentativa in range(1, 4):
+        driver = None
+        try:
             driver = iniciar_chrome()
             realizar_login_portal_antigo(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
-            login_sucesso = True
+            return driver
 
         except Exception as e:
-            logging.error(f"Erro ao acessar o sistema: {e}")
+            logging.error(f"Erro ao acessar o sistema (tentativa {tentativa} de 3): {e}")
+            # Fecha o Chrome da tentativa que falhou para não acumular janelas
+            finalizar_driver(driver)
+            if tentativa == 3:
+                raise
             time.sleep(3)
-            continue
-    return driver
 
 
 def finalizar_driver(driver):
@@ -43,15 +45,6 @@ def finalizar_driver(driver):
     finally:
         driver = None
     return driver
-
-
-def get_element_value_safe(driver, name):
-                    try:
-                        el = find(driver, (By.NAME, name), retries=1)
-                        v = el.get_attribute("value") or el.text or ""
-                        return str(v).strip()
-                    except Exception:
-                        return ""
 
 
 def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str, Any]:
@@ -121,11 +114,18 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
         for identificador in identificadores:
             try:
                 # localiza linha/checkbox correspondente ao identificador e abre
+                janela_original = driver.current_window_handle
+                janelas_antes = len(driver.window_handles)
                 try:
                     # clica no checkbox ao lado do td que contém o texto do identificador
                     send_keys(driver, (By.NAME, "filtroGridRh"), identificador)
                     click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{identificador}']"))
-                    click(driver, (By.XPATH, "/html/body/form/center/input[4]"))
+                    # Segundo botão "Consultar" da tela (o primeiro é o da busca), como no bot anterior;
+                    # o XPath posicional /html/body/form/center/input[4] dava "element not interactable"
+                    botoes_consultar = driver.find_elements(By.NAME, "Consultar")
+                    botoes_consultar[1 if len(botoes_consultar) > 1 else 0].click()
+                    # Espera a janela de detalhes abrir; sem isso o bot seguia na janela principal e a fechava
+                    WebDriverWait(driver, 10).until(lambda d: len(d.window_handles) > janelas_antes)
                 except Exception as e:
                     logging.warning(f"Não foi possível abrir a ocorrência {identificador}: {e}")
                     resultados[ str(identificador) ] = {
@@ -135,12 +135,8 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                     }
                     # tentar continuar com próximo identificador
                     continue
-                # troca para nova janela (detalhes) - espera janela
-                try:
-                    janela_original = driver.current_window_handle
-                    switch_to_window(driver, -1)
-                except Exception:
-                    raise
+                # troca para a janela de detalhes (a que não é a principal)
+                driver.switch_to.window([janela for janela in driver.window_handles if janela != janela_original][-1])
                 # lida com modal/alert que pode aparecer (caso 'Desativado', etc)
                 try:
                     if alert_is_present(driver):
@@ -154,85 +150,76 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                 dados_coletados = {}
                 tipos_dados_encontrados = []
 
+                # Espera a tela de detalhes carregar (a janela nova começa em branco)
+                WebDriverWait(driver, 10).until(
+                    lambda d: d.execute_script("return document.readyState") == "complete"
+                    and d.find_elements(By.CSS_SELECTOR, "body > form > center > table")
+                )
+
+                # Rótulos (1ª coluna das tabelas) e valores dos campos da tela, numa chamada só: a tela tem de 4 a 6
+                # tabelas e nem sempre tem todos os campos, e procurar um que não existe custava ~3 s cada
+                tela = driver.execute_script("""
+                    const rotulos = Array.from(document.querySelectorAll('body > form > center > table tr'))
+                        .map(tr => tr.querySelector('td'))
+                        .filter(td => td)
+                        .map(td => td.innerText.replace(/^\\u00a0/, ''));
+                    const campos = {};
+                    document.querySelectorAll('input[name], textarea[name], select[name]').forEach(e => {
+                        if (!(e.name in campos)) campos[e.name] = (e.value || '').trim();
+                    });
+                    return {rotulos: rotulos, campos: campos};
+                """)
+                rows_available = tela["rotulos"]
+                campos = tela["campos"]
+
                 # tentativa: campos Função Comissionada
-                try:
-                    found = find(driver, (By.NAME, "txtCodigoTipoOcorrenciaPagtoEspecial"), retries=2, exception=False)
-                    dados_fc = None
-                    if found is not None:
-                        table_0 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[1]"), retries=1, exception=False) or []
-                        table_1 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[2]"), retries=1, exception=False) or []
-                        table_2 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[3]"), retries=1, exception=False) or []
-                        table_3 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[4]"), retries=1, exception=False) or []
-                        table_4 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[5]"), retries=1, exception=False) or []
-                        table_5 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[6]"), retries=1, exception=False) or []
-                        rows_available = [
-                            row[0][1:] if row[0].startswith("\xa0") else row[0]
-                            for rows in (table_0, table_1, table_2, table_3, table_4, table_5) for row in rows
-                        ]
+                if "txtCodigoTipoOcorrenciaPagtoEspecial" in campos:
+                    dados_fc = {
+                        'cod_tipo_ocorrencia': campos.get("txtCodigoTipoOcorrenciaPagtoEspecial", "") if "Tipo Ocorrência Pagamentos e Deduções Especiais:" in rows_available else "",
+                        'nome_tipo_ocorrencia': campos.get("txtDescricaoTipoOcorrenciaPagtoEspecial", "") if "Tipo Ocorrência Pagamentos e Deduções Especiais:" in rows_available else "",
+                        'cod_fc': campos.get("codigoFuncaoComissionada", "") if "Função Comissionada/Gratificação" in rows_available else "",
+                        'nome_fc': campos.get("descricaoFuncaoComissionada", "") if "Função Comissionada/Gratificação" in rows_available else "",
+                        'nivel_fc': campos.get("nivelFuncaoComissionada", "") if "Nível:" in rows_available else "",
+                        'historico_fc': campos.get("historico", "") if "Histórico:" in rows_available else ""
+                    }
 
-                        dados_fc = {
-                            'cod_tipo_ocorrencia': get_element_value_safe(driver, "txtCodigoTipoOcorrenciaPagtoEspecial") if "Tipo Ocorrência Pagamentos e Deduções Especiais:" in rows_available else "",
-                            'nome_tipo_ocorrencia': get_element_value_safe(driver, "txtDescricaoTipoOcorrenciaPagtoEspecial") if "Tipo Ocorrência Pagamentos e Deduções Especiais:" in rows_available else "",
-                            'cod_fc': get_element_value_safe(driver, "codigoFuncaoComissionada") if "Função Comissionada/Gratificação" in rows_available else "",
-                            'nome_fc': get_element_value_safe(driver, "descricaoFuncaoComissionada") if "Função Comissionada/Gratificação" in rows_available else "",
-                            #
-                            'nivel_fc': get_element_value_safe(driver, "nivelFuncaoComissionada") if "Nível:" in rows_available else "",
-                            #
-                            'historico_fc': get_element_value_safe(driver, "historico") if "Histórico:" in rows_available else ""
-                        }
+                    dados_fc_filtrados = {k: v for k, v in dados_fc.items() if v and v.strip()}
+                    if dados_fc_filtrados:
+                        dados_coletados.update(dados_fc_filtrados)
+                        tipos_dados_encontrados.append("Função Comissionada")
+                        logging.info(f"Dados FC coletados para {identificador}: {list(dados_fc_filtrados.keys())}")
 
-                        dados_fc_filtrados = {k: v for k, v in dados_fc.items() if v and v.strip()}
-                        if dados_fc_filtrados:
-                            dados_coletados.update(dados_fc_filtrados)
-                            tipos_dados_encontrados.append("Função Comissionada")
-                            logging.info(f"Dados FC coletados para {identificador}: {list(dados_fc_filtrados.keys())}")
-                except Exception:
-                    raise
-                
-                try:
-                    found = find(driver, (By.NAME, "txtCodgRubrica"), retries=2, exception=False)
-                    dados_rubrica = None
-                    if found is not None:
-                        dados_rubrica = {
-                            'cod_rubrica': get_element_value_safe(driver, "txtCodgRubrica") if "Rubrica:" in rows_available else "",
-                            'nome_rubrica': get_element_value_safe(driver, "txtdescRubrica") if "Rubrica:" in rows_available else "",
-                            'valor_rubrica': get_element_value_safe(driver, "txtValorInformadoRubrica") if "Valor da Parcela:" in rows_available else "",
-                            'tipo_rubrica': get_element_value_safe(driver, "txtTipoRubrica") if "Tipo de Rubrica:" in rows_available else "",
-                            'observacao_rubrica': get_element_value_safe(driver, "txtObservacaoRubrica")
-                        }
-                        dados_rubrica = {k: v for k, v in dados_rubrica.items() if v}
-                except Exception as e:
-                    logging.error(str(e))
-                    raise "Erro inesperado no processo de busca de campos de rúbricas."
-
-                if dados_rubrica is not None:
+                # tentativa: campos de rubrica
+                if "txtCodgRubrica" in campos:
+                    dados_rubrica = {
+                        'cod_rubrica': campos.get("txtCodgRubrica", "") if "Rubrica:" in rows_available else "",
+                        'nome_rubrica': campos.get("txtdescRubrica", "") if "Rubrica:" in rows_available else "",
+                        'valor_rubrica': campos.get("txtValorInformadoRubrica", "") if "Valor da Parcela:" in rows_available else "",
+                        'tipo_rubrica': campos.get("txtTipoRubrica", "") if "Tipo de Rubrica:" in rows_available else "",
+                        'observacao_rubrica': campos.get("txtObservacaoRubrica", "")
+                    }
+                    dados_rubrica = {k: v for k, v in dados_rubrica.items() if v}
                     dados_coletados.update(dados_rubrica)
                     tipos_dados_encontrados.append("Rubrica")
                     logging.info(f"Dados Rubrica coletados para {identificador}: {list(dados_rubrica.keys())}")
 
                 # tentativa 3: campos genéricos (somente se ainda vazio)
                 if not dados_coletados:
-                    try:
-                        campos_genericos = [
-                            "historico", "txtHistorico", "observacao", "txtObservacao",
-                            "txtCodigo", "txtDescricao", "txtValor", "txtTipo"
-                        ]
-                        dados_genericos = {}
-                        for campo in campos_genericos:
-                            v = get_element_value_safe(driver, campo)
-                            if v:
-                                dados_genericos[campo] = v
-                        if dados_genericos:
-                            dados_coletados.update(dados_genericos)
-                            tipos_dados_encontrados.append("Dados Genéricos")
-                            logging.info(f"Dados genéricos coletados para {identificador}: {list(dados_genericos.keys())}")
-                    except Exception:
-                        raise
+                    campos_genericos = [
+                        "historico", "txtHistorico", "observacao", "txtObservacao",
+                        "txtCodigo", "txtDescricao", "txtValor", "txtTipo"
+                    ]
+                    dados_genericos = {campo: campos[campo] for campo in campos_genericos if campos.get(campo)}
+                    if dados_genericos:
+                        dados_coletados.update(dados_genericos)
+                        tipos_dados_encontrados.append("Dados Genéricos")
+                        logging.info(f"Dados genéricos coletados para {identificador}: {list(dados_genericos.keys())}")
 
                 # montar texto final de detalhes
                 detalhes_texto = ""
                 if dados_coletados:
-                    detalhes_texto = str(dados_coletados)
+                    # Mesmo formato do bot antigo ("chave: valor | chave: valor"), que é o que a API lê
+                    detalhes_texto = " | ".join([f"{k}: {v}" for k, v in dados_coletados.items()])
 
                     resultados[str(identificador)] = {
                         'tipos_dados': tipos_dados_encontrados,
@@ -246,14 +233,6 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                         'detalhes_texto': ""
                     }
 
-                # fechar modal/janela de detalhes e voltar
-                try:
-                    driver.close()
-                    driver.switch_to.window(janela_original)
-                    switch_to_frame(driver, (By.NAME, "principal"))
-                except Exception as e:
-                    logging.warning(f"Erro ao fechar detalhes/voltar para principal para {identificador}: {e}")
-                    # não interrompe loop
             except Exception as ident_e:
                 logging.exception(f"Erro processando identificador {identificador}: {ident_e}")
                 resultados[str(identificador)] = {
@@ -262,6 +241,19 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                     'detalhes_texto': ""
                 }
                 continue  # prossiga com próximo identificador
+
+            finally:
+                # Fecha a janela de detalhes (se abriu, mesmo com erro) e volta para a principal, que nunca é fechada
+                try:
+                    for janela in driver.window_handles:
+                        if janela != janela_original:
+                            driver.switch_to.window(janela)
+                            driver.close()
+                    driver.switch_to.window(janela_original)
+                    switch_to_frame(driver, (By.NAME, "principal"))
+                except Exception as e:
+                    logging.warning(f"Erro ao fechar detalhes/voltar para principal para {identificador}: {e}")
+                    # não interrompe loop
         # fim do for identificadores
         return resultados
     except Exception as e:
@@ -280,16 +272,9 @@ def _worker_processar_grupos(grupos: List[Dict], resultados_shared: list, lock: 
     try:
         driver = iniciar_driver()  # sua função existente - faz login e deixa pronto
     except Exception as e:
-        logging.exception("Falha ao iniciar driver no worker; marcando todos os grupos como ERRO.")
-        # marcar todos os id_fila dos grupos como ERRO e sair
-        with lock:
-            for g in grupos:
-                for id_fila in g.get("id_fila", []):
-                    resultados_shared.append({
-                        "id": id_fila,
-                        "status": "ERRO",
-                        "erro": f"Falha ao iniciar driver: {str(e)}"
-                    })
+        # Sem login não há resultado: as ocorrências ficam em PROCESSANDO e voltam no próximo lote,
+        # em vez de virarem ERRO (que não é reprocessado)
+        logging.exception("Falha ao iniciar driver no worker; grupos ficam para o próximo lote.")
         return
 
     # se driver inicializou, processa cada grupo

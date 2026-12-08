@@ -1,5 +1,8 @@
 <script>
 
+// Número da última linha de nova ocorrência criada (o restauro do rascunho cria várias no mesmo milissegundo)
+let ultimoIdLinha = 0;
+
 function resetarConfirmacao() {
     validarCamposGerarDeferimento();
 }
@@ -28,7 +31,7 @@ function preencherParaEdicao(base64Data) {
 
 function addOcorrenciaRow(dadosPrevios = null) {
     const tbody = document.getElementById('tbody_ocorrencias_manuais');
-    const rowId = Date.now();
+    const rowId = ++ultimoIdLinha;
     
     // ====================================================================
     // NOVO: Descobre se é Professor lendo o texto do cabeçalho do modal
@@ -363,6 +366,7 @@ function addOcorrenciaRow(dadosPrevios = null) {
     });
 
     validarCamposGerarDeferimento();
+    return rowId;
 }
 
 // 2. FUNÇÕES DE SUPORTE (Adicione ao seu script)
@@ -434,7 +438,7 @@ function validarCamposGerarDeferimento() {
     if (rows.length === 0) {
         valid = false;
         btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
-        btn.classList.replace('btn-danger', 'btn-primary');
+        btn.classList.replace('btn-danger', 'btn-success');
     } else {
         rows.forEach(row => {
             const inputs = row.querySelectorAll('input[required], select[required]');
@@ -486,49 +490,33 @@ function validarCamposGerarDeferimento() {
         // Se for inválido E tiver linhas, avisa o usuário do porquê
         btn.style.opacity = "0.8";
         btn.style.cursor = "not-allowed";
-        btn.classList.replace('btn-primary', 'btn-danger'); // Muda a cor do botão para perigo
+        btn.classList.replace('btn-success', 'btn-danger'); // Muda a cor do botão para perigo
         btn.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Preencha os campos em vermelho';
     } else if (valid && rows.length > 0) {
         // Se estiver tudo OK, volta o botão ao normal
         btn.style.opacity = "1";
         btn.style.cursor = "pointer";
-        btn.classList.replace('btn-danger', 'btn-primary');
+        btn.classList.replace('btn-danger', 'btn-success');
         btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
     }
 }
 
-// 1. FUNÇÃO PARA ABRIR PDF (Caso queira visualizar o que já foi assinado)
+// 1. ABRE O PDF NUMA JANELA PRÓPRIA, que pode ir para outro monitor (o que já foi cadastrado, botão "Doc").
+//    No Portal instalado (window.pywebview existe), a rota abrir_janela_pdf_gevan abre a janela do PyWebView
+//    (app/utils/pywebview_utils.py): é uma só, troca de documento se já estiver aberta e reabre onde foi deixada.
+//    No navegador (dev), abre um popup.
 function abrirPdfGevan(idAfastamento) {
     if (!idAfastamento) return;
-    
-    const iframe = document.getElementById('framePdfGevan');
-    const modalElement = document.getElementById('modalVisualizarPdf');
-    
-    const url = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
-    iframe.src = url;
-    
-    const modalPdf = new bootstrap.Modal(modalElement);
-    
-    // Evento disparado quando o modal de PDF começa a abrir
-    modalElement.addEventListener('show.bs.modal', function () {
-        // Pequeno delay para garantir que o Bootstrap criou o backdrop
-        setTimeout(() => {
-            const backdrops = document.querySelectorAll('.modal-backdrop.show');
-            if (backdrops.length > 1) {
-                // Sobe o z-index do último fundo criado para 1060 
-                // (ficando acima do modal de cadastro que é 1055)
-                backdrops[backdrops.length - 1].style.zIndex = '1065';
-            }
-        }, 10);
-    }, { once: true });
 
-    modalPdf.show();
-    
-    modalElement.addEventListener('hidden.bs.modal', function () {
-        iframe.src = '';
-        // Remove qualquer resquício de estilo de z-index ao fechar
-        document.body.style.overflow = 'auto'; 
-    }, { once: true });
+    if (!window.pywebview) {
+        window.open(`/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`, 'janelaPdfGevan', 'popup,width=1000,height=900');
+        return;
+    }
+
+    fetch(`/sistema_de_licenca_premio/abrir_janela_pdf_gevan/${idAfastamento}`, { method: 'POST' })
+        .then(resposta => resposta.json())
+        .then(dados => { if (!dados.aberta) alert(dados.message || 'Não foi possível abrir a janela do PDF.'); })
+        .catch(() => alert('Não foi possível abrir a janela do PDF.'));
 }
 
 // 2. CARGA DE DADOS (Atualizada para a rota unificada)
@@ -579,26 +567,37 @@ function renderizarTabelasOcorrencias(dados) {
     if (dados.quinquenios_dashboard) {
         const q = dados.quinquenios_dashboard;
         containerDash.innerHTML = `
-            <div class="d-flex gap-2 flex-wrap justify-content-center">
-                <div class="border rounded p-2 text-center flex-fill bg-white shadow-sm border-start border-4 border-dark" style="min-width: 110px;">
-                    <div class="small text-muted fw-bold" style="font-size: 0.6rem;">TOTAL QQ</div>
-                    <div class="fw-bold text-dark fs-5">${q.total}</div>
+            <h6 class="fw-bold small text-body-secondary text-uppercase mb-2">Quinquênios</h6>
+            <div class="row row-cols-2 row-cols-md-5 g-2">
+                <div class="col">
+                    <div class="h-100 rounded-3 p-2 text-center border bg-body-tertiary">
+                        <div class="small text-body-secondary fw-semibold">TOTAL QQ</div>
+                        <div class="fw-bold fs-4">${q.total}</div>
+                    </div>
                 </div>
-                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-success" style="min-width: 110px; background-color: #d1e7dd; color: #0f5132;">
-                    <div class="small fw-bold" style="font-size: 0.6rem;">USUFRUÍDOS</div>
-                    <div class="fw-bold fs-5">${q.usufruidos}</div>
+                <div class="col">
+                    <div class="h-100 rounded-3 p-2 text-center border border-success-subtle bg-success-subtle text-success-emphasis">
+                        <div class="small fw-semibold">USUFRUÍDOS</div>
+                        <div class="fw-bold fs-4">${q.usufruidos}</div>
+                    </div>
                 </div>
-                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-info" style="min-width: 110px; background-color: #cff4fc; color: #055160;">
-                    <div class="small fw-bold" style="font-size: 0.6rem;">USUFRUINDO</div>
-                    <div class="fw-bold fs-5">${q.usufruindo}</div>
+                <div class="col">
+                    <div class="h-100 rounded-3 p-2 text-center border border-info-subtle bg-info-subtle text-info-emphasis">
+                        <div class="small fw-semibold">USUFRUINDO</div>
+                        <div class="fw-bold fs-4">${q.usufruindo}</div>
+                    </div>
                 </div>
-                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-warning" style="min-width: 110px; background-color: #fff3cd; color: #664d03;">
-                    <div class="small fw-bold" style="font-size: 0.6rem;">A USUFRUIR</div>
-                    <div class="fw-bold fs-5">${q.a_usufruir}</div>
+                <div class="col">
+                    <div class="h-100 rounded-3 p-2 text-center border border-warning-subtle bg-warning-subtle text-warning-emphasis">
+                        <div class="small fw-semibold">A USUFRUIR</div>
+                        <div class="fw-bold fs-4">${q.a_usufruir}</div>
+                    </div>
                 </div>
-                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-primary" style="min-width: 110px; background-color: #cfe2ff; color: #084298;">
-                    <div class="small fw-bold" style="font-size: 0.6rem;">RESTANTES</div>
-                    <div class="fw-bold fs-5">${q.restantes}</div>
+                <div class="col">
+                    <div class="h-100 rounded-3 p-2 text-center border border-primary-subtle bg-primary-subtle text-primary-emphasis">
+                        <div class="small fw-semibold">RESTANTES</div>
+                        <div class="fw-bold fs-4">${q.restantes}</div>
+                    </div>
                 </div>
             </div>`;
     }
@@ -608,9 +607,10 @@ function renderizarTabelasOcorrencias(dados) {
         if (!lista || lista.length === 0) return '';
         
         return `
-            <div class="card shadow-sm border-${corClasse} mt-3">
-                <div class="card-header bg-${corClasse} bg-opacity-10 text-${corClasse} fw-bold py-1 small border-${corClasse}">
-                    <i class="bi ${icone} me-2"></i>${titulo}
+            <div class="card shadow-sm border-${corClasse}-subtle rounded-3 overflow-hidden mt-3">
+                <div class="card-header bg-${corClasse}-subtle text-${corClasse}-emphasis fw-semibold py-2 small border-${corClasse}-subtle d-flex justify-content-between align-items-center">
+                    <span><i class="bi ${icone} me-2"></i>${titulo}</span>
+                    <span class="badge rounded-pill bg-${corClasse}">${lista.length}</span>
                 </div>
                 <table class="table table-sm table-hover mb-0 align-middle small">
                     <thead class="table-light">
@@ -658,10 +658,15 @@ function renderizarTabelasOcorrencias(dados) {
                                     ${permitirAcao ? `
                                         <td class="text-center">
                                             ${(!oc.caminho_pdf && !oc.is_invalidado) ? `
-                                                <!-- Botão para registros do Access (Vincular) -->
-                                                <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
-                                                    <i class="bi bi-plus-lg"></i>
-                                                </button>
+                                                <!-- Botões para registros do Access (Vincular e Excluir) -->
+                                                <div class="d-flex justify-content-center gap-1">
+                                                    <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
+                                                        <i class="bi bi-plus-lg"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger py-0" onclick="excluirOcorrenciaGevan('${oc.id}')" title="Excluir Ocorrência">
+                                                        <i class="bi bi-trash-fill text-white"></i>
+                                                    </button>
+                                                </div>
                                             ` : (oc.caminho_pdf && !oc.is_invalidado) ? `
                                                 <!-- Botões para registros do GEVAN (Editar e Excluir) -->
                                                 <div class="d-flex justify-content-center gap-1">
@@ -711,8 +716,15 @@ async function excluirOcorrenciaGevan(id) {
         const res = await response.json();
         
         if (res.status === 'success') {
-            alert("Ocorrência excluída com sucesso!");
-            window.location.reload();
+            const vinculoId = document.getElementById('vinculo_interessado').value;
+
+            // Remove a linha de edição caso a ocorrência excluída estivesse sendo editada abaixo
+            document.querySelectorAll(`.ocorrencia-row[data-id-existente="${id}"]`).forEach(row => removeOcorrenciaRow(row.id.replace('row_data_', '')));
+            await salvarRascunhoGevan(vinculoId).catch(console.error);
+
+            // Recarrega apenas as tabelas de ocorrências do modal sem fechar o modal nem recarregar a página
+            await carregarOcorrencias(vinculoId);
+            toggleInvalidadas();
         } else {
             throw new Error(res.message);
         }
@@ -721,6 +733,90 @@ async function excluirOcorrenciaGevan(id) {
     } finally {
         if (typeof destravarPagina === 'function') destravarPagina();
     }
+}
+
+/* ---------------------------------------------------------------------------
+ *  Rascunho do modal: as novas ocorrências, com os PDFs, ficam no IndexedDB
+ *  por servidor, até serem salvas ou até o Portal fechar
+ * ------------------------------------------------------------------------- */
+
+// Abre o banco local dos rascunhos da GEVAN
+function abrirBancoRascunhosGevan() {
+    return new Promise((resolve, reject) => {
+        const pedido = indexedDB.open('rascunhos_gevan', 1);
+        pedido.onupgradeneeded = () => pedido.result.createObjectStore('rascunhos');
+        pedido.onsuccess = () => resolve(pedido.result);
+        pedido.onerror = () => reject(pedido.error);
+    });
+}
+
+// Guarda as linhas de novas ocorrências do servidor; sem linhas, apaga o rascunho
+async function salvarRascunhoGevan(vinculoId) {
+    // Lê todos os campos de uma vez e depois os PDFs, que vão como ArrayBuffer
+    const linhas = await Promise.all(Array.from(document.querySelectorAll('.ocorrencia-row')).map(async row => {
+        const rowId = row.id.replace('row_data_', '');
+        const arquivo = row.querySelector('.input-pdf-individual').files[0];
+        return {
+            id: row.dataset.idExistente || null,
+            caminho_pdf: row.dataset.possuiPdf === 'true',
+            tipo: row.querySelector('.input-tipo').value,
+            inicio: row.querySelector('.input-inicio').value,
+            termino: row.querySelector('.input-fim').value,
+            detalhes: {
+                orgao_destino: row.querySelector('.input-orgao-destino').value,
+                diploma_legal: row.querySelector('.input-diploma').value,
+                numero_diploma: row.querySelector('.input-numero').value,
+                data_diploma: row.querySelector('.input-data-diploma').value,
+                data_publicacao: row.querySelector('.input-data-publicacao').value,
+                observacao: document.querySelector(`#row_obs_${rowId} .input-observacao`).value
+            },
+            pdf: arquivo ? { nome: arquivo.name, tipo: arquivo.type, conteudo: await arquivo.arrayBuffer() } : null
+        };
+    }));
+
+    if (linhas.length === 0) return apagarRascunhoGevan(vinculoId);
+
+    const banco = await abrirBancoRascunhosGevan();
+    const transacao = banco.transaction('rascunhos', 'readwrite');
+    transacao.objectStore('rascunhos').put(linhas, `${USUARIO_LOGADO_ID}_${vinculoId}`);
+    await new Promise(resolve => transacao.oncomplete = resolve);
+}
+
+// Apaga o rascunho do servidor e espera o fim da gravação (antes de um reload)
+async function apagarRascunhoGevan(vinculoId) {
+    const banco = await abrirBancoRascunhosGevan();
+    const transacao = banco.transaction('rascunhos', 'readwrite');
+    transacao.objectStore('rascunhos').delete(`${USUARIO_LOGADO_ID}_${vinculoId}`);
+    await new Promise(resolve => transacao.oncomplete = resolve);
+}
+
+// Devolve o rascunho do servidor, se houver, às linhas de novas ocorrências
+async function carregarRascunhoGevan(vinculoId) {
+    const banco = await abrirBancoRascunhosGevan();
+    const pedido = banco.transaction('rascunhos').objectStore('rascunhos').get(`${USUARIO_LOGADO_ID}_${vinculoId}`);
+    const linhas = await new Promise(resolve => pedido.onsuccess = () => resolve(pedido.result));
+    if (!linhas) return;
+
+    linhas.forEach(oc => {
+        const rowId = addOcorrenciaRow(oc);
+
+        // Texto livre vai pelo .value, que aceita aspas
+        document.querySelector(`#row_data_${rowId} .input-numero`).value = oc.detalhes.numero_diploma;
+        document.querySelector(`#row_obs_${rowId} .input-observacao`).value = oc.detalhes.observacao;
+
+        // Devolve o PDF anexado ao campo de arquivo
+        if (oc.pdf) {
+            const arquivos = new DataTransfer();
+            arquivos.items.add(new File([oc.pdf.conteudo], oc.pdf.nome, { type: oc.pdf.tipo }));
+            document.getElementById(`file_${rowId}`).files = arquivos.files;
+        }
+
+        // Mostra ou esconde o órgão destino conforme o tipo
+        verificarTipoOcorrencia(document.querySelector(`#row_data_${rowId} .input-tipo`), rowId);
+    });
+
+    document.getElementById('aviso_rascunho_gevan').classList.remove('d-none');
+    validarCamposGerarDeferimento();
 }
 
 // 4. INICIALIZAÇÃO
@@ -734,6 +830,12 @@ document.addEventListener('DOMContentLoaded', function() {
     if (inputProcesso) {
         inputProcesso.addEventListener('input', validarCamposGerarDeferimento);
     }
+
+    // Ao fechar o modal (Fechar, X ou Esc), guarda o rascunho do servidor aberto
+    modalElement.addEventListener('hide.bs.modal', function () {
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        if (vinculoId) salvarRascunhoGevan(vinculoId);
+    });
 
     // AJUSTE: Clique assíncrono para verificar o Lock antes de abrir
     document.addEventListener('click', async function(event) {
@@ -786,15 +888,13 @@ document.addEventListener('DOMContentLoaded', function() {
             
             
             const infoTexto = parts.join(' - ');
-            // 1. Preenchimento do Cabeçalho Principal
-            const displayVinculo = document.getElementById('display_vinculo_texto');
-            if (displayVinculo) {
-                displayVinculo.value = `${d.nome} [${d.vinculo || '-'}]`;
-            }
+            // 1. Nome e vínculo no topo dos dados do servidor
+            document.getElementById('display_nome_interessado').textContent = d.nome || '-';
+            document.getElementById('display_vinculo_interessado').textContent = `Vínculo ${d.vinculo || '-'}`;
             
             // 2. Preenchimento dos Detalhes (Grid)
             document.getElementById('vinculo_interessado').value = vinculoId;
-            document.getElementById('display_cpf_interessado').textContent = d.cpf || '-';
+            document.getElementById('display_cpf_interessado').textContent = d.cpf ? String(d.cpf).replace(/\D/g, '') : '-';
             document.getElementById('display_sexo_interessado').textContent = d.sexo || '-';
             
             // CORREÇÃO: d.data_inicio (conforme data-data_inicio no HTML)
@@ -822,6 +922,7 @@ document.addEventListener('DOMContentLoaded', function() {
             modalBS.show();
 
             carregarOcorrencias(vinculoId);
+            carregarRascunhoGevan(vinculoId);
             setTimeout(validarCamposGerarDeferimento, 200);
 
         } catch (e) {
@@ -894,7 +995,8 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
                 // O lock deve permanecer ativo (Amarelo) para o usuário.
                 
                 alert("Ocorrências salvas com sucesso!");
-                window.location.reload(); 
+                await apagarRascunhoGevan(vinculoId).catch(console.error);
+                window.location.reload();
                 return; // Finaliza a execução aqui após o reload
             } else {
                 throw new Error(res.message || "Erro ao salvar ocorrências.");
@@ -934,6 +1036,7 @@ document.getElementById('btnSemOcorrencias').addEventListener('click', async fun
         const res = await response.json();
         if (res.status === 'success') {
             alert("Vínculo validado com sucesso!");
+            await apagarRascunhoGevan(vinculoId).catch(console.error);
             window.location.reload();
         } else {
             throw new Error(res.message);
@@ -1008,6 +1111,9 @@ function resetarModalGevan() {
     // 6. Reseta o switch de invalidadas para o padrão (desmarcado)
     const sw = document.getElementById('switchMostrarInvalidadas');
     if (sw) sw.checked = false;
+
+    // 7. Esconde o aviso de rascunho, que só volta se houver rascunho deste servidor
+    document.getElementById('aviso_rascunho_gevan').classList.add('d-none');
 
     arquivoSelecionado = null; // Reset da variável global
     

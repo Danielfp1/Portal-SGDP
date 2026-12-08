@@ -173,12 +173,13 @@ def buscar_servidor_service(servidor_cpf: str) -> dict:
         return response
 
 
-def buscar_afastamentos_servidor_service(vinculo_id: int, dt_inicio_pontos: str) -> dict:
+def buscar_afastamentos_servidor_service(vinculo_id: int, dt_inicio_pontos: str, vinculo_servidor: int = "") -> dict:
     try:
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_afastamentos_servidor",
                                         params={
                                             "vinculo_id": vinculo_id,
-                                            "dt_inicio_pontos": dt_inicio_pontos
+                                            "dt_inicio_pontos": dt_inicio_pontos,
+                                            "vinculo_servidor": vinculo_servidor
                                         },
                                         timeout=300
                                     )

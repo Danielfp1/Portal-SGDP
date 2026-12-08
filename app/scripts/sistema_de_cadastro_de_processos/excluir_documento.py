@@ -15,15 +15,18 @@ import time
 import logging
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # ==================================================================================================================================================================
 # Configurações
 # ==================================================================================================================================================================
 
 EXCEL_PATH = r"C:\Users\70462036103\Documents\estagio_probatorio\excluir_informacao.xlsx"
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
+load_dotenv()
 BASE_URL = "https://sgdp.educacao.go.gov.br/api/sei_api"
 ID_UNIDADE = "12482" # Unidade padrão configurada
-TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # Configuração de Log
 logging.basicConfig(
@@ -91,7 +94,7 @@ def excluir_documento_api(session, id_documento_bruto):
     id_doc_limpo = id_documento_bruto.replace('.', '').replace('-', '').replace('/', '').strip()
     
     payload = {
-        "IdUnidade": "12482",
+        "IdUnidade": "12479",
         "ProtocoloDocumento": id_doc_limpo
     }
     

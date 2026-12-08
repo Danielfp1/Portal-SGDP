@@ -39,10 +39,16 @@
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.suap_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
 
-                                <input type="hidden" name="bloco_f" value="{{ bloco_f or '' }}">
-
                                 <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
-                                
+
+                                <!-- Linhas por página: ao trocar, recarrega na página 1 mantendo os outros filtros da URL -->
+                                <select class="form-select" name="page_size" title="Linhas por página" style="flex: 0 0 auto; width: auto;"
+                                        onchange="const url = new URL(window.location.href); url.searchParams.set('page_size', this.value); url.searchParams.set('page', 1); window.location.href = url;">
+                                    {% for n in [15, 30, 50, 100] %}
+                                    <option value="{{ n }}" {% if page_size == n %}selected{% endif %}>{{ n }} linhas</option>
+                                    {% endfor %}
+                                </select>
+
                                 <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
                                     <i class="bi bi-search"></i>
                                 </button>
@@ -187,10 +193,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.suap_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.suap_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1, page_size=page_size) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.suap_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.suap_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1, page_size=page_size) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -203,9 +209,10 @@
             <span>Voltar</span>
         </a>
     </div>
-<!-- Passa os templates do banco para o JavaScript -->
+<!-- Passa os templates e parâmetros do banco para o JavaScript -->
 <script>
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+    window.PARAMETROS_SUAP_DB = {{ (parametros_suap or {}) | tojson | safe }};
 </script>
 
 {% include 'sistema_de_cadastro_de_processos/suap/_scripts.html' ignore missing %}

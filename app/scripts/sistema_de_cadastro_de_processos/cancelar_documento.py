@@ -15,15 +15,18 @@ import time
 import logging
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # ==================================================================================================================================================================
 # Configurações
 # ==================================================================================================================================================================
 
 EXCEL_PATH = r"C:\Users\70462036103\Documents\estagio_probatorio\excluir_informacao.xlsx"
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
+load_dotenv()
 BASE_URL = "https://sgdp.educacao.go.gov.br/api/sei_api"
 ID_UNIDADE = "12482" # Unidade padrão configurada
-TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # Configuração de Log
 logging.basicConfig(
@@ -89,28 +92,28 @@ def cancelar_documento_api(session, id_documento_bruto, processo_gerado):
 
     id_doc_limpo = id_documento_bruto.replace('.', '').replace('-', '').replace('/', '').strip()
 
-    payload_enviar = {
-        "IdUnidade": "16003",
-        "ProtocoloProcedimento": processo_gerado,
-        "UnidadesDestino": ["12482"], # Deve ser uma lista
-        "SinManterAbertoUnidade": "S",
-        "SinRemoverAnotacao": "N",
-        "SinEnviarEmailNotificacao": "N",
-        "DataRetornoProgramado": "",
-        "DiasRetornoProgramado": "",
-        "SinDiasUteisRetornoProgramado": "N",
-        "SinReabrir": "N"
-    }
-    response_info_func = session.post(url_enviar, json=payload_enviar, timeout=30)
+    # payload_enviar = {
+    #     "IdUnidade": "16003",
+    #     "ProtocoloProcedimento": processo_gerado,
+    #     "UnidadesDestino": ["12482"], # Deve ser uma lista
+    #     "SinManterAbertoUnidade": "S",
+    #     "SinRemoverAnotacao": "N",
+    #     "SinEnviarEmailNotificacao": "N",
+    #     "DataRetornoProgramado": "",
+    #     "DiasRetornoProgramado": "",
+    #     "SinDiasUteisRetornoProgramado": "N",
+    #     "SinReabrir": "N"
+    # }
+    # response_info_func = session.post(url_enviar, json=payload_enviar, timeout=30)
 
     url_cancelamento = f"{BASE_URL}/cancelar_documento"
     
     # Limpa formatação (remove pontos, traços e barras) para enviar apenas números
     
     payload = {
-        "IdUnidade": "12482",
+        "IdUnidade": "12479",
         "ProtocoloDocumento": id_doc_limpo,
-        "Motivo": "Documento cancelado por processo automatizado para fins de reemissão contendo erro material."
+        "Motivo": "A Secretaria não assinou o documento"
     }
     
     try:
@@ -123,7 +126,7 @@ def cancelar_documento_api(session, id_documento_bruto, processo_gerado):
             else:
                 logging.error(f"   ❌ Documento {id_doc_limpo}: Falha API - {res_json.get('message')}")
         elif resp.status_code == 502:
-            response_info_func = session.post(url_enviar, json=payload_enviar, timeout=30)
+            response_info_func = session.post(url_enviar, timeout=30)
             resp = session.post(url_cancelamento, json=payload, timeout=30)
 
         else:

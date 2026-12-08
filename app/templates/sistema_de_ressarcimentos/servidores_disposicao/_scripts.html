@@ -1,27 +1,65 @@
 <script>
+
 console.log("JS carregou");
 
 let graficoProcessos = null;
 
+// Anos que existem no banco (para validar o que é digitado
+// nas caixas "Ano" e "Comparar com")
+let anosDisponiveisBanco = [];
+
 // ==============================
-// CARREGAR DADOS (API + KPIs + TABELA + GRÁFICO)
+// PAGINAÇÃO
 // ==============================
+
+let listaServidoresGlobal = [];
+let paginaAtual = 1;
+const registrosPorPagina = 15;
+
+
+// ==============================
+// CARREGAR DADOS
+// ==============================
+
 function carregarDados() {
 
     const status = document.getElementById("filtroStatus")?.value || "";
     const cessionario = document.getElementById("filtroCessionario")?.value || "";
     const pesquisa = document.getElementById("filtroPesquisa")?.value || "";
+    const onus = document.getElementById("filtroOnus")?.value || "";
+    const ano = document.getElementById("filtroAno")?.value || "";
+    const inicio = document.getElementById("filtroInicio")?.value || "";
 
     const params = new URLSearchParams();
 
-    if (status) params.append("status", status);
-    if (cessionario) params.append("cessionario", cessionario);
-    if (pesquisa) params.append("pesquisa", pesquisa);
+    if (ano)
+        params.append("ano", ano);
 
-    const url = `/sistema_de_ressarcimentos/disposicao_prazo?${params.toString()}`;
+    if (inicio)
+        params.append("inicio", inicio);
+
+    if (status)
+        params.append("status", status);
+
+    if (cessionario)
+        params.append("cessionario", cessionario);
+
+    if (pesquisa)
+        params.append("pesquisa", pesquisa);
+
+    if (onus)
+        params.append("onus", onus);
+
+    // Ano digitado em "Comparar com". Vazio também vai:
+    // significa "sem comparação"
+    params.append("comparar", document.getElementById("filtroComparar")?.value.trim() || "");
+
+    const url =`/sistema_de_ressarcimentos/disposicao_prazo?${params.toString()}`;
 
     fetch(url)
+
         .then(res => res.json())
+
         .then(data => {
 
             if (!data.sucesso) {
@@ -29,252 +67,823 @@ function carregarDados() {
                 return;
             }
 
+
             // ======================
             // KPIs
             // ======================
-            document.getElementById("kpiNoPrazo").textContent = data.prazo ?? 0;
+
+            // Card "Cessões Ativas": vigentes hoje
+            document.getElementById("kpiNoPrazo").textContent = data.processos_ativos ?? 0;
             document.getElementById("kpiVencendo").textContent = data.vencendo ?? 0;
             document.getElementById("kpiVencidos").textContent = data.vencidos ?? 0;
             document.getElementById("kpiTotal").textContent = data.total_geral ?? 0;
 
+
             // ======================
             // INDICADORES
             // ======================
+
             document.getElementById("taxaRegularidade").textContent = `${data.taxa_regularidade ?? 0}%`;
-            document.getElementById("processosAtivos").textContent = data.processos_ativos ?? 0;
+            // Indicador "Cessões no Prazo" (antes ficava no card principal)
+            document.getElementById("processosAtivos").textContent = data.prazo ?? 0;
             document.getElementById("processosFinalizados").textContent = data.processos_finalizados ?? 0;
             document.getElementById("vencimentosProximos").textContent = data.vencimentos_proximos ?? 0;
+
+
+            // ======================
+            // INÍCIO DAS CESSÕES
+            // Iniciadas no ano x iniciadas em anos anteriores
+            // ======================
+
+            const anteriores = data.iniciados_anos_anteriores || [];
+            const totalAnteriores = anteriores.reduce((soma, item) => soma + item.quantidade, 0);
+
+            document.getElementById("anoIniciados").textContent = data.ano ?? "-";
+            document.getElementById("iniciadosNoAno").textContent = data.iniciados_no_ano ?? 0;
+            document.getElementById("iniciadosAnteriores").textContent = totalAnteriores;
+
+            // Ex.: "2025: 12 · 2024: 3"
+            document.getElementById("iniciadosAnterioresDetalhe").textContent =
+                anteriores.length
+                    ? anteriores.map(item => `${item.ano}: ${item.quantidade}`).join(" · ")
+                    : "Nenhuma vinda de anos anteriores";
+
+
+            // ======================
+            // ANOS
+            // ======================
+
+            carregarAnos(data);
+
 
             // ======================
             // CESSIONÁRIOS
             // ======================
+
             carregarCessionarios(data);
 
+
             // ======================
-            // TABELA
+            // TABELA + PAGINAÇÃO
             // ======================
-            const tbody = document.getElementById("tbodyServidores");
 
-            if (tbody) {
-                tbody.innerHTML = "";
+            listaServidoresGlobal = data.servidores || [];
 
-                if (!data.servidores || data.servidores.length === 0) {
+            //console.log(
+                "Registros recebidos da API:",
+            //    listaServidoresGlobal.length
+            //);
 
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="7" class="text-center">
-                                Nenhum registro encontrado
-                            </td>
-                        </tr>
-                    `;
-                    return;
-                }
+            // Volta para a primeira página
+            // quando aplicar filtro
+            paginaAtual = 1;
 
-                data.servidores.forEach(s => {
+            renderTabela();
+            renderPaginacao();
 
-                    tbody.innerHTML += `
-                        <tr>
-                            <td>${s.nome || "-"}</td>
-                            <td>${s.vinculo || "-"}</td>
-                            <td>${s.cessionario || "-"}</td>
-                            <td>${s.data_inicio_cessao || "-"}</td>
-                            <td>${s.data_fim_cessao || "-"}</td>
-                            <td>
-                                <span class="badge bg-${s.badge || "secondary"}">
-                                    ${s.status || "Sem Status"}
-                                </span>
-                            </td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary btnVisualizar"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#modalServidor"
-
-                                        data-nome="${s.nome || ''}"
-                                        data-cpf="${s.cpf || ''}"
-                                        data-vinculo="${s.vinculo || ''}"
-                                        data-origem="${s.origem || ''}"
-                                        data-cessionario="${s.cessionario || ''}"
-                                        data-status="${s.status || ''}"
-                                        data-inicio="${s.data_inicio_cessao || ''}"
-                                        data-fim="${s.data_fim_cessao || ''}"
-                                        data-retorno="${s.data_retorno || ''}">
-                                    <i class="bi bi-eye"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `;
-                });
-            }
 
             // ======================
             // GRÁFICO
             // ======================
-            renderGrafico(data.grafico_mensal || []);
+
+            renderGrafico(
+                data.grafico_mensal || [],
+                data.graficos_comparacao || [],
+                data.ano
+            );
+
         })
-        .catch(err => console.error("Erro no fetch:", err));
+
+        .catch(err =>
+            console.error("Erro no fetch:", err)
+        );
+}
+
+
+// ==============================
+// RENDERIZAR TABELA
+// ==============================
+
+function renderTabela() {
+
+    const tbody = document.getElementById("tbodyServidores");
+
+    if (!tbody)
+        return;
+
+    tbody.innerHTML = "";
+
+
+    // =========================
+    // NENHUM REGISTRO
+    // =========================
+
+    if (
+        !listaServidoresGlobal ||
+        listaServidoresGlobal.length === 0
+    ) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center">
+                    Nenhum registro encontrado
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+
+    // =========================
+    // REGISTROS DA PÁGINA
+    // =========================
+
+    const inicio = (paginaAtual - 1) * registrosPorPagina;
+    const fim = inicio + registrosPorPagina;
+    const servidoresPagina = listaServidoresGlobal.slice(inicio, fim);
+
+
+    // =========================
+    // MONTAR TABELA
+    // =========================
+
+    servidoresPagina.forEach(s => {
+
+        tbody.innerHTML += `
+            <tr>
+
+                <td>
+                        <span class="pe-nome">${s.nome || "-"}</span>
+                        <span class="pe-linha2">
+                            Vínculo ${s.vinculo || "-"}
+                            ${s.iniciou_ano_anterior ? `<span class="pe-ano-anterior" title="Cessão iniciada em ano anterior e ainda vigente">Desde ${s.ano_inicio}</span>` : ""}
+                        </span>
+                    </td>
+                    <td class="pe-orgao">
+                        ${s.cessionario || "-"}
+                        <span class="pe-linha2">${s.onus || "-"}</span>
+                    </td>
+                    <td>
+                        ${s.data_inicio_cessao || "-"}
+                        <span class="pe-linha2">até ${s.data_retorno || s.data_fim_cessao || "-"}</span>
+                    </td>
+                    <td>
+                        <span class="pe-status pe-status-${s.badge || "secondary"}">
+                            ${s.status || "Sem Status"}
+                        </span>
+                    </td>
+
+                <td class="text-center">
+
+                    <button
+                        class="btn pe-btn-ver btnVisualizar"
+                            aria-label="Ver detalhes"
+
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalServidor"
+
+                        data-nome="${s.nome || ''}"
+                        data-cpf="${s.cpf || ''}"
+                        data-vinculo="${s.vinculo || ''}"
+                        data-origem="${s.origem || ''}"
+                        data-cargo="${s.cargo || ''}"
+                        data-cessionario="${s.cessionario || ''}"
+                        data-status="${s.status || ''}"
+                        data-inicio="${s.data_inicio_cessao || ''}"
+                        data-fim="${s.data_fim_cessao || ''}"
+                        data-retorno="${s.data_retorno || ''}"
+                        data-onus="${s.onus || ''}">
+
+                        <i class="bi bi-eye"></i>
+
+                    </button>
+
+                </td>
+
+            </tr>
+        `;
+
+    });
+}
+
+
+// ==============================
+// PAGINAÇÃO
+// ==============================
+
+function renderPaginacao() {
+
+    const paginacao = document.getElementById("paginacaoServidores");
+
+    if (!paginacao)
+        return;
+
+    paginacao.innerHTML = "";
+
+
+    const totalRegistros = listaServidoresGlobal.length;
+
+    const totalPaginas = Math.ceil(totalRegistros / registrosPorPagina);
+
+
+    // Não mostrar paginação
+    // se houver apenas uma página
+
+    if (totalPaginas <= 1)
+        return;
+
+
+    // =========================
+    // ANTERIOR
+    // =========================
+
+    const liAnterior =
+        document.createElement("li");
+
+    liAnterior.className =
+        `page-item ${
+            paginaAtual === 1
+                ? "disabled"
+                : ""
+        }`;
+
+    liAnterior.innerHTML = `
+        <button class="page-link">
+            Anterior
+        </button>
+    `;
+
+    liAnterior
+        .querySelector("button")
+        .addEventListener("click", () => {
+
+            if (paginaAtual > 1) {
+
+                paginaAtual--;
+
+                renderTabela();
+                renderPaginacao();
+            }
+
+        });
+
+    paginacao.appendChild(liAnterior);
+
+
+    // =========================
+    // NÚMEROS DAS PÁGINAS
+    // =========================
+
+    for (
+        let i = 1;
+        i <= totalPaginas;
+        i++
+    ) {
+
+        const li =
+            document.createElement("li");
+
+        li.className =
+            `page-item ${
+                i === paginaAtual
+                    ? "active"
+                    : ""
+            }`;
+
+        li.innerHTML = `
+            <button class="page-link">
+                ${i}
+            </button>
+        `;
+
+        li
+            .querySelector("button")
+            .addEventListener("click", () => {
+
+                paginaAtual = i;
+
+                renderTabela();
+                renderPaginacao();
+
+            });
+
+        paginacao.appendChild(li);
+    }
+
+
+    // =========================
+    // PRÓXIMA
+    // =========================
+
+    const liProxima =
+        document.createElement("li");
+
+    liProxima.className =
+        `page-item ${
+            paginaAtual === totalPaginas
+                ? "disabled"
+                : ""
+        }`;
+
+    liProxima.innerHTML = `
+        <button class="page-link">
+            Próxima
+        </button>
+    `;
+
+    liProxima
+        .querySelector("button")
+        .addEventListener("click", () => {
+
+            if (paginaAtual < totalPaginas) {
+
+                paginaAtual++;
+
+                renderTabela();
+                renderPaginacao();
+            }
+
+        });
+
+    paginacao.appendChild(liProxima);
 }
 
 
 // ==============================
 // GRÁFICO CHART.JS
 // ==============================
-function renderGrafico(dados) {
 
-    const canvas = document.getElementById('graficoProcessos');
+function renderGrafico(dados, comparacoes = [], ano = null) {
 
-    if (!canvas) return;
+    const canvas =
+        document.getElementById("graficoProcessos");
 
-    const ctx = canvas.getContext('2d');
+    // Ano escolhido x anos marcados em "Comparar com"
+    const anoGrafico = ano || new Date().getFullYear();
+    const anosComparados = comparacoes.map(item => item.ano);
 
-    const labels = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    const chip = document.getElementById("graficoAnoChip");
+    if (chip)
+        chip.textContent = anosComparados.length
+            ? `Início das cessões · ${anoGrafico} x ${anosComparados.join(", ")}`
+            : `Início das cessões · ${anoGrafico}`;
 
-    // destrói gráfico anterior
+    if (!canvas)
+        return;
+
+    const ctx =
+        canvas.getContext("2d");
+
+    const labels = [
+        "Jan",
+        "Fev",
+        "Mar",
+        "Abr",
+        "Mai",
+        "Jun",
+        "Jul",
+        "Ago",
+        "Set",
+        "Out",
+        "Nov",
+        "Dez"
+    ];
+
+    // Uma cor para cada ano comparado (linha tracejada)
+    const coresComparacao = ["#64748b", "#2563eb", "#d97706", "#9333ea", "#dc2626", "#0891b2"];
+
+    const datasetsComparacao = comparacoes.map((item, indice) => ({
+
+        label: `Iniciadas em ${item.ano}`,
+
+        data: item.mensal,
+
+        borderWidth: 2,
+
+        borderDash: [6, 4],
+
+        tension: 0.4,
+
+        borderColor: coresComparacao[indice % coresComparacao.length],
+
+        backgroundColor: "transparent",
+
+        fill: false,
+
+        pointRadius: 3
+
+    }));
+
+
     if (graficoProcessos) {
+
         graficoProcessos.destroy();
+
     }
 
-    graficoProcessos = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Processos',
-                data: dados,
-                borderWidth: 2,
-                tension: 0.4,
-                borderColor: '#0d6efd',
-                backgroundColor: 'rgba(13,110,253,0.2)',
-                fill: true,
-                pointRadius: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: {
-                legend: {
-                    display: false
-                }
+
+    graficoProcessos =
+        new Chart(ctx, {
+
+            type: "line",
+
+            data: {
+
+                labels: labels,
+
+                datasets: [{
+
+                    label: `Iniciadas em ${anoGrafico}`,
+
+                    data: dados,
+
+                    borderWidth: 2,
+
+                    tension: 0.4,
+
+                    borderColor: "#188514",
+
+                    backgroundColor:
+                        "rgba(24,133,20,0.12)",
+
+                    fill: true,
+
+                    pointRadius: 4
+
+                }, ...datasetsComparacao]
+
             },
-            scales: {
-                y: {
-                    beginAtZero: true
+
+            options: {
+
+                responsive: true,
+
+                plugins: {
+
+                    legend: {
+                        display: true
+                    }
+
+                },
+
+                scales: {
+
+                    y: {
+                        beginAtZero: true
+                    }
+
                 }
+
             }
-        }
-    });
+
+        });
+
+}
+
+
+// ==============================
+// CARREGAR ANOS
+// ==============================
+
+function carregarAnos(data) {
+
+    const campoAno = document.getElementById("filtroAno");
+    const listaAnos = document.getElementById("listaAnosBanco");
+
+    if (!campoAno || !data?.anos_disponiveis)
+        return;
+
+    anosDisponiveisBanco = data.anos_disponiveis;
+
+    // Sugestões das duas caixas (Ano e Comparar com): só os anos do banco
+    if (listaAnos) {
+
+        listaAnos.innerHTML = "";
+
+        anosDisponiveisBanco.forEach(ano => {
+
+            listaAnos.innerHTML += `<option value="${ano}"></option>`;
+
+        });
+    }
+
+    // Mostra o ano que a API usou (o digitado ou, sem filtro, o atual)
+    campoAno.value = String(data.ano || "");
+
+    const anoBase = document.getElementById("anoComparacaoBase");
+    if (anoBase)
+        anoBase.textContent = data.ano || "-";
+
+    // Comparar o ano com ele mesmo não faz sentido
+    const campoComparar = document.getElementById("filtroComparar");
+    if (campoComparar && campoComparar.value.trim() === String(data.ano))
+        campoComparar.value = "";
+}
+
+
+// ==============================
+// ANO DIGITADO EXISTE NO BANCO?
+// ==============================
+
+function validarAnoDigitado(campo) {
+
+    const valor = campo.value.trim();
+
+    // Vazio é válido: Ano volta para o atual / Comparar fica sem comparação
+    if (!valor)
+        return true;
+
+    if (!/^\d{4}$/.test(valor) || !anosDisponiveisBanco.includes(Number(valor))) {
+
+        alert(
+            `Não há cessões iniciadas em "${valor}" no banco.\n` +
+            `Anos disponíveis: ${anosDisponiveisBanco.join(", ")}`
+        );
+
+        campo.value = "";
+        campo.focus();
+
+        return false;
+    }
+
+    return true;
 }
 
 
 // ==============================
 // CARREGAR CESSIONÁRIOS
 // ==============================
+
 function carregarCessionarios(data) {
 
-    const select = document.getElementById("filtroCessionario");
+    const select =document.getElementById("filtroCessionario");
 
-    if (!select || !data?.cessionarios) return;
+    if (
+        !select ||
+        !data?.cessionarios
+    )
+        return;
 
-    const valorAtual = select.value;
 
-    select.innerHTML = `<option value="">Todos</option>`;
+    const valorAtual =
+        select.value;
+
+
+    select.innerHTML =
+        `<option value="">Todos os órgãos</option>`;
+
 
     data.cessionarios.forEach(nome => {
+
         select.innerHTML += `
             <option value="${nome}">
                 ${nome}
             </option>
         `;
+
     });
 
-    select.value = valorAtual;
+
+    select.value =
+        valorAtual;
 }
 
 
 // ==============================
-// INIT (quando a página carrega)
+// INIT
 // ==============================
+
+document.addEventListener("DOMContentLoaded",
+    function () {
+
+        console.log("Dashboard inicializado");
+
+
+        const cpfInput =document.getElementById("filtroPesquisa");
+
+
+        if (cpfInput) {
+
+            cpfInput.addEventListener(
+                "input",
+                function (e) {
+
+                    let value =
+                        e.target.value;
+
+
+                    if (
+                        /[a-zA-ZÀ-ÿ]/.test(value)
+                    ) {
+                        return;
+                    }
+
+
+                    value =
+                        value.replace(
+                            /\D/g,
+                            ""
+                        );
+
+
+                    if (value.length <= 11) {
+
+                        value =
+                            value.replace(
+                                /(\d{3})(\d)/,
+                                "$1.$2"
+                            );
+
+                        value =
+                            value.replace(
+                                /(\d{3})(\d)/,
+                                "$1.$2"
+                            );
+
+                        value =
+                            value.replace(
+                                /(\d{3})(\d{1,2})$/,
+                                "$1-$2"
+                            );
+
+                    }
+
+
+                    e.target.value =
+                        value;
+
+                }
+            );
+
+        }
+
+
+        // Abre no ano atual
+        const campoAno = document.getElementById("filtroAno");
+        if (campoAno && !campoAno.value.trim())
+            campoAno.value = String(new Date().getFullYear());
+
+        carregarDados();
+
+        document.getElementById("filtroStatus")?.addEventListener("change",carregarDados);
+        document.getElementById("filtroCessionario")?.addEventListener("change",carregarDados);
+        document.getElementById("filtroOnus")?.addEventListener("change",carregarDados);
+        // Ano e Comparar com: só recarrega com ano que existe no banco
+        ["filtroAno", "filtroComparar"].forEach(id => {
+
+            document.getElementById(id)?.addEventListener("change", e => {
+
+                if (validarAnoDigitado(e.target))
+                    carregarDados();
+
+            });
+
+        });
+        document.getElementById("filtroInicio")?.addEventListener("change",carregarDados);
+        document.getElementById("filtroPesquisa")?.addEventListener(
+                "keypress",
+                function (e) {
+
+                    if (e.key === "Enter") {
+
+                        carregarDados();
+
+                    }
+
+                }
+            );
+
+    }
+);
+
+
+// ==============================
+// MODAL
+// ==============================
+
+document.addEventListener("click", function (e) {
+
+        const btn = e.target.closest(".btnVisualizar");
+
+        if (!btn)
+            return;
+
+
+        document.getElementById("modalNome").textContent = btn.dataset.nome || "-";
+        document.getElementById("modalCpf").textContent =btn.dataset.cpf || "-";
+        document.getElementById("modalVinculo").textContent = btn.dataset.vinculo || "-";
+        document.getElementById("modalCargo").textContent = btn.dataset.cargo || "-";
+        document.getElementById("modalOrigem").textContent =btn.dataset.origem || "-";
+        document.getElementById( "modalCessionario").textContent = btn.dataset.cessionario || "-";
+        document.getElementById( "modalStatus").textContent = btn.dataset.status || "-";
+        document.getElementById( "modalInicio").textContent = btn.dataset.inicio || "-";
+        document.getElementById( "modalFim").textContent = btn.dataset.fim || "-";
+        document.getElementById( "modalRetorno").textContent = btn.dataset.retorno || "-";
+        document.getElementById( "modalOnus").textContent = btn.dataset.onus || "-";
+
+    }
+);
+
+
+
+
+function exportarExcel() {
+
+    const status =
+        document.getElementById("filtroStatus")?.value || "";
+
+    const cessionario =
+        document.getElementById("filtroCessionario")?.value || "";
+
+    const pesquisa =
+        document.getElementById("filtroPesquisa")?.value || "";
+
+
+    const params = new URLSearchParams();
+
+
+    if (status) {
+        params.append("status", status);
+    }
+
+    if (cessionario) {
+        params.append("cessionario", cessionario);
+    }
+
+    if (pesquisa) {
+        params.append("pesquisa", pesquisa);
+    }
+
+    const onus = document.getElementById("filtroOnus")?.value || "";
+
+    if (onus) {
+        params.append("onus", onus);
+    }
+
+    const ano = document.getElementById("filtroAno")?.value || "";
+    const inicio = document.getElementById("filtroInicio")?.value || "";
+
+    if (ano) {
+        params.append("ano", ano);
+    }
+
+    if (inicio) {
+        params.append("inicio", inicio);
+    }
+
+
+    const url =`/sistema_de_ressarcimentos/exportar_excel?${params.toString()}`;
+
+    // Baixa via fetch: se der erro, mostra a mensagem em vez de
+    // abrir uma página com o JSON do erro.
+    const botao = document.getElementById("btnExportarExcel");
+    const htmlOriginal = botao ? botao.innerHTML : "";
+
+    if (botao) {
+        botao.disabled = true;
+        botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Exportando...';
+    }
+
+    fetch(url)
+        .then(async resposta => {
+            if (!resposta.ok) {
+                let mensagem = `Erro HTTP ${resposta.status}`;
+                try {
+                    const erro = await resposta.json();
+                    mensagem = erro.erro || erro.mensagem || mensagem;
+                } catch (_) { /* resposta não é JSON */ }
+                throw new Error(mensagem);
+            }
+            return resposta.blob();
+        })
+        .then(blob => {
+            const link = document.createElement("a");
+            const href = URL.createObjectURL(blob);
+            link.href = href;
+            link.download = "servidores_a_disposicao.xlsx";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(href), 1000);
+        })
+        .catch(erro => {
+            console.error("Erro ao exportar:", erro);
+            alert(erro.message || "Não foi possível exportar a planilha.");
+        })
+        .finally(() => {
+            if (botao) {
+                botao.disabled = false;
+                botao.innerHTML = htmlOriginal;
+            }
+        });
+}
+
+// O botão existia, mas nunca foi ligado à função
 document.addEventListener("DOMContentLoaded", function () {
-
-    console.log("Dashboard inicializado");
-
-    const cpfInput = document.getElementById("filtroPesquisa");
-
-    if (cpfInput) {
-        cpfInput.addEventListener("input", function (e) {
-            let value = e.target.value;
-
-            // Se contém letras, não faz nada
-            if (/[a-zA-ZÀ-ÿ]/.test(value)) {
-                return;
-            }
-
-            // Se for número, aplica máscara CPF
-            value = value.replace(/\D/g, "");
-
-            if (value.length <= 11) {
-
-                value = value.replace(/(\d{3})(\d)/, "$1.$2");
-                value = value.replace(/(\d{3})(\d)/, "$1.$2");
-                value = value.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-
-            }
-
-            e.target.value = value;
-
-        });
-    }
-
-    carregarDados();
-
-    document.getElementById("filtroStatus")?.addEventListener("change", carregarDados);
-    document.getElementById("filtroCessionario")?.addEventListener("change", carregarDados);
-    document.getElementById("filtroPesquisa")?.addEventListener("keypress", function (e) {
-            if (e.key === "Enter") {
-                carregarDados();
-            }
-        });
+    document
+        .getElementById("btnExportarExcel")
+        ?.addEventListener("click", exportarExcel);
 });
 
-document.addEventListener("click", function(e){
-
-    const btn = e.target.closest(".btnVisualizar");
-
-    if(!btn) return;
-
-    document.getElementById("modalNome").textContent = btn.dataset.nome || "-";
-    document.getElementById("modalCpf").textContent = btn.dataset.cpf || "-";
-    document.getElementById("modalVinculo").textContent = btn.dataset.vinculo || "-";
-    document.getElementById("modalOrigem").textContent = btn.dataset.origem || "-";
-    document.getElementById("modalCessionario").textContent = btn.dataset.cessionario || "-";
-    document.getElementById("modalStatus").textContent = btn.dataset.status || "-";
-    document.getElementById("modalInicio").textContent = btn.dataset.inicio || "-";
-    document.getElementById("modalFim").textContent = btn.dataset.fim || "-";
-    document.getElementById("modalRetorno").textContent = btn.dataset.retorno || "-";
-});
-</script>
-
-<script>
-const btn = document.getElementById("toggleTheme");
-
-btn.addEventListener("click", () => {
-    document.body.classList.toggle("dark-mode");
-
-    if(document.body.classList.contains("dark-mode")){
-        localStorage.setItem("theme","dark");
-        //btn.innerHTML = "☀️";
-    } else {
-        localStorage.setItem("theme","light");
-        //btn.innerHTML = "🌙";
-    }
-});
-
-// aplicar ao carregar
-(function(){
-    const theme = localStorage.getItem("theme");
-
-    if(theme === "dark"){
-        document.body.classList.add("dark-mode");
-        //btn.innerHTML = "☀️";
-    }
-})();
 </script>

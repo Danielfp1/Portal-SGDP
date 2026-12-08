@@ -7,11 +7,12 @@ import logging
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
+from flask import Blueprint, flash, get_template_attribute, jsonify, redirect, request, url_for, render_template, session
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_ferias.sistema_de_ferias import (
+    buscar_link_processo_service,
     buscar_processos_sei_service,
     verificar_vinculos_por_cpf_service,
     criar_processo_sei_service,
@@ -23,16 +24,10 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
 from app.services.sistema_de_ferias.automacoes import (
     alterar_parcelas_service,
     listar_esteira_service,
-    blocos_de_assinatura,
-    etapas_da_tela,
     executar_etapas_service,
-    buscar_bloco,
-    consultar_bloco_service,
-    alterar_disponibilizacao_bloco_service,
-    retirar_assinados_do_bloco_service,
+    bloco_service,
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
-from app.utils.sei_API_utils import requisicao_consultar_processo
 
 # =================================================================================================================================================================
 # Blueprint
@@ -65,22 +60,9 @@ def get_link_processo():
     """Devolve o LinkAcesso do processo no SEI, que a tela abre numa janela pop-up. Recebe {"processo": "..."}."""
 
     try:
-        protocolo = request.get_json()["processo"]
+        resultado = buscar_link_processo_service(request.get_json()["processo"])
 
-        # Consulta o processo na API do SEI para pegar o link de acesso
-        response = requisicao_consultar_processo("06630", protocolo)
-        dados = response.json() if response.content else {}
-
-        if dados.get("status") != "success":
-            logging.error(f"A API do SEI não retornou sucesso ao consultar o protocolo {protocolo}: {dados.get('message')}")
-            return jsonify({"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}), 502
-
-        link_processo = (dados.get("data") or {}).get("LinkAcesso")
-
-        if link_processo:
-            return jsonify({"status": "success", "link": link_processo}), 200
-
-        return jsonify({"status": "error", "message": "Link do processo não encontrado."}), 404
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
 
     except Exception as e:
         logging.error(f"Erro ao recuperar o link do processo: {e}\n{traceback.format_exc()}")
@@ -94,7 +76,7 @@ def get_link_processo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def processos_sei_page():
-    """Página de Processos SEI: repassa à API a busca, o filtro de atribuição e a página que vêm na URL."""
+    """Página de Processos SEI: repassa à API a busca, o filtro de atribuição, a ordem e a página que vêm na URL."""
 
     try:
         # Página 0 ou negativa digitada na URL vira a 1
@@ -102,7 +84,14 @@ def processos_sei_page():
         query = request.args.get("query", "", type=str)
         atribuicao = request.args.get("atribuicao", "", type=str)
 
-        data = buscar_processos_sei_service(page=page, page_size=10, query=query, atribuicao=atribuicao)
+        data = buscar_processos_sei_service(
+            page=page,
+            page_size=10,
+            query=query,
+            atribuicao=atribuicao,
+            ordenar=request.args.get("ordenar", "", type=str),
+            direcao=request.args.get("direcao", "", type=str),
+        )
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -117,6 +106,9 @@ def processos_sei_page():
             total=data["total"],
             query=query,
             atribuicao=atribuicao,
+            # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
+            ordenar=data["ordenar"],
+            direcao=data["direcao"],
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
@@ -236,16 +228,26 @@ def cadastrar_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def consultar_ferias_sei_page():
-    """Página de consulta de férias: repassa à API a busca, os filtros de ano e de status e a página que vêm na URL."""
+    """Página de consulta de férias: repassa à API a busca, os filtros de ano, de mês e de status, a ordem e a página que vêm na URL."""
 
     try:
         # Página 0 ou negativa digitada na URL vira a 1
         page = max(request.args.get("page", 1, type=int), 1)
         query = request.args.get("query", "", type=str)
         ano = request.args.get("ano", "", type=str)
+        mes = request.args.get("mes", "", type=str)
         status = request.args.get("status", "", type=str)
 
-        data = buscar_ferias_cadastradas_service(page=page, page_size=10, query=query, ano=ano, status=status)
+        data = buscar_ferias_cadastradas_service(
+            page=page,
+            page_size=10,
+            query=query,
+            ano=ano,
+            mes=mes,
+            status=status,
+            ordenar=request.args.get("ordenar", "", type=str),
+            direcao=request.args.get("direcao", "", type=str),
+        )
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -261,7 +263,11 @@ def consultar_ferias_sei_page():
             total=data["total"],
             query=query,
             ano=ano,
+            mes=mes,
             status=status,
+            # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
+            ordenar=data["ordenar"],
+            direcao=data["direcao"],
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
@@ -276,35 +282,17 @@ def consultar_ferias_sei_page():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def editar_ferias():
     """
-    Lápis e "Adicionar parcela" dos cartões da consulta: recebe o período aquisitivo inteiro, com todas as parcelas. Quando
-    a edição apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
+    Lápis da linha da consulta: recebe o período aquisitivo inteiro, e a parcela que não veio é excluída. Quando a edição
+    apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
     """
 
     try:
-        resultado = alterar_parcelas_service("editar", request.get_json(), session['usuario']['id'])
+        resultado = alterar_parcelas_service(request.get_json(), session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
 
     except Exception as e:
         logging.error(f"Erro ao editar o cadastro de férias: {e}\n{traceback.format_exc()}")
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
-@sistema_de_ferias_blueprint.route("/excluir_ferias", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def excluir_ferias():
-    """
-    Botão "Excluir" de uma parcela da consulta: recebe {"ids": [...]}. Quando a exclusão apaga documentos da esteira no
-    SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
-    """
-
-    try:
-        resultado = alterar_parcelas_service("excluir", request.get_json(), session['usuario']['id'])
-
-        return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
-
-    except Exception as e:
-        logging.error(f"Erro ao excluir o cadastro de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 # =================================================================================================================================================================
@@ -315,7 +303,7 @@ def excluir_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def automacoes_page():
-    """Página de automações: a esteira na referência (folha) escolhida em ?referencia=, ou na padrão."""
+    """Página de automações: a esteira na referência escolhida em ?referencia= ("todas", "10/2026"...), ou na padrão."""
 
     try:
         data = listar_esteira_service(request.args.get("referencia", "", type=str))
@@ -329,8 +317,6 @@ def automacoes_page():
             solicitacoes=data["solicitacoes"],
             referencias=data["referencias"],
             referencia=data["referencia"],
-            blocos=blocos_de_assinatura(),
-            etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
             # O Voltar fica na barra de ações da página, junto das automações.
             hide_btn_voltar=True,
@@ -355,68 +341,43 @@ def executar_automacao(acao):
         dados = request.get_json()
         resultado = executar_etapas_service(acao, dados["ids"], dados.get("bloco"), session['usuario']['id'])
 
+        # As células da linha voltam renderizadas pelas mesmas macros da página, e a tela só troca o HTML delas.
+        celula_etapa = get_template_attribute("sistema_de_ferias/automacoes/_macros.html", "celula_etapa")
+        badge_status = get_template_attribute("sistema_de_ferias/automacoes/_macros.html", "badge_status")
+
+        # A linha cujo registro não foi relido fica como estava. A coluna do encaminhamento mostra a atribuição da GEAPGP.
+        for item in resultado.get("resultados") or []:
+            automacoes = item.get("automacoes")
+
+            if automacoes:
+                item["celulas"] = {
+                    "status": str(badge_status(item["status"], item["rotulo"])),
+                    "concessao": str(celula_etapa(automacoes.get("concessao"))),
+                    "despacho": str(celula_etapa(automacoes.get("despacho"))),
+                    "encaminhamento": str(celula_etapa(automacoes.get("encaminhamento") or automacoes.get("atribuicao"))),
+                    "rhnet": str(celula_etapa(automacoes.get("rhnet"))),
+                }
+
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
         logging.error(f"Erro ao executar a automação de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
-@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def consultar_bloco_automacoes(id_bloco):
-    """Botão "Ver bloco": o resumo do bloco de assinatura no SEI (tipo, estado, unidades e documentos assinados)."""
-
-    try:
-        if not buscar_bloco(id_bloco):
-            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
-
-        resultado = consultar_bloco_service(id_bloco)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
-
-    except Exception as e:
-        logging.error(f"Erro ao consultar o bloco de assinatura: {e}\n{traceback.format_exc()}")
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
 @sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/<operacao>", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def alterar_disponibilizacao_bloco(id_bloco, operacao):
+def bloco_automacoes(id_bloco, operacao):
     """
-    Botão de disponibilidade do modal do bloco: "disponibilizar" para as unidades configuradas no SEI, ou
-    "cancelar_disponibilizacao", para o bloco voltar a receber documentos.
+    Modal "Ver bloco": consulta o bloco de assinatura no SEI ("consultar") ou faz nele a operação do botão
+    ("disponibilizar", "cancelar_disponibilizacao" ou "retirar_assinados").
     """
 
     try:
-        if not buscar_bloco(id_bloco):
-            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
-
-        resultado = alterar_disponibilizacao_bloco_service(id_bloco, operacao)
+        resultado = bloco_service(id_bloco, operacao)
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
-        logging.error(f"Erro ao alterar a disponibilização do bloco: {e}\n{traceback.format_exc()}")
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
-@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/retirar_assinados", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def retirar_assinados_bloco(id_bloco):
-    """
-    Botão "Retirar assinados" do modal do bloco: tira do bloco os documentos que já têm as assinaturas mínimas. O
-    segmento fixo da URL tem prioridade sobre o <operacao> da rota de disponibilização.
-    """
-
-    try:
-        if not buscar_bloco(id_bloco):
-            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
-
-        resultado = retirar_assinados_do_bloco_service(id_bloco)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
-
-    except Exception as e:
-        logging.error(f"Erro ao retirar os documentos assinados do bloco: {e}\n{traceback.format_exc()}")
+        logging.error(f"Erro no bloco de assinatura: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500

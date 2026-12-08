@@ -79,18 +79,7 @@
                 }
             });
 
-            if (respondidos < totalGrupos) {
-                btnAguardando.classList.remove('d-none');
-                btnAprovar.classList.add('d-none');
-                btnIndeferir.classList.add('d-none');
-                btnDevolver.classList.add('d-none');
-
-                justificativa.required = false;
-
-                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
-                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
-            }
-            else if (contemRejeicao) {
+            if (contemRejeicao) {
                 btnAguardando.classList.add('d-none');
                 btnAprovar.classList.add('d-none');
                 btnIndeferir.classList.remove('d-none');
@@ -108,6 +97,17 @@
                     divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Por favor, informe detalhes sobre o problema com a solicitação analisada.`;
                     divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
+            }
+            else if (respondidos < totalGrupos) {
+                btnAguardando.classList.remove('d-none');
+                btnAprovar.classList.add('d-none');
+                btnIndeferir.classList.add('d-none');
+                btnDevolver.classList.add('d-none');
+
+                justificativa.required = false;
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
             }
             else {
                 btnAguardando.classList.add('d-none');

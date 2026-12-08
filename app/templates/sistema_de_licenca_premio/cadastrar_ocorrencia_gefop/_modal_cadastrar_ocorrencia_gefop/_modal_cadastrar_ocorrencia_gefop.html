@@ -1,52 +1,64 @@
 <div class="modal fade" id="modalCadastrarLp" tabindex="-1" data-bs-backdrop="static">
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
 
-        <div class="modal-content">
-            
-            <div class="modal-header bg-primary text-white py-2">
-                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-robot me-2"></i>Cadastrar Ocorrências no RHnet</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 rounded-4 shadow">
+
+            <div class="modal-header bg-body-tertiary">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="gefop-icone bg-success-subtle text-success fs-5"><i class="bi bi-robot"></i></span>
+                    <div>
+                        <h5 class="modal-title fs-6 fw-bold mb-0">Cadastrar Ocorrências no RHNet</h5>
+                        <small class="text-body-secondary">Marque as ocorrências validadas que o robô vai gravar no RHNet.</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
 
             <div class="modal-body p-4">
-                
-                <div class="p-3 border rounded bg-light mb-4 shadow-sm">
-                    <div class="row g-3">
-                        <div class="col-md-12">
-                            <label class="form-label small fw-bold mb-0">Vínculo Selecionado</label>
-                            <!-- ID alterado para cad_vinculo_texto -->
-                            <input type="text" class="form-control form-control-sm fw-bold text-primary bg-white" id="cad_vinculo_texto" readonly>
+
+                <!-- Dados do servidor -->
+                <div class="border rounded-3 p-3 mb-4">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <i class="bi bi-person-circle text-success fs-5"></i>
+                        <span id="cad_nome" class="fw-bold fs-6">-</span>
+                        <span id="cad_vinculo" class="badge rounded-pill bg-success-subtle text-success-emphasis">-</span>
+                    </div>
+                    <div class="row g-3 small">
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">CPF</div>
+                            <div id="cad_cpf" class="fw-semibold">-</div>
                         </div>
-                        
-                        <div class="row g-3 mt-1">
-                            <div class="col-md-7">
-                                <small class="text-muted d-block">Unidade Superior (CRE)</small>
-                                <!-- ID alterado para cad_cre -->
-                                <span id="cad_cre" class="fw-bold text-dark">-</span>
-                            </div>
-                            <div class="col-md-5">
-                                <small class="text-muted d-block">Lotação</small>
-                                <!-- ID alterado para cad_lotacao -->
-                                <span id="cad_lotacao" class="fw-bold text-dark text-break">-</span>
-                            </div>
-                            <div class="col-md-7">
-                                <small class="text-muted d-block">Tempo de Cargo</small>
-                                <!-- ID alterado para cad_tempo -->
-                                <span id="cad_tempo" class="fw-bold text-dark">-</span>
-                            </div>
-                            <div class="col-md-5">
-                                <small class="text-muted d-block">Idade</small>
-                                <!-- ID alterado para cad_idade -->
-                                <span id="cad_idade" class="fw-bold text-dark">-</span>
-                            </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Posse</div>
+                            <div id="cad_posse" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Tempo de Cargo</div>
+                            <div id="cad_tempo" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Idade</div>
+                            <div id="cad_idade" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Cargo</div>
+                            <div id="cad_cargo" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Unidade Superior (CRE)</div>
+                            <div id="cad_cre" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Lotação</div>
+                            <div id="cad_lotacao" class="fw-semibold text-break">-</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
-                        <h6 class="fw-bold text-primary mb-0">Ocorrências Pendentes de Gravação</h6>
-                        <small class="text-muted">Marque as ocorrências para conferir os detalhes e processar.</small>
+                        <h6 class="fw-bold mb-0">Ocorrências Pendentes de Gravação</h6>
+                        <small class="text-body-secondary">Marque as ocorrências para conferir os detalhes e processar.</small>
                     </div>
                     <div style="width: 180px;">
                         <select id="filtro_tipo_afastamento" class="form-select form-select-sm" onchange="filtrarOcorrenciasManuais()">
@@ -55,7 +67,7 @@
                     </div>
                 </div>
 
-                <div class="table-responsive border rounded shadow-sm" style="max-height: 500px;">
+                <div class="table-responsive border rounded-3 overflow-auto" style="max-height: 500px;">
                     <table class="table table-sm table-hover mb-0 align-middle small">
                         <thead class="table-light sticky-top">
                             <tr>
@@ -77,11 +89,12 @@
                 <input type="hidden" id="vinculo_interessado">
                 <input type="hidden" id="cpf_interessado">
                 <input type="hidden" id="vinculo_numero">
+                <input type="hidden" id="posse_interessado">
             </div>
 
-            <div class="modal-footer justify-content-center bg-light">
-                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Fechar</button>
-                <button type="button" class="btn btn-primary px-4 shadow-sm" id="btnSalvarLp" disabled>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-success px-4 shadow-sm" id="btnSalvarLp" disabled>
                     <i class="bi bi-check-lg me-1"></i>Selecionar Ocorrências
                 </button>
             </div>
@@ -89,31 +102,4 @@
     </div>
 </div>
 
-<style>
-    /* Garante que o modal de PDF fique acima de qualquer outro modal (padrão é 1055) */
-    #modalVisualizarPdf {
-        z-index: 1070 !important;
-    }
-    /* Garante que o fundo escuro do segundo modal também suba de nível */
-    #modalVisualizarPdf.show ~ .modal-backdrop.show {
-        z-index: 1065 !important;
-    }
-</style>
-
-<!-- Modal para Visualizar PDF (Mantenha o restante igual) -->
-<div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-hidden="true" style="z-index: 1070;">
-
-<!-- Modal para Visualizar PDF -->
-<div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 90vh;">
-        <div class="modal-content h-100">
-            <div class="modal-header bg-danger text-white py-2">
-                <h5 class="modal-title fs-6"><i class="bi bi-file-pdf me-2"></i>Visualização de Documento</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-0 h-100">
-                <iframe id="framePdfGevan" src="" width="100%" height="100%" style="border: none;"></iframe>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- O PDF abre numa janela própria: abrirPdfGevan, no _scripts.html do modal de Análise -->

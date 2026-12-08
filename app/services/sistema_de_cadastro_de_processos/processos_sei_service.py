@@ -1,3 +1,4 @@
+import logging
 import os
 import traceback
 from app.config.requests import requests_session
@@ -64,14 +65,14 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
                                 return sigla # Retorna assim que encontrar!
                                 
             except Exception as req_err:
-                print(f"DEBUG: Erro ao consultar unidade {id_unidade_sei}: {req_err}")
+                logging.error(f"Erro em _obter_sigla_sei_por_nome: {req_err}\n{traceback.format_exc()}")
                 continue
 
         print("DEBUG: Percorreu todas as unidades e não encontrou o usuário.")     
         return None
 
     except Exception as e:
-        print(f"Erro ao buscar sigla SEI: {str(e)}")
+        logging.error(f"Erro em _obter_sigla_sei_por_nome: {e}\n{traceback.format_exc()}")
         return None
 
 def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, search_query=None, filtro_ano=None, filtro_mes=None, filtro_dia=None, filtro_novos=None, filtro_unidade=None, filtro_sem_cpf=None):
@@ -140,4 +141,5 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
             return {"status": "error", "message": f"Erro na API: {response.status_code}"}
 
     except Exception as e:
+        logging.error(f"Erro em listar_processos_por_unidade_e_atribuicao: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": str(e)}

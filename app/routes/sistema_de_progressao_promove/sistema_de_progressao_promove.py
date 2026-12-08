@@ -4,35 +4,25 @@
 
 # Imports padrões
 import os
-import base64
 import logging
-from datetime import date, datetime
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file, session, current_app
+from flask import Blueprint, flash, redirect, request, render_template, url_for, send_file, session
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.sei_API_utils import requisicao_consultar_documento
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
-from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
-    Buscar_servidor,
-    Docs_aperfeicoamento_servidor,
-    Docs_titulacao_geral,
-    Docs_assuncoes_unicas,
-    Docs_assuncoes_mensais_agente_gestor,
-    Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
-    Docs_dados_servidor_chefia
-)
+from ...forms.sistema_de_progressao_promove.portarias_page import Portaria_progressao, Anexar_portaria
 from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
     Quantia_acelerador,
     Atuacoes_unicas,
     Mensais_geral,
     Lista_aperfeicoamentos,
     Lista_titulacoes,
+    Contratos_convenios,
     Servidor,
     Chefia,
     Efetivo_exercicio
@@ -41,12 +31,12 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
-    # gerar_relatorio_calculo_pdf_service
+    buscar_afastamentos_servidor_service
+    # gerar_relatorio_calculo_pdf_service,
 )
-from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_dados_pessoais_service,
-    buscar_lista_solicitados_service,
+    # buscar_lista_solicitados_service,
     buscar_progressoes_solicitadas,
     editar_aperfeicoamentos_service,
     editar_atuacoes_mensais_geral_service,
@@ -58,11 +48,32 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
     validar_comissao_service,
+    buscar_membros_comissao_service,
+    buscar_blocos_assinatura_comissao_service,
+    salvar_membros_comissao_service,
+    confirmar_assinaturas_comissao_service,
     buscar_dados_chefia_service,
     excluir_progressao_service,
-    calcular_pontuacao_validados_service
+    calcular_pontuacao_validados_service,
+    buscar_dados_recalculo_service,
+    gerar_portaria_progressao_service,
+    gerar_relatorio_progressao_pdf_service,
+    concluir_progressoes_solicitadas_service,
+    update_progressao_status_service,
+    indeferir_solicitacao_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
+from ...services.sistema_de_progressao_promove.importar_progressao.importar_progressao_service import (
+    LISTAS_FORMULARIOS,
+    ROTULOS_LISTAS,
+    STATUS_IMPORTACAO,
+    STATUS_PADRAO,
+    agrupar_documentos_service,
+    buscar_importacao_service,
+    extrair_importacao_service,
+    ler_documentos_sei_service,
+    salvar_importacao_service
+)
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
@@ -339,6 +350,23 @@ def visualizar_documento():
         logging.error(f"Não foi possível abrir o comprovante do servidor: {str(e)}")
         return render_template('base/error/arquivo_nao_encontrado.html'), 500
 
+
+@sistema_de_progressao_promove_blueprint.route("/incluir_documentos_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def incluir_documentos_comissao():
+    """
+    Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
+    """
+    json = request.get_json()
+    dados_requisicao = json.get("dados_requisicao", None)
+
+    if not dados_requisicao:
+        return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
+    
+    response = incluir_documentos_comissao_service(dados_requisicao)
+    
+    return response
 
 @sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
 @login_requerido()
@@ -884,7 +912,7 @@ def analise_comissao_page():
         status = request.args.get("status", default="AGUARDANDO ANÁLISE - COMISSÃO")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO ANÁLISE - COMISSÃO", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO ANÁLISE - COMISSÃO", "AGUARDANDO ASSINATURAS - COMISSÃO", "AGUARDANDO PORTARIA", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
@@ -892,6 +920,12 @@ def analise_comissao_page():
         if data['status'] == "error":
             flash(data['message'], data['status'])
             return redirect(url_for("sistema_de_progressao_promove.home_page"))
+
+        # Busca os blocos de assinatura da comissão para o modal de gerar a documentação
+        blocos = buscar_blocos_assinatura_comissao_service()
+
+        if blocos['status'] == "error":
+            flash(blocos['message'], blocos['status'])
 
         return render_template("sistema_de_progressao_promove/analise_comissao_page/analise_comissao.html",
             hide_btn_voltar=True,
@@ -901,7 +935,8 @@ def analise_comissao_page():
             page=int(page),
             status_list=status_list,
             status=status,
-            query=query
+            query=query,
+            blocos_assinatura=blocos.get("blocos_assinatura", []) if blocos['status'] == "success" else []
         )
     
     except Exception as e:
@@ -932,6 +967,46 @@ def validar_comissao():
     except Exception as e:
         logging.error(f"Erro ao salvar a validação da comissão: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": f"Não foi possível salvar a validação da comissão - Erro na rota (portal): {str(e)}"}, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_membros_comissao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_membros_comissao():
+    """
+    Endpoint que retorna a composição vigente da comissão e se a comissão já validou todos os itens da solicitação
+    """
+    id_progressao = request.args.get("id_progressao")
+
+    return buscar_membros_comissao_service(id_progressao)
+
+
+@sistema_de_progressao_promove_blueprint.route("/salvar_membros_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def salvar_membros_comissao():
+    """
+    Endpoint que salva a composição vigente da comissão
+    """
+    id_progressao = request.get_json().get("id_progressao")
+    membros = request.get_json().get("membros", [])
+
+    return salvar_membros_comissao_service(id_progressao, membros)
+
+
+@sistema_de_progressao_promove_blueprint.route("/confirmar_assinaturas_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def confirmar_assinaturas_comissao():
+    """
+    Endpoint que confirma as assinaturas dos documentos da comissão e encaminha a solicitação para AGUARDANDO PORTARIA
+    """
+    id_progressao = request.form.get("idSolicitacaoConfirmar")
+
+    response = confirmar_assinaturas_comissao_service(id_progressao)
+
+    flash(response["message"], response["status"])
+    return redirect(url_for("sistema_de_progressao_promove.analise_comissao_page", **request.args))
 
 
 @sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
@@ -990,27 +1065,65 @@ def excluir_progressao():
     return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
 
 
-@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST", "GET"])
+@sistema_de_progressao_promove_blueprint.route("/buscar_dados_recalculo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def calcular_pontuacao_validados():
-    # if request.method == "POST":
-        # json = request.get_json()
-        # if not json.get("nro_processo"):
-            # return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def buscar_dados_recalculo():
+    """
+    Busca os dados do servidor e os afastamentos da solicitação para o modal de recálculo da pontuação
+    """
+    nro_processo = request.args.get("nro_processo", default="")
+    status = request.args.get("status", default="")
 
-        response = calcular_pontuacao_validados_service(nro_processo=202600006083562)
+    if not nro_processo or not status:
+        return {"status": "error", "message": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+    response = buscar_dados_recalculo_service(nro_processo=nro_processo, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def calcular_pontuacao_validados():
+    if request.method == "POST":
+        json = request.get_json()
+        nro_processo = json.get("nro_processo")
+        status = json.get("status")
+        # Opcional: quando enviados, substituem os afastamentos registrados na solicitação
+        afastamentos = json.get("afastamentos")
+
+        if not nro_processo or not status:
+            return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+        if afastamentos is not None:
+            campos_obrigatorios = ("dt_inicio", "dt_fim", "tipo_afastamento")
+            if not isinstance(afastamentos, list) or not all(isinstance(afastamento, dict) and all(afastamento.get(campo) for campo in campos_obrigatorios) for afastamento in afastamentos):
+                return {"status": "error", "message": "Os afastamentos enviados estão incompletos ou em formato inválido.", "data": "error"}, 400
+
+        response = calcular_pontuacao_validados_service(nro_processo=nro_processo, status=status, afastamentos=afastamentos)
 
         if response.get("status") == "success":
             return response, 200
         return response, 500
 
 
-@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
+@sistema_de_progressao_promove_blueprint.route("/indeferir_solicitacao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def gerar_relatorio_progressao():
-    response = gerar_relatorio_progressao_service()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def indeferir_solicitacao():
+    nro_processo = request.json.get("nro_processo")
+    status = request.json.get("status")
+
+    if not nro_processo or not status:
+        return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+    response = indeferir_solicitacao_service(nro_processo=nro_processo, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
 
 
 # @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
@@ -1024,16 +1137,79 @@ def gerar_relatorio_progressao():
     # return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
 
 
+@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def gerar_relatorio_calculo_pdf():
+    nro_processo = ""
+    id_solicitacao = 0
+
+    response = gerar_relatorio_progressao_pdf_service(nro_processo=nro_processo, id_solicitacao=id_solicitacao)
+
+    return send_file(
+        response,          # Transforma os bytes da variável em um arquivo virtual
+        mimetype='application/pdf',
+        as_attachment=True,             # Força o navegador/webview a abrir o pop-up de download
+        download_name='relatorio_promove.pdf' # Nome padrão que aparecerá na janela de salvar
+    )
+
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_portaria_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def gerar_portaria_progressao():
+    portaria_progressao = Portaria_progressao()
+
+    if portaria_progressao.validate_on_submit():
+        form_data = portaria_progressao.data
+
+        nro_processo = form_data.get("nro_processo")
+        id_unidade = form_data.get("id_unidade")
+        numero_portaria = form_data.get("numero_portaria")
+        dt_implementacao = form_data.get("dt_implementacao")
+
+        response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, dt_implementacao=dt_implementacao)
+        flash(response.get("message"), response.get("status"))
+    else:
+        flash("Não foi possível validar os dados do formulário.", "error")
+
+    return redirect(url_for("sistema_de_progressao_promove.controlar_portarias_page"))
+
+
+@sistema_de_progressao_promove_blueprint.route("/concluir_progressoes_solicitadas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def concluir_progressoes_solicitadas():
+    anexar_portaria = Anexar_portaria()
+
+    if anexar_portaria.validate_on_submit():
+        form_data = anexar_portaria.data
+
+        portaria = form_data.get("portaria")
+        id_unidade = form_data.get("id_unidade")
+        nro_diario_oficial = form_data.get("nro_diario_oficial")
+        dt_diario_oficial = form_data.get("dt_portaria") # Expera entrada no formato de "YYYY-mm-dd" em str
+        pdf_anexar_bytes = anexar_portaria.pdf_anexar.data.read() # Expera um arquivo PDF em bytes
+
+        response = concluir_progressoes_solicitadas_service(id_unidade=id_unidade, portaria=portaria, nro_diario_oficial=nro_diario_oficial, dt_diario_oficial=dt_diario_oficial, pdf_anexar_bytes=pdf_anexar_bytes)
+        flash(response.get("message"), response.get("status"))
+    else:
+        flash("Não foi possível validar os dados do formulário.", "error")
+
+    return redirect(url_for("sistema_de_progressao_promove.controlar_portarias_page"))
+
+
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
 def inserir_manual():
-    form_chefia = Chefia()
+    form_chefia = Chefia(prefix="chefia")
     form_servidor = Servidor()
     form_quantia_acelerador = Quantia_acelerador()
     form_inserir_manual_titulacoes = Lista_titulacoes()
     form_inserir_manual_mensais_geral = Mensais_geral()
     form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
+    form_inserir_manual_contratos_convenios = Contratos_convenios()
     form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
     form_efetivo_exercicio = Efetivo_exercicio()
 
@@ -1041,15 +1217,31 @@ def inserir_manual():
         coletar_quantias = True
 
     elif request.method == "POST":
-        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas}
+        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas, "qtd_agente_contratacao": form_inserir_manual_contratos_convenios, "qtd_gestor_fiscal": form_inserir_manual_contratos_convenios}
 
         for k, v in form_quantia_acelerador.data.items():
             if not v:
                 continue
 
-            for ui in range(v):
-                form_subtipo = getattr(mapping_quantias[k], k)
-                form_subtipo.append_entry()
+            if k not in ("qtd_agente_contratacao", "qtd_gestor_fiscal"):
+                for ui in range(v):
+                    form_subtipo = getattr(mapping_quantias[k], k)
+                    form_subtipo.append_entry({"dt_fim": ""})
+            else:
+                v.pop(0)
+                if not v:
+                    continue
+
+                for qtd_processos in v:
+                    form_subtipo = getattr(mapping_quantias[k], k.replace("qtd_", ""))
+                    form_subtipo.append_entry({"qt_processos": qtd_processos})
+                for entry in form_subtipo.entries:
+                    qt_processos = entry.data.get("qt_processos")
+                    if not qt_processos:
+                        continue
+
+                    for ui in range(qt_processos):
+                        getattr(entry, "processos_atuados").append_entry()
 
         coletar_quantias = False
 
@@ -1060,6 +1252,7 @@ def inserir_manual():
                         titulacoes=form_inserir_manual_titulacoes,
                         mensais_geral=form_inserir_manual_mensais_geral,
                         atuacoes_unicas=form_inserir_manual_atuacoes_unicas,
+                        contratos_convenios=form_inserir_manual_contratos_convenios,
                         servidor=form_servidor,
                         chefia=form_chefia,
                         efetivo_exercicio=form_efetivo_exercicio
@@ -1071,17 +1264,257 @@ def inserir_manual():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
 def salvar_progressao_manual():
     if request.method == "POST":
-        form_chefia = Chefia()
+        form_chefia = Chefia(prefix="chefia")
         form_servidor = Servidor()
         form_inserir_manual_titulacoes = Lista_titulacoes()
         form_inserir_manual_mensais_geral = Mensais_geral()
         form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
         form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
+        form_inserir_manual_contratos_convenios = Contratos_convenios()
         form_efetivo_exercicio = Efetivo_exercicio()
 
-        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data)
+        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data, form_inserir_manual_contratos_convenios=form_inserir_manual_contratos_convenios.data)
 
         if response.get("status") == "success":
             flash(response.get("message"), "success")
             return redirect(url_for("sistema_de_progressao_promove.inserir_manual"), **request.args)
         return redirect(url_for("sistema_de_progressao_promove.inserir_manual"), **request.args)
+
+
+################################################################################################################
+################################## IMPORTAÇÃO DE PROGRESSÕES DO SEI ############################################
+################################################################################################################
+
+# Formulários da tela de inserção manual, na ordem das variáveis do template
+FORMULARIOS_INSERCAO_MANUAL = {
+    "servidor": Servidor,
+    "chefia": Chefia,
+    "aperfeicoamentos": Lista_aperfeicoamentos,
+    "titulacoes": Lista_titulacoes,
+    "mensais_geral": Mensais_geral,
+    "atuacoes_unicas": Atuacoes_unicas,
+    "efetivo_exercicio": Efetivo_exercicio,
+}
+
+
+def instanciar_formularios_importacao(dados: dict = None) -> dict:
+    """
+    Instancia os formulários da tela de inserção manual para a revisão da importação.
+    Com "dados", preenche os formulários com eles; sem "dados", usa o formulário enviado na requisição.
+    """
+    formularios = {}
+    for nome, classe in FORMULARIOS_INSERCAO_MANUAL.items():
+        prefixo = "chefia" if nome == "chefia" else ""
+        if dados is None:
+            formularios[nome] = classe(prefix=prefixo)
+        else:
+            formularios[nome] = classe(formdata=None, data=dados.get(nome, {}), prefix=prefixo)
+    return formularios
+
+
+def renderizar_revisao_importacao(token: str, importacao: dict, formularios: dict, status: str):
+    """
+    Renderiza a tela de inserção manual no modo de revisão da importação.
+    """
+    return render_template("sistema_de_progressao_promove/inserir_manual/inserir_manual.html",
+                        coletar_quantias=False,
+                        quantia_acelerador=Quantia_acelerador(formdata=None),
+                        acao_formulario=url_for("sistema_de_progressao_promove.revisar_importacao"),
+                        importacao={
+                            "token": token,
+                            "processo": importacao["processo"],
+                            "avisos": importacao["avisos"],
+                            "status": status,
+                            "status_opcoes": STATUS_IMPORTACAO,
+                            "listas": ROTULOS_LISTAS,
+                        },
+                        **formularios
+                    )
+
+
+@sistema_de_progressao_promove_blueprint.route("/importar_progressao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def importar_progressao():
+    """
+    Tela de importação de progressão do SEI: o usuário informa o processo e, depois da leitura dos documentos no SEI
+    (token na URL), escolhe os documentos de cada acelerador que serão importados.
+    """
+    token = request.args.get("token", "")
+    importacao = buscar_importacao_service(token) if token else None
+    if token and importacao is None:
+        flash("Importação não encontrada ou expirada. Leia os documentos do processo novamente.", "error")
+        return redirect(url_for("sistema_de_progressao_promove.importar_progressao"))
+
+    return render_template("sistema_de_progressao_promove/importar_progressao/importar_progressao.html",
+                        token=token,
+                        processo=importacao["processo"] if importacao else "",
+                        documentos=agrupar_documentos_service(importacao) if importacao else None
+                    )
+
+
+@sistema_de_progressao_promove_blueprint.route("/importar_progressao/ler_documentos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def ler_documentos_importacao():
+    """
+    Lê no SEI os documentos PROMOVE do processo informado e retorna o token da importação.
+    """
+    data = request.get_json(silent=True) or {}
+    response = ler_documentos_sei_service(processo=str(data.get("processo", "")))
+    return jsonify(response)
+
+
+@sistema_de_progressao_promove_blueprint.route("/importar_progressao/extrair", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def extrair_importacao():
+    """
+    Extrai os dados dos documentos escolhidos e abre a revisão (tela de inserção manual preenchida).
+    """
+    token = request.form.get("token", "")
+    eventos = [valor for chave, valor in request.form.items() if chave.startswith("escolha-") and valor]
+
+    response = extrair_importacao_service(token=token, eventos=eventos)
+    if response.get("status") != "success":
+        flash(response.get("message"), "error")
+        if buscar_importacao_service(token) is None:
+            return redirect(url_for("sistema_de_progressao_promove.importar_progressao"))
+        return redirect(url_for("sistema_de_progressao_promove.importar_progressao", token=token))
+
+    formularios = instanciar_formularios_importacao(dados=response["data"])
+    return renderizar_revisao_importacao(token, buscar_importacao_service(token), formularios, STATUS_PADRAO)
+
+
+@sistema_de_progressao_promove_blueprint.route("/importar_progressao/revisao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def revisar_importacao():
+    """
+    Recebe o formulário da revisão da importação. Conforme o botão usado ("acao"):
+    - "adicionar:<lista>": adiciona um item vazio à lista;
+    - "remover:<lista>:<índice>": remove o item da lista;
+    - "salvar" (padrão): grava a progressão.
+    Nos dois primeiros casos e em caso de erro ao salvar, a revisão é renderizada novamente com os dados enviados.
+    """
+    token = request.form.get("token_importacao", "")
+    importacao = buscar_importacao_service(token)
+    if importacao is None:
+        flash("Importação não encontrada ou expirada. Leia os documentos do processo novamente.", "error")
+        return redirect(url_for("sistema_de_progressao_promove.importar_progressao"))
+
+    acao = request.form.get("acao", "salvar")
+    status = request.form.get("status_importacao", STATUS_PADRAO)
+    formularios = instanciar_formularios_importacao()
+
+    if acao.startswith("adicionar:"):
+        lista = acao.split(":")[1]
+        if lista in LISTAS_FORMULARIOS:
+            getattr(formularios[LISTAS_FORMULARIOS[lista]], lista).append_entry()
+
+    elif acao.startswith("remover:"):
+        _, lista, indice = (acao.split(":") + ["", ""])[:3]
+        if lista in LISTAS_FORMULARIOS and indice.isdigit():
+            nome_formulario = LISTAS_FORMULARIOS[lista]
+            dados = formularios[nome_formulario].data
+            if int(indice) < len(dados[lista]):
+                dados[lista].pop(int(indice))
+            formularios[nome_formulario] = FORMULARIOS_INSERCAO_MANUAL[nome_formulario](formdata=None, data=dados)
+
+    else:
+        response = salvar_importacao_service(
+            token=token,
+            status=status,
+            form_chefia=formularios["chefia"].data,
+            form_servidor=formularios["servidor"].data,
+            form_inserir_manual_titulacoes=formularios["titulacoes"].data,
+            form_inserir_manual_mensais_geral=formularios["mensais_geral"].data,
+            form_inserir_manual_atuacoes_unicas=formularios["atuacoes_unicas"].data,
+            form_inserir_manual_aperfeicoamentos=formularios["aperfeicoamentos"].data,
+            form_efetivo_exercicio=formularios["efetivo_exercicio"].data,
+        )
+        if response.get("status") == "success":
+            flash(response.get("message"), "success")
+            return redirect(url_for("sistema_de_progressao_promove.importar_progressao"))
+        flash(response.get("message"), "error")
+
+        # O serviço de gravação altera os dicionários recebidos; recarrega os formulários com os dados enviados
+        formularios = instanciar_formularios_importacao()
+
+    return renderizar_revisao_importacao(token, importacao, formularios, status)
+
+
+@sistema_de_progressao_promove_blueprint.route("/controlar_portarias_page", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def controlar_portarias_page():
+    portaria_progressao = Portaria_progressao()
+    anexar_portaria = Anexar_portaria()
+
+    if request.method == "GET":
+        query = request.args.get("query", default="")
+        query_02 = request.args.get("query_02", default="")
+        # status = request.args.get("status", default=None)
+        page = int(request.args.get("page", default=1))
+        page_02 = int(request.args.get("page_02", default=1))
+        active_tab = request.args.get("active_tab", default="")
+
+        # Chama o serviço que busca as solicitações
+        data = buscar_progressoes_solicitadas(query=query, status="AGUARDANDO PORTARIA", page=page, per_page=7)
+        data_02 = buscar_progressoes_solicitadas(query=query_02, status="INCLUSO PORTARIA", page=page_02, per_page=5)
+
+        return render_template("sistema_de_progressao_promove/portarias_page/portarias_page.html",
+                                portaria_progressao=portaria_progressao,
+                                anexar_portaria=anexar_portaria,
+                                progressoes_solicitadas=data["solicitacoes"],
+                                progressoes_solicitadas_02=data_02["solicitacoes"],
+                                query=query,
+                                query_02=query_02,
+                                page=page,
+                                page_02=page_02,
+                                pages=data["paginas_total"],
+                                pages_02=data_02["paginas_total"],
+                                active_tab=active_tab,
+                                hide_btn_voltar=True
+                            )
+
+
+@sistema_de_progressao_promove_blueprint.route("/update_status_solicitacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def update_status_solicitacao():
+    """
+    Endpoint que fica por conta de atualizar os status das solicitações
+    """
+    # Busca os dados vindo da requisição
+    data = request.get_json()
+    id_solicitacao = data["id_solicitacao"]
+    status = data["status"]
+
+    # Envia para o banco
+    response = update_progressao_status_service(id_solicitacao=id_solicitacao, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_afastamentos_servidor", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_afastamentos_servidor():
+    """
+    Endpoint que fica por conta de buscar os afastamentos do servidor
+    """
+    # Busca os dados vindo da requisição
+    dt_inicio_pontos = request.args.get("dt_inicio_pontos")
+    vinculo_servidor = request.args.get("vinculo_servidor")
+    id_vinculo_servidor = request.args.get("id_vinculo_servidor")
+
+    if not dt_inicio_pontos or (not vinculo_servidor and not id_vinculo_servidor):
+        return {"status": "error", "message": "Dados para a consulta não enviados ou inválidos. Consulta não realizada."}, 400
+
+    response = buscar_afastamentos_servidor_service(dt_inicio_pontos=dt_inicio_pontos, vinculo_servidor=vinculo_servidor, vinculo_id=id_vinculo_servidor)
+
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500

@@ -1,0 +1,367 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<!-- CSS para padronizar o tamanho da fonte da tabela e formulário -->
+<style>
+    .container {max-width: 90%;}
+    .font-standard { font-size: 0.85rem; }
+    .table-standard td, .table-standard th { font-size: 0.82rem; }
+    .rubrica-option-btn.active {
+        background-color: #0d6efd !important;
+        color: #fff !important;
+        border-color: #0d6efd !important;
+    }
+    tr.row-bloqueado,
+    tr.row-bloqueado > td,
+    tr.row-bloqueado > th {
+        background-color: #ffe5e5 !important;
+    }
+    tr.row-bloqueado > td:first-child {
+        border-left: 4px solid #dc3545 !important;
+    }
+    .table-hover tr.row-bloqueado:hover > td,
+    .table-hover tr.row-bloqueado:hover > th {
+        background-color: #ffd6d6 !important;
+    }
+</style>
+
+    <h1 class="text-center fw-bold my-3">MÓDULO GEFOP - LANÇAR ACERTO</h1>
+
+    <div class="">
+
+        <div class="card shadow border border-secondary-subtle rounded-3 h-100 mb-3"> 
+            
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                
+                <!-- 1. LADO ESQUERDO: Badge -->
+                <div style="width: 120px;">
+                    <span class="badge bg-light text-dark border font-standard" id="rowCountBadge">{{ total_consulta }} registros</span>
+                </div>
+                
+                <!-- 2. CENTRO: BARRA DE BUSCA -->
+                <div class="flex-grow-1 d-flex justify-content-center">
+                    <div style="width: 100%; max-width: 1100px;">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_lancar_acerto') }}" method="GET">
+                            <div class="input-group input-group-sm w-100">
+
+                                <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
+                                    {% for m in range(1, 13) %}
+                                        <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <input type="number" class="form-control" name="ano" id="inputAno" style="max-width: 80px;" value="{{ ano }}" required onchange="this.form.submit()">
+
+                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
+
+                                <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
+                                    <i class="bi bi-search"></i>
+                                </button>
+
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro" 
+                                        onclick="window.location.href = window.location.pathname;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+
+                                <button type="button" class="btn btn-primary ms-2 text-nowrap fw-bold shadow-sm btn-lancar-lote" title="Lançar 13º Salário em lote no RHNet" onclick="lancarAcertoLote('13_salario', this)">
+                                    <i class="bi bi-arrow-bar-up fs-6 me-1"></i>13º sal.
+                                </button>
+
+                                <button type="button" class="btn btn-primary ms-1 text-nowrap fw-bold shadow-sm btn-lancar-lote" title="Lançar Férias em lote no RHNet" onclick="lancarAcertoLote('ferias', this)">
+                                    <i class="bi bi-arrow-bar-up fs-6 me-1"></i>Férias
+                                </button>
+
+                                <button type="button" class="btn btn-primary ms-1 text-nowrap fw-bold shadow-sm btn-lancar-lote" title="Lançar Devolução em lote no RHNet" onclick="lancarAcertoLote('devolucao', this)">
+                                    <i class="bi bi-arrow-bar-up fs-6 me-1"></i>Devolução
+                                </button>
+
+                                <button type="button" class="btn btn-primary ms-1 text-nowrap fw-bold shadow-sm btn-lancar-lote" title="Lançar Bônus em lote no RHNet" onclick="lancarAcertoLote('bonus', this)">
+                                    <i class="bi bi-arrow-bar-up fs-6 me-1"></i>Bônus
+                                </button>
+
+                                <button type="button" class="btn btn-danger ms-2 text-nowrap fw-bold shadow-sm" id="btnVerificarBloqueioLote" title="Verificar bloqueio de pagamento em lote no RHNet" onclick="verificarBloqueioLote(this)">
+                                    <i class="bi bi-shield-lock-fill fs-6 me-1"></i>Verificar Bloqueio
+                                </button>
+
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
+
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                    
+                <!-- 3. LADO DIREITO: Div vazia -->
+                <div style="width: 120px;"></div>
+                
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle table-standard">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input" id="checkAllProcessos">
+                                </th>
+                                <th>Processo</th>
+                                <th>Ref.</th>
+                                <th>Servidor</th>
+                                <th>Cargo</th>
+                                <th class="text-center">13º sal.</th>
+                                <th class="text-center">Férias</th>
+                                <th class="text-center">Devolução</th>
+                                <th class="text-center">Bônus</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in processos if p.status in ['calculado', 'lancado_rhnet', 'lançado_rhnet'] %}
+                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
+                            <tr data-superintendente-id="{{ p.superintendente_id }}" class="{% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}" {% if p.status_lancamento == 'lançado_rhnet' %}disabled{% endif %}>
+                                </td>
+                                <td class="fw-bold text-dark">{{ p.processo }}</td>
+                                <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
+                                <td>
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <span class="fw-bold">{{ p.servidor_nome }}</span>
+                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">{{ p.servidor_cpf }}</small>
+                                </td>
+                                <td>
+                                    <div class="display-flex">{{ p.cargo }} [{{ p.vinculo }}]</div>
+                                </td>
+                                
+                                {% set acertos_proc = p.acertos_cadastrados if p.acertos_cadastrados is defined and p.acertos_cadastrados else {} %}
+                                {% set acertos_13 = acertos_proc.get('13_salario', []) %}
+                                {% set acertos_ferias = acertos_proc.get('ferias', []) %}
+                                {% set acertos_devolucao = acertos_proc.get('devolucao', []) %}
+                                {% set acertos_bonus = acertos_proc.get('bonus', []) %}
+
+                                {% set pend_13 = acertos_13 | rejectattr('status', 'in', ['lançado_rhnet', 'lancado_rhnet']) | list %}
+                                {% set pend_ferias = acertos_ferias | rejectattr('status', 'in', ['lançado_rhnet', 'lancado_rhnet']) | list %}
+                                {% set pend_devolucao = acertos_devolucao | rejectattr('status', 'in', ['lançado_rhnet', 'lancado_rhnet']) | list %}
+                                {% set pend_bonus = acertos_bonus | rejectattr('status', 'in', ['lançado_rhnet', 'lancado_rhnet']) | list %}
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if acertos_13 %}
+                                        <button type="button"
+                                            class="btn btn-sm {% if pend_13 %}btn-warning text-dark{% else %}btn-success text-white{% endif %} fw-bold py-0 shadow-sm btn-lancar-coluna"
+                                            title="Lançar Ocorrência - 13° Salário ({% if pend_13 %}Cadastrado / Pendente{% else %}Lançado RHNet{% endif %})"
+                                            data-categoria="13_salario"
+                                            data-acertos='{{ acertos_13 | tojson }}'
+                                            {% if not pend_13 %}disabled{% endif %}
+                                            onclick="lancarAcertoIndividual({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, '13_salario', this)">
+                                            {% if pend_13 %}<i class="bi bi-arrow-bar-up fs-6 me-1"></i>{{ pend_13 | length }}{% else %}<i class="bi bi-check-circle-fill fs-6"></i>{% endif %}
+                                        </button>
+                                        {% else %}
+                                        <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if acertos_ferias %}
+                                        <button type="button"
+                                            class="btn btn-sm {% if pend_ferias %}btn-warning text-dark{% else %}btn-success text-white{% endif %} fw-bold py-0 shadow-sm btn-lancar-coluna"
+                                            title="Lançar Ocorrência - Férias ({% if pend_ferias %}Cadastrado / Pendente{% else %}Lançado RHNet{% endif %})"
+                                            data-categoria="ferias"
+                                            data-acertos='{{ acertos_ferias | tojson }}'
+                                            {% if not pend_ferias %}disabled{% endif %}
+                                            onclick="lancarAcertoIndividual({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, 'ferias', this)">
+                                            {% if pend_ferias %}<i class="bi bi-arrow-bar-up fs-6 me-1"></i>{{ pend_ferias | length }}{% else %}<i class="bi bi-check-circle-fill fs-6"></i>{% endif %}
+                                        </button>
+                                        {% else %}
+                                        <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if acertos_devolucao %}
+                                        <button type="button"
+                                            class="btn btn-sm {% if pend_devolucao %}btn-warning text-dark{% else %}btn-success text-white{% endif %} fw-bold py-0 shadow-sm btn-lancar-coluna"
+                                            title="Lançar Ocorrência - Devolução ({% if pend_devolucao %}Cadastrado / Pendente{% else %}Lançado RHNet{% endif %})"
+                                            data-categoria="devolucao"
+                                            data-acertos='{{ acertos_devolucao | tojson }}'
+                                            {% if not pend_devolucao %}disabled{% endif %}
+                                            onclick="lancarAcertoIndividual({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, 'devolucao', this)">
+                                            {% if pend_devolucao %}<i class="bi bi-arrow-bar-up fs-6 me-1"></i>{{ pend_devolucao | length }}{% else %}<i class="bi bi-check-circle-fill fs-6"></i>{% endif %}
+                                        </button>
+                                        {% else %}
+                                        <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if acertos_bonus %}
+                                        <button type="button"
+                                            class="btn btn-sm {% if pend_bonus %}btn-warning text-dark{% else %}btn-success text-white{% endif %} fw-bold py-0 shadow-sm btn-lancar-coluna"
+                                            title="Lançar Ocorrência - Bônus ({% if pend_bonus %}Cadastrado / Pendente{% else %}Lançado RHNet{% endif %})"
+                                            data-categoria="bonus"
+                                            data-acertos='{{ acertos_bonus | tojson }}'
+                                            {% if not pend_bonus %}disabled{% endif %}
+                                            onclick="lancarAcertoIndividual({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, 'bonus', this)">
+                                            {% if pend_bonus %}<i class="bi bi-arrow-bar-up fs-6 me-1"></i>{{ pend_bonus | length }}{% else %}<i class="bi bi-check-circle-fill fs-6"></i>{% endif %}
+                                        </button>
+                                        {% else %}
+                                        <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+
+                                <!-- STATUS COLUMN -->
+                                <td class="text-center">
+                                    {% if p.status_lancamento == 'lançado_rhnet' %}
+                                    <span class="badge bg-success text-white status-lancamento-badge"><i class="bi bi-check-circle-fill me-1"></i>Lançado RHNet</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark status-lancamento-badge"><i class="bi bi-clock-history me-1"></i>Pendente</span>
+                                    {% endif %}
+                                </td>
+
+                                <!-- ACTIONS COLUMN -->
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if p.is_novo %}
+                                            <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        {% endif %}
+
+                                        <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm btn-visualizar-acerto"
+                                            title="Visualizar Ocorrências Cadastradas"
+                                            data-acertos='{{ acertos_proc | tojson }}'
+                                            onclick="abrirModalVisualizarAcerto({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                cargo: '{{ p.cargo }}',
+                                                classificacao: '{{ p.classificacao }}',
+                                                portaria: '{{ p.portaria }}',
+                                                data_publicacao: '{{ p.data_publicacao }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, this)">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+
+                                        <button type="button"
+                                            class="btn btn-sm {% if is_bloqueado %}btn-danger{% else %}btn-outline-danger{% endif %} py-0 shadow-sm btn-verificar-bloqueio"
+                                            title="{% if is_bloqueado %}Situação de Pagamento: Bloqueado{% else %}Verificar Bloqueio de Pagamento no RHNet{% endif %}"
+                                            onclick="verificarBloqueioIndividual({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                vinculo_id: '{{ p.vinculo_id if p.vinculo_id is defined else p.vinculo }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, this)">
+                                            <i class="bi bi-shield-lock-fill"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="rowEmpty">
+                                <td colspan="12" class="text-center py-4 text-muted">
+                                    Nenhum processo com status "Calculado" encontrado para esta referência.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_lancar_acerto', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos_ajustar_lp.gefop_lancar_acerto', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+<!-- Passa os templates do banco para o JavaScript -->
+<script>
+    const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+</script>
+
+{% include 'sistema_de_cadastro_de_processos/gefop/lancar_acerto/_modal_visualizar_acerto/_modal_visualizar_acerto.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/lancar_acerto/_scripts.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/lancar_acerto/_modal_visualizar_acerto/_scripts.html' ignore missing %}
+
+{% endblock %}

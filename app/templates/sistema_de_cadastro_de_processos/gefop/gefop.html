@@ -24,6 +24,18 @@
     .table-hover .row-concluido:hover > th {
         background-color: #dee2e6 !important;
     }
+    tr.row-bloqueado,
+    tr.row-bloqueado > td,
+    tr.row-bloqueado > th {
+        background-color: #ffe5e5 !important;
+    }
+    tr.row-bloqueado > td:first-child {
+        border-left: 4px solid #dc3545 !important;
+    }
+    .table-hover tr.row-bloqueado:hover > td,
+    .table-hover tr.row-bloqueado:hover > th {
+        background-color: #ffd6d6 !important;
+    }
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO GEFOP</h1>
@@ -42,7 +54,7 @@
                 <!-- 2. CENTRO: BARRA DE BUSCA -->
                 <div class="flex-grow-1 d-flex justify-content-center">
                     <div style="width: 100%; max-width: 1100px;">
-                        <form action="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', **request.args) }}" method="GET">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
 
                                 <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
@@ -72,38 +84,38 @@
                                     <ul class="dropdown-menu p-2 shadow" aria-labelledby="dropdownStatus" style="min-width: 220px; max-height: 400px; overflow-y: auto;">
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="todos" id="statusTodos" {% if 'todos' in status or not status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="todos" id="statusTodos" {% if 'todos' in status or not status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusTodos">Todos Status</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="novos" id="statusNovos" {% if 'novos' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="novos" id="statusNovos" {% if 'novos' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100 fw-bold text-info" for="statusNovos">Apenas Novos</label>
                                             </div>
                                         </li>
                                         <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="pendentes" id="statusPendentes" {% if 'pendentes' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="pendentes" id="statusPendentes" {% if 'pendentes' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusPendentes">Pendentes</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="calculado" id="statusCalculado" {% if 'calculado' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="calculado" id="statusCalculado" {% if 'calculado' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusCalculado">Calculado</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="lancado_rhnet" id="statusLancado" {% if 'lancado_rhnet' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="lancado_rhnet" id="statusLancado" {% if 'lancado_rhnet' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusLancado">Lançado RHnet</label>
                                             </div>
                                         </li>
                                         <li>
                                             <div class="form-check">
-                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="enviado_goiasprev" id="statusEnviado" {% if 'enviado_goiasprev' in status %}checked{% endif %}>
+                                                <input class="form-check-input status-filtro-cb form-checkbox-status" type="checkbox" name="status" value="enviado_goiasprev" id="statusEnviado" {% if 'enviado_goiasprev' in status %}checked{% endif %}>
                                                 <label class="form-check-label w-100" for="statusEnviado">Enviado Goiasprev</label>
                                             </div>
                                         </li>
@@ -112,6 +124,9 @@
 
                                 <button type="button" class="btn btn-success ms-2 text-nowrap fw-bold shadow-sm" id="btnExecutarLoteFinalizar" title="Finalizar todos os processos que já foram lançados no RHnet">
                                     <i class="bi bi-play-circle-fill me-1"></i> Executar Lote (RHnet)
+                                </button>
+                                <button type="button" class="btn btn-success ms-2 text-nowrap fw-bold shadow-sm" id="btnExecutarLoteContraCheque" title="Buscar, em lote, todos os contracheques marcados ou em lote e salvar na pasta Z.">
+                                    <i class="bi bi-play-circle-fill me-1"></i> Executar Lote (Contracheque)
                                 </button>
 
                                 {% if tem_processo_novo %}
@@ -153,15 +168,21 @@
                         </thead>
                         <tbody>
                             {% for p in processos %}
+                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'enviado_goiasprev' %}row-concluido{% elif p.status == 'concluido' %}row-concluido{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                            <tr class="{% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'enviado_goiasprev' %}row-concluido{% elif p.status == 'concluido' %}row-concluido{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}" {% if p.status != 'lancado_rhnet' %}disabled{% endif %}>
                                 </td>
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
-                                    <div class="fw-bold">{{ p.servidor_nome }}</div>
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <span class="fw-bold">{{ p.servidor_nome }}</span>
+                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
+                                        </span>
+                                    </div>
                                     <small class="text-muted">{{ p.servidor_cpf }}</small>
                                 </td>
                                 <td>
@@ -207,6 +228,14 @@
                                         {% endif %}
 
                                         <!-- BOTÃO 1: CALCULADO -->
+                                        <button type="button" class="btn btn-sm btn-danger py-0 shadow-sm" 
+                                            title="" 
+                                            onclick="carregar_pdf_contracheque(event)" 
+                                            >
+                                            <i class="bi bi-file-pdf"></i>
+                                        </button>
+
+                                        <!-- BOTÃO 1: CALCULADO -->
                                         <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" 
                                             title="Marcar como Calculado" 
                                             onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
@@ -232,6 +261,7 @@
 
                                     </div>
                                 </td>
+                                <td hidden>{{ p.dt_inicio_vinculo }}</td>
                             </tr>
                             {% else %}
                             <tr id="rowEmpty">
@@ -251,13 +281,15 @@
     {% if pages == 0 %}
         {% set pages = 1 %}
     {% endif %}
+    <input id="pagina_atual" type="hidden" value="{{ page }}">
+    <input id="pagina_totais" type="hidden" value="{{ pages }}">
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_processos', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -265,7 +297,7 @@
 
     {# --- BOTÕES DE AÇÃO INFERIORES --- #}
     <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
             <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
             <span>Voltar</span>
         </a>
@@ -277,5 +309,6 @@
 </script>
 
 {% include 'sistema_de_cadastro_de_processos/gefop/_scripts.html' ignore missing %}
+{% include 'sistema_de_cadastro_de_processos/gefop/_modal_visualizar_pdf.html' %}
 
 {% endblock %}

@@ -54,10 +54,8 @@ padding: 0 20px 60px;
 margin-top: 60px;
 }
 
-/* O layout base envolve o conteúdo num .container do Bootstrap, que trava a
-   largura em 1140px (1320px em telas xxl). Como estas tabelas têm muitas
-   colunas, ampliamos o container — o override vale só para as páginas que
-   carregam esta folha de estilo. */
+/* O .container do Bootstrap no layout base trava a largura em 1140px; as tabelas
+   têm muitas colunas, e o override vale só nas páginas que carregam este CSS. */
 .container{
 max-width: min(1560px, 96vw);
 }
@@ -65,9 +63,8 @@ max-width: min(1560px, 96vw);
 .panel{
 width:100%;
 max-width: 1560px;
-/* O <main> do layout base é flex-column (Bootstrap usa !important), então o
-   justify-content não centraliza na horizontal. As margens automáticas
-   centralizam o painel em qualquer um dos dois contextos. */
+/* O <main> do layout base é flex-column (!important do Bootstrap): as margens
+   automáticas centralizam o painel na horizontal. */
 margin-inline: auto;
 background: var(--surface);
 border-radius: var(--radius-lg);
@@ -111,6 +108,12 @@ border-bottom: 1px solid var(--border);
 margin-bottom: 18px;
 }
 
+/* Toolbar com rótulo em cima de selects: a busca e os outros selects descem para a linha dos selects do grupo */
+.toolbar--com-rotulo,
+.toolbar--com-rotulo .toolbar-actions{
+align-items: flex-end;
+}
+
 .select-wrap{
 position: relative;
 }
@@ -148,6 +151,25 @@ border-right:2px solid var(--text-secondary);
 border-bottom:2px solid var(--text-secondary);
 transform: translateY(-65%) rotate(45deg);
 pointer-events:none;
+}
+
+/* Grupo de selects com um rótulo em cima (o período aquisitivo do Consultar Férias) */
+.filtro-grupo{
+display:flex;
+flex-direction:column;
+gap: 6px;
+}
+
+.filtro-grupo__rotulo{
+font-size: 12px;
+font-weight: 600;
+color: var(--text-secondary);
+padding-left: 14px;
+}
+
+.filtro-grupo__selects{
+display:flex;
+gap: 12px;
 }
 
 .search-wrap{
@@ -241,9 +263,8 @@ box-shadow: none;
 }
 .btn-toolbar--ghost:hover{ background: #EEF1F7; }
 
-/* Variante verde sólida — "Cadastrar processo". O verde é o mesmo do design
-   system, mas na tabela ele aparece só como fundo suave (.row-btn--cadastrar);
-   aqui vem preenchido, para o botão da toolbar não se confundir com eles. */
+/* Variante verde sólida — "Cadastrar férias". Na tabela o verde é só fundo suave
+   (.row-btn--cadastrar); aqui vem preenchido, para não se confundir com eles. */
 .btn-toolbar--verde{
 background: var(--green-dark);
 color:#fff;
@@ -342,6 +363,39 @@ white-space: nowrap;
 thead th:first-child{ border-top-left-radius: var(--radius-sm); }
 thead th:last-child{ border-top-right-radius: var(--radius-sm); }
 
+/* Cabeçalho ordenável: o botão herda a tipografia do th, e a seta mostra a coluna e a direção da ordenação */
+.th-ordenar{
+display: inline-flex;
+align-items: center;
+gap: 4px;
+padding: 0;
+border: none;
+background: none;
+font: inherit;
+letter-spacing: inherit;
+text-transform: inherit;
+color: inherit;
+cursor: pointer;
+}
+
+.th-ordenar::after{
+content: "↕";
+opacity: .35;
+}
+
+th[aria-sort="ascending"] .th-ordenar::after{ content: "▲"; opacity: 1; }
+th[aria-sort="descending"] .th-ordenar::after{ content: "▼"; opacity: 1; }
+
+.th-ordenar:hover,
+th[aria-sort="ascending"] .th-ordenar,
+th[aria-sort="descending"] .th-ordenar{ color: var(--text-primary); }
+
+.th-ordenar:focus-visible{
+outline: 2px solid var(--accent);
+outline-offset: 2px;
+border-radius: 4px;
+}
+
 tbody td{
 padding: 14px 16px;
 font-size: 14px;
@@ -431,7 +485,7 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 .row-btn:active{ transform: scale(.97); }
 .row-btn svg{ width:15px; height:15px; }
 
-/* SEI — azul (abre o processo em outra aba) */
+/* SEI — azul (abre o processo numa janela pop-up) */
 .row-btn--sei{ background: var(--accent-soft); color: var(--accent-dark); }
 .row-btn--sei:hover{ background: #DCE6FF; }
 .row-btn--sei:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -479,10 +533,8 @@ background: #F7F8FB;
 border-bottom: 1px solid var(--border);
 }
 
-/* Cartões de largura igual, dividindo a faixa inteira entre si: com 3 parcelas
-   cada uma fica com um terço. O auto-fit descarta as trilhas vazias, então 1 ou
-   2 parcelas também ocupam todo o espaço em vez de deixarem um vão à direita.
-   Abaixo de 240px por cartão eles quebram para a linha de baixo. */
+/* Cartões de largura igual que dividem a faixa (auto-fit: 1 ou 2 parcelas também
+   ocupam tudo); abaixo de 240px por cartão, quebram para a linha de baixo. */
 .parcelas-grid{
 display:grid;
 grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -499,7 +551,7 @@ padding: 14px 16px;
 margin-top: 10px;
 }
 
-/* Cabeçalho do cartão: identificação à esquerda; dias e excluir à direita */
+/* Cabeçalho do cartão: identificação à esquerda e dias à direita */
 .parcela-card__topo{
 display:flex;
 align-items:center;
@@ -509,47 +561,6 @@ margin-bottom: 12px;
 padding-bottom: 10px;
 border-bottom: 1px solid var(--border);
 }
-
-/* Em cartão estreito o par "dias + excluir" desce inteiro para a 2ª linha */
-.parcela-card__acoes{
-display:flex;
-align-items:center;
-gap: 8px;
-flex-shrink:0;
-}
-
-/* Editar e excluir da parcela: só o ícone, redondos, sem rótulo — a identificação
-   do que será editado ou apagado é o próprio cartão em que eles estão. */
-.parcela-card__editar,
-.parcela-card__excluir{
-padding: 7px;
-border-radius: 50%;
-}
-.parcela-card__editar svg,
-.parcela-card__excluir svg{ width:14px; height:14px; }
-
-/* "Adicionar parcela": cartão tracejado no fim da faixa, no verde de "cadastrar".
-   É um <button>, então troca o fundo e a borda do cartão e centraliza ícone e rótulo.
-   A altura acompanha a dos cartões da mesma linha da grade. */
-.parcela-card--adicionar{
-display:flex;
-align-items:center;
-justify-content:center;
-gap: 8px;
-width: 100%;
-min-height: 96px;
-background: transparent;
-border: 1px dashed #BFEBD2;
-color: var(--green-dark);
-font-family: inherit;
-font-size: 13px;
-font-weight: 600;
-cursor:pointer;
-transition: background .15s ease, border-color .15s ease;
-}
-.parcela-card--adicionar:hover{ background: var(--green-soft); border-color: var(--green); }
-.parcela-card--adicionar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
-.parcela-card--adicionar svg{ width:16px; height:16px; }
 
 .parcela-card__titulo{
 font-size: 11.5px;
@@ -623,7 +634,6 @@ color: var(--text-secondary);
 .row-btn--excluir{ background: var(--rejected-bg); color: var(--rejected-text); }
 .row-btn--excluir:hover{ background: #FBD5D5; }
 .row-btn--excluir:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--rejected-bg); }
-.row-btn--excluir:disabled{ opacity:.6; cursor: progress; }
 
 /* Texto do modal de confirmação das automações */
 .confirmacao-texto{
@@ -754,7 +764,7 @@ transition: background .15s ease, transform .1s ease;
   margin-bottom: 14px;
 }
 
-yout base, que são do Bootstrap */
+/* Rótulos dos campos dos modais: o .custom-modal no seletor vence as regras do .form-label do layout base, que são do Bootstrap */
 .custom-modal .form-label {
   display: block;
   font-size: 13px;
@@ -837,20 +847,16 @@ yout base, que são do Bootstrap */
    escolhe a sua cor pelas variáveis --cabecalho-* e --secao-*.
    ========================================================================== */
 .custom-modal--colorido {
-  /* Faixa do cabeçalho e cor das seções. O padrão é o azul do "Criar
-     processo"; os outros modais, e cada .section-block--* do cadastro,
-     definem a sua. */
+  /* Faixa do cabeçalho e cor das seções: o padrão é o azul do "Criar processo",
+     e os outros modais e cada .section-block--* definem a sua. */
   --cabecalho-inicio: var(--accent-dark);
   --cabecalho-fim: #4338CA;
   --secao-cor: var(--accent-dark);
   --secao-destaque: var(--accent);
   --secao-suave: var(--accent-soft);
 
-  /* Ícones dos textos que o script reescreve (hints, crítica e número da
-     parcela, lista de vínculos): um <svg> dentro deles seria apagado pelo
-     textContent ou pelo innerHTML, então o ícone vem do ::before, recortado
-     por máscara e pintado na cor do texto. Cada elemento escolhe o seu pela
-     variável --icone. */
+  /* Ícones dos textos que o script reescreve: um <svg> dentro deles seria apagado,
+     então o ícone vem do ::before, por máscara, escolhido pela variável --icone. */
   --icone-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='16' x2='12' y2='12'/%3E%3Cline x1='12' y1='8' x2='12.01' y2='8'/%3E%3C/svg%3E");
   --icone-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/%3E%3Cpolyline points='22 4 12 14.01 9 11.01'/%3E%3C/svg%3E");
   --icone-erro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E");
@@ -957,9 +963,8 @@ yout base, que são do Bootstrap */
 .custom-modal--colorido .cp-badge--ok { --icone: var(--icone-ok); }
 .custom-modal--colorido .cp-badge--pendente { --icone: var(--icone-pendente); }
 
-/* Hints viram faixas com ícone: informação na cor da seção, sucesso em verde e
-   erro em vermelho. Vazios não ocupam espaço, mas continuam na tela para o
-   aria-live anunciar a próxima mensagem. */
+/* Hints viram faixas com ícone (informação na cor da seção, sucesso em verde, erro
+   em vermelho). Vazios não ocupam espaço, mas ficam na tela para o aria-live. */
 .custom-modal--colorido .form-hint {
   --icone: var(--icone-info);
   display: flex;
@@ -1126,10 +1131,8 @@ yout base, que são do Bootstrap */
   gap: 16px;
 }
 
-/* Seções do modal de cadastro (Servidor / Aquisitivo / Observação / Gozo):
-   cartão branco com uma faixa de cabeçalho. A cor vem das variáveis
-   --secao-*, uma por modificador: --secao-cor nos textos, --secao-destaque
-   no ícone e no foco, --secao-suave nos fundos. */
+/* Seções do modal de cadastro: cartão branco com faixa de cabeçalho, na cor das
+   variáveis --secao-* de cada modificador (textos, ícone e foco, fundos). */
 .section-block {
   background: var(--surface);
   padding: 0 16px 16px;
@@ -1307,8 +1310,7 @@ yout base, que são do Bootstrap */
 
 /* Documento SEI do pedido, abaixo das datas. O hint vazio não reserva altura,
    senão cada parcela ganharia uma faixa em branco. */
-.parcela-documento,
-.parcela-referencia { margin-top: 8px; }
+.parcela-documento { margin-top: 8px; }
 .parcela-documento .form-hint { min-height: 0; margin-top: 4px; }
 .parcela-documento .form-hint:empty { margin-top: 0; }
 
@@ -1325,8 +1327,7 @@ yout base, que são do Bootstrap */
   letter-spacing: 0;
 }
 
-/* "Adicionar parcela": botão tracejado no verde do gozo, na largura da seção,
-   como o cartão de adicionar da consulta de férias */
+/* "Adicionar parcela": botão tracejado no verde do gozo, na largura da seção */
 .btn-adicionar-parcela {
   display: flex;
   align-items: center;
@@ -1352,47 +1353,10 @@ yout base, que são do Bootstrap */
 .btn-adicionar-parcela[hidden] { display: none; }
 
 /* ==========================================================================
-   Modal da parcela (consulta de férias) — editar ou adicionar uma parcela
-   ========================================================================== */
-/* 640px comportam INÍCIO, DIAS e FIM na mesma linha do cartão */
-.custom-modal.custom-modal--parcela {
-  max-width: 640px;
-}
-
-/* Servidor, processo e período aquisitivo de quem é a parcela, acima do cartão */
-.parcela-modal__contexto {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0 0 4px;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-.parcela-modal__contexto strong { color: var(--text-primary); }
-
-/* Os campos podem encolher para caber no cartão, como nas parcelas do cadastro;
-   os rótulos não, senão "DOCUMENTO SEI" quebra em duas linhas. */
-.parcela-card--modal .periodo-inputs,
-.parcela-card--modal .inline-field,
-.parcela-card--modal .inline-field input { min-width: 0; }
-.parcela-card--modal .inline-field label { white-space: nowrap; }
-
-/* A crítica fica numa linha própria, abaixo do cartão, em vez de colada a um título.
-   O display:block vence o [hidden] do navegador. */
-.parcela-modal__aviso {
-  display: block;
-  width: fit-content;
-  margin: 12px 0 0;
-}
-.parcela-modal__aviso[hidden] { display: none; }
-
-/* ==========================================================================
    Modal "Criar processo" — lista de vínculos do servidor
    ========================================================================== */
-/* Lista de vínculos: ocupa a largura inteira do modal (rompe o padding lateral
-   de 22px do .modal-body) e distribui os itens em colunas — dois lado a lado
-   quando couber, em vez de empilhados dentro de uma caixa com rolagem própria.
-   Quem rola, quando a lista cresce, é o .modal-body. */
+/* Lista de vínculos na largura inteira do modal (rompe o padding de 22px do
+   .modal-body), em colunas; quem rola, quando ela cresce, é o .modal-body. */
 .criar-processo-resultado{
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

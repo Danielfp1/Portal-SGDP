@@ -54,12 +54,100 @@
         display: block;
         margin-top: 2px;
     }
+    
+    .btn-loading {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        pointer-events: none;
+    }
 </style>
 
 <div class="container my-3 my-md-5 px-2 px-md-3" style="max-width: 900px;">
     <h3 class="text-center fw-bold mb-3 mb-md-4 text-primary-emphasis">
         NOVA SOLICITAÇÃO DE ATESTADO
     </h3>
+    
+    <div name="dados_servidor" class="card bg-light shadow mb-4 border-0">
+        <div class="card-body p-3">
+            {% if vinculos_usuario and vinculos_usuario|length > 0 %}
+        
+            <!-- Cabeçalho -->
+            <div class="d-flex align-items-center mb-3">
+                <div>
+                    <div class="text-uppercase text-muted fw-semibold small">
+                        Servidor(a)
+                    </div>
+                    <h6 class="fw-semibold mb-0">
+                        {{ vinculos_usuario[0]['nome_servidor'] }}
+                    </h6>
+                </div>
+            </div>
+        
+            <hr class="my-2">
+        
+            <!-- Vínculos -->
+            <div class="d-flex flex-column gap-2">
+                {% for vinculo in vinculos_usuario %}
+                <div class="border rounded-3 p-3 bg-light-subtle">
+                
+                    <!-- Vínculo -->
+                    <div class="row g-2">
+                        <div class="col-12 col-lg-4">
+                            <div class="d-flex align-items-start mb-3">
+                                <i class="bi bi-person-badge text-primary me-2"></i>
+                                <div>
+                                    <div class="text-muted small">Cargo do vínculo</div>
+                                    <div class="fw-semibold pe-3">{{ vinculo['cargo_descricao'] }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-lg-8">
+                            <!-- Modulações -->
+                            {% for modulacao in vinculo['modulacoes'] %}
+                                <div class="row g-2 mb-2">
+                                
+                                    <div class="col-12 col-lg-7">
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-building text-secondary me-2"></i>
+                                            <div>
+                                                <div class="text-muted small">Unidade</div>
+                                                <div class="fw-semibold small">{{ modulacao['unidade_lotacao'] }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                
+                                    <div class="col-12 col-lg-5">
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-briefcase text-secondary me-2"></i>
+                                            <div>
+                                                <div class="text-muted small">Função</div>
+                                            
+                                                {% if modulacao['funcoes'] %}
+                                                    {% for funcao in modulacao['funcoes'] %}
+                                                        <div class="fw-semibold small">{{ funcao['funcao'] }}</div>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <div class="text-muted">—</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    
+                </div>
+                {% endfor %}
+            </div>
+        
+            {% endif %}
+        </div>
+    </div>
 
     <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" enctype="multipart/form-data" id="form-principal">
         
@@ -182,6 +270,7 @@
                 </div>
 
                 <div id="div_alerta" class="col-12"></div>
+                <div id="div_mesma-data" class="col-12"></div>
             </div>
 
             <hr class="my-3 my-md-4 text-muted">
@@ -189,7 +278,7 @@
             <!-- Profissional de Saúde -->
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
-                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
+                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional da Saúde</label>
                     <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" required>
 
                     <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
@@ -201,7 +290,7 @@
                 </div>
             
                 <div class="col-12 col-md-6">
-                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
+                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Número do Registro no Conselho (CRM, CRO...)</label>
                     <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" required>
 
                     <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
@@ -247,6 +336,12 @@
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
                     </div>
+                    <!-- Botão de Pré-visualização (Invisível até selecionar o arquivo) -->
+                    <div id="preview-container-atestado" class="mt-2" style="display: none;">
+                        <button type="button" id="btn-preview-atestado" class="btn btn-sm btn-outline-primary w-100">
+                            <i class="bi bi-eye-fill me-1"></i> Conferir documento anexado
+                        </button>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
@@ -260,6 +355,12 @@
                             <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um arquivo</span>
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
+                    </div>
+                    <!-- Botão de Pré-visualização para Parentesco -->
+                    <div id="preview-container-parentesco" class="mt-2" style="display: none;">
+                        <button type="button" id="btn-preview-parentesco" class="btn btn-sm btn-outline-primary w-100">
+                            <i class="bi bi-eye-fill me-1"></i> Conferir comprovante anexado
+                        </button>
                     </div>
                 </div>
             </div>

@@ -3,9 +3,6 @@
  *  1. Estado
  * ========================================================================= */
 
-// Os botões da tela vêm do servidor, que é quem decide qual etapa cada um roda.
-const etapas = {{ etapas | tojson }};
-
 // Ação aguardando a confirmação no modal.
 let acaoPendente = '';
 
@@ -33,16 +30,16 @@ function fecharModalConfirmacao() {
  * Antes, a etapa do RHNet confere a credencial do Expresso e a que põe documento no bloco confere o bloco no SEI.
  */
 async function abrirModalConfirmacao(acao) {
-    const etapa = etapas[acao];
+    const { rotulo, verbo } = botaoDaAcao(acao).dataset;
     const aptas = elegiveis(acao).length;
     const ignoradas = selecionadas().length - aptas;
     if (aptas === 0) return;
 
-    if (etapa.lote && !await getCredentials('Expresso')) return;
+    if (acao === 'rhnet' && !await getCredentials('Expresso')) return;
 
     let textoBloco = '';
 
-    if (etapa.exige_bloco) {
+    if (exigeBloco(acao)) {
         const botao = botaoDaAcao(acao);
         const conteudoOriginal = botao.innerHTML;
 
@@ -56,7 +53,7 @@ async function abrirModalConfirmacao(acao) {
 
         const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
         if (erro) {
-            abrirModalResumo(etapa.rotulo, erro, 'error', []);
+            abrirResumoEtapa(rotulo, erro, 'error', []);
             return;
         }
 
@@ -65,8 +62,8 @@ async function abrirModalConfirmacao(acao) {
         pintarEstadoDoBloco(bloco);
 
         if (!bloco.recebe_documentos) {
-            const dica = bloco.estado === 'D' ? ` Cancele a disponibilização em "Ver bloco" antes de ${etapa.verbo.toLowerCase()}.` : '';
-            abrirModalResumo(etapa.rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
+            const dica = bloco.estado === 'D' ? ` Cancele a disponibilização em "Ver bloco" antes de ${verbo.toLowerCase()}.` : '';
+            abrirResumoEtapa(rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
             return;
         }
 
@@ -75,14 +72,20 @@ async function abrirModalConfirmacao(acao) {
 
     acaoPendente = acao;
 
-    el('confirmacaoTitulo').textContent = etapa.rotulo.toUpperCase();
+    // A lixeira só age na parcela de vínculo encerrado ou sem lotação que ainda não tem documento no SEI.
+    const motivoIgnoradas = acao === 'excluir'
+        ? `não ${ignoradas > 1 ? 'podem' : 'pode'} ser excluída${ignoradas > 1 ? 's' : ''} por aqui`
+        : `${ignoradas > 1 ? 'estão' : 'está'} em outra etapa`;
+
+    el('confirmacaoTitulo').textContent = rotulo.toUpperCase();
     el('confirmacaoTexto').textContent =
-        `${etapa.verbo} de ${aptas} solicita${aptas > 1 ? 'ções' : 'ção'}?`
+        `${verbo} de ${aptas} solicita${aptas > 1 ? 'ções' : 'ção'}?`
         + (ignoradas > 0
-            ? ` ${ignoradas} selecionada${ignoradas > 1 ? 's estão' : ' está'} em outra etapa e ser${ignoradas > 1 ? 'ão' : 'á'} ignorada${ignoradas > 1 ? 's' : ''}.`
+            ? ` ${ignoradas} selecionada${ignoradas > 1 ? 's' : ''} ${motivoIgnoradas} e ser${ignoradas > 1 ? 'ão' : 'á'} ignorada${ignoradas > 1 ? 's' : ''}.`
             : '')
+        + (acao === 'excluir' ? ` ${aptas > 1 ? 'As excluídas saem' : 'A excluída sai'} da esteira e fica${aptas > 1 ? 'm' : ''} como "Excluído".` : '')
         + textoBloco;
-    el('btnConfirmarAcao').textContent = etapa.rotulo;
+    el('btnConfirmarAcao').textContent = rotulo;
 
     alternarOverlay('modalConfirmacaoOverlay', true);
 }
@@ -91,16 +94,15 @@ async function abrirModalConfirmacao(acao) {
  *  Modal de resumo
  * ------------------------------------------------------------------------- */
 
-function fecharModalResumo() {
+function fecharResumoEtapa() {
     alternarOverlay('modalResumoOverlay', false);
 }
 
 /**
- * Mostra o desfecho da etapa: os totais e, quando houver, uma linha por
- * solicitação que não avançou. Serve também para o impedimento que barra o
- * lote antes de começar, quando a lista vem vazia.
+ * Mostra o desfecho da etapa: os totais e uma linha por solicitação que não avançou. Serve também para o
+ * impedimento que barra o lote antes de começar, com a lista vazia.
  */
-function abrirModalResumo(titulo, texto, estado, ocorrencias) {
+function abrirResumoEtapa(titulo, texto, estado, ocorrencias) {
     el('resumoTitulo').textContent = titulo.toUpperCase();
     definirHint('resumoTotais', texto, estado);
 
@@ -135,17 +137,8 @@ async function abrirModalBloco() {
     definirHint('hintBloco', 'Consultando o bloco no SEI…', 'loading');
     alternarOverlay('modalBlocoOverlay', true);
 
-    const resultado = await consultarBloco(id);
-    const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
-
-    if (erro) {
-        definirHint('hintBloco', erro, 'error');
-        return;
-    }
-
-    definirHint('hintBloco', '', '');
-    preencherModalBloco(resultado.data.bloco);
-    pintarEstadoDoBloco(resultado.data.bloco);
+    const erro = await recarregarModalBloco();
+    definirHint('hintBloco', erro || '', erro ? 'error' : '');
 }
 
 /** Escreve o resumo nos campos do modal; null limpa os campos para o carregamento. */
@@ -201,7 +194,7 @@ function pintarEstadoDoBloco(bloco) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Seleção e atualização das linhas
+ *  Seleção das linhas
  * ------------------------------------------------------------------------- */
 
 function linhas() {
@@ -212,9 +205,14 @@ function selecionadas() {
     return linhas().filter((tr) => tr.querySelector('.selecao-linha')?.checked);
 }
 
-/** Linhas marcadas que estão em um dos status exigidos pela ação (a verificação atende concessão e despacho). */
+/** Linhas marcadas em que o botão age: a API manda, em cada linha, os botões que valem para o status dela. */
 function elegiveis(acao) {
-    return selecionadas().filter((tr) => etapas[acao].exige.includes(tr.dataset.status));
+    return selecionadas().filter((tr) => tr.dataset.acoes.split(' ').includes(acao));
+}
+
+/** A concessão e o despacho vão para um bloco de assinatura, escolhido no topo da tela. */
+function exigeBloco(acao) {
+    return acao === 'concessao' || acao === 'despacho';
 }
 
 /** Número do bloco escolhido no select, ou '' sem escolha. */
@@ -245,7 +243,7 @@ function atualizarSelecao() {
 
     document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
         const acao = botao.dataset.acao;
-        const blocoErrado = etapas[acao].exige_bloco && documentoDoBloco !== acao;
+        const blocoErrado = exigeBloco(acao) && documentoDoBloco !== acao;
         const inativo = elegiveis(acao).length === 0 || blocoErrado;
         botao.disabled = inativo;
         // Estado próprio: o :disabled do design system usa cursor de carregamento.
@@ -253,7 +251,7 @@ function atualizarSelecao() {
         // O botão fica cinza sem sumir: o título diz que falta escolher o bloco da etapa.
         botao.title = blocoErrado
             ? 'Escolha no topo da tela o bloco de assinatura desta etapa.'
-            : `${etapas[acao].verbo} das solicitações selecionadas`;
+            : `${botao.dataset.verbo} das solicitações selecionadas`;
     });
 
     const verBloco = el('btnInfoBloco');
@@ -273,51 +271,13 @@ function travarTela(travado) {
     if (!travado) atualizarSelecao();
 }
 
-/** Redesenha as células das etapas e o badge de status da linha com o resultado que o servidor devolveu. */
-function atualizarLinha(tr, resultado) {
-    const automacoes = resultado.automacoes || {};
-
-    // A mesma célula da macro celula_etapa do template: "-", ou a mensagem em verde ou vermelho, com o
-    // "assinado", o aviso e o erro, quando houver.
-    ['concessao', 'despacho', 'encaminhamento', 'rhnet'].forEach((campo) => {
-        const celula = tr.querySelector(`[data-celula="${campo}"]`);
-        const dados = automacoes[campo];
-        if (!celula) return;
-
-        if (!dados) {
-            celula.innerHTML = '<span class="etapa-vazia">-</span>';
-            return;
-        }
-
-        const classe = dados.situacao === 'erro' ? 'etapa--erro' : 'etapa--ok';
-        const partes = [`<span class="etapa ${classe}" title="${escaparHtml(dados.mensagem)}">${escaparHtml(dados.mensagem)}</span>`];
-
-        if (dados.assinada_em) partes.push('<span class="etapa etapa--ok">· assinado</span>');
-        if (dados.aviso) partes.push(`<span class="etapa etapa--aviso" title="${escaparHtml(dados.aviso)}">${escaparHtml(dados.aviso)}</span>`);
-        if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
-
-        celula.innerHTML = partes.join(' ');
-    });
-
-    if (!resultado.status) return;
-
-    tr.dataset.status = resultado.status;
-    const badge = tr.querySelector('[data-celula="status"] .badge');
-    if (badge) {
-        badge.className = `badge ${resultado.status === 'concluido' ? 'aprovado' : 'pendente'}`;
-        // O rótulo do status vem pronto do servidor, junto do resultado da etapa.
-        badge.textContent = resultado.rotulo || resultado.status;
-    }
-}
-
 /* ---------------------------------------------------------------------------
  *  Ordenação da tabela
  * ------------------------------------------------------------------------- */
 
 /**
- * Ordena as linhas pela coluna. Sem direção, clicar na coluna já ordenada inverte e clicar em outra
- * começa de A a Z. O empate fica na ordem da esteira, a que a API devolveu. A ordem da tela não muda a
- * do lote do RHNet, que o servidor refaz pela esteira.
+ * Ordena as linhas pela coluna: sem direção, a coluna já ordenada inverte e outra começa de A a Z. A extemporânea fica
+ * no topo e o empate segue a ordem da esteira; o lote do RHNet não muda, porque o servidor o refaz pela esteira.
  */
 function ordenarTabela(coluna, direcao) {
     const th = document.querySelector(`thead th[data-coluna="${coluna}"]`);
@@ -333,7 +293,8 @@ function ordenarTabela(coluna, direcao) {
         if (th.dataset.tipo === 'status') {
             return [
                 'aguardando_concessao', 'aguardando_assinatura_concessao', 'aguardando_despacho',
-                'aguardando_assinatura_despacho', 'aguardando_encaminhamento', 'aguardando_rhnet', 'concluido'
+                'aguardando_assinatura_despacho', 'aguardando_atribuicao', 'aguardando_sead',
+                'aguardando_encaminhamento_e_rhnet', 'aguardando_encaminhamento', 'aguardando_rhnet', 'concluido'
             ].indexOf(tr.dataset.status);
         }
 
@@ -350,10 +311,14 @@ function ordenarTabela(coluna, direcao) {
         return sinal * a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
     };
 
+    // A extemporânea vem antes, nas duas direções; dentro de cada grupo vale a coluna.
     const corpo = el('tableBody');
     linhas()
         .map((tr) => ({ tr, valor: valorDe(tr) }))
-        .sort((a, b) => comparar(a.valor, b.valor) || Number(a.tr.dataset.ordem) - Number(b.tr.dataset.ordem))
+        .sort((a, b) =>
+            Number(b.tr.dataset.extemporanea) - Number(a.tr.dataset.extemporanea)
+            || comparar(a.valor, b.valor)
+            || Number(a.tr.dataset.ordem) - Number(b.tr.dataset.ordem))
         .forEach(({ tr }) => corpo.appendChild(tr));
 
     document.querySelectorAll('thead th[data-coluna]').forEach((cabecalho) => {
@@ -380,7 +345,18 @@ function botaoDaAcao(acao) {
 
 /** Resumo do bloco de assinatura no SEI: tipo, estado, unidades e documentos. */
 function consultarBloco(id) {
-    return pedirJson(`/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(id)}`);
+    return pedirJson(`/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(id)}/consultar`, { method: 'POST' });
+}
+
+/** Consulta o bloco do modal no SEI e o redesenha. Devolve a mensagem de erro, ou null quando deu certo. */
+async function recarregarModalBloco() {
+    const resultado = await consultarBloco(blocoSelecionado());
+    const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
+    if (erro) return erro;
+
+    preencherModalBloco(resultado.data.bloco);
+    pintarEstadoDoBloco(resultado.data.bloco);
+    return null;
 }
 
 /** Lê o estado do bloco escolhido e o reflete na toolbar; falha do SEI só deixa o selo apagado. */
@@ -415,12 +391,7 @@ async function alterarDisponibilidadeBloco() {
     }
 
     // Sem a releitura, o estado exibido ficou velho: esconde o botão para não repetir a operação.
-    if (resultado.data.bloco) {
-        preencherModalBloco(resultado.data.bloco);
-        pintarEstadoDoBloco(resultado.data.bloco);
-    } else {
-        botao.hidden = true;
-    }
+    if (await recarregarModalBloco()) botao.hidden = true;
 
     definirHint('hintBloco', resultado.data.message, 'ok');
 }
@@ -442,13 +413,8 @@ async function retirarAssinadosDoBloco() {
     );
     const erro = erroDe(resultado, 'Não foi possível retirar os documentos assinados do bloco');
 
-    // Mesmo quando parte das retiradas falha, o resumo novo vem junto e o modal se redesenha.
-    if (resultado.data?.bloco) {
-        preencherModalBloco(resultado.data.bloco);
-        pintarEstadoDoBloco(resultado.data.bloco);
-    } else {
-        botoes.forEach((botao) => { botao.disabled = false; });
-    }
+    // Mesmo quando parte das retiradas falha, o modal se redesenha com o bloco relido no SEI.
+    if (await recarregarModalBloco()) botoes.forEach((botao) => { botao.disabled = false; });
 
     definirHint('hintBloco', erro || resultado.data.message, erro ? 'error' : 'ok');
 }
@@ -458,19 +424,17 @@ async function retirarAssinadosDoBloco() {
  * ------------------------------------------------------------------------- */
 
 /**
- * Executa a etapa nas linhas elegíveis e atualiza cada linha com o resultado.
- *
- * As etapas do SEI vão uma requisição por solicitação, porque cada uma demora e
- * a tela mostra o progresso. A etapa de lote vai numa requisição só, porque
- * abre um Chrome para todas as parcelas de uma vez.
+ * Executa a etapa nas linhas elegíveis e atualiza cada uma. As etapas do SEI vão uma requisição por solicitação, para
+ * a tela mostrar o progresso; o RHNet vai num lote só, porque abre um Chrome para todas as parcelas.
  */
 async function executarAcao(acao) {
-    const etapa = etapas[acao];
     const alvos = elegiveis(acao);
     const bloco = blocoSelecionado();
     if (alvos.length === 0) return;
 
     const botao = botaoDaAcao(acao);
+    const { rotulo } = botao.dataset;
+    const lote = acao === 'rhnet';
     const conteudoOriginal = botao.innerHTML;
 
     // A página inteira trava até o resumo, para não disparar outra etapa no meio do lote.
@@ -479,17 +443,17 @@ async function executarAcao(acao) {
     const totais = { sucesso: 0, pendente: 0, erro: 0, ignorado: 0 };
     const mensagensDeErro = [];
 
-    // A etapa de lote manda todas as linhas juntas; as demais, uma linha por requisição.
-    const grupos = etapa.lote ? [alvos] : alvos.map((tr) => [tr]);
+    // O lote manda todas as linhas juntas; as demais etapas, uma linha por requisição.
+    const grupos = lote ? [alvos] : alvos.map((tr) => [tr]);
 
     try {
         for (const [indice, grupo] of grupos.entries()) {
-            botao.innerHTML = etapa.lote
-                ? `<span>${escaparHtml(etapa.rotulo)}: ${alvos.length} solicita${alvos.length > 1 ? 'ções' : 'ção'}…</span>`
-                : `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${grupos.length}…</span>`;
+            botao.innerHTML = lote
+                ? `<span>${escaparHtml(rotulo)}: ${alvos.length} solicita${alvos.length > 1 ? 'ções' : 'ção'}…</span>`
+                : `<span>${escaparHtml(rotulo)} ${indice + 1} de ${grupos.length}…</span>`;
 
             const corpo = { ids: grupo.map((tr) => Number(tr.dataset.id)) };
-            if (etapa.exige_bloco) corpo.bloco = Number(bloco);
+            if (exigeBloco(acao)) corpo.bloco = Number(bloco);
 
             const resposta = await pedirJson(`/sistema_de_ferias/automacoes/${acao}`, {
                 method: 'POST',
@@ -508,12 +472,23 @@ async function executarAcao(acao) {
 
                 totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
 
-                if (!erro) atualizarLinha(tr, resultado);
+                // A linha troca as células pelas que o servidor renderizou com as macros da página, e o status e os
+                // botões dela pelos que a API decidiu.
+                if (!erro) {
+                    Object.entries(resultado.celulas || {}).forEach(([coluna, html]) => {
+                        const celula = tr.querySelector(`[data-celula="${coluna}"]`);
+                        if (celula) celula.innerHTML = html;
+                    });
+                    if (resultado.status) tr.dataset.status = resultado.status;
+                    if (resultado.acoes) tr.dataset.acoes = resultado.acoes.join(' ');
+                }
 
                 // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado. A tela não
                 // mostra o id: o resumo identifica a linha pelo processo e pelo servidor.
                 if (resultado.resultado === 'sucesso') {
                     tr.querySelector('.selecao-linha').checked = false;
+                    // A excluída saiu da esteira: a linha some da tabela.
+                    if (acao === 'excluir') tr.remove();
                 } else {
                     const texto = (coluna) => tr.querySelector(`[data-celula="${coluna}"]`)?.textContent.trim() || '-';
                     mensagensDeErro.push(`${texto('processo')} · ${texto('servidor')}: ${resultado.mensagem}`);
@@ -530,7 +505,7 @@ async function executarAcao(acao) {
 
     const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`
         + (totais.pendente ? ` ${totais.pendente} ainda pendente(s).` : '');
-    abrirModalResumo(etapa.rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
+    abrirResumoEtapa(rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
 }
 
 /* ===========================================================================
@@ -561,6 +536,11 @@ document.addEventListener('DOMContentLoaded', () => {
         botao.addEventListener('click', () => ordenarTabela(botao.closest('th').dataset.coluna));
     });
 
+    // Os nomes das colunas ficam logo abaixo da toolbar do bloco, que muda de altura quando quebra linha
+    const toolbarBloco = document.querySelector('.toolbar--bloco');
+    new ResizeObserver(() => toolbarBloco.parentElement.style.setProperty('--altura-toolbar', `${toolbarBloco.offsetHeight}px`))
+        .observe(toolbarBloco);
+
     document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
         botao.addEventListener('click', () => abrirModalConfirmacao(botao.dataset.acao));
     });
@@ -574,12 +554,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fechar clicando no fundo escurecido / ESC
     aoClicar('modalConfirmacaoOverlay', (e) => { if (e.target.id === 'modalConfirmacaoOverlay') fecharModalConfirmacao(); });
     aoClicar('modalBlocoOverlay', (e) => { if (e.target.id === 'modalBlocoOverlay') fecharModalBloco(); });
-    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharResumoEtapa(); });
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         if (el('modalConfirmacaoOverlay')?.classList.contains('open')) fecharModalConfirmacao();
         if (el('modalBlocoOverlay')?.classList.contains('open')) fecharModalBloco();
-        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharResumoEtapa();
     });
 
     // A página sempre abre em ordem alfabética do servidor; a ordem da esteira só desempata.

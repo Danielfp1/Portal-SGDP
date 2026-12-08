@@ -26,37 +26,21 @@ outline-offset: 2px;
 tbody tr.is-selecionada,
 tbody tr.is-selecionada:hover{ background: var(--accent-soft); }
 
-/* Cabeçalho ordenável: o botão herda a tipografia do th, e a seta mostra a coluna e a direção da ordenação */
-.th-ordenar{
-display: inline-flex;
-align-items: center;
-gap: 4px;
-padding: 0;
-border: none;
-background: none;
-font: inherit;
-letter-spacing: inherit;
-text-transform: inherit;
-color: inherit;
-cursor: pointer;
-}
+/* Painel mais largo que o das outras telas de férias, para as 12 colunas caberem.
+   Numa janela estreita demais, o painel cresce com a tabela e a página rola de lado */
+.container{ max-width: min(1720px, 96vw); }
+.panel{ max-width: 1720px; min-width: min-content; }
 
-.th-ordenar::after{
-content: "↕";
-opacity: .35;
-}
+/* Sem a rolagem lateral do design system: dentro dela o cabeçalho não acompanharia a rolagem da página */
+.table-wrap{ overflow: visible; }
 
-th[aria-sort="ascending"] .th-ordenar::after{ content: "▲"; opacity: 1; }
-th[aria-sort="descending"] .th-ordenar::after{ content: "▼"; opacity: 1; }
-
-.th-ordenar:hover,
-th[aria-sort="ascending"] .th-ordenar,
-th[aria-sort="descending"] .th-ordenar{ color: var(--text-primary); }
-
-.th-ordenar:focus-visible{
-outline: 2px solid var(--accent);
-outline-offset: 2px;
-border-radius: 4px;
+/* Nomes das colunas presos logo abaixo da toolbar do bloco, cuja altura o script põe em --altura-toolbar.
+   A linha de baixo vem do box-shadow, porque com border-collapse a borda não acompanha o sticky */
+thead th{
+position: sticky;
+top: var(--altura-toolbar, 0px);
+z-index: 1;
+box-shadow: inset 0 -1px 0 var(--border);
 }
 
 /* Status e etapas quebram linha, como no esboço, para caber em telas de 1366px */
@@ -76,8 +60,18 @@ font-size: 13px;
 .etapa--aviso{ color: var(--amber-text); display: block; }
 .etapa-vazia{ color: var(--text-muted); }
 
-/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda */
-.toolbar--bloco{ justify-content: flex-start; }
+/* Motivo do vínculo com erro, abaixo do número: quebra linha, para não alargar a coluna */
+.cell-vinculo .etapa{ white-space: normal; min-width: 110px; font-size: 12px; }
+
+/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda.
+   Fica presa no topo na rolagem, como a barra de ações no rodapé */
+.toolbar--bloco{
+justify-content: flex-start;
+position: sticky;
+top: 0;
+z-index: 1;
+background: var(--surface);
+}
 
 .toolbar-rotulo{
 font-size: 13px;
@@ -157,9 +151,8 @@ color: var(--text-primary);
 overflow-wrap: anywhere;
 }
 
-/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone
-   vem do ::before, conforme o data-operacao — o envio para disponibilizar, a
-   seta de desfazer para cancelar a disponibilização */
+/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone vem
+   do ::before, pelo data-operacao (envio para disponibilizar, seta para cancelar) */
 .btn-disponibilidade{ --icone: var(--icone-disponibilizar); }
 .btn-disponibilidade[data-operacao="cancelar_disponibilizacao"]{ --icone: var(--icone-cancelar-disponibilizacao); }
 
@@ -246,6 +239,12 @@ justify-content: center;
 gap: 12px;
 }
 
+/* Lixeira na terceira coluna, encostada na ponta direita, espelhando o Voltar */
+.barra-acoes__lixeira{
+grid-column: 3;
+justify-self: end;
+}
+
 .barra-acoes__voltar,
 .barra-acoes__voltar:hover{
 grid-column: 1;
@@ -258,6 +257,12 @@ text-decoration: none;
 .btn-toolbar--verde-claro{ background: #86EFAC; color: #14532D; }
 .btn-toolbar--verde-claro:hover{ background: #4ADE80; }
 .btn-toolbar--verde-claro:focus-visible{ box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* Lixeira: vermelha, porque tira as parcelas da esteira, e só com o ícone, na mesma altura das etapas */
+.btn-toolbar--vermelho{ background: var(--rejected-text); color: #fff; }
+.btn-toolbar--vermelho:hover{ background: #991B1B; }
+.btn-toolbar--vermelho:focus-visible{ box-shadow: 0 0 0 3px var(--rejected-bg); }
+.btn-toolbar--icone{ padding: 11px; }
 
 /* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
 .btn-toolbar.btn-toolbar--inativo:disabled{ cursor: not-allowed; }

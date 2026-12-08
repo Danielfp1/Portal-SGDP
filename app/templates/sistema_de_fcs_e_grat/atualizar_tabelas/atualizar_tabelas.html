@@ -91,8 +91,8 @@
                 const spinner = button.querySelector('.spinner-border');
                 const label = button.querySelector('.label-text');
 
-                // desabilita botão
-                button.disabled = true;
+                // desabilita todos os botões, para não disparar duas atualizações ao mesmo tempo
+                document.querySelectorAll('.btn-atualizar').forEach(botao => botao.disabled = true);
 
                 // troca texto
                 label.textContent = 'Atualizando...';

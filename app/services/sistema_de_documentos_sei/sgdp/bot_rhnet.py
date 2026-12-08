@@ -14,7 +14,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
 from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
-from app.utils.expresso_utils import clear, realizar_login_portal_antigo, send_keys, click
+from app.utils.expresso_utils import clear, send_keys, click
 from app.utils.rhnet_utils import acessar_rhnet
 from app.utils.selenium_utils import click_on_invisible_element
 
@@ -22,7 +22,8 @@ from selenium import webdriver
 from selenium.webdriver.chrome.service import Service as ChromeService
 from app.config.socketio import socketio
 import datetime
-from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
+
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
 
 def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
@@ -33,7 +34,7 @@ def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     ano_fim = None
     
     try:
-        if not realizar_login_rhn(driver):
+        if not realizar_login(driver):
         # if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             # CORREÇÃO: 4 Nones
@@ -73,54 +74,6 @@ def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
         
     # RETORNO FINAL: Garantindo que as 4 variáveis sejam retornadas no sucesso
     return download_folder_extracted, filename, ano_ini, ano_fim
-
-def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
-    # Acessa a página de login
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-
-    time.sleep(2)
-
-    # Verifica se já estava logado
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    usuario = os.getenv("usuario_Expresso")
-    senha = os.getenv("senha_Expresso")
-
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), usuario)
-
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), senha)
-
-    # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
-
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 15).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
-
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
-    # Retorna False se o login falhou
-    return False
 
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""

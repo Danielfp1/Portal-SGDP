@@ -13,34 +13,48 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
-from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
 from app.utils.expresso_utils import clear, send_keys, click
-from app.utils.rhnet_utils import acessar_rhnet
 from app.utils.selenium_utils import click_on_invisible_element
-from PyPDF2 import PdfMerger
-import glob
 
 from selenium import webdriver
-from selenium.webdriver.chrome.service import Service as ChromeService
-from webdriver_manager.chrome import ChromeDriverManager
 from app.config.socketio import socketio
-from flask import session
 
-logging.getLogger('WDM').setLevel(logging.WARNING)
+from app.utils.expresso_utils import realizar_login, realizar_login_portal_antigo
+
+def _ja_logado_no_rhnet(driver) -> bool:
+    """
+    Verifica se o driver já está com o RHNet aberto (possui os frames 'menu' e 'principal').
+    """
+    try:
+        driver.switch_to.default_content()
+        frames_menu = driver.find_elements(By.NAME, "menu")
+        frames_principal = driver.find_elements(By.NAME, "principal")
+        return len(frames_menu) > 0 and len(frames_principal) > 0
+    except Exception:
+        return False
 
 
-temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
+def _ja_logado_no_expresso(driver) -> bool:
+    """
+    Verifica se o driver já está autenticado no portal Expresso (onde aparece o card 'RHNet' ou 'Sistema de Frequência').
+    """
+    try:
+        driver.switch_to.default_content()
+        return len(
+            driver.find_elements(
+                By.XPATH,
+                '//*[text()="RHNet" or text()="Sistema de Frequência"]',
+            )
+        ) > 0
+    except Exception:
+        return False
+
 
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
     try:
-        # Updated XPath to find the element by the text "RHNet"
-        # rhnet_xpath = "//h3[normalize-space()='RHNet']"
-
-        # # Wait for it to be clickable
-        # rhnet_link = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, rhnet_xpath)))
-        # rhnet_link.click()
-        time.sleep(2)
+        time.sleep(1)
+        driver.switch_to.default_content()
         driver.switch_to.frame("menu")
         processamento_button = WebDriverWait(driver, 30).until(EC.visibility_of_element_located((By.XPATH, '/html/body/div[2]/div[3]')))
         action = ActionChains(driver)
@@ -88,7 +102,6 @@ def fill_form_and_select_option(driver, cpf_number, option_index=1):
             select = Select(dropdown_menu)
             options = select.options
             if option_index < len(options):
-                option = options[option_index]
                 try:
                     dropdown_menu = WebDriverWait(driver, 30).until(
                         EC.presence_of_element_located((By.XPATH, '/html/body/form/center[1]/table/tbody/tr[3]/td[2]/select'))
@@ -129,14 +142,14 @@ def extract_person_info(driver):
         logging.error(f"Person's name not found in the field to the right of the CPF textbox: {e}")
         return None
 
-def extract_vinculo_year_cargo(driver, vinculo):
-    """Extract vinculo number, year, and cargo by matching the specific vinculo ID from the dropdown."""
+def extract_vinculo_number(driver, vinculo):
+    """Select the vinculo in the dropdown by its ID and return that ID (the vinculo number)."""
     try:
         # 1. Extrai o ID do vínculo que queremos (ex: 243756) do parâmetro 'vinculo'
         target_id_match = re.search(r'\[(\d+)\]', vinculo)
         if not target_id_match:
             logging.error(f"Não foi possível extrair o ID do parâmetro vinculo: {vinculo}")
-            return None, None, None
+            return None
         
         target_id = target_id_match.group(1)
         target_bracket = f"[{target_id}]"
@@ -159,33 +172,15 @@ def extract_vinculo_year_cargo(driver, vinculo):
         
         if not found:
             logging.error(f"Vínculo com ID {target_bracket} não encontrado no dropdown do RHnet.")
-            return None, None, None
+            return None
 
         time.sleep(2)
 
-        # 4. Extração dos dados da opção selecionada
-        selected_option_text = select_second.first_selected_option.text
-        
-        # Extrair número do vínculo
-        vinculo_match = re.search(r'\[(\d+)\]', selected_option_text)
-        vinculo_number = vinculo_match.group(1) if vinculo_match else None
-        
-        # Extrair ano (da data de início)
-        year_match = re.search(r'(\d{2}/\d{2}/(\d{4}))', selected_option_text)
-        year = int(year_match.group(2)) if year_match else None
-        
-        # Extrair cargo
-        cargo_match = re.search(r'\d{2}/\d{2}/\d{4} - (.*?(Administrativo|Professor|Analista|C\.|Técnico)[\s\S]*?)\s*\[', selected_option_text)
-        cargo = cargo_match.group(1).strip() if cargo_match else None
-
-        if not all([vinculo_number, year, cargo]):
-            logging.error(f"Falha na extração parcial: Vínculo={vinculo_number}, Ano={year}, Cargo={cargo}")
-
-        return vinculo_number, year, cargo
+        return target_id
 
     except Exception as e:
-        logging.error(f"Erro ao selecionar/extrair vínculo no RHnet: {e}")
-        return None, None, None
+        logging.error(f"Erro ao selecionar o vínculo no RHnet: {e}")
+        return None
 
 def save_document_pages(driver, download_dir):
     """Saves each document page as a PDF to the specified directory."""
@@ -230,53 +225,66 @@ def save_document_pages(driver, download_dir):
     
     return True 
 
-def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
-    # Acessa a página de login
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
+def voltar_e_limpar_ficha_financeira(driver) -> bool:
+    """
+    A partir do 2º processo do lote no RHNet, clica em 'btCancelar' e em seguida em 'btLimpar'
+    no frame 'principal' para voltar diretamente à tela de preenchimento de CPF/Vínculo.
+    """
+    try:
+        driver.switch_to.default_content()
+        driver.switch_to.frame("principal")
 
-    time.sleep(2)
+        # Se estiver na tela de detalhamento da ficha financeira, clica em btCancelar
+        botoes_cancelar = driver.find_elements(By.NAME, "btCancelar")
+        if botoes_cancelar:
+            btn_cancelar = WebDriverWait(driver, 15).until(
+                EC.element_to_be_clickable((By.NAME, "btCancelar"))
+            )
+            btn_cancelar.click()
+            time.sleep(1)
 
-    # Verifica se já estava logado
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+        # Na tela de consulta, clica em btLimpar para limpar o formulário para o próximo CPF
+        botoes_limpar = driver.find_elements(By.NAME, "btLimpar")
+        if botoes_limpar:
+            btn_limpar = WebDriverWait(driver, 15).until(
+                EC.element_to_be_clickable((By.NAME, "btLimpar"))
+            )
+            btn_limpar.click()
+            time.sleep(1)
 
-        # Retorna True se o login foi realizado com sucesso
+        # Confirma que o campo de Órgão/CPF está presente na tela
+        WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located(
+                (By.XPATH, '/html/body/form/center[1]/table/tbody/tr[1]/td[2]/input[2]')
+            )
+        )
         return True
-    
-    usuario = os.getenv("usuario_Expresso")
-    senha = os.getenv("senha_Expresso")
+    except Exception as e:
+        logging.warning(f"Não foi possível voltar via btCancelar/btLimpar ({e}), navegando pelo menu...")
+        return navigate_to_consultar_ficha_financeira(driver)
 
-    # Envia o usuário
-    clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), usuario)
 
-    # Envia a senha
-    clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), senha)
+def _alternar_para_aba_rhnet(driver):
+    """
+    Garante que o driver possua uma 2ª aba dedicada ao RHNet e alterna o foco para ela,
+    preservando a 1ª aba (`window_handles[0]`) exclusiva para o SEI.
+    """
+    handles = driver.window_handles
+    if len(handles) < 2:
+        driver.switch_to.window(handles[0])
+        driver.execute_script("window.open('about:blank', '_blank');")
+        WebDriverWait(driver, 10).until(lambda d: len(d.window_handles) >= 2)
+        handles = driver.window_handles
 
-    # Clica no botão de login
-    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+    # Verifica se alguma das abas (a partir da 2ª) já está com o RHNet (frames 'menu' e 'principal')
+    for h in handles[1:]:
+        driver.switch_to.window(h)
+        if _ja_logado_no_rhnet(driver):
+            return
 
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 5).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+    # Caso contrário, foca na 2ª aba (ou última aba aberta)
+    driver.switch_to.window(handles[-1])
 
-    # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        raise Exception("Erro ao realizar login no sistema Expresso.")
-    
-    # Retorna False se o login falhou
-    return False
 
 def automate_RHnet(cpf_number, vinculo, driver=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
@@ -284,51 +292,80 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
     temp_dir_path = None
     
     try:
-        temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
+        # Alterna para a Aba 2 (dedicada ao RHNet), mantendo a Aba 1 intacta no SEI
+        _alternar_para_aba_rhnet(driver)
 
-        if not realizar_login_rhn(driver, exception=False, socket=False):
-            raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
-        
-        click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
-        
-        time.sleep(1)
+        # 1º processo do lote: realiza login no Expresso, entra no RHNet e navega até Consultar Ficha Financeira -> Servidor
+        if not _ja_logado_no_rhnet(driver):
+            if not _ja_logado_no_expresso(driver):
+                if not realizar_login(driver, exception=False, socket=False):
+                # if not realizar_login_portal_antigo(driver, exception=False, socket=False):
+                    raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
 
-        if not navigate_to_consultar_ficha_financeira(driver):
-            logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
-            return None, None, None, None, None
-            
+            abas_antes = set(driver.window_handles)
+            click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
+            time.sleep(1)
+
+            # Caso o clique em RHNet abra uma nova aba extra, fecha a aba intermediária do portal Expresso e fica na do RHNet
+            abas_novas = [h for h in driver.window_handles if h not in abas_antes]
+            if abas_novas:
+                aba_rhnet = abas_novas[-1]
+                aba_sei = driver.window_handles[0]
+                for h in list(driver.window_handles):
+                    if h not in (aba_sei, aba_rhnet):
+                        try:
+                            driver.switch_to.window(h)
+                            driver.close()
+                        except Exception:
+                            pass
+                driver.switch_to.window(aba_rhnet)
+
+            if not navigate_to_consultar_ficha_financeira(driver):
+                logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
+                return None, None, None
+        else:
+            # 2º processo em diante: apenas clica em btCancelar e btLimpar para voltar à tela de CPF/Vínculo
+            if not voltar_e_limpar_ficha_financeira(driver):
+                logging.error("Failed to reset 'Consultar Ficha Financeira' screen.")
+                return None, None, None
+
         success, next_index = fill_form_and_select_option(driver, cpf_number)
         if not success:
             logging.error("Form filling and option selection failed.")
-            success, next_index = fill_form_and_select_option(driver, cpf_number, option_index=next_index)
+            # Só tenta de novo se ainda houver outra opção no dropdown
+            if next_index is not None:
+                success, next_index = fill_form_and_select_option(driver, cpf_number, option_index=next_index)
             if not success:
                 logging.error("Failed to select a valid option after retry.")
-                return None, None, None, None, None
+                return None, None, None
 
         person_name = extract_person_info(driver)
         if not person_name:
             logging.error("Failed to extract person's name.")
-            return None, None, None, None, None
-            
-        vinculo_number, year, cargo = extract_vinculo_year_cargo(driver, vinculo)
-        if not vinculo_number or not year or not cargo:
-            logging.error("Failed to extract vinculo number, year, or cargo.")
-            return None, None, None, None, None
-        
+            return None, None, None
+
+        vinculo_number = extract_vinculo_number(driver, vinculo)
+        if not vinculo_number:
+            logging.error("Failed to select the vinculo.")
+            return None, None, None
+
         click_consultar_button(driver)
         click_checkboxes(driver)
         click_detalhar_button(driver)
-        
+
+        # Pasta temporária só desta execução, para a ficha de um servidor não se misturar com a de outro
+        temp_dir_path = tempfile.mkdtemp()
+
         if not save_document_pages(driver, temp_dir_path):
             logging.error("Failed to save Ficha Financeira pages.")
-            return None, None, None, None, None
+            shutil.rmtree(temp_dir_path, ignore_errors=True)
+            return None, None, None
 
     except Exception as e:
         error_msg = str(e)
         logging.error(f"An unexpected error occurred during RHnet automation: {error_msg}")
         
         if temp_dir_path and os.path.exists(temp_dir_path):
-            import shutil
             shutil.rmtree(temp_dir_path, ignore_errors=True)
             logging.info(f"Cleaned up temp directory {temp_dir_path} after unexpected error.")
             
@@ -336,12 +373,12 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         # Em vez de retornar "None" silenciosamente.
         if "LOGIN_FAILED" in error_msg:
             raise e
-            
-        return None, None, None, None, None
+
+        return None, None, None
     finally:
         print("End RHNet exec")
-            
-    return person_name, vinculo_number, year, cargo, temp_dir_path
+
+    return person_name, vinculo_number, temp_dir_path
 
 def click_consultar_button(driver):
     """Click the 'Consultar' button"""
@@ -371,14 +408,3 @@ def click_detalhar_button(driver):
         time.sleep(2)
     except Exception as e:
         logging.error(f"Error clicking 'Detalhar' button: {e}")
-
-# Ficha Financeira
-def ensure_file_saved(filepath, timeout=10):
-    """Ensure the file is saved and not empty"""
-    elapsed_time = 0
-    while elapsed_time < timeout:
-        if os.path.exists(filepath) and os.path.getsize(filepath) > 0:
-            return True
-        time.sleep(1)
-        elapsed_time += 1
-    return False

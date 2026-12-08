@@ -100,46 +100,6 @@
         vertical-align: top;
     }
 
-/* Variáveis de cores e tamanhos baseadas no modelo */
-    #modalGerarDeferimento .ocorrencias-modal-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.5rem;
-        background-color: #0d6efd; /* Primary */
-        color: white;
-    }
-
-    #modalGerarDeferimento .header-toolbar {
-        display: flex;
-        align-items: center;
-        width: 100%;
-        gap: 1rem;
-        background: rgba(255, 255, 255, 0.1);
-        padding: 8px 15px;
-        border-radius: 6px;
-    }
-
-    /* Estilo dos cards de dados do servidor */
-    .servidor-info-card {
-        border-left: 4px solid #0d6efd;
-        background: #fff;
-        transition: all 0.3s;
-    }
-
-    .servidor-info-card small {
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        font-weight: 700;
-        color: #6c757d;
-        letter-spacing: 0.5px;
-    }
-
-    .servidor-info-card span {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #212529;
-    }
-
     /* Classe para esconder linhas invalidadas */
     .linha-invalidada {
         background-color: #fff3f3 !important;
@@ -149,87 +109,105 @@
     .linha-invalidada.d-none-invalidada {
         display: none !important;
     }
-
-    /* Garante que o modal de PDF fique acima de qualquer outro modal (padrão é 1055) */
-    #modalVisualizarPdf {
-        z-index: 1070 !important;
-    }
-    /* Garante que o fundo escuro do segundo modal também suba de nível */
-    #modalVisualizarPdf.show ~ .modal-backdrop.show {
-        z-index: 1065 !important;
-    }
 </style>
 
 <div class="modal fade" id="modalGerarDeferimento" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-scrollable modal-xl" style="max-width: 90vw;">
-        <div class="modal-content border-0 shadow-lg">
-            
-            <!-- HEADER ESTILIZADO -->
-            <div class="modal-header ocorrencias-modal-header py-3">
-                <div class="d-flex align-items-center w-100">
-                    <h5 class="modal-title fs-6 fw-bold mb-0 flex-grow-1">
-                        <i class="bi bi-pencil-square me-2"></i>Cadastro Manual de Ocorrências (GEVAN)
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 rounded-4 shadow">
+
+            <div class="modal-header bg-body-tertiary">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="gefop-icone bg-primary-subtle text-primary fs-5"><i class="bi bi-pencil-square"></i></span>
+                    <div>
+                        <h5 class="modal-title fs-6 fw-bold mb-0">Cadastro Manual de Ocorrências (GEVAN)</h5>
+                        <small class="text-body-secondary">Confira o histórico e cadastre as ocorrências que faltam, com o PDF de cada uma.</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <!-- Dados do servidor -->
+                <div class="border rounded-3 p-3 mb-4">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <i class="bi bi-person-circle text-primary fs-5"></i>
+                        <span id="display_nome_interessado" class="fw-bold fs-6">-</span>
+                        <span id="display_vinculo_interessado" class="badge rounded-pill bg-primary-subtle text-primary-emphasis">-</span>
+                    </div>
+                    <div class="row g-3 small">
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">CPF</div>
+                            <div id="display_cpf_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Idade</div>
+                            <div id="display_idade_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Sexo</div>
+                            <div id="display_sexo_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Data Início Vínculo</div>
+                            <div id="display_posse_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Cargo / Função</div>
+                            <div id="display_cargo_funcao_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Lotação / CRE</div>
+                            <div id="display_lotacao_cre_interessado" class="fw-semibold text-break">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Tempo de Serviço</div>
+                            <div id="display_servico_publico_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-body-secondary">Início da Função</div>
+                            <div id="display_inicio_funcao_interessado" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-body-secondary">Tempo na Função</div>
+                            <div id="display_tempo_funcao_interessado" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="vinculo_interessado">
                 </div>
 
-                <!-- TOOLBAR COM TOGGLE -->
-                <div class="header-toolbar mt-2">
-                    <div class="form-check form-switch m-0 ms-auto">
+                <!-- Histórico: quinquênios e tabelas de ocorrências -->
+                <div class="d-flex justify-content-end mb-2">
+                    <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" id="switchMostrarInvalidadas" onchange="toggleInvalidadas()">
-                        <label class="form-check-label small fw-bold text-white" for="switchMostrarInvalidadas">
-                            <i class="bi bi-eye-slash-fill me-1"></i> Mostrar Ocorrências Invalidadas
+                        <label class="form-check-label small text-body-secondary" for="switchMostrarInvalidadas">
+                            <i class="bi bi-eye-slash me-1"></i>Mostrar ocorrências invalidadas
                         </label>
                     </div>
                 </div>
-            </div>
-
-            <div class="modal-body p-4 bg-light">
-                <!-- 1. DADOS DO SERVIDOR (Grid Simétrico) -->
-                <div class="servidor-info-card p-3 shadow-sm rounded mb-4">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-12">
-                            <small class="d-block mb-1">Servidor Selecionado</small>
-                            <div class="d-flex align-items-center">
-                                <i class="bi bi-person-circle fs-5 text-primary me-2"></i>
-                                <input type="text" class="form-control form-control-sm fw-bold text-primary bg-light border-0 p-0 shadow-none" id="display_vinculo_texto" readonly>
-                                <input type="hidden" id="vinculo_interessado">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row row-cols-1 row-cols-md-3 g-3 border-top pt-3">
-                        <div class="col"><small class="d-block">CPF</small><span id="display_cpf_interessado">-</span></div>
-                        <div class="col"><small class="d-block">Idade</small><span id="display_idade_interessado">-</span></div>
-                        <div class="col"><small class="d-block">Sexo</small><span id="display_sexo_interessado">-</span></div>
-                        
-                        <div class="col"><small class="d-block">Cargo / Função</small><span id="display_cargo_funcao_interessado">-</span></div>
-                        <div class="col"><small class="d-block">Lotação / CRE</small><span id="display_lotacao_cre_interessado">-</span></div>
-                        <div class="col"><small class="d-block">Data Início Vínculo</small><span id="display_posse_interessado">-</span></div>
-
-                        <div class="col"><small class="d-block">Tempo de Serviço</small><span id="display_servico_publico_interessado">-</span></div>
-                        <div class="col"><small class="d-block">Início da Função</small><span id="display_inicio_funcao_interessado">-</span></div>
-                        <div class="col"><small class="d-block">Tempo na Função</small><span id="display_tempo_funcao_interessado">-</span></div>
-                    </div>
-                </div>
-
-                <!-- RESTANTE DO CONTEÚDO (DASHBOARDS E TABELAS) -->
-                <div id="container_dashboard_quinquenios" class="mb-4"></div>
+                <div id="container_dashboard_quinquenios" class="mb-3"></div>
                 <div id="container_rhnet" class="mb-3"></div>
                 <div id="container_manuais_access" class="mb-3"></div>
                 <div id="container_manuais_gevan" class="mb-3"></div>
 
-                <!-- 3. ÁREA DE INCLUSÃO DINÂMICA -->
+                <!-- Novas ocorrências para inserir -->
                 <div class="border-top pt-3">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-plus-circle me-2"></i>Novas Ocorrências para Inserir</h6>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h6 class="fw-bold mb-0">
+                                Novas Ocorrências para Inserir
+                                <span id="aviso_rascunho_gevan" class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold ms-2 d-none">
+                                    <i class="bi bi-clock-history me-1"></i>Rascunho restaurado
+                                </span>
+                            </h6>
+                            <small class="text-body-secondary">Cada ocorrência nova precisa do PDF. O que for preenchido fica guardado se o modal for fechado.</small>
+                        </div>
                         <button type="button" class="btn btn-sm btn-success" onclick="addOcorrenciaRow()">
                             <i class="bi bi-plus-lg me-1"></i>Adicionar Linha
                         </button>
                     </div>
 
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered align-middle" id="tabela_ocorrencias_manuais">
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-sm table-bordered align-middle mb-0" id="tabela_ocorrencias_manuais">
                             <thead class="table-light">
                                 <tr class="small text-center">
                                     <th style="min-width: 500px;">Tipo de Ocorrência / Órgão Destino</th>
@@ -250,37 +228,20 @@
                 </div>
             </div>
 
-            <div class="modal-footer flex-column bg-light border-top-0">
-                <div class="d-flex justify-content-center gap-2 w-100">
-                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
-                        <i class="bi bi-x-lg me-1"></i>Fechar
-                    </button>
-                    
-                    <!-- NOVO BOTÃO: Sem Ocorrências -->
-                    <button type="button" class="btn btn-outline-warning px-4 shadow-sm" id="btnSemOcorrencias">
-                        <i class="bi bi-slash-circle me-1"></i>Sem Ocorrências
-                    </button>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Fechar</button>
 
-                    <button type="button" id="btnExecutarGerarDeferimento" class="btn btn-success">
-                        <i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências
-                    </button>
-                </div>
+                <!-- Servidor sem ocorrências manuais a lançar -->
+                <button type="button" class="btn btn-outline-warning px-4" id="btnSemOcorrencias">
+                    <i class="bi bi-slash-circle me-1"></i>Sem Ocorrências
+                </button>
+
+                <button type="button" id="btnExecutarGerarDeferimento" class="btn btn-success px-4 shadow-sm">
+                    <i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências
+                </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal para Visualizar PDF -->
-<div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 90vh;">
-        <div class="modal-content h-100">
-            <div class="modal-header bg-danger text-white py-2">
-                <h5 class="modal-title fs-6"><i class="bi bi-file-pdf me-2"></i>Visualização de Documento</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-0 h-100">
-                <iframe id="framePdfGevan" src="" width="100%" height="100%" style="border: none;"></iframe>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- O PDF (botão "Doc") abre numa janela própria: abrirPdfGevan, no _scripts.html deste modal -->

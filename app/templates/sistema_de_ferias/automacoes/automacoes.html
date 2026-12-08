@@ -8,28 +8,21 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/automacoes/styles.css') }}">
 {% endblock %}
 
-{# Resultado de uma etapa: "-" quando não rodou, a mensagem em verde ou vermelho quando rodou #}
-{% macro celula_etapa(dados) %}
-  {% if not dados %}
-    <span class="etapa-vazia">-</span>
-  {% else %}
-    <span class="etapa {{ 'etapa--erro' if dados.situacao == 'erro' else 'etapa--ok' }}" title="{{ dados.mensagem }}">{{ dados.mensagem }}</span>
-    {% if dados.assinada_em %}<span class="etapa etapa--ok">· assinado</span>{% endif %}
-    {% if dados.aviso %}<span class="etapa etapa--aviso" title="{{ dados.aviso }}">{{ dados.aviso }}</span>{% endif %}
-    {% if dados.erro %}<span class="etapa etapa--erro" title="{{ dados.erro }}">{{ dados.erro }}</span>{% endif %}
-  {% endif %}
-{% endmacro %}
-
-{# Cabeçalho ordenável: o botão dá acesso pelo teclado e o tipo diz ao script como comparar a coluna #}
-{% macro th_ordenavel(coluna, texto, tipo='texto') %}
-  <th data-coluna="{{ coluna }}" data-tipo="{{ tipo }}" aria-sort="none">
-    <button type="button" class="th-ordenar">{{ texto }}</button>
-  </th>
-{% endmacro %}
+{# As células das etapas e o badge do status: a rota de execução renderiza as mesmas ao atualizar a linha #}
+{% from 'sistema_de_ferias/automacoes/_macros.html' import celula_etapa, badge_status %}
+{# O cabeçalho ordenável é comum às tabelas do sistema #}
+{% from 'sistema_de_ferias/utils/_macros.html' import th_ordenavel %}
 
 {% block content %}
-{# As etapas na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho e, assinado o despacho, envia o processo #}
-{% set botoes = [('concessao', 'Concessão', ''), ('despacho', 'Despacho', ''), ('rhnet', 'RHNet', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
+{# Os botões na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho. Cada um
+   leva o texto, o rótulo e o verbo que o modal de confirmação mostra, e a variante de cor #}
+{% set botoes = [
+  ('concessao', 'Concessão', 'Gerar concessão', 'Gerar a concessão', ''),
+  ('despacho', 'Despacho', 'Gerar despacho', 'Gerar o despacho', ''),
+  ('encaminhar', 'Encaminhar', 'Encaminhar processo', 'Encaminhar o processo', ''),
+  ('rhnet', 'RHNet', 'Incluir no RHNet', 'Incluir no RHNet', ''),
+  ('verificar', 'Verificar assinatura', 'Verificar assinatura', 'Verificar a assinatura', 'btn-toolbar--verde-claro'),
+] %}
 
 <div class="panel">
   <header class="panel-header">
@@ -44,9 +37,9 @@
       <div class="select-wrap">
         <select id="selectBloco">
           <option value="">Selecione o bloco</option>
-          {% for bloco in blocos %}
-            <option value="{{ bloco.id }}" data-documento="{{ bloco.documento }}">ID {{ bloco.id }} · {{ bloco.descricao }}</option>
-          {% endfor %}
+          {# Os dois blocos da SUFOP, um por documento da esteira #}
+          <option value="1927078" data-documento="concessao">ID 1927078 · Concessão de férias</option>
+          <option value="1544038" data-documento="despacho">ID 1544038 · Tânia assinar SUFOP - FÉRIAS</option>
         </select>
       </div>
 
@@ -63,11 +56,14 @@
       <span class="badge disponibilizado" id="blocoEstado" hidden></span>
     </div>
 
-    <!-- Referência (folha) em que cada parcela vai ser lançada, decidida no cadastro. A página abre na folha aberta, e a contagem vem da API, sobre a esteira inteira -->
+    <!-- Referência (folha) em que cada parcela vai ser lançada, decidida no cadastro. A página abre na folha aberta, "Todas" mostra a esteira inteira, e a contagem vem da API -->
     <form class="toolbar-actions toolbar-referencia" method="GET" action="{{ url_for('sistema_de_ferias.automacoes_page') }}">
       <label for="filtroReferencia" class="toolbar-rotulo">Referência</label>
       <div class="select-wrap">
         <select id="filtroReferencia" name="referencia" onchange="this.form.submit()" {{ 'disabled' if not referencias }}>
+          {% if referencias %}
+            <option value="todas" {% if referencia == 'todas' %}selected{% endif %}>Todas as referências ({{ referencias | sum(attribute='quantidade') }})</option>
+          {% endif %}
           {% for item in referencias %}
             <option value="{{ item.referencia }}" {% if referencia == item.referencia %}selected{% endif %}>{{ 'Sem referência' if item.referencia == 'sem-referencia' else item.referencia }} ({{ item.quantidade }})</option>
           {% else %}
@@ -101,16 +97,22 @@
       </thead>
       <tbody id="tableBody">
         {% for s in solicitacoes %}
-          {% set automacoes = s.automacoes or {} %}
-          {# data-ordem é a posição na esteira, como a API devolve: desempata a ordenação da tela #}
-          <tr data-id="{{ s.id }}" data-status="{{ s.automacao_status }}" data-ordem="{{ loop.index0 }}">
+          {% set automacoes = s.automacoes %}
+          {# data-acoes são os botões que agem na linha, que a API decide; data-ordem é a posição na esteira, que desempata a
+             ordenação da tela; a extemporânea fica sempre no topo #}
+          <tr data-id="{{ s.id }}" data-status="{{ automacoes.status }}" data-acoes="{{ s.acoes | join(' ') }}"
+              data-extemporanea="{{ 1 if automacoes.extemporanea else 0 }}" data-ordem="{{ loop.index0 }}">
             <td class="cell-selecao">
               <input type="checkbox" class="selecao-linha" aria-label="Selecionar o processo {{ s.processo }}">
             </td>
             <td data-celula="processo">{{ s.processo }}</td>
             <td class="cell-servidor" data-celula="servidor">{{ s.nome }}</td>
             <td class="cell-cpf" data-celula="cpf">{{ s.cpf }}</td>
-            <td class="cell-vinculo" data-celula="vinculo">{{ s.vinculo }}</td>
+            {# Vínculo encerrado ou sem lotação: a concessão é barrada, e a parcela sai da esteira pela lixeira #}
+            <td class="cell-vinculo" data-celula="vinculo">
+              {{ s.vinculo }}
+              {% if s.erro_vinculo %}<span class="etapa etapa--erro">{{ s.erro_vinculo }}</span>{% endif %}
+            </td>
             {# A data em ISO no data-valor é o que a ordenação compara #}
             <td class="cell-data" data-celula="inicio_gozo" data-valor="{{ s.inicio_gozo_iso or '' }}">
               {{ s.inicio_gozo or "-" }}
@@ -118,17 +120,18 @@
             </td>
             <td class="cell-data" data-celula="fim_gozo" data-valor="{{ s.fim_gozo_iso or '' }}">{{ s.fim_gozo or "-" }}</td>
             <td class="cell-status" data-celula="status">
-              <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
+              {{ badge_status(automacoes.status, s.rotulo) }}
             </td>
             <td class="cell-etapa" data-celula="concessao">{{ celula_etapa(automacoes.concessao) }}</td>
             <td class="cell-etapa" data-celula="despacho">{{ celula_etapa(automacoes.despacho) }}</td>
-            <td class="cell-etapa" data-celula="encaminhamento">{{ celula_etapa(automacoes.encaminhamento) }}</td>
+            {# Na GEAPGP, o processo não é enviado: a coluna mostra a atribuição #}
+            <td class="cell-etapa" data-celula="encaminhamento">{{ celula_etapa(automacoes.encaminhamento or automacoes.atribuicao) }}</td>
             <td class="cell-etapa" data-celula="rhnet">{{ celula_etapa(automacoes.rhnet) }}</td>
           </tr>
         {% else %}
           <tr>
             <td colspan="12" class="empty-row">
-              Nenhuma solicitação na esteira{{ ' nesta referência' if referencia }}. As férias cadastradas aparecem aqui até a esteira terminar.
+              Nenhuma solicitação na esteira{{ ' nesta referência' if referencia and referencia != 'todas' }}. As férias cadastradas aparecem aqui até a esteira terminar.
             </td>
           </tr>
         {% endfor %}
@@ -136,7 +139,7 @@
     </table>
   </div>
 
-  <!-- Barra de ações: o Voltar na ponta esquerda e as etapas à direita. Cada etapa só habilita com linha marcada elegível para ela -->
+  <!-- Barra de ações: o Voltar na ponta esquerda, as etapas no centro e a lixeira na ponta direita. Cada botão só habilita com linha marcada elegível para ele -->
   <div class="barra-acoes">
     <span class="barra-acoes__contador" id="contadorSelecao">nenhuma selecionada</span>
 
@@ -149,15 +152,27 @@
         <span>Voltar</span>
       </a>
 
-      <!-- As etapas ficam no centro da barra, com o Voltar sozinho na ponta esquerda -->
+      <!-- As etapas ficam no centro da barra, entre o Voltar na ponta esquerda e a lixeira na ponta direita -->
       <div class="barra-acoes__etapas">
-        {% for acao, texto, variante in botoes %}
-          <button type="button" class="btn-toolbar {{ variante }}" data-acao="{{ acao }}"
-                  title="{{ etapas[acao].verbo }} das solicitações selecionadas" disabled>
+        {% for acao, texto, rotulo, verbo, variante in botoes %}
+          <button type="button" class="btn-toolbar {{ variante }}" data-acao="{{ acao }}" data-rotulo="{{ rotulo }}" data-verbo="{{ verbo }}"
+                  title="{{ verbo }} das solicitações selecionadas" disabled>
             <span>{{ texto }}</span>
           </button>
         {% endfor %}
       </div>
+
+      <!-- Lixeira na ponta direita, espelhando o Voltar: tira da esteira as parcelas de vínculo encerrado ou sem lotação que ainda não têm documento no SEI -->
+      <button type="button" class="btn-toolbar btn-toolbar--vermelho btn-toolbar--icone barra-acoes__lixeira" data-acao="excluir" data-rotulo="Excluir"
+              data-verbo="Excluir as férias" aria-label="Excluir as férias com erro de vínculo" title="Excluir as férias das solicitações selecionadas" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
     </div>
   </div>
 

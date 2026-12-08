@@ -1,0 +1,475 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    <style>
+        .btn-hidden {
+            display: none !important;
+        }
+
+        .btn.bg-azul-escuro {
+            background-color: var(--cp-blue-dark);
+            border-color: var(--cp-blue-dark);
+            color: #fff;
+            transition: background-color .3s ease, border-color .3s ease;
+        }
+
+        .btn.bg-azul-escuro:hover:not(:disabled) {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+        }
+
+        .btn.bg-azul-escuro:disabled {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+            color: #fff;
+            opacity: 0.65;
+        }
+
+        :root {
+            --cp-blue-dark: #1f3a5f;
+            --cp-blue: #2c5282;
+            --cp-blue-bg: #dbe7fb;
+            --cp-blue-border: #93b4ec;
+
+            --cp-amber: #b45309;
+            --cp-amber-bg: #fce4bd;
+            --cp-amber-border: #f0b866;
+
+            --cp-teal: #0f766e;
+            --cp-teal-bg: #cdf1ec;
+            --cp-teal-border: #7dd4c8;
+
+            --cp-green: #15803d;
+            --cp-green-bg: #d3f4e0;
+            --cp-green-border: #7fdba0;
+
+            --cp-plum: #9d174d;
+            --cp-plum-bg: #fbd7e8;
+            --cp-plum-border: #f299c1;
+
+            --cp-bg-soft: #f7f9fb;
+        }
+
+        .accel-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid transparent;
+            font-size: 1rem;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .accel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
+        }
+        .accel-lista_solicitacoes {
+            background-color: var(--cp-blue-bg);
+            color: var(--cp-blue);
+            border-color: var(--cp-blue-border);
+        }
+        .accel-atuacoes-unicas {
+            background-color: var(--cp-amber-bg);
+            color: var(--cp-amber);
+            border-color: var(--cp-amber-border);
+        }
+        .accel-mensais-contratos {
+            background-color: var(--cp-teal-bg);
+            color: var(--cp-teal);
+            border-color: var(--cp-teal-border);
+        }
+        .accel-mensais-geral {
+            background-color: var(--cp-green-bg);
+            color: var(--cp-green);
+            border-color: var(--cp-green-border);
+        }
+        .accel-titulacao {
+            background-color: var(--cp-plum-bg);
+            color: var(--cp-plum);
+            border-color: var(--cp-plum-border);
+        }
+
+        .status-badge {
+            font-size: .68rem;
+            white-space: normal;
+            line-height: 1.25;
+            padding: .4em .6em;
+            display: inline-block;
+        }
+
+        .custom-tooltip {
+            --bs-tooltip-bg: #edebe7;
+            --bs-tooltip-color: #00672D;
+        }
+        .nav-link {
+            color: black;
+        }
+        .nav-link.active {
+            color: white !important;
+        }
+        #myTab .nav-link.active {
+            background-color: #3b9c20 !important; /* Your active color */
+            color: white !important;            /* Active text color */
+            border-color: #3b9c20 !important;     /* Matches border to background */
+        }
+        #myTab {
+            border-bottom: 1px solid #3b9c20 !important;
+        }
+        #myTab .nav-link:not(.active):hover {
+            color: #3b9c20 !important;            /* Changes text color on hover (e.g., Bootstrap blue) */
+            border-color: #3b9c20;
+        }
+        .custom-tooltip .tooltip-inner {
+            padding: 12px 24px !important; 
+            max-width: 600px !important; 
+            width: 100% !important;
+            font-size: 16px; 
+            text-align: justify;
+        }
+        .custom-tooltip .tooltip-inner table {
+            margin-top: 10px !important;
+            width: 100%;
+            border-radius: 5px !important;
+        }
+        .custom-tooltip .tooltip-inner table,
+        .custom-tooltip .tooltip-inner table th,
+        .custom-tooltip .tooltip-inner table td {
+            border: 1px solid #00672D !important;
+        }
+        .custom-tooltip.show {
+            opacity: 1 !important;
+        }
+        .container {max-width: 95%;}
+        .side-custom-green-1 {
+            border-left: solid #3b9c20;
+            margin-top: 30px;
+            padding-left: 5px;
+        }
+        .side-custom-green-2 {
+            border-right: solid #3b9c20;
+            margin-top: 30px;
+            padding-left: 5px;
+        }
+        .bottom-custom-green-1 {
+            border-bottom: solid #3b9c20;
+        }
+        .table-custom-border {
+            border: 1px solid #dee2e6;
+        }
+        .table-custom-border-2 {
+            border: 1px solid #dee2e6;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 10px;
+            overflow: hidden; 
+        }
+    </style>
+
+    <div class="d-flex flex-column overflow-hidden mt-3 mx-auto" style="width: 90%;">
+        <div class="flex-row" style="margin-top: 20px;">
+            <ul class="nav nav-tabs d-flex nav-fill" id="myTab" role="tablist">
+                <input id="current_active_tab" value="{{ active_tab }}" hidden>
+                <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                    <button class="nav-link active" id="pills-lista_solicitacoes-tab" data-bs-toggle="pill" data-bs-target="#pills-lista_solicitacoes" type="button" role="tab" aria-controls="pills-lista_solicitacoes" aria-selected="true"><b>Solicitações Pendentes</b></button>
+                </li>
+                <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                    <button class="nav-link" id="pills-portarias-tab" data-bs-toggle="pill" data-bs-target="#pills-portarias" type="button" role="tab" aria-controls="pills-portarias" aria-selected="false"><b>Gerar Portaria</b></button>
+                </li>
+                <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                    <button class="nav-link" id="pills-conclusao-tab" data-bs-toggle="pill" data-bs-target="#pills-conclusao" type="button" role="tab" aria-controls="pills-conclusao" aria-selected="false"><b>Anexar Portaria</b></button>
+                </li>
+            </ul>
+        </div>
+        <div class="tab-content" id="pills-tabContent" style="overflow-y: auto;">
+            {# ================================================================================================= #}
+            <div class="tab-pane fade show active" id="pills-lista_solicitacoes" role="tabpanel" aria-labelledby="pills-lista_solicitacoes-tab" style="overflow-y: auto; max-height: 80vh;">
+               <section class="d-flex flex-column align-items-center w-100" style="margin-top: 20px; min-height: 73vh;" id="section-lista_solicitacoes">
+                    <form class="input-group my-3 w-100" action="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', **request.args) }}" method="GET">
+                        <input type="text" class="form-control" placeholder="Busque pelo Processo, Nome ou CPF" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+                        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+                    </form>
+                    <div class="my-1 w-100 d-flex flex-column flex-grow-1">
+                        <div>
+                            <div class="table-responsive my-1">
+                                <table class="col-md-7 table table-striped table-bordered">
+                                    <thead class="">
+                                        <tr>
+                                            <th><p class="m-1" style="text-align: center;">Processo</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Nivel</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Data de Pontuação</p></th>
+                                            <th><p class="m-1" style="text-align: center;">CPF</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Dt. Início</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Pontos</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Status</p></th>
+                                            <th colspan="2"><p class="m-1" style="text-align: center;">Ações</p></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if progressoes_solicitadas %}
+                                            {% for progressao in progressoes_solicitadas %}
+                                                <tr id="tr-{{ progressao['processo'] }}-{{ progressao['status'] }}">
+                                                    <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
+                                                    <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["dt_pontuacao_atingida"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                                    {% set dt_inicio = progressao["efetivo_exercicio"]["dados_documento"]["dt_inicio_pontos"] %}
+                                                    <td><p class="m-1" style="text-align: center;">{{ dt_inicio[8:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
+                                                    
+                                                    <td class="text-center" style="max-width: 130px;">
+                                                        <span class="badge bg-secondary bg-opacity-75 fw-normal status-badge">
+                                                            {{ progressao["status"] }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-nowrap" id="td-recalcular-{{ progressao['processo'] }}-{{ progressao['status'] }}">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalRecalcularPontuacao"
+                                                                    onclick="abrirModalRecalcularPontuacao('{{ progressao['processo'] }}', '{{ progressao['status'] }}')"
+                                                                    class="btn btn-sm btn-outline-info">
+                                                                        Recalcular pontuação
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                    <td class="text-nowrap" id="td-incluir-{{ progressao['processo'] }}-{{ progressao['status'] }}">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    onclick="update_status_solicitacao({{ progressao['id_solicitacao'] }}, 'INCLUSO PORTARIA')"
+                                                                    class="btn btn-sm btn-outline-success">
+                                                                    Incluir portaria
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                    <td colspan="2" class="text-nowrap" id="td-indeferir-{{ progressao['processo'] }}-{{ progressao['status'] }}" hidden>
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    onclick="indeferir_solicitacao('{{ progressao['processo'] }}', '{{ progressao['status'] }}')"
+                                                                    class="btn btn-sm btn-outline-danger">
+                                                                    Indeferir solicitação
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="9"><p class="m-1 d-flex flex-row justify-content-center">Nenhuma solicitação encontrada</p></td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% if pages == 0 %}
+                            {% set pages = 1 %}
+                        {% endif %}
+                        <nav aria-label="Page navigation example" class="mt-auto">
+                            <ul class="pagination justify-content-center m-0">
+                                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', status=status, query=query, page=page-1, active_tab='') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                                </li>
+                                <li class="page-item {% if page == pages %}disabled{% endif %}">
+                                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', status=status, query=query, page=page+1, active_tab='') }}">Próxima página &raquo;</a>
+                                </li>
+                            </ul>
+                        </nav>
+                        <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+                    </div>
+                </section>
+            </div>
+            <div class="tab-pane fade" id="pills-portarias" role="tabpanel" aria-labelledby="pills-portarias-tab" style="overflow-y: auto; max-height: 80vh;">
+                <section class="d-flex flex-column w-100" style="margin-top: 20px;" id="section-portarias">
+                    <p class="text-center"><strong>Portaria</strong></p>
+                    <form method="POST" action="{{ url_for('sistema_de_progressao_promove.gerar_portaria_progressao') }}">
+                        {{ portaria_progressao.hidden_tag() }}
+                        <table style="width: 55%;" class="mx-auto">
+                            <colgroup>
+                                <col style="width: 25%;">
+                                <col style="width: 25%;">
+                                <col style="width: 25%;">
+                                <col style="width: 25%;">
+                            </colgroup>
+                            <tbody>
+                                <tr>
+                                    <td>{{ portaria_progressao.nro_processo.label(class="ms-2") }}</td>
+                                    <td>{{ portaria_progressao.nro_processo(class="form-control") }}</td>
+                                    <td>{{ portaria_progressao.id_unidade.label(class="ms-3") }}</td>
+                                    <td>{{ portaria_progressao.id_unidade(class="form-select text-center") }}</td>
+                                </tr>
+                                <tr>
+                                    <td>{{ portaria_progressao.numero_portaria.label(class="ms-2") }}</td>
+                                    <td>{{ portaria_progressao.numero_portaria(class="form-control") }}</td>
+                                    <td>{{ portaria_progressao.dt_implementacao.label(class="ms-3") }}</td>
+                                    <td>{{ portaria_progressao.dt_implementacao(class="form-control text-center") }}</td>
+                                </tr>
+                                <tr><td>&nbsp;</td></tr>
+                                <tr>
+                                    <td></td>
+                                    <td colspan="2" class="w-100">{{ portaria_progressao.gerar_progressao(class="btn btn-primary bg-custom-green-1 border-0 w-100") }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </form>
+                </section>
+                <section class="d-flex flex-column align-items-center w-100" style="margin-top: 20px; min-height: 52vh;" id="section-lista_solicitacoes">
+                    <div class="my-1 d-flex flex-column flex-grow-1 w-100">
+                        <form class="input-group my-3" action="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', **request.args) }}" method="GET">
+                            <input type="text" class="form-control" placeholder="Busque pelo Processo, Nome ou CPF" aria-label="Procurar" name="query_02" value="{% if query_02 %}{{ query_02 }}{% endif %}">
+                            <input name="active_tab" value="pills-portarias-tab" hidden>
+                            <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+                        </form>
+                        <div>
+                            <div class="table-responsive my-1">
+                                <table class="col-md-7 table table-striped table-bordered">
+                                    <thead class="">
+                                        <tr>
+                                            <th><p class="m-1" style="text-align: center;">Processo</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Nivel</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Data de Pontuação</p></th>
+                                            <th><p class="m-1" style="text-align: center;">CPF</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Dt. Início</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Pontos</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Status</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Ações</p></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if progressoes_solicitadas_02 %}
+                                            {% for progressao in progressoes_solicitadas_02 %}
+                                                <tr>
+                                                    <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
+                                                    <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["dt_pontuacao_atingida"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                                    {% set dt_inicio = progressao["efetivo_exercicio"]["dados_documento"]["dt_inicio_pontos"] %}
+                                                    <td><p class="m-1" style="text-align: center;">{{ dt_inicio[8:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
+                                                    
+                                                    <td class="text-center" style="max-width: 130px;">
+                                                        <span class="badge bg-secondary bg-opacity-75 fw-normal status-badge">
+                                                            {{ progressao["status"] }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-nowrap">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    onclick="update_status_solicitacao({{ progressao['id_solicitacao'] }}, 'AGUARDANDO PORTARIA')"
+                                                                    class="btn btn-sm btn-outline-danger">
+                                                                    Remover da portaria
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="9"><p class="m-1 d-flex flex-row justify-content-center">Nenhuma solicitação encontrada</p></td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% if pages_02 == 0 %}
+                            {% set pages_02 = 1 %}
+                        {% endif %}
+                        <nav aria-label="Page navigation example" class="mt-auto">
+                            <ul class="pagination justify-content-center m-0">
+                                <li class="page-item {% if page_02 == 1 %}disabled{% endif %}">
+                                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', status=status, query=query, page_02=page_02-1, active_tab='pills-portarias-tab') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                                </li>
+                                <li class="page-item {% if page_02 == pages_02 %}disabled{% endif %}">
+                                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', status=status, query=query, page_02=page_02+1, active_tab='pills-portarias-tab') }}">Próxima página &raquo;</a>
+                                </li>
+                            </ul>
+                        </nav>
+                        <p class="text-center mb-3">Página {{ page_02 }} de {{ pages_02 }}</p>
+                    </div>
+                </section>
+            </div>
+            <div class="tab-pane fade" id="pills-conclusao" role="tabpanel" aria-labelledby="pills-conclusao-tab" style="overflow-y: auto; max-height: 80vh;">
+               <section class="d-flex flex-column align-items-center w-100" style="margin-top: 20px; min-height: 73vh;" id="section-conclusao-tab">
+                    <form class="input-group my-3" action="{{ url_for('sistema_de_progressao_promove.concluir_progressoes_solicitadas', **request.args) }}" method="POST" enctype="multipart/form-data">
+                        {{ anexar_portaria.hidden_tag() }}
+                        <div class="d-flex flex-row w-100 justify-content-center">
+                            <div class="d-flex flex-column">
+                                <div class="d-flex flex-row">
+                                    <div class="d-flex flex-column m-3" style="height: 130px; margin-bottom: 11px !important;">
+                                        <p class="p-0 m-0 text-center">{{ anexar_portaria.nro_diario_oficial.label }}</p>
+                                        {{ anexar_portaria.nro_diario_oficial(class="form-control text-center") }}
+                                        <p class="p-0 m-0 text-center">{{ anexar_portaria.dt_portaria.label }}</p>
+                                        {{ anexar_portaria.dt_portaria(class="form-control text-center") }}
+                                    </div>
+                                    <div class="d-flex flex-column m-3" style="margin-bottom: 11px !important;">
+                                        <div style="height: 130px;">
+                                            <p class="p-0 m-0 text-center">{{ anexar_portaria.portaria.label }}</p>
+                                            {{ anexar_portaria.portaria(class="form-control text-center") }}
+                                            <p class="p-0 m-0 text-center">{{ anexar_portaria.id_unidade.label }}</p>
+                                            {{ anexar_portaria.id_unidade(class="form-control text-center") }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {{ anexar_portaria.submit_confirmar(class="bg-custom-green-1 btn btn-primary border-0 ms-3", style="width: 456px;") }}
+                            </div>
+                            <div class="row justify-content-center m-3">
+                                <div class="col-md-12">
+                                    <!-- Drag and Drop Area -->
+                                    <div id="drop-zone" class="p-3 border border-danger rounded text-center bg-light d-flex flex-row align-items-center" style="border: 3px dashed #dc3545; cursor: pointer; height: calc(130px - 6px); width: 480px;">
+                                        <i class="bi bi-file-earmark-pdf text-danger" style="font-size: 4rem;"></i>
+                                        <h4 class="mt-3 text-nowrap">Selecionar arquivo PDF</h4>
+                                        {{ anexar_portaria.pdf_anexar(class="d-none") }}
+                                    </div>
+                                    
+                                    <!-- File Info -->
+                                    <div id="file-info" class="mt-3" hidden>
+                                        <div class="alert alert-success d-flex align-items-center" role="alert">
+                                            <i class="bi bi-check-circle-fill me-2"></i>
+                                            <div>
+                                                <strong>Arquivo Pronto:</strong> <span id="file-name"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+               </section>
+            </div>
+        </div>
+    </div>
+    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 ms-0 ps-0 mt-auto d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+
+
+    {# script #}
+    {% include 'sistema_de_progressao_promove/portarias_page/_scripts.html' %}
+
+    {# modais #}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_exclusao/_modal_exclusao.html' %}
+    {% include 'sistema_de_progressao_promove/portarias_page/_modal_recalcular_pontuacao/_modal_recalcular_pontuacao.html' %}
+
+{% endblock %}
