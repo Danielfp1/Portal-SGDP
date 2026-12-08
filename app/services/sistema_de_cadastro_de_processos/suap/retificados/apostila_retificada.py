@@ -13,6 +13,7 @@ import re
 from app.config.requests import requests_session
 from app.services.sistema_de_cadastro_de_processos.suap.apostila import enviar_apostila_sei
 from app.services.sistema_de_cadastro_de_processos.suap.referencia_sei import ReferenciaSeiErro, consultar_referencia_sei
+from app.services.sistema_de_licenca_premio.cargo_ficha import formatar_cargo_ficha
 from app.utils.formatacoes_utils import formatar_cpf
 
 # ======================================================================
@@ -35,12 +36,13 @@ ROTULOS_PENDENTES = {
     "portaria": "nº e data da Portaria",
     "evento_portaria": "evento SEI da Portaria",
     "data_diario": "data do Diário Oficial",
-    "referencia": "referência",
+    "letra": "letra do Nível/Referência",
+    "quadro": "quadro",
 }
 
-# Algarismo romano de nível de cargo (I a XXXIX), que fica em maiúscula: "PROFESSOR III" -> "Professor III"
-ROMANO = re.compile(r"^(?=.)X{0,3}(IX|IV|V?I{0,3})$")
-PALAVRAS_MINUSCULAS = {"de", "da", "do", "das", "dos", "e"}
+# Quadro do cargo: Professor e Professor Assistente são do Magistério; os demais, dos Administrativos
+QUADRO_MAGISTERIO = "Quadro Permanente do Magistério Público Estadual"
+QUADRO_ADMINISTRATIVO = "Quadro Permanente dos Servidores Administrativos da Secretaria de Estado da Educação"
 
 # ======================================================================
 # Auxiliares gerais
@@ -66,17 +68,36 @@ def _separar_secoes(documento):
     return {nome: conteudo.strip() for nome, conteudo in zip(partes[1::2], partes[2::2])}
 
 
-def _formatar_cargo(cargo):
-    """Cargo do RHNet em maiúsculas para o texto: romanos em maiúscula e de/da/do/e em minúscula."""
-    palavras = []
-    for posicao, palavra in enumerate(str(cargo or "").split()):
-        if ROMANO.match(palavra.upper()):
-            palavras.append(palavra.upper())
-        elif posicao and palavra.lower() in PALAVRAS_MINUSCULAS:
-            palavras.append(palavra.lower())
-        else:
-            palavras.append(palavra.capitalize())
-    return " ".join(palavras)
+def _buscar_letra_vinculo(numero_vinculo):
+    """
+    Letra de salário do vínculo (SGDP_VINCULOS.nivel_salarial), pela rota que o Promove já usa na API.
+    Sem resposta ou sem letra, devolve "": a letra fica como campo pendente no modal.
+    """
+    try:
+        resposta = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_progressao_promove/read_servidor_nivel_salarial",
+            params={"vinculo_servidor": numero_vinculo},
+            timeout=30
+        )
+        if resposta.ok and resposta.json().get("status") == "success":
+            return str(resposta.json().get("data") or "").strip()
+        logging.warning(f"Letra do vínculo {numero_vinculo} não encontrada: {resposta.text}")
+    except Exception as erro:
+        logging.warning(f"Letra do vínculo {numero_vinculo} não encontrada: {erro}")
+    return ""
+
+
+def _cargo_e_quadro(nome_cargo, letra):
+    """
+    Cargo com classe, nível e referência pela regra do LP (formatar_cargo_ficha) e o quadro do cargo.
+    Sem letra, o @letra@ fica no texto e vira campo pendente; sem cargo, cargo e quadro ficam pendentes.
+    """
+    if not nome_cargo:
+        return "", ""
+
+    cargo = formatar_cargo_ficha(nome_cargo, letra or "@letra@")
+    quadro = QUADRO_MAGISTERIO if cargo.startswith("Professor") else QUADRO_ADMINISTRATIVO
+    return cargo, quadro
 
 
 def _marcar_pendentes(conteudo):
@@ -125,11 +146,21 @@ def montar_modelo_apostila_retificada(processo, cpf, vinculo, nome_servidor, nom
 
     match_vinculo = re.search(r"\[(\d+)\]", vinculo or "")
     match_cargo = re.search(r" - (.*?)\s*\[", vinculo or "")
+    numero_vinculo = match_vinculo.group(1) if match_vinculo else ""
+    nome_cargo = match_cargo.group(1).strip() if match_cargo else ""
+
+    # A letra custa uma chamada à API: só é buscada se o modelo usa o cargo
+    letra = ""
+    if numero_vinculo and nome_cargo and any("@cargo@" in conteudo for conteudo in secoes.values()):
+        letra = _buscar_letra_vinculo(numero_vinculo)
+    cargo, quadro = _cargo_e_quadro(nome_cargo, letra)
+
     valores = {
         "nome_servidor": str(nome_servidor or "").strip().upper(),
         "cpf": formatar_cpf(cpf) if re.sub(r"\D", "", str(cpf or "")) else "",
-        "vinculo": match_vinculo.group(1) if match_vinculo else "",
-        "cargo": _formatar_cargo(match_cargo.group(1)) if match_cargo else "",
+        "vinculo": numero_vinculo,
+        "cargo": cargo,
+        "quadro": quadro,
         "nome_sgdp": str(nome_sgdp or "").strip(),
         "cargo_sgdp": str(cargo_sgdp or "").strip(),
     }
