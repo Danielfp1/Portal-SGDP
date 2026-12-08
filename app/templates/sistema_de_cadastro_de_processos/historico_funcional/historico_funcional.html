@@ -70,6 +70,95 @@
         margin-bottom: 0.55rem;
         background: #fff;
     }
+
+    /* Barra fixa estilo Editor SEI */
+    #hf_sei_editor_toolbar {
+        position: sticky;
+        top: 6px;
+        z-index: 1030;
+        background: #f8f9fa;
+        border: 1px solid #ced4da;
+        border-left: 4px solid #1b365d;
+        border-radius: 0.375rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        padding: 0.32rem 0.6rem;
+        margin-bottom: 0.65rem;
+    }
+    #hf_sei_editor_toolbar .btn-sei-tool {
+        padding: 0.14rem 0.45rem;
+        font-size: 0.78rem;
+        line-height: 1.3;
+        border-color: #ced4da;
+        background: #fff;
+        color: #212529;
+    }
+    #hf_sei_editor_toolbar .btn-sei-tool:hover {
+        background: #e9ecef;
+        border-color: #adb5bd;
+    }
+    #hf_sei_editor_toolbar .btn-sei-tool.btn-sei-red {
+        color: #cc0000;
+        font-weight: 700;
+        border-color: #f1aeb5;
+        background: #fff5f5;
+    }
+    #hf_sei_editor_toolbar .btn-sei-tool.btn-sei-red:hover {
+        background: #ffe3e3;
+        border-color: #dc3545;
+    }
+    #hf_sei_editor_toolbar .btn-sei-tool.btn-sei-mark {
+        background: #fff9db;
+        border-color: #ffe066;
+    }
+    #hf_sei_editor_toolbar .btn-sei-tool.btn-sei-mark:hover {
+        background: #fff3bf;
+    }
+    #hf_sei_editor_toolbar .sei-sep {
+        width: 1px;
+        height: 20px;
+        background: #ced4da;
+        margin: 0 0.25rem;
+    }
+
+    /* Campos editáveis estilo SEI (suportam texto em vermelho, negrito, itálico, sublinhado) */
+    .hf-sei-editable {
+        min-height: 31px;
+        height: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        cursor: text;
+        line-height: 1.38;
+        background-color: #fff;
+    }
+    .hf-sei-editable.hf-sei-multiline {
+        min-height: 68px;
+        max-height: 320px;
+        overflow-y: auto;
+        resize: vertical;
+        text-align: left;
+    }
+    .hf-sei-editable:focus {
+        color: #212529;
+        background-color: #fff;
+        border-color: #86b7fe;
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
+    }
+    .hf-sei-editable:empty::before {
+        content: attr(data-placeholder);
+        color: #6c757d;
+        opacity: 0.72;
+        pointer-events: none;
+    }
+    /* Ajuste dentro de input-group (ex.: Ato Administrativo de Averbação) */
+    .input-group > .hf-sei-editable {
+        flex: 1 1 auto;
+        width: 1%;
+        min-width: 0;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+    }
 </style>
 
 <div id="pagina_historico_funcional" class="container-fluid px-2 py-2" style="max-width: 100% !important;">
@@ -155,6 +244,61 @@
                 <span id="banner_ultimo_doc_links" class="d-inline-flex align-items-center gap-2 flex-wrap"></span>
             </div>
             <button type="button" class="btn-close py-2" onclick="document.getElementById('banner_ultimo_doc_sei').classList.add('d-none')" aria-label="Fechar"></button>
+        </div>
+    </div>
+
+    <!-- BARRA DE FERRAMENTAS ESTILO EDITOR SEI (FIXA NO TOPO AO ROLAR) -->
+    <div id="hf_sei_editor_toolbar" class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center flex-wrap gap-1">
+            <span class="badge bg-dark bg-opacity-75 text-white me-1" style="font-size: 0.72rem;">
+                <i class="bi bi-pencil-square me-1"></i>Editor SEI
+            </span>
+
+            <div class="btn-group btn-group-sm" role="group" aria-label="Estilo de texto">
+                <button type="button" class="btn btn-sei-tool fw-bold" onmousedown="event.preventDefault()" onclick="hfEditorAplicarComando('bold')" title="Negrito (Ctrl+B)">B</button>
+                <button type="button" class="btn btn-sei-tool fst-italic" onmousedown="event.preventDefault()" onclick="hfEditorAplicarComando('italic')" title="Itálico (Ctrl+I)">I</button>
+                <button type="button" class="btn btn-sei-tool text-decoration-underline" onmousedown="event.preventDefault()" onclick="hfEditorAplicarComando('underline')" title="Sublinhado (Ctrl+U)">U</button>
+                <button type="button" class="btn btn-sei-tool text-decoration-line-through" onmousedown="event.preventDefault()" onclick="hfEditorAplicarComando('strikeThrough')" title="Tachado">S</button>
+            </div>
+
+            <span class="sei-sep"></span>
+
+            <div class="btn-group btn-group-sm" role="group" aria-label="Cores e marcação">
+                <button type="button" class="btn btn-sei-tool btn-sei-red" onmousedown="event.preventDefault()" onclick="hfEditorMarcarVermelho()" title="Marcar trecho selecionado em vermelho (dúvida / revisão)">
+                    <span style="border-bottom: 2px solid #cc0000; padding: 0 2px;">A</span> Vermelho
+                </button>
+                <button type="button" class="btn btn-sei-tool btn-sei-mark" onmousedown="event.preventDefault()" onclick="hfEditorDestacarAmarelo()" title="Destacar trecho em amarelo (marca-texto)">
+                    <i class="bi bi-highlighter"></i> Destacar
+                </button>
+                <button type="button" class="btn btn-sei-tool" onmousedown="event.preventDefault()" onclick="hfEditorRemoverCor()" title="Voltar cor padrão (preto sem destaque)">
+                    <span style="border-bottom: 2px solid #212529; padding: 0 2px;">A</span> Padrão
+                </button>
+            </div>
+
+            <span class="sei-sep"></span>
+
+            <div class="btn-group btn-group-sm" role="group" aria-label="Maiúsculas e minúsculas">
+                <button type="button" class="btn btn-sei-tool fw-semibold" onmousedown="event.preventDefault()" onclick="hfEditorTransformarCaixa('upper')" title="Converter seleção (ou campo inteiro) para MAIÚSCULAS">
+                    MAIÚSCULAS
+                </button>
+                <button type="button" class="btn btn-sei-tool" onmousedown="event.preventDefault()" onclick="hfEditorTransformarCaixa('lower')" title="Converter seleção (ou campo inteiro) para minúsculas">
+                    minúsculas
+                </button>
+                <button type="button" class="btn btn-sei-tool" onmousedown="event.preventDefault()" onclick="hfEditorTransformarCaixa('title')" title="Converter seleção (ou campo inteiro) para Iniciais Maiúsculas">
+                    Aa
+                </button>
+            </div>
+
+            <span class="sei-sep"></span>
+
+            <button type="button" class="btn btn-sm btn-sei-tool" onmousedown="event.preventDefault()" onclick="hfEditorLimparFormatacao()" title="Limpar formatação (vermelho, destaque, negrito, itálico, sublinhado)">
+                <i class="bi bi-eraser me-1"></i>Limpar
+            </button>
+        </div>
+
+        <div id="hf_editor_status" class="small text-muted d-flex align-items-center gap-1" style="font-size: 0.75rem;">
+            <i class="bi bi-clipboard-check text-primary"></i>
+            <span>Selecione texto para formatar ou cole várias linhas (Ctrl+V) nas tabelas</span>
         </div>
     </div>
 
