@@ -28,7 +28,8 @@ from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import fina
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
 from ...services.sistema_de_cadastro_de_processos.gefop.bot_contra_cheques import bot_contracheques_service, visualizar_pdf_contra_cheques_service
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
-from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
+from app.services.sistema_de_cadastro_de_processos.suap.retificados.apostila_retificada import apostila_ja_gerada, montar_modelo_apostila_retificada, validar_apostila_retificada
+from app.services.sistema_de_cadastro_de_processos.suap.referencia_sei import ReferenciaSeiErro, consultar_referencia_sei, listar_documentos_processo_sei
 from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
@@ -2553,10 +2554,10 @@ def suap_page():
 # ==============================================================================
 # SUAP: Executar Automação Apostilamento (individual e retificado)
 # ==============================================================================
-def _executar_automacao_individual(gerar):
+def _executar_automacao_individual(gerar, **extras):
     """
     Roda a automação de um processo com o service recebido (gerar_docs ou gerar_docs_retificados)
-    e devolve a resposta que a tela espera.
+    e devolve a resposta que a tela espera. Os `extras` vão para o service (a apostila editada do retificado).
     """
     try:
         data = request.get_json()
@@ -2578,7 +2579,8 @@ def _executar_automacao_individual(gerar):
             vinculo=vinculo,
             assinaturas=data.get("assinaturas"),
             ano_vinculo=ano_vinculo,
-            cargo_vinculo=cargo_vinculo
+            cargo_vinculo=cargo_vinculo,
+            **extras
         )
 
         # Login do SEI ou do RHNet falhou: a tela pede as senhas de novo e repete o processo
@@ -2611,15 +2613,90 @@ def automacao_apostilamento():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def automacao_apostilamento_retificado():
-    return _executar_automacao_individual(gerar_docs_retificados)
+    # A apostila vem do editor do modal. Ela só falta quando já está no SEI (o service confere);
+    # quando vem, tem que estar completa, para parar antes de abrir o Chrome
+    apostila = (request.get_json() or {}).get("apostila")
+    if apostila is not None:
+        erro = validar_apostila_retificada(apostila)
+        if erro:
+            return jsonify({"status": "error", "message": erro}), 400
+
+    return _executar_automacao_individual(gerar_docs_retificados, apostila=apostila)
 
 # ==============================================================================
-# SUAP: Executar Automação em Lote (apostilamento e retificado)
+# SUAP: Apostila retificada (modelo do editor e referências do SEI)
+# ==============================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/suap/apostila_retificada/modelo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def modelo_apostila_retificada_suap():
+    """
+    Modelo da apostila retificada (apostila_suap.html, em Z:) preenchido com os dados da linha da tela e o
+    assinante salvo no modal de Assinatura. Diz também se a apostila do processo já está no SEI.
+    """
+    try:
+        data = request.get_json() or {}
+        processo = str(data.get("processo") or "").strip()
+        if not processo:
+            return jsonify({"status": "error", "message": "Processo não informado."}), 400
+
+        parametros = _carregar_parametros_suap()
+        secoes = montar_modelo_apostila_retificada(
+            processo=processo,
+            cpf=data.get("cpf"),
+            vinculo=data.get("vinculo"),
+            nome_servidor=data.get("nome"),
+            nome_sgdp=parametros.get("nomeSGDP"),
+            cargo_sgdp=parametros.get("cargoSGDP")
+        )
+
+        return jsonify({"status": "success", "secoes": secoes, "apostila_existente": apostila_ja_gerada(processo)}), 200
+
+    except Exception as e:
+        logging.error(f"Erro ao montar a apostila retificada: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/suap/referencia_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def referencia_sei_suap():
+    """Link do SEI para o nº de processo ou de documento digitado no editor da apostila."""
+    try:
+        protocolo = (request.get_json() or {}).get("protocolo")
+        return jsonify({"status": "success", "data": consultar_referencia_sei(protocolo)}), 200
+
+    except ReferenciaSeiErro as e:
+        return jsonify({"status": "error", "message": str(e)}), e.status
+
+    except Exception as e:
+        logging.error(f"Erro ao consultar referência do SEI: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": "Não foi possível consultar o SEI."}), 500
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/suap/documentos_processo_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def documentos_processo_sei_suap():
+    """Documentos do processo, com os links do SEI, para a lista de referências do editor da apostila."""
+    try:
+        processo = (request.get_json() or {}).get("processo")
+        return jsonify({"status": "success", "data": listar_documentos_processo_sei(processo)}), 200
+
+    except ReferenciaSeiErro as e:
+        return jsonify({"status": "error", "message": str(e)}), e.status
+
+    except Exception as e:
+        logging.error(f"Erro ao listar os documentos do processo no SEI: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": "Não foi possível listar os documentos do processo no SEI."}), 500
+
+# ==============================================================================
+# SUAP: Executar Automação em Lote
 # ==============================================================================
 def _executar_automacao_lote(executar):
     """
-    Roda o lote com a função recebida (executar_lote ou executar_lote_retificados): os processos selecionados
-    na tela ou, sem seleção, todos os do bloco que a API devolve com os filtros da página.
+    Roda o lote com a função recebida (executar_lote): os processos selecionados na tela ou, sem seleção,
+    todos os do bloco que a API devolve com os filtros da página.
     """
     try:
         data = request.get_json()
@@ -2667,13 +2744,6 @@ def _executar_automacao_lote(executar):
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def executar_automacao_apostilamento_lote_suap():
     return _executar_automacao_lote(executar_lote)
-
-
-@sistema_de_cadastro_de_processos_blueprint.route("/executar_automacao_apostilamento_retificados_lote_suap", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-def executar_automacao_apostilamentos_retificados_lote_suap():
-    return _executar_automacao_lote(executar_lote_retificados)
 
 # ==============================================================================
 # SUAP: Concluir Processos (apostilas do bloco de assinatura)
