@@ -446,6 +446,8 @@ def initialize_models():
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
@@ -474,8 +476,6 @@ def initialize_models():
     from app.models.base.EscolaEstrutura import EscolaEstrutura
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
-    from app.models.sistema_de_atestados.Devolucao import Devolucao
-    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
 
 
