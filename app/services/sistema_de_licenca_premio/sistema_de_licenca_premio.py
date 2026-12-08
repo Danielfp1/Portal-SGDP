@@ -1758,7 +1758,7 @@ def incluir_despachos_e_prints(ids: list, bloco: str):
                 
                 # Verifica se deu certo
                 if status_incluir_anexo not in ["success", "sucesso"]:
-                    mensagem_erro = resposta_anexo_data.get("message")
+                    mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print.")
                     processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Erro ao incluir print no processo - {mensagem_erro}"
                     raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
 
@@ -1793,8 +1793,10 @@ def incluir_despachos_e_prints(ids: list, bloco: str):
             # Busca o link do evento do despacho concessório
             response_concessorio = requisicao_consultar_documento(idUnidade, processo['eventos_json']['evento_despacho_concessorio'])
             response_concessorio_data = response_concessorio.json()
-            if not response_concessorio_data['data']:
-                raise Exception("Erro: Não foi possível obter o link do documento de concessao no SEI.")
+            if "error" in response_concessorio_data["status"]:
+                mensagem_erro = response_concessorio_data.get("message", "Não foi possível obter o link do documento.")
+                processo["eventos_json"]["conclusivo"]["resposta_lancamento"] = f"Não foi possível obter o link do documento de concessão no SEI. - {mensagem_erro}"
+                raise Exception("Erro: Não foi possível obter o link do documento de concessão no SEI.")
             link_concessorio = response_concessorio_data['data']['LinkAcesso']
             tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo["eventos_json"]["evento_despacho_concessorio"]}</a>'
 
