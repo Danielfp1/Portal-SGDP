@@ -264,16 +264,29 @@
                 <i class="bi bi-calculator-fill text-warning me-1" style="font-size: 0.85rem;"></i>
                 <span class="fw-bold" style="font-size: 0.80rem;">Cálculo de Tempo Unificado</span>
             </div>
-            <button type="button"
-                    id="btn_link_processo_calculo_sei"
-                    onclick="abrirProcessoNoSEICalculo(this)"
-                    class="badge bg-primary text-white border-0 px-2 py-1 d-inline-flex align-items-center gap-1"
-                    style="font-size: 0.72rem; cursor: pointer;"
-                    title="Abrir processo {{ processo }} no SEI">
-                <i class="bi bi-folder2-open"></i>
-                <span>Processo: {{ processo }}</span>
-                <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
-            </button>
+            <div class="d-flex align-items-center gap-2">
+                <a id="btn_link_ged_calculo"
+                   href="https://ged.educacao.go.gov.br/seduc-go/index.jsp"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="badge bg-info text-dark text-decoration-none px-2 py-1 d-inline-flex align-items-center gap-1"
+                   style="font-size: 0.72rem; cursor: pointer;"
+                   title="Abrir GED (SEDUC-GO)">
+                    <i class="bi bi-archive-fill"></i>
+                    <span>GED</span>
+                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
+                </a>
+                <button type="button"
+                        id="btn_link_processo_calculo_sei"
+                        onclick="abrirProcessoNoSEICalculo(this)"
+                        class="badge bg-primary text-white border-0 px-2 py-1 d-inline-flex align-items-center gap-1"
+                        style="font-size: 0.72rem; cursor: pointer;"
+                        title="Abrir processo {{ processo }} no SEI">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>Processo: {{ processo }}</span>
+                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
+                </button>
+            </div>
         </div>
 
         <div id="conteudo_calculo" class="card-body bg-light-subtle p-2 {% if vinculo_id == 0 %}d-none{% endif %}">
@@ -337,7 +350,7 @@
                     <div class="row g-1 align-items-end">
                         <div class="col-md-1 px-1" style="flex: 0 0 9%; max-width: 9%;"> 
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Nomeação (editável)">Data Nomeação</label>
-                            <input type="text" class="form-control form-control-sm text-center fw-bold border-primary-subtle bg-white py-0 px-1" id="data_nomeacao" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_inicio_vinculo }}" data-original="{{ servidor.data_inicio_vinculo or '' }}" maxlength="10" placeholder="DD/MM/AAAA" oninput="mascararDataNomeacao(this)" onchange="aoEditarDataNomeacao()">
+                            <input type="text" class="form-control form-control-sm text-center fw-bold border-primary-subtle bg-white py-0 px-1" id="data_nomeacao" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_inicio_vinculo }}" data-original="{{ servidor.data_inicio_vinculo or '' }}" maxlength="10" placeholder="DD/MM/AAAA" onfocus="capturarDataNomeacaoOriginal(this)" oninput="mascararDataNomeacao(this)" onchange="aoEditarDataNomeacao()" onblur="aoEditarDataNomeacao()">
                         </div>
                         <div class="col-md-1 px-1" style="flex: 0 0 10%; max-width: 10%;">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Simulação">Data Simulação</label>
@@ -803,7 +816,7 @@
                     <label class="form-label text-muted text-uppercase fw-bold mb-1" style="font-size: 0.62rem;">
                         <i class="bi bi-pencil-square me-1"></i> Observações e Ressalvas Técnicas do Analista
                     </label>
-                    <textarea class="form-control form-control-sm border-secondary-subtle" id="observacoes_finais" rows="2" style="font-size: 0.68rem;" placeholder="Digite observações sobre averbações, processos pendentes ou justificativas..."></textarea>
+                    <textarea class="form-control form-control-sm border-secondary-subtle" id="observacoes_finais" rows="4" style="font-size: 0.72rem; resize: vertical;" oninput="ajustarAlturaObservacoes(this)" placeholder="Digite observações sobre averbações, processos pendentes ou justificativas..."></textarea>
                 </div>
             </div>
 
