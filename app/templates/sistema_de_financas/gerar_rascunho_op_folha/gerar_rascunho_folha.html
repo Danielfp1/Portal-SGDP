@@ -114,8 +114,8 @@
                             </strong>
                         </div>
 
-                        <form method="POST" action="{{url_for('sistema_de_financas.gerar_rascunho_folha_automacao')}}">
-                            <button type="submit" class="btn-gerar" {% if not rascunhos %}disabled{% endif %}>
+                        <form id="gerar-rascunhos-folha" method="POST" action="{{url_for('sistema_de_financas.gerar_rascunho_folha_automacao')}}">
+                            <button type="submit" class="btn-gerar" {% if not rascunhos %}disabled{% endif %} onclick="gerarRascunhos()>
                                 <i class="bi bi-gear"></i>
                                 Gerar Rascunhos
                             </button>
@@ -125,4 +125,21 @@
             </div>
         </div>
     </div>
+
+    <script>
+        
+        async function gerarRascunhos(){
+            
+            if(!await getCredentials("Expresso")){
+                return;
+            }
+            
+            document.getElementById("gerar-rascunhos-folha").submit();
+        }
+    </script>
+
+
+
+
+
 {% endblock %}
