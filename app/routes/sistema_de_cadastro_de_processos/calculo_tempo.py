@@ -35,8 +35,6 @@ from app.utils.acessos_utils import save_user_data
 from app.services.sistema_de_cadastro_de_processos.suap.lote import executar_lote
 from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import finalizar_vinculo_rhnet
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
-from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
-from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
 from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
 
 calculo_tempo_blueprint = Blueprint(
