@@ -34,8 +34,8 @@ def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     ano_fim = None
     
     try:
-        if not realizar_login(driver):
-        # if not realizar_login_portal_antigo(driver):
+        # if not realizar_login(driver):
+        if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             # CORREÇÃO: 4 Nones
             return None, None, None, None

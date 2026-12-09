@@ -415,11 +415,10 @@ def gerar_dare_liquido(driver, data_vencimento_liquido, servidor, pasta_destino)
         switch_to_frame(driver, (By.NAME, "principal"))
 
         click(driver, (By.NAME, "txtHistorico"))
-        
-        # aguarda o campo do endereço aparecer
-        WebDriverWait(driver, 20).until(lambda d: len(Select(d.find_element(By.NAME, "codEndereco")).options)>= 2)
-        select_endereco = Select(driver.find_element(By.NAME, "codEndereco"))
-        select_endereco.select_by_index(1)
+
+        select_endereco = find(driver, (By.NAME, "codEndereco"))
+        select_endereco = Select(select_endereco)
+        select_endereco.options[1].click()
         
         send_keys(driver, (By.NAME, "txtDataVencimento"), data_vencimento_liquido)
 

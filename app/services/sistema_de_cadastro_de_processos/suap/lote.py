@@ -13,9 +13,7 @@ def executar_lote(processos, assinaturas):
         assinaturas: Dicionário com configurações de assinaturas
 
     Returns:
-        (results, restantes): os resultados, na ordem da lista, e os processos que não chegaram a rodar.
-        restantes só vem preenchido quando o login do SEI/RHNet falhou: o lote para ali e o processo
-        que estava rodando (que ainda não tinha gravado nada no SEI) volta junto com os seguintes
+        Lista de resultados para cada processo, na ordem da lista
     """
     # Processo repetido na lista: fica uma vez só
     processos = list({proc.get('processo'): proc for proc in processos}.values())
@@ -27,7 +25,7 @@ def executar_lote(processos, assinaturas):
         # Iniciamos 1 único driver para o lote todo (usando 2 abas internas: Aba 1 = SEI, Aba 2 = RHNet)
         driver = start_new_driver_session()
 
-        for indice, proc in enumerate(processos):
+        for proc in processos:
             processo = proc.get('processo')
             cpf = proc.get('cpf')
             vinculo = proc.get('vinculo')
@@ -73,9 +71,8 @@ def executar_lote(processos, assinaturas):
                     if result.get('success'):
                         break
 
-            # Login falhou: para sem perder o que já foi feito, e o resto roda depois do novo login
             if result.get('login_failed'):
-                return results, processos[indice:]
+                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI/RHNet expirada.")
 
             results.append({
                 'processo': processo,
@@ -95,4 +92,4 @@ def executar_lote(processos, assinaturas):
             except Exception:
                 pass
 
-    return results, []
+    return results

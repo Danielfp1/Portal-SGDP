@@ -1,3 +1,4 @@
+
 {% extends 'base/template/template.html' %}
 
 {% block content %}
@@ -14,76 +15,71 @@
         --primary-dark: #0c832a;
         --primary-light: #e8f5e9;
 
-    --success: #16a34a;
-    --warning: #f59e0b;
-    --danger: #dc2626;
-    --info: #2563eb;
+        --success: #16a34a;
+        --warning: #f59e0b;
+        --danger: #dc2626;
 
-    --background: #f5f7fb;
-    --surface: #ffffff;
-    --surface-soft: #f8fafc;
-    --border: #e2e8f0;
+        --background: #f5f7fb;
+        --surface: #ffffff;
+        --surface-soft: #f8fafc;
 
-    --text: #0f172a;
-    --text-light: #64748b;
-    --text-muted: #94a3b8;
+        --border: #e2e8f0;
 
-    --hover-bg: #f3f8f4;
-    --active-bg: #dbeafe;
+        --text: #0f172a;
+        --text-light: #64748b;
+        --text-muted: #94a3b8;
 
-    --shadow: 0 10px 25px rgba(15,23,42,.05);
-    --shadow-lg: 0 16px 35px rgba(15,23,42,.10);
+        --hover-bg: #f3f8f4;
 
-    --container-cadastro: #e8f5e9;
+        --shadow-sm: 0 4px 12px rgba(15, 23, 42, .05);
+        --shadow: 0 10px 25px rgba(15, 23, 42, .07);
+        --shadow-lg: 0 16px 35px rgba(15, 23, 42, .10);
+    }
 
-    /* tokens do novo padrão */
-    --grafite: #218b1b;
-    --grafite-gradient:
-        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
-        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
-    --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
-    --step-bg: #34b314;
-    --step-text: #ffffff;
-    --titulo-secao: #218b1b;
-}
 
-/* =====================================================
-   DARK MODE
-===================================================== */
-body.dark-mode {
-    --background: #0f172a;
-    --surface: #111827;
-    --surface-soft: #1e293b;
-    --border: #1f2937;
+    /* =========================================================
+       DARK MODE
+    ========================================================= */
 
-    --text: #f8fafc;
-    --text-light: #94a3b8;
-    --text-muted: #64748b;
+    body.dark-mode {
 
-    --hover-bg: #1e293b;
-    --active-bg: #334155;
+        --background: #0f172a;
+        --surface: #111827;
+        --surface-soft: #1e293b;
 
-    --container-cadastro: #18261a;
+        --border: #273449;
 
-    --shadow: 0 10px 25px rgba(0,0,0,.35);
-    --shadow-lg: 0 16px 35px rgba(0,0,0,.45);
+        --text: #f8fafc;
+        --text-light: #94a3b8;
+        --text-muted: #64748b;
 
-    --step-bg: #34b314;
-    --step-text: #0f172a;
-    --titulo-secao: #4ade80;
-}
+        --hover-bg: #1e293b;
 
-/* =====================================================
-   GLOBAL
-===================================================== */
-body {
-    margin: 0;
-    background: var(--background);
-    color: var(--text);
-    font-family: Inter, "Segoe UI", sans-serif;
-    overflow-x: hidden;
-    transition: background-color .3s ease, color .3s ease;
-}
+        --shadow-sm: 0 4px 12px rgba(0, 0, 0, .20);
+        --shadow: 0 10px 25px rgba(0, 0, 0, .30);
+        --shadow-lg: 0 16px 35px rgba(0, 0, 0, .40);
+    }
+
+
+    /* =========================================================
+       GLOBAL
+    ========================================================= */
+
+    .container {
+        max-width: 99%;
+    }
+
+    body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+        font-family: Inter, "Segoe UI", sans-serif;
+        overflow-x: hidden;
+
+        transition:
+            background .3s ease,
+            color .3s ease;
+    }
 
     a {
         text-decoration: none;
@@ -121,369 +117,838 @@ body {
        TEMA
     ========================================================= */
 
-.theme-toggle {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    background: #f8fafc;
-    transition: .3s;
-}
+    .theme-toggle {
 
-body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
+        width: 42px;
+        height: 42px;
 
-.main {
-    padding: 30px;
-    animation: pageEnter .45s ease;
-}
+        border-radius: 12px;
 
-@keyframes pageEnter {
-    from { opacity: 0; transform: translateY(15px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
+        border: 1px solid var(--border);
 
-/* =====================================================
-   CARDS
-===================================================== */
-.card-sgdp {
-    position: relative;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-    overflow: hidden;
-}
+        cursor: pointer;
 
-.card-body-sgdp { padding: 22px; }
+        display: flex;
 
-/* barra lateral em gradiente nos cards de seção */
-.sr-secao::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 14px; bottom: 14px;
-    width: 4px;
-    z-index: 2;
-    border-radius: 0 4px 4px 0;
-    background: linear-gradient(180deg, #34b314, #0d9b09);
-}
+        align-items: center;
+        justify-content: center;
 
-.sr-secao:focus-within {
-    border-color: rgba(33,165,27,.55);
-    box-shadow: 0 0 0 4px rgba(33,165,27,.08), var(--shadow);
-}
+        font-size: 18px;
 
-.sr-secao-topo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 22px;
-    border-bottom: 1px solid var(--border);
-}
+        background: var(--surface-soft);
 
-.sr-secao-titulo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .6px;
-    color: var(--titulo-secao);
-}
+        color: var(--text);
 
-.sr-secao-sub {
-    display: block;
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--text-light);
-}
+        transition: .25s ease;
+    }
 
-.sr-chip {
-    padding: 5px 12px;
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--primary);
-    background: rgba(20,179,28,.10);
-    border: 1px solid rgba(20,179,28,.25);
-    border-radius: 20px;
-    white-space: nowrap;
-}
 
-/* =====================================================
-   HERO
-===================================================== */
-.sr-hero {
-    border: 0;
-    border-radius: 18px;
-    color: #fff;
-    background: var(--grafite-gradient);
-    box-shadow: 0 14px 30px rgba(20, 179, 28, .20);
-}
+    .theme-toggle:hover {
 
-.sr-hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
-    background-size: 22px 22px;
-    pointer-events: none;
-}
+        color: var(--primary);
 
-.sr-hero::after {
-    content: "";
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-}
+        border-color: rgba(20, 179, 28, .35);
 
-.sr-hero .card-body-sgdp { position: relative; z-index: 1; padding: 28px 34px; }
+        transform: translateY(-2px);
+    }
 
-.sr-hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    margin-bottom: 10px;
-    border-radius: 50px;
-    background: rgba(255,255,255,.10);
-    border: 1px solid rgba(255,255,255,.18);
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-}
 
-.sr-hero-title { font-size: 32px; font-weight: 700; margin: 0 0 6px; }
-.sr-hero-sub { font-size: 15px; opacity: .85; margin: 0; }
+    /* =========================================================
+       MAIN
+    ========================================================= */
 
-.sr-hero-icon {
-    width: 96px;
-    height: 96px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 24px;
-    background: rgba(255,255,255,.08);
-    border: 1px solid rgba(255,255,255,.16);
-    backdrop-filter: blur(6px);
-    font-size: 46px;
-    color: rgba(255,255,255,.85);
-}
+    .main {
 
-/* =====================================================
-   KPI
-===================================================== */
-.kpi-card {
-    --sr-cor: #64748b;
-    position: relative;
-    height: 100%;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--surface);
-    min-height: 80px;
-    box-shadow: var(--shadow);
-    overflow: hidden;
-    transition: transform .3s ease, box-shadow .3s ease;
-}
+        padding: 28px;
 
-.kpi-card::before {
-    content: "";
-    position: absolute;
-    left: 0; right: 0; top: 0;
-    height: 3px;
-    background: var(--sr-cor);
-}
+        animation: pageEnter .45s ease;
+    }
 
-.kpi-card.sr-kpi-success { --sr-cor: linear-gradient(90deg, #0d9b09, #34b314); }
-.kpi-card.sr-kpi-warning { --sr-cor: linear-gradient(90deg, #f59e0b, #facc15); }
-.kpi-card.sr-kpi-danger  { --sr-cor: linear-gradient(90deg, #dc2626, #f87171); }
-.kpi-card.sr-kpi-primary { --sr-cor: linear-gradient(90deg, #1d4ed8, #60a5fa); }
 
-.kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+    @keyframes pageEnter {
 
-.kpi-body { padding: 20px; }
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
 
-.kpi-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .7px;
-    text-transform: uppercase;
-    color: var(--text-light);
-}
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 
-.kpi-number {
-    margin-top: 10px;
-    font-family: var(--mono);
-    font-size: 30px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -1px;
-    font-variant-numeric: tabular-nums;
-}
 
-.kpi-icon {
-    width: 48px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 14px;
-    color: #fff;
-    font-size: 22px;
-    transition: transform .3s ease;
-}
+    /* =========================================================
+       HERO
+    ========================================================= */
 
-.kpi-icon i { font-size: 22px; }
+    .hero-ressarcimentos {
 
-.kpi-card:hover .kpi-icon { transform: translateY(-3px) scale(1.06); }
+        position: relative;
 
-.bg-soft-success { background: linear-gradient(135deg, #0d9b09, #34b314); box-shadow: 0 8px 20px rgba(20,179,28,.30); color: #fff; }
-.bg-soft-warning { background: linear-gradient(135deg, #f59e0b, #facc15); box-shadow: 0 8px 20px rgba(245,158,11,.30); color: #fff; }
-.bg-soft-danger  { background: linear-gradient(135deg, #dc2626, #f87171); box-shadow: 0 8px 20px rgba(239,68,68,.30); color: #fff; }
-.bg-soft-primary { background: linear-gradient(135deg, #1d4ed8, #60a5fa); box-shadow: 0 8px 20px rgba(37,99,235,.30); color: #fff; }
+        overflow: hidden;
 
-/* =====================================================
-   FILTROS
-===================================================== */
-.form-label {
-    margin-bottom: 7px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--text-light);
-    text-transform: uppercase;
-    letter-spacing: .4px;
-}
+        min-height: 170px;
 
-.form-select,
-.form-control {
-    min-height: 42px;
-    border-color: var(--border);
-    border-radius: 10px;
-    background-color: var(--surface);
-    color: var(--text);
-    transition: border-color .2s ease, box-shadow .2s ease;
-}
+        border-radius: 20px;
 
-.form-select:focus,
-.form-control:focus {
-    border-color: rgba(20,179,28,.60);
-    box-shadow: 0 0 0 .22rem rgba(20,179,28,.15);
-    background-color: var(--surface);
-    color: var(--text);
-}
+        background:
+            linear-gradient(
+                135deg,
+                #0d9b09 0%,
+                #20a914 55%,
+                #34b314 100%
+            );
 
-.form-control::placeholder { color: var(--text-muted); }
+        color: #ffffff;
 
-.sr-search { position: relative; }
+        box-shadow:
+            0 14px 30px rgba(20, 179, 28, .20);
+    }
 
-.sr-search > i {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-    pointer-events: none;
-}
 
-.sr-search .form-control { padding-left: 36px; }
+    .hero-ressarcimentos::before {
 
-/* =====================================================
-   TABELA
-===================================================== */
-.sr-btn-exportar {
-    border: 0;
-    border-radius: 10px;
-    font-weight: 600;
-    color: #fff;
-    background: linear-gradient(135deg, #0d9b09, #34b314);
-    box-shadow: 0 6px 16px rgba(33,165,27,.25);
-    transition: transform .15s ease, box-shadow .15s ease;
-}
+        content: "";
 
-.sr-btn-exportar:hover {
-    color: #fff;
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px rgba(33,165,27,.32);
-}
+        position: absolute;
 
-.sr-tabela-wrap {
-    max-height: 70vh;
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #21a51b transparent;
-}
+        width: 260px;
+        height: 260px;
 
-.sr-tabela-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
-.sr-tabela-wrap::-webkit-scrollbar-thumb { background: #21a51b; border-radius: 10px; }
+        right: -90px;
+        top: -110px;
 
-#tabelaServidores {
-    margin: 0;
-    color: var(--text);
-    --bs-table-bg: transparent;
-    --bs-table-color: var(--text);
-    --bs-table-hover-bg: var(--hover-bg);
-    --bs-table-hover-color: var(--text);
-}
+        border-radius: 50%;
 
-#tabelaServidores thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 12px 12px;
-    background: var(--grafite);
-    color: #e2e8f0;
-    border-bottom: 0;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .6px;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
+        background: rgba(255, 255, 255, .08);
+    }
 
-#tabelaServidores tbody td {
-    padding: 11px 12px;
-    font-size: 13.5px;
-    border-color: var(--border);
-}
 
-#tabelaServidores tbody tr { transition: background .15s ease; }
+    .hero-ressarcimentos::after {
 
-#tabelaServidores tbody td:first-child { font-weight: 600; }
+        content: "";
 
-.sr-vazio {
-    display: none;
-    padding: 40px 16px;
-    text-align: center;
-    color: var(--text-light);
-    font-size: 13px;
-}
+        position: absolute;
 
-.sr-vazio i { display: block; font-size: 36px; color: var(--text-muted); margin-bottom: 6px; }
-.sr-vazio strong { display: block; color: var(--text); }
-.sr-vazio.ativo { display: block; }
+        width: 170px;
+        height: 170px;
 
-/* paginação */
-.sr-paginacao-wrap {
-    padding: 12px 22px;
-    border-top: 1px solid var(--border);
-    background: var(--surface-soft);
-}
+        right: 120px;
+        bottom: -110px;
 
-#paginacao { margin: 0 !important; gap: 4px; }
+        border-radius: 50%;
+
+        background: rgba(255, 255, 255, .05);
+    }
+
+
+    .hero-content {
+
+        position: relative;
+
+        z-index: 1;
+
+        min-height: 170px;
+
+        padding: 28px 34px;
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 30px;
+    }
+
+
+    .hero-text {
+        max-width: 780px;
+    }
+
+
+    .hero-badge {
+
+        display: inline-flex;
+
+        align-items: center;
+
+        gap: 8px;
+
+        padding: 6px 12px;
+
+        margin-bottom: 10px;
+
+        border-radius: 50px;
+
+        background: rgba(255, 255, 255, .14);
+
+        font-size: 12px;
+        font-weight: 600;
+
+        letter-spacing: .4px;
+    }
+
+
+    .hero-text h2 {
+
+        margin: 0 0 8px;
+
+        font-size: 32px;
+
+        font-weight: 700;
+
+        line-height: 1.2;
+    }
+
+
+    .hero-text p {
+
+        margin: 0;
+
+        max-width: 700px;
+
+        font-size: 15px;
+
+        line-height: 1.6;
+
+        opacity: .90;
+    }
+
+
+    .hero-icon {
+
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        width: 100px;
+        height: 100px;
+
+        flex-shrink: 0;
+
+        border-radius: 50%;
+
+        background: rgba(255, 255, 255, .10);
+
+        color: rgba(255, 255, 255, .75);
+
+        font-size: 58px;
+    }
+
+
+    /* =========================================================
+       PAINEL INFORMATIVO
+    ========================================================= */
+
+    .info-panel {
+
+        border: 0;
+
+        border-left: 4px solid var(--primary);
+
+        border-radius: 14px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        color: var(--text);
+
+        padding: 16px 18px;
+    }
+
+
+    .info-panel-content {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 20px;
+    }
+
+
+    .info-panel-text {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 14px;
+    }
+
+
+    .info-panel-icon {
+
+        width: 42px;
+        height: 42px;
+
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        flex-shrink: 0;
+
+        border-radius: 12px;
+
+        background: rgba(20, 179, 28, .10);
+
+        color: var(--primary);
+
+        font-size: 20px;
+    }
+
+
+    .info-panel-title {
+
+        margin: 0;
+
+        font-size: 14px;
+
+        font-weight: 700;
+
+        color: var(--text);
+    }
+
+
+    .info-panel-description {
+
+        margin: 3px 0 0;
+
+        font-size: 13px;
+
+        line-height: 1.5;
+
+        color: var(--text-light);
+    }
+
+
+    .info-panel-actions {
+
+        display: flex;
+
+        gap: 8px;
+
+        flex-shrink: 0;
+    }
+
+
+    /* =========================================================
+       CARDS
+    ========================================================= */
+
+    .dashboard-card {
+
+        height: 100%;
+
+        border: 0;
+
+        border-radius: 18px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        transition:
+            transform .25s ease,
+            box-shadow .25s ease;
+    }
+
+
+    .dashboard-card:hover {
+
+        transform: translateY(-4px);
+
+        box-shadow: var(--shadow-lg);
+    }
+
+
+    .dashboard-card .card-body {
+
+        padding: 22px;
+    }
+
+
+    .dashboard-label {
+
+        margin-bottom: 8px;
+
+        font-size: 11px;
+
+        font-weight: 700;
+
+        letter-spacing: .8px;
+
+        text-transform: uppercase;
+
+        color: var(--text-light);
+    }
+
+
+    .dashboard-number {
+
+        margin: 0;
+
+        font-size: 34px;
+
+        font-weight: 750;
+
+        line-height: 1;
+    }
+
+
+    .dashboard-description {
+
+        display: block;
+
+        margin-top: 8px;
+
+        font-size: 12px;
+
+        color: var(--text-muted);
+    }
+
+
+    /* =========================================================
+       ÍCONES DOS INDICADORES
+    ========================================================= */
+
+    .dashboard-icon {
+
+        width: 52px;
+        height: 52px;
+
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        flex-shrink: 0;
+
+        border-radius: 15px;
+
+        font-size: 24px;
+
+        transition: .3s ease;
+    }
+
+
+    .dashboard-card:hover .dashboard-icon {
+
+        transform: scale(1.06);
+    }
+
+
+    .dashboard-icon-total {
+
+        background:
+            linear-gradient(
+                135deg,
+                #2a2b2a,
+                #777977
+            );
+
+        color: #ffffff;
+
+        box-shadow:
+            0 8px 20px rgba(0, 0, 0, .15);
+    }
+
+
+    .dashboard-icon-success {
+
+        background:
+            linear-gradient(
+                135deg,
+                #14b31c,
+                #70e879
+            );
+
+        color: #ffffff;
+
+        box-shadow:
+            0 8px 20px rgba(20, 179, 28, .25);
+    }
+
+
+    .dashboard-icon-warning {
+
+        background:
+            linear-gradient(
+                135deg,
+                #1f1f1f,
+                #3a3a3a
+            );
+
+        color: #ffc107;
+
+        box-shadow:
+            0 8px 20px rgba(255, 193, 7, .20);
+    }
+
+
+    /* =========================================================
+       FILTROS
+    ========================================================= */
+
+    .filters-card {
+
+        border: 0;
+
+        border-radius: 18px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        overflow: hidden;
+    }
+
+
+    .section-header {
+
+        padding: 18px 20px;
+
+        border-bottom: 1px solid var(--border);
+
+        background: var(--surface);
+    }
+
+
+    .section-header-content {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 20px;
+    }
+
+
+    .section-title {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 10px;
+
+        margin: 0;
+
+        font-size: 15px;
+
+        font-weight: 700;
+
+        color: var(--text);
+    }
+
+
+    .section-title i {
+        color: var(--primary);
+    }
+
+
+    .section-description {
+
+        margin: 4px 0 0;
+
+        font-size: 12px;
+
+        color: var(--text-light);
+    }
+
+
+    .filters-body {
+
+        padding: 20px;
+    }
+
+
+    .form-label {
+
+        margin-bottom: 7px;
+
+        font-size: 12px;
+
+        color: var(--text);
+
+        letter-spacing: .2px;
+    }
+
+
+    .form-select,
+    .form-control {
+
+        min-height: 42px;
+
+        border-color: var(--border);
+
+        border-radius: 10px;
+
+        background-color: var(--surface);
+
+        color: var(--text);
+
+        transition:
+            border-color .2s ease,
+            box-shadow .2s ease;
+    }
+
+
+    .form-select:focus,
+    .form-control:focus {
+
+        border-color: rgba(20, 179, 28, .60);
+
+        box-shadow:
+            0 0 0 3px rgba(20, 179, 28, .10);
+
+        background-color: var(--surface);
+
+        color: var(--text);
+    }
+
+
+    .form-control::placeholder {
+        color: var(--text-muted);
+    }
+
+
+    /* =========================================================
+       BOTÕES
+    ========================================================= */
+
+    .btn {
+
+        border-radius: 10px;
+
+        font-weight: 600;
+
+        transition:
+            transform .2s ease,
+            box-shadow .2s ease;
+    }
+
+
+    .btn:hover {
+
+        transform: translateY(-1px);
+    }
+
+
+    .btn-success {
+
+        background-color: var(--primary);
+
+        border-color: var(--primary);
+    }
+
+
+    .btn-success:hover {
+
+        background-color: var(--primary-dark);
+
+        border-color: var(--primary-dark);
+    }
+
+
+    .btn-outline-success {
+
+        color: var(--primary);
+
+        border-color: rgba(20, 179, 28, .35);
+    }
+
+
+    .btn-outline-success:hover {
+
+        background: var(--primary);
+
+        border-color: var(--primary);
+
+        color: #ffffff;
+    }
+
+
+    /* =========================================================
+       TABELA
+    ========================================================= */
+
+    .table-card {
+
+        border: 0;
+
+        border-radius: 18px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        overflow: hidden;
+    }
+
+
+    .table-header {
+
+        padding: 18px 20px;
+
+        border-bottom: 1px solid var(--border);
+
+        background: var(--surface);
+    }
+
+
+    .table-title {
+
+        margin: 0;
+
+        font-size: 15px;
+
+        font-weight: 700;
+
+        color: var(--text);
+    }
+
+
+    .table-subtitle {
+
+        margin: 4px 0 0;
+
+        font-size: 12px;
+
+        color: var(--text-light);
+    }
+
+
+    .records-badge {
+
+        padding: 7px 12px;
+
+        border-radius: 8px;
+
+        background: rgba(20, 179, 28, .10);
+
+        color: var(--primary);
+
+        font-size: 12px;
+
+        font-weight: 700;
+    }
+
+
+    .table-responsive {
+
+        overflow-x: auto;
+    }
+
+
+    #tabelaServidores {
+
+        margin: 0;
+
+        min-width: 1350px;
+
+        color: var(--text);
+    }
+
+
+    #tabelaServidores thead th {
+
+        position: sticky;
+
+        top: 0;
+
+        z-index: 2;
+
+        padding: 13px 10px;
+
+        background: var(--surface-soft);
+
+        border-bottom: 1px solid var(--border);
+
+        color: var(--text-light);
+
+        font-size: 11px;
+
+        font-weight: 700;
+
+        letter-spacing: .5px;
+
+        text-transform: uppercase;
+
+        white-space: nowrap;
+    }
+
+
+    #tabelaServidores tbody td {
+
+        padding: 12px 10px;
+
+        vertical-align: middle;
+
+        white-space: nowrap;
+
+        border-color: var(--border);
+    }
+
+
+    #tabelaServidores tbody tr {
+
+        transition:
+            background .2s ease;
+    }
+
+
+    #tabelaServidores tbody tr:hover {
+
+        background: var(--hover-bg);
+    }
+
+
+    #tabelaServidores td:first-child {
+
+        min-width: 260px;
+
+        font-weight: 600;
+    }
+
+
+    #tabelaServidores th:first-child {
+
+        min-width: 260px;
+    }
+
+
+    /* =========================================================
+       PAGINAÇÃO
+    ========================================================= */
+
+    .pagination-container {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 15px;
+
+        padding: 16px 20px;
+
+        border-top: 1px solid var(--border);
+
+        background: var(--surface);
+    }
+
 
     #paginacao {
 
@@ -677,336 +1142,684 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
 
 <div class="ressarcimentos-wrapper">
 
-    <!-- CONTENT -->
+    {# =====================================================
+       CONTEÚDO PRINCIPAL
+    ===================================================== #}
+
     <div class="content">
+
         <main class="main">
 
-            <!-- =====================================================
+            <!-- =================================================
                  HERO
-            ===================================================== -->
-            <section class="row mb-4">
-                <div class="col-12">
-                    <article class="card-sgdp sr-hero">
-                        <div class="card-body-sgdp">
-                            <div class="row align-items-center">
+            ================================================== -->
 
-                                <div class="col-lg-8">
-                                    <header class="d-flex align-items-center gap-3">
-                                        <span class="sr-hero-icon" aria-hidden="true">
-                                            <i class="bi bi-cash-stack"></i>
-                                        </span>
-                                        <div>
-                                            <span class="sr-hero-kicker">SGDP · Ressarcimentos</span>
-                                            <h2 class="sr-hero-title">Acompanhamento de Ressarcimentos</h2>
-                                            <p class="sr-hero-sub">
-                                                Situação mensal dos ressarcimentos de cada vínculo no ano escolhido.
-                                            </p>
-                                        </div>
-                                    </header>
-                                </div>
-
-                                <div class="col-lg-4 text-end d-none d-lg-block">
-                                    <i class="bi bi-calendar2-check sr-hero-bg" aria-hidden="true"></i>
-                                </div>
-
-                            </div>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <!-- =====================================================
-                 PARA QUE SERVE ESTA TELA
-            ===================================================== -->
             <section class="mb-4">
-                <details class="ajuda-tela">
-                    <summary>
-                        <i class="bi bi-question-circle me-2"></i>
-                        Para que serve esta tela?
-                    </summary>
 
-                    <div class="ajuda-tela-corpo">
-                        <p>
-                            Acompanha os <b>pagamentos do ressarcimento</b>, mês a mês: quais meses de
-                            cada cessão já foram <b>ressarcidos</b> e quais estão <b>pendentes</b>.
-                        </p>
-                        <ul>
-                            <li>Conta <b>vínculos</b>: um servidor com dois vínculos de ressarcimento aparece em duas linhas. O número do vínculo aparece ao lado do CPF.</li>
-                            <li>Só entram cessões com ônus <b>Ressarcimento</b>, de <b>Entrada</b> (servidor de outro órgão na SEDUC)
-                                e de <b>Saída</b> (servidor da SEDUC em outro órgão). Use o filtro <b>Tipo de cessão</b> para ver só um dos dois. Cessões
-                                <b>Requisitante</b> (sem ônus para a SEDUC: o órgão onde o servidor está paga) e
-                                <b>Com ônus SEDUC</b> (servidor na folha da SEDUC) não têm ressarcimento, por isso não aparecem aqui.</li>
-                            <li>Entram as cessões <b>ativas em algum momento do ano escolhido</b>, inclusive as que já terminaram nesse ano.</li>
-                            <li>Só contam os meses em que a cessão estava em vigor e, no ano atual, até o mês atual.</li>
-                            <li><b>Pagamento completo</b> = todos esses meses estão como RESSARCIDO. Se faltar um mês, o vínculo fica como <b>pendente</b>.</li>
-                            <li>O status de cada mês é definido na tela <b>Calcular</b>.</li>
-                        </ul>
-                        <p class="mb-0">
-                            Para acompanhar <b>prazos e vencimentos</b> de todas as cessões, use o
-                            <a href="/sistema_de_ressarcimentos/">Painel de Servidores à Disposição</a>.
-                            Ele conta por <b>cessão</b>, inclui também requisitantes, cessões com ônus SEDUC e vínculos externos,
-                            por isso os totais das duas telas são diferentes.
-                        </p>
+                <article class="hero-ressarcimentos">
+
+                    <div class="hero-content">
+
+                        <div class="hero-text">
+
+                            <span class="hero-badge">
+
+                                <i class="bi bi-cash-stack"></i>
+
+                                Ressarcimentos
+
+                            </span>
+
+
+                            <h2>
+                                Acompanhamento de Ressarcimentos
+                            </h2>
+
+
+                            <p>
+                                Consulte rapidamente a situação mensal dos
+                                pagamentos realizados aos servidores durante
+                                o período selecionado.
+                            </p>
+
+                        </div>
+
+
+                        <div class="hero-icon">
+
+                            <i class="bi bi-cash-stack"></i>
+
+                        </div>
+
                     </div>
-                </details>
+
+                </article>
+
             </section>
 
-            <!-- =====================================================
-                 KPI
-            ===================================================== -->
-            <div class="row g-4 mb-4">
 
-                <!-- TOTAL DE VÍNCULOS
-                     (a contagem é por vínculo: servidor com 2 vínculos
-                     de ressarcimento conta 2) -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="kpi-card">
-                        <div class="kpi-body">
-                            <div class="kpi-label">Total de Vínculos</div>
-                            <div id="totalServidores" class="kpi-number">0</div>
-                            <span class="kpi-dica">Vínculos com ressarcimento no ano</span>
-                        </div>
-                    </div>
-                </div>
+            <!-- =================================================
+                 PAINEL INFORMATIVO
+            ================================================== -->
 
-                <!-- PAGAMENTOS COMPLETOS -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="kpi-card sr-kpi-success">
-                        <div class="kpi-body">
-                            <div class="kpi-label">Pagamentos Completos</div>
-                            <div id="totalservidorespagos" class="kpi-number text-success">0</div>
-                            <span class="kpi-dica"><span id="srPercentualPagos">0%</span> dos vínculos</span>
-                        </div>
-                    </div>
-                </div>
+            <section class="mb-4">
 
-                <!-- PAGAMENTOS PENDENTES -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="kpi-card">
-                        <div class="kpi-body">
-                            <div class="kpi-label">Com Pagamento Pendente</div>
-                            <div id="totalservidorespendente" class="kpi-number text-warning">0</div>
-                            <span class="kpi-dica"><span id="srPercentualPendentes">0%</span> dos vínculos</span>
-                        </div>
-                    </div>
-                </div>
+                <div class="info-panel">
 
-                <!-- ENTRADA x SAÍDA (no ano, com os filtros de situação e pesquisa) -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="kpi-card">
-                        <div class="kpi-body">
-                            <div class="kpi-label">Entrada · Saída</div>
-                            <div class="kpi-number">
-                                <span id="kpiEntrada" class="text-primary">0</span>
-                                <span class="text-secondary">·</span>
-                                <span id="kpiSaida" class="text-warning">0</span>
+                    <div class="info-panel-content">
+
+
+                        <div class="info-panel-text">
+
+                            <div class="info-panel-icon">
+
+                                <i class="bi bi-info-circle-fill"></i>
+
                             </div>
-                            <span class="kpi-dica">Vínculos de entrada e de saída</span>
+
+
+                            <div>
+
+                                <p class="info-panel-title">
+                                    Painel Anual
+                                </p>
+
+                                <p class="info-panel-description">
+
+                                    Visualize rapidamente quais servidores
+                                    possuem pagamentos completos, pendentes
+                                    ou meses em aberto.
+
+                                </p>
+
+                            </div>
+
                         </div>
+
+
+                        <div class="info-panel-actions">
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-success"
+                                id="btnAtualizar"
+                            >
+
+                                <i class="bi bi-arrow-clockwise me-1"></i>
+
+                                Atualizar
+
+                            </button>
+
+
+                            <button
+                                type="button"
+                                class="btn btn-success"
+                                id="btnExportar"
+                            >
+
+                                <i class="bi bi-file-earmark-excel me-1"></i>
+
+                                Exportar
+
+                            </button>
+
+                        </div>
+
                     </div>
+
                 </div>
 
-            </div>
+            </section>
 
-            <!-- =====================================================
-                 FILTROS
-            ===================================================== -->
-            <div class="card-sgdp sr-secao mb-4">
-                <div class="sr-filtros-linha">
 
-                    <div class="sr-filtro-busca">
-                        <label for="txtPesquisar" class="visually-hidden">Pesquisar</label>
-                        <div class="sr-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
+            <!-- =================================================
+                 INDICADORES
+            ================================================== -->
+
+            <section class="row g-4 mb-4">
+
+
+                <!-- =============================================
+                     TOTAL DE SERVIDORES
+                ============================================== -->
+
+                <div class="col-xl-4 col-md-6">
+
+                    <article class="dashboard-card">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-center">
+
+                                <div>
+
+                                    <div class="dashboard-label">
+                                        Total de Servidores
+                                    </div>
+
+
+                                    <h2
+                                        id="totalServidores"
+                                        class="dashboard-number"
+                                    >
+                                        0
+                                    </h2>
+
+
+                                    <span class="dashboard-description">
+                                        Servidores no período
+                                    </span>
+
+                                </div>
+
+
+                                <div class="dashboard-icon dashboard-icon-total">
+
+                                    <i class="bi bi-people-fill"></i>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+
+                <!-- =============================================
+                     PAGAMENTOS COMPLETOS
+                ============================================== -->
+
+                <div class="col-xl-4 col-md-6">
+
+                    <article class="dashboard-card">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-center">
+
+                                <div>
+
+                                    <div class="dashboard-label">
+                                        Pagamentos Completos
+                                    </div>
+
+
+                                    <h2
+                                        id="totalservidorespagos"
+                                        class="dashboard-number text-success"
+                                    >
+                                        0
+                                    </h2>
+
+
+                                    <span class="dashboard-description">
+                                        Processados com sucesso
+                                    </span>
+
+                                </div>
+
+
+                                <div class="dashboard-icon dashboard-icon-success">
+
+                                    <i class="bi bi-check-circle-fill"></i>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+
+                <!-- =============================================
+                     PAGAMENTOS PENDENTES
+                ============================================== -->
+
+                <div class="col-xl-4 col-md-6">
+
+                    <article class="dashboard-card">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-center">
+
+                                <div>
+
+                                    <div class="dashboard-label">
+                                        Servidores com Pagamentos Pendentes
+                                    </div>
+
+
+                                    <h2
+                                        id="totalservidorespendente"
+                                        class="dashboard-number"
+                                        style="color:#f59e0b;"
+                                    >
+                                        0
+                                    </h2>
+
+
+                                    <span class="dashboard-description">
+                                        Necessitam de acompanhamento
+                                    </span>
+
+                                </div>
+
+
+                                <div class="dashboard-icon dashboard-icon-warning">
+
+                                    <i class="bi bi-exclamation-triangle-fill"></i>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                FILTROS
+            ================================================== -->
+
+            <section class="filters-card mb-4">
+
+                <!-- HEADER -->
+                <header class="section-header">
+
+                    <div class="section-header-content">
+
+                        <div>
+
+                            <h2 class="section-title">
+
+                                <i class="bi bi-funnel"></i>
+
+                                Filtros de Pesquisa
+
+                            </h2>
+
+                            <p class="section-description">
+
+                                Utilize um ou mais filtros para localizar servidores.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </header>
+
+
+                <!-- BODY -->
+                <div class="filters-body">
+
+                    <div class="row g-3 align-items-end">
+
+
+                        <!-- =====================================
+                            ANO
+                        ====================================== -->
+
+                        <div class="col-lg-2 col-md-4">
+
+                            <label
+                                for="selectAno"
+                                class="form-label fw-semibold"
+                            >
+                                Ano
+                            </label>
+
+                            <input
+                                type="text"
+                                id="selectAno"
+                                class="form-control"
+                                list="listaAnos"
+                                value="2026"
+                                placeholder="Digite ou selecione"
+                                autocomplete="off"
+                                inputmode="numeric"
+                            >
+
+                            <!--
+                                Os anos vindos do banco serão inseridos
+                                aqui pelo JavaScript.
+                            -->
+                            <datalist id="listaAnos"></datalist>
+
+                        </div>
+
+
+                        <!-- =====================================
+                            SITUAÇÃO
+                        ====================================== -->
+
+                        <div class="col-lg-2 col-md-4">
+
+                            <label
+                                for="selectSituacao"
+                                class="form-label fw-semibold"
+                            >
+                                Situação
+                            </label>
+
+                            <select
+                                id="selectSituacao"
+                                class="form-select"
+                            >
+
+                                <option value="">
+                                    Todas
+                                </option>
+
+                                <option value="COMPLETO">
+                                    Completo
+                                </option>
+
+                                <option value="PENDENTE">
+                                    Pendente
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- =====================================
+                            SERVIDOR
+                        ====================================== -->
+
+                        <div class="col-lg-5 col-md-12">
+
+                            <label
+                                for="txtPesquisar"
+                                class="form-label fw-semibold"
+                            >
+                                Servidor
+                            </label>
+
                             <input
                                 id="txtPesquisar"
                                 type="text"
                                 class="form-control"
-                                placeholder="Nome ou CPF"
+                                placeholder="Digite o nome do servidor"
                                 autocomplete="off"
                             >
+
                         </div>
+
+
+                        <!-- =====================================
+                            BOTÕES
+                        ====================================== -->
+
+                        <div class="col-lg-3">
+
+                            <div class="d-grid gap-2 d-lg-flex justify-content-lg-end">
+
+                                <button
+                                    type="button"
+                                    id="btnPesquisar"
+                                    class="btn btn-success"
+                                >
+
+                                    <i class="bi bi-search me-1"></i>
+
+                                    Pesquisar
+
+                                </button>
+
+
+                                <button
+                                    type="button"
+                                    id="btnLimpar"
+                                    class="btn btn-outline-secondary"
+                                >
+
+                                    <i class="bi bi-arrow-clockwise me-1"></i>
+
+                                    Limpar
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
                     </div>
 
-                    <div class="sr-filtro-ano">
-                        <label for="selectAno" class="visually-hidden">Ano</label>
-                        <input
-                            type="text"
-                            id="selectAno"
-                            class="form-control sr-mono"
-                            list="listaAnos"
-                            value=""
-                            placeholder="Ano"
-                            autocomplete="off"
-                            inputmode="numeric"
-                            maxlength="4"
+                </div>
+
+            </section>
+
+
+
+
+            <!-- =================================================
+                 TABELA
+            ================================================== -->
+
+            <section class="table-card">
+
+
+                <!-- =============================================
+                     CABEÇALHO
+                ============================================== -->
+
+                <header class="table-header">
+
+                    <div class="d-flex justify-content-between align-items-center gap-3">
+
+                        <div>
+
+                            <h2 class="table-title">
+
+                                <i class="bi bi-table me-2 text-success"></i>
+
+                                Relação de Servidores
+
+                            </h2>
+
+
+                            <p class="table-subtitle">
+
+                                Situação anual dos ressarcimentos.
+
+                            </p>
+
+                        </div>
+
+
+                        <span
+                            class="records-badge"
+                            id="badgeTotalRegistros"
                         >
-                        <!-- Os anos vindos do banco são inseridos aqui pelo JavaScript. -->
-                        <datalist id="listaAnos"></datalist>
+                            0 registros
+                        </span>
+
                     </div>
 
-                    <div class="sr-filtro-situacao">
-                        <label for="selectSituacao" class="visually-hidden">Situação</label>
-                        <select id="selectSituacao" class="form-select">
-                            <option value="">Todas as situações</option>
-                            <option value="COMPLETO">Completo</option>
-                            <option value="PENDENTE">Pendente</option>
-                        </select>
-                    </div>
+                </header>
 
-                    <div class="sr-filtro-tipo">
-                        <label for="selectTipoCessao" class="visually-hidden">Tipo de cessão</label>
-                        <select id="selectTipoCessao" class="form-select">
-                            <option value="">Entrada e saída</option>
-                            <option value="Entrada">Entrada</option>
-                            <option value="Saída">Saída</option>
-                        </select>
-                    </div>
 
-                    <button type="button" id="btnPesquisar" class="btn sr-btn-buscar">
-                        <i class="bi bi-search me-1"></i>
-                        Buscar
-                    </button>
+                <!-- =============================================
+                     TABELA
+                ============================================== -->
 
-                    <button type="button" id="btnLimpar" class="btn sr-btn-limpar">
-                        <i class="bi bi-eraser me-1"></i>
-                        Limpar
-                    </button>
+                <div class="table-responsive">
 
-                </div>
-            </div>
-
-            <!-- =====================================================
-                 RELAÇÃO DE SERVIDORES
-            ===================================================== -->
-            <div class="card-sgdp sr-secao">
-
-                <div class="sr-secao-topo">
-                    <div>
-                        <h5 class="sr-secao-titulo">
-                            Relação de Servidores
-                            <span class="sr-chip" id="badgeTotalRegistros">0 registros</span>
-                        </h5>
-                        <small class="sr-secao-sub">
-                            Cada linha é um vínculo com ressarcimento. Os meses mostram se o ressarcimento
-                            já foi feito; só contam os meses em que a cessão estava em vigor.
-                        </small>
-                    </div>
-
-                    <button type="button" id="btnExportar" class="btn sr-btn-exportar">
-                        <i class="bi bi-file-earmark-excel me-1"></i>
-                        Exportar Excel
-                    </button>
-                </div>
-
-                <!-- LEGENDA DOS MESES -->
-                <div class="sr-legenda">
-                    <span><span class="sr-mes sr-mes-ok"><i class="bi bi-check-lg"></i></span> Ressarcido</span>
-                    <span><span class="sr-mes sr-mes-pendente"><i class="bi bi-exclamation-lg"></i></span> Pendente</span>
-                    <span><span class="sr-mes"><i class="bi bi-dash"></i></span> Fora do período da cessão</span>
-                    <span><span class="sr-mes sr-mes-futuro"><i class="bi bi-dash"></i></span> Mês ainda não chegou</span>
-                </div>
-
-                <div class="table-responsive sr-tabela-wrap">
-                    <table id="tabelaServidores" class="table table-hover align-middle">
+                    <table
+                        id="tabelaServidores"
+                        class="table table-hover align-middle mb-0"
+                    >
 
                         <thead>
+
                             <tr>
-                                <th>Servidor</th>
-                                <th class="sr-col-mes">Jan</th>
-                                <th class="sr-col-mes">Fev</th>
-                                <th class="sr-col-mes">Mar</th>
-                                <th class="sr-col-mes">Abr</th>
-                                <th class="sr-col-mes">Mai</th>
-                                <th class="sr-col-mes">Jun</th>
-                                <th class="sr-col-mes">Jul</th>
-                                <th class="sr-col-mes">Ago</th>
-                                <th class="sr-col-mes">Set</th>
-                                <th class="sr-col-mes">Out</th>
-                                <th class="sr-col-mes">Nov</th>
-                                <th class="sr-col-mes">Dez</th>
-                                <th>Situação</th>
-                                <th>Cobertura</th>
-                                <th>Férias</th>
-                                <th>Meses pendentes</th>
+
+                                <th>
+                                    Servidor
+                                </th>
+
+
+                                <th class="text-center">
+                                    Jan
+                                </th>
+
+                                <th class="text-center">
+                                    Fev
+                                </th>
+
+                                <th class="text-center">
+                                    Mar
+                                </th>
+
+                                <th class="text-center">
+                                    Abr
+                                </th>
+
+                                <th class="text-center">
+                                    Mai
+                                </th>
+
+                                <th class="text-center">
+                                    Jun
+                                </th>
+
+                                <th class="text-center">
+                                    Jul
+                                </th>
+
+                                <th class="text-center">
+                                    Ago
+                                </th>
+
+                                <th class="text-center">
+                                    Set
+                                </th>
+
+                                <th class="text-center">
+                                    Out
+                                </th>
+
+                                <th class="text-center">
+                                    Nov
+                                </th>
+
+                                <th class="text-center">
+                                    Dez
+                                </th>
+
+
+                                <th width="140">
+                                    Situação
+                                </th>
+
+
+                                <th width="180">
+                                    Cobertura
+                                </th>
+
+
+                                <th width="100">
+                                    Férias
+                                </th>
+
+
+                                <th width="180">
+                                    Meses Pendentes
+                                </th>
+
                             </tr>
+
                         </thead>
 
+
                         <tbody id="tbodyServidores">
-                            <!-- Preenchido pelo JavaScript -->
+
+                            <!--
+                                O JavaScript continuará inserindo
+                                as linhas normalmente.
+                            -->
+
                         </tbody>
 
                     </table>
 
-                    <!-- Exibido automaticamente quando o tbody fica vazio -->
-                    <div class="sr-vazio" id="srTabelaVazia">
-                        <i class="bi bi-inbox"></i>
-                        <strong>Nenhum servidor encontrado</strong>
-                        <span>Ajuste os filtros e clique em “Buscar”.</span>
-                    </div>
                 </div>
 
-                <nav aria-label="Paginação dos servidores" class="sr-paginacao-wrap">
-                    <ul id="paginacao" class="pagination justify-content-center mt-3"></ul>
-                </nav>
 
-            </div>
+                <!-- =============================================
+                     PAGINAÇÃO
+                ============================================== -->
+
+                <div class="pagination-container">
+
+
+                    <button
+                        type="button"
+                        id="btnAnterior"
+                        class="btn btn-outline-success"
+                        onclick="paginaAnterior()"
+                    >
+
+                        <i class="bi bi-arrow-left me-1"></i>
+
+                        Anterior
+
+                    </button>
+
+
+                    <div
+                        id="paginacao"
+                    ></div>
+
+
+                    <button
+                        type="button"
+                        id="btnProxima"
+                        class="btn btn-outline-success"
+                        onclick="proximaPagina()"
+                    >
+
+                        Próxima
+
+                        <i class="bi bi-arrow-right ms-1"></i>
+
+                    </button>
+
+
+                </div>
+
+            </section>
+
 
         </main>
+
     </div>
 
 </div>
 
 
 <!-- =========================================================
-     COMPLEMENTOS VISUAIS (só leem o que o script já escreve)
-========================================================= -->
-<script>
-(function () {
-    const num = id => parseInt((document.getElementById(id)?.textContent || "0").replace(/\D/g, ""), 10) || 0;
-
-    /* Percentuais e barras dos indicadores */
-    function atualizarIndicadores() {
-        const total = num("totalServidores");
-        const pagos = num("totalservidorespagos");
-        const pend  = num("totalservidorespendente");
-
-        const pPagos = total ? Math.round((pagos / total) * 100) : 0;
-        const pPend  = total ? Math.round((pend  / total) * 100) : 0;
-
-        const set = (id, prop, val) => { const el = document.getElementById(id); if (el) el[prop] = val; };
-
-        set("srPercentualPagos", "textContent", pPagos + "%");
-        set("srPercentualPendentes", "textContent", pPend + "%");
-    }
-
-    /* Estado vazio da tabela */
-    function atualizarVazio() {
-        const tbody = document.getElementById("tbodyServidores");
-        const vazio = document.getElementById("srTabelaVazia");
-        if (!tbody || !vazio) return;
-        vazio.classList.toggle("ativo", tbody.querySelectorAll("tr").length === 0);
-    }
-
-    document.addEventListener("DOMContentLoaded", function () {
-        ["totalServidores", "totalservidorespagos", "totalservidorespendente"].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) new MutationObserver(atualizarIndicadores).observe(el, { childList: true, characterData: true, subtree: true });
-        });
-
-        const tbody = document.getElementById("tbodyServidores");
-        if (tbody) new MutationObserver(atualizarVazio).observe(tbody, { childList: true });
-
-        atualizarIndicadores();
-        atualizarVazio();
-    });
-})();
-</script>
-
-
-<!-- =========================================================
      SCRIPTS
 ========================================================= -->
+
 {% include 'sistema_de_ressarcimentos/servidores_ressarcidos/_scripts.html' %}
 
+
 {% endblock %}
+

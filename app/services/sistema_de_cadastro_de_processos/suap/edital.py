@@ -56,8 +56,7 @@ def automate_Edital(year_to_find, cargo_text, process_number, idUnidade, bloco_i
                     "NivelAcesso": 0,
                     "IdHipoteseLegal": "",
                     "Remetente": {"Nome": "PSGDP"},
-                    # O nome do anexo é o do arquivo enviado (com _ADM quando o edital é o administrativo)
-                    "NomeArquivo": os.path.basename(file_path),
+                    "NomeArquivo": f"Edital___{year_to_find}_{document_name.upper()}.pdf",
                     "Conteudo": base64_string
                 }
             }

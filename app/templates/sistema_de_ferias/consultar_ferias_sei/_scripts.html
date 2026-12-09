@@ -102,8 +102,6 @@ async function salvarEdicaoFerias(form) {
 
     definirAvisoParcelas('');
 
-    if (!confirmarGozoNoPassado(parcelas)) return;
-
     // Sem parcela nenhuma, o período sai da consulta.
     if (parcelas.length === 0
         && !confirm(`Sem parcelas, o período aquisitivo de ${registro.inicio_aquisitivo} a ${registro.fim_aquisitivo} sai da consulta. Continuar?`)) {

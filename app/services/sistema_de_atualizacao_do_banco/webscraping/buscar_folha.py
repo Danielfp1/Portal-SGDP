@@ -46,8 +46,8 @@ def _download_arquivo_completo(mes_referencia: str, ano_referencia: str, relativ
     # Inicia o driver e realiza o login
     driver = iniciar_chrome(download_path=RELATIVE_PATH)
     driver.maximize_window()
-    realizar_login(driver)
-    # realizar_login_portal_antigo(driver)
+    # realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    realizar_login_portal_antigo(driver)
 
     # Entra no RHNet e navega até a página do arquivo completo
     driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
@@ -87,8 +87,8 @@ def _download_arquivo_completo_pessoas_sem_vinculo(mes_referencia: str, ano_refe
     with iniciar_chrome(download_path=RELATIVE_PATH) as driver:
         driver.maximize_window()
         # Realiza o login pelo Expresso
-        realizar_login(driver)
-        # realizar_login_portal_antigo(driver)
+        # realizar_login(driver)
+        realizar_login_portal_antigo(driver)
 
         # Entra no RHNet e navega até a página de pessoas sem vínculo
         driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()

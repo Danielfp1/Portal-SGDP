@@ -151,7 +151,7 @@ def get_nivel_acesso_usuario(sistema: str) -> int:
     # Busca o nível de acesso do usuário
     for acesso in session["acessos"]:
         if acesso["sistema"]["nome"] == sistema:
-            return acesso["nivel_acesso"]
+            return acesso["nivel_acesso"]["nivel"]
         
     # Retorna 0 caso não encontre o nível de acesso
     return 0

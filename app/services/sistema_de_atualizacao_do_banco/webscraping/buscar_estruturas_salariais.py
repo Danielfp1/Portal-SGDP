@@ -44,8 +44,8 @@ def _extrair_estruturas_salariais() -> list:
     with iniciar_chrome() as driver:
         driver.maximize_window()
         # Realiza o login
-        realizar_login(driver)
-        # realizar_login_portal_antigo(driver)
+        # realizar_login(driver)
+        realizar_login_portal_antigo(driver)
 
         # Navega para a página de estruturas salariais
         click(driver, (By.XPATH ,'//*[text()="RHNet"]'))

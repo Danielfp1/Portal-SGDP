@@ -252,17 +252,15 @@
 
                                         <!-- NOVO BOTÃO: Cálculo de Tempo -->
                                         <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo.numero_processo, vinculo_id=processo.vinculo_id_registrado or 0) }}"
-                                        class="btn px-2 py-0 btn-primary border-0 shadow-sm btn-nav-spinner"
-                                        title="Cálculo de Tempo Unificado"
-                                        onclick="ativarSpinnerNavegacaoHome(this)">
+                                        class="btn px-2 py-0 btn-primary border-0 shadow-sm"
+                                        title="Cálculo de Tempo Unificado">
                                             <i class="bi bi-calculator" style="font-size: 16px; color: white;"></i>
                                         </a>
 
                                         <!-- NOVO BOTÃO: Gerar Histórico Funcional -->
                                         <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.historico_funcional', processo=processo.numero_processo, vinculo_id=processo.vinculo_id_registrado or 0) }}"
-                                        class="btn px-2 py-0 btn-warning border-0 shadow-sm btn-nav-spinner"
-                                        title="Histórico Funcional"
-                                        onclick="ativarSpinnerNavegacaoHome(this)">
+                                        class="btn px-2 py-0 btn-warning border-0 shadow-sm" hidden
+                                        title="Histórico Funcional">
                                             <i class="bi bi-file-earmark-person" style="font-size: 16px; color: white;"></i>
                                         </a>
 
@@ -438,38 +436,6 @@
 
     {# Scripts #}
     {% include 'sistema_de_cadastro_de_processos/home/_scripts.html' %}
-
-    <script>
-    function ativarSpinnerNavegacaoHome(el) {
-        if (!el || el.dataset.loading === 'true') return;
-        el.dataset.origHtml = el.dataset.origHtml || el.innerHTML;
-        el.dataset.loading = 'true';
-        el.classList.add('disabled');
-        el.style.pointerEvents = 'none';
-        el.innerHTML = '<span class="spinner-border spinner-border-sm text-white" role="status" aria-hidden="true" style="width: 0.9rem; height: 0.9rem;"></span>';
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const btnVoltar = document.getElementById('btn-voltar');
-        if (btnVoltar) {
-            btnVoltar.dataset.origHtml = btnVoltar.innerHTML;
-            btnVoltar.addEventListener('click', function () {
-                if (this.dataset.loading === 'true') return;
-                this.dataset.loading = 'true';
-                this.style.pointerEvents = 'none';
-                this.innerHTML = '<span class="spinner-border spinner-border-sm mt-1" role="status" aria-hidden="true" style="width: 0.95rem; height: 0.95rem;"></span><span>Voltando...</span>';
-            });
-        }
-        window.addEventListener('pageshow', () => {
-            document.querySelectorAll('.btn-nav-spinner, #btn-voltar').forEach(el => {
-                if (el.dataset.origHtml) el.innerHTML = el.dataset.origHtml;
-                el.dataset.loading = 'false';
-                el.classList.remove('disabled');
-                el.style.pointerEvents = '';
-            });
-        });
-    });
-    </script>
     
     {# Modais #}
     {% include 'sistema_de_cadastro_de_processos/home/_modal_criar_documento/_modal_criar_documento.html' %}

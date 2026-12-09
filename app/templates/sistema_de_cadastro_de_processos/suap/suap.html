@@ -63,6 +63,11 @@
                                     <i class="bi bi-play-all-fill me-1"></i> <span id="btnLoteText">Executar Todos</span>
                                 </button>
 
+                                <!-- NOVO BOTÃO DE LOTE RETIFICADOS -->
+                                <button type="button" class="btn btn-warning btn-sm fw-bold shadow-sm ms-1" id="btnExecutarRetificadosLote" onclick="executarAutomacaoRetificadosLote()">
+                                    <i class="bi bi-play-all-fill me-1"></i> Executar Retificados
+                                </button>
+
                                 <button type="button" class="btn btn-danger btn-sm fw-bold shadow-sm ms-1" id="btnConcluirLote" onclick="concluirProcessoLote()">
                                     <i class="bi bi-check2-square me-1"></i> Concluir Processos
                                 </button>
@@ -151,15 +156,14 @@
                                             <i class="bi bi-file-earmark-pdf"></i>
                                         </button>
 
-                                        <!-- 2. Apostilamento Retificado: abre o editor da apostila antes de rodar -->
-                                        <button type="button"
-                                                class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-warning{% endif %} py-0"
+                                        <!-- 2. Apostilamento Retificado -->
+                                        <button type="button" 
+                                                class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-warning{% endif %} py-0" 
                                                 title="Apostilamento Retificado"
-                                                onclick="executarAutomacaoRetificada(this)"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_apostilamento_retificado') }}', 'Apostilamento Retificado')"
                                                 data-processo="{{ p.processo }}"
                                                 data-cpf="{{ p.cpf or '' }}"
                                                 data-vinculo="{{ p.vinculo or '' }}"
-                                                data-nome="{{ p.nome_servidor or '' }}"
                                                 {% if p.status == 'finalizados' or p.status == 'cadastrado' %}disabled{% endif %}>
                                             <i class="bi bi-file-earmark-diff"></i>
                                         </button>
@@ -169,7 +173,7 @@
                             </tr>
                             {% else %}
                             <tr id="rowEmpty">
-                                <td colspan="9" class="text-center py-4 text-muted">
+                                <td colspan="11" class="text-center py-4 text-muted">
                                     Nenhum processo encontrado.
                                 </td>
                             </tr>
@@ -218,7 +222,5 @@
 {% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_assinatura.html' ignore missing %}
 
 {% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_concluir_processo.html' ignore missing %}
-
-{% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_apostila_retificada.html' ignore missing %}
 
 {% endblock %}

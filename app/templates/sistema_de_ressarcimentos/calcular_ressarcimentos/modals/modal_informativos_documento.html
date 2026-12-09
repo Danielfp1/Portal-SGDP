@@ -1,1488 +1,247 @@
-<!-- =====================================================
-     MODAL: INFORMATIVOS
-     IDs e classes originais preservados.
-     Classes novas são complementares (prefixo mi-).
-     Estilos escopados em #modalInformativos para não
-     vazar classes genéricas (.subtitle, .card-text...)
-===================================================== 
 <style>
-#modalInformativos {
-    --mi-grafite: #0f172a;
-    --mi-surface: var(--surface, #ffffff);
-    --mi-soft: var(--surface-soft, #f8fafc);
-    --mi-fundo: var(--background, #f4f6f9);
-    --mi-borda: var(--border, #e2e8f0);
-    --mi-texto: var(--text, #0f172a);
-    --mi-muted: var(--text-light, #64748b);
-    --mi-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
-}
-
-/* ---------- Estrutura ---------- */
-#modalInformativos .modal-box {
+.modal-box {
     border: none;
-    border-radius: 16px;
+    border-radius: 18px;
     overflow: hidden;
-    box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
-    background: var(--mi-fundo);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
 }
 
-/* ---------- Cabeçalho ---------- */
-#modalInformativos .modal-header-custom {
-    position: relative;
-    gap: 14px;
-    padding: 18px 24px;
+.modal-header-custom {
+    background: linear-gradient(90deg,#0f7a16,#07a340);
     border: none;
-    color: #fff;
-    overflow: hidden;
-    background:
-        radial-gradient(circle at 85% -40%, rgba(52, 179, 20, .55), transparent 55%),
-        linear-gradient(135deg, var(--mi-grafite) 0%, #13321a 60%, #0d9b09 140%);
+    color: white;
 }
 
-#modalInformativos .modal-header-custom::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
-    background-size: 22px 22px;
-    pointer-events: none;
+.modal-body-custom {
+    background: #f4f6f9;
+    padding: 30px;
 }
 
-#modalInformativos .modal-header-custom::after {
-    content: "";
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, #34b314, transparent);
-}
-
-#modalInformativos .modal-header-custom > * { position: relative; z-index: 1; }
-
-#modalInformativos .mi-header-icon {
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    font-size: 20px;
-    border-radius: 12px;
-    background: rgba(255,255,255,.10);
-    border: 1px solid rgba(255,255,255,.18);
-    backdrop-filter: blur(6px);
-}
-
-#modalInformativos .modal-title {
-    font-weight: 700;
-    letter-spacing: .6px;
-    margin: 0;
-}
-
-#modalInformativos .mi-header-sub {
-    font-size: 12.5px;
-    opacity: .75;
-}
-
-/* ---------- Corpo ---------- */
-#modalInformativos .modal-body-custom {
-    background: var(--mi-fundo);
-    padding: 24px;
-    scrollbar-width: thin;
-    scrollbar-color: #21a51b transparent;
-}
-
-#modalInformativos .modal-body-custom::-webkit-scrollbar { width: 8px; }
-#modalInformativos .modal-body-custom::-webkit-scrollbar-thumb { background: #21a51b; border-radius: 10px; }
-
-#modalInformativos .container-custom {
+.container-custom {
     max-width: 1200px;
     margin: auto;
 }
 
-/* ---------- Identificação do servidor ---------- */
-#modalInformativos .header-info {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 20px;
-    margin-bottom: 20px;
-    text-align: left;
-    background: var(--mi-surface);
-    border: 1px solid var(--mi-borda);
-    border-radius: 14px;
-    overflow: hidden;
+.header-info {
+    text-align: center;
+    margin-bottom: 30px;
 }
 
-#modalInformativos .header-info::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 14px; bottom: 14px;
-    width: 4px;
-    border-radius: 0 4px 4px 0;
-    background: linear-gradient(180deg, #34b314, #0d9b09);
-}
-
-#modalInformativos .mi-avatar {
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    font-size: 22px;
-    color: #fff;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #0d9b09, #34b314);
-    box-shadow: 0 6px 16px rgba(33,165,27,.28);
-}
-
-#modalInformativos .label-small {
-    font-family: var(--mi-mono);
-    font-size: 10.5px;
-    color: var(--mi-muted);
+.label-small {
+    font-size: 11px;
+    color: #9ca3af;
     text-transform: uppercase;
-    letter-spacing: .12em;
+    letter-spacing: .1em;
 }
 
-#modalInformativos .title-main {
-    font-size: 20px;
+.title-main {
+    font-size: 24px;
     font-weight: 700;
-    color: var(--mi-texto);
-    line-height: 1.3;
+    color: #111827;
 }
 
-#modalInformativos .subtitle {
-    display: inline-block;
-    margin-top: 4px;
-    padding: 2px 10px;
-    font-family: var(--mi-mono);
-    font-size: 12px;
-    color: #1a7a15;
-    background: rgba(33,165,27,.10);
-    border: 1px solid rgba(33,165,27,.25);
-    border-radius: 20px;
+.subtitle {
+    font-size: 13px;
+    color: #6b7280;
 }
 
-#modalInformativos .subtitle:empty { display: none; }
-
-/* ---------- Grade de cards ---------- */
-#modalInformativos .grid-cards {
+.grid-cards {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+    gap: 20px;
 }
 
-/* 5º card ocupa a linha inteira */
-#modalInformativos .grid-cards > .card-info:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-}
-
-#modalInformativos .card-info {
-    --mi-cor: #16a34a;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: var(--mi-surface);
+.card-info {
+    background: white;
     border-radius: 14px;
-    padding: 0;
-    border: 1px solid var(--mi-borda);
-    box-shadow: 0 1px 2px rgba(15,23,42,.04);
-    overflow: hidden;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    padding: 18px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    transition: all .2s ease;
 }
 
-#modalInformativos .card-info:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--mi-cor) 45%, transparent);
-    box-shadow: 0 12px 28px rgba(15,23,42,.10);
+.card-info:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.12);
 }
 
-/* cor de cada tipo */
-#modalInformativos .card-green  { --mi-cor: #16a34a; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-blue   { --mi-cor: #2563eb; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-purple { --mi-cor: #7c3aed; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-red    { --mi-cor: #dc2626; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-orange { --mi-cor: #ea580c; border-top: 3px solid var(--mi-cor); }
+.card-green { border-top: 3px solid #16a34a; }
+.card-blue { border-top: 3px solid #2563eb; }
+.card-purple { border-top: 3px solid #7c3aed; }
+.card-red { border-top: 3px solid #dc2626; }
+.card-orange { border-top: 3px solid #ea580c; }
 
-/* topo do card */
-#modalInformativos .mi-card-topo {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px 18px 12px;
-    border-bottom: 1px solid var(--mi-borda);
-}
-
-#modalInformativos .mi-card-icone {
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    font-size: 18px;
-    border-radius: 10px;
-    color: var(--mi-cor);
-    background: color-mix(in srgb, var(--mi-cor) 12%, transparent);
-}
-
-#modalInformativos .mi-card-titulos { flex: 1; min-width: 0; }
-
-#modalInformativos .card-label {
-    display: inline-block;
-    font-family: var(--mi-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--mi-muted);
+.card-label {
+    font-size: 11px;
+    color: #9ca3af;
     text-transform: uppercase;
-    letter-spacing: .5px;
 }
 
-#modalInformativos .card-title-green,
-#modalInformativos .card-value-blue,
-#modalInformativos .card-value-purple,
-#modalInformativos .card-value-red,
-#modalInformativos .card-value-orange {
-    font-size: 13.5px;
+.card-title-green {
+    font-size: 14px;
     font-weight: 700;
-    color: var(--mi-cor);
-    line-height: 1.35;
+    color: #16a34a;
 }
 
-/* botão copiar */
-#modalInformativos .mi-copiar {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 10px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--mi-muted);
-    background: var(--mi-soft);
-    border: 1px solid var(--mi-borda);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: color .15s, border-color .15s, background .15s;
-}
+.card-value-blue { font-size: 14px; font-weight: 700; color: #2563eb; }
+.card-value-purple { font-size: 14px; font-weight: 700; color: #7c3aed; }
+.card-value-red { font-size: 14px; font-weight: 700; color: #dc2626; }
+.card-value-orange { font-size: 14px; font-weight: 700; color: #ea580c; }
 
-#modalInformativos .mi-copiar:hover {
-    color: var(--mi-cor);
-    border-color: var(--mi-cor);
-}
-
-#modalInformativos .mi-copiar.copiado {
-    color: #fff;
-    background: var(--mi-cor);
-    border-color: var(--mi-cor);
-}
-
-/* conteúdo */
-#modalInformativos .card-text {
-    margin: 0;
-    padding: 14px 18px 16px;
+.card-text {
+    margin-top: 10px;
     font-size: 13px;
-    color: var(--mi-texto);
+    color: #374151;
     line-height: 1.5;
 }
 
-#modalInformativos .mi-linha {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 5px 0;
-    border-bottom: 1px dashed var(--mi-borda);
+.footer-btn {
+    text-align: center;
+    margin-top: 35px;
 }
 
-#modalInformativos .mi-linha:last-child { border-bottom: 0; }
-
-#modalInformativos .mi-linha strong {
-    flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--mi-muted);
-    text-transform: uppercase;
-    letter-spacing: .4px;
-    padding-top: 1px;
-}
-
-#modalInformativos .mi-linha span {
-    text-align: right;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-#modalInformativos .mi-linha span:empty::before {
-    content: "—";
-    color: var(--mi-muted);
-    font-weight: 400;
-}
-
-/* bloco de valores */
-#modalInformativos .mi-valores {
-    margin-top: 12px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--mi-cor) 7%, transparent);
-    border: 1px solid color-mix(in srgb, var(--mi-cor) 22%, transparent);
-}
-
-#modalInformativos .mi-valores .mi-linha {
-    border-bottom-color: color-mix(in srgb, var(--mi-cor) 20%, transparent);
-}
-
-#modalInformativos .mi-valores .mi-linha span {
-    font-family: var(--mi-mono);
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--mi-cor);
-}
-
-/* ---------- Rodapé ---------- */
-#modalInformativos .footer-btn {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px solid var(--mi-borda);
-}
-
-#modalInformativos .btn-fechar {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: linear-gradient(135deg, #0d9b09, #34b314);
-    color: #fff;
+.btn-fechar {
+    background: linear-gradient(90deg,#0f7a16,#22c55e);
+    color: white;
     border: none;
     border-radius: 10px;
-    padding: 9px 26px;
+    padding: 10px 30px;
     font-weight: 600;
-    box-shadow: 0 6px 16px rgba(33,165,27,.30);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
     cursor: pointer;
-    transition: transform .15s ease, box-shadow .15s ease;
+    transition: transform .2s ease, box-shadow .2s ease;
 }
 
-#modalInformativos .btn-fechar:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px rgba(33,165,27,.38);
-}
-
-/* ---------- Responsivo ---------- */
-@media (max-width: 767.98px) {
-    #modalInformativos .modal-body-custom { padding: 16px; }
-    #modalInformativos .grid-cards { grid-template-columns: 1fr; }
-    #modalInformativos .mi-header-sub { display: none; }
-    #modalInformativos .footer-btn { justify-content: stretch; }
-    #modalInformativos .btn-fechar { width: 100%; justify-content: center; }
+.btn-fechar:hover {
+    transform: scale(1.06);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.25);
 }
 </style>
 
-
-<div class="modal" id="modalInformativos" tabindex="-1" aria-labelledby="modalInformativosLabel" aria-hidden="true">
+<div class="modal" id="modalInformativos" tabindex="-1">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content modal-box">
 
-      <!-- ================= HEADER ================= 
+      <!-- HEADER -->
       <div class="modal-header modal-header-custom">
-        <div class="mi-header-icon" aria-hidden="true">
-          <i class="bi bi-receipt"></i>
-        </div>
-        <div class="flex-grow-1">
-          <h5 class="modal-title" id="modalInformativosLabel">INFORMATIVOS</h5>
-          <span class="mi-header-sub">Resumo dos valores de ressarcimento por rubrica</span>
-        </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        <h5 class="modal-title">INFORMATIVOS</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
 
-      <!-- ================= BODY ================= 
+      <!-- BODY -->
       <div class="modal-body modal-body-custom">
+
         <div class="container-custom">
 
-          <!-- SERVIDOR 
+          <!-- HEADER INFO -->
           <div class="header-info">
-            <div class="mi-avatar" aria-hidden="true">
-              <i class="bi bi-person"></i>
-            </div>
-            <div>
-              <div class="label-small">Servidor</div>
-              <div id="modalNomeServidor" class="title-main"></div>
-              <div id="modalReferencia" class="subtitle"></div>
-            </div>
-          </div>
-
-          <!-- GRID 
-          <div class="grid-cards">
-
-            <!-- ========== RECEITA ========== 
-            <div class="card-info card-green">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-cash-coin"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">REC. RECEITAS 4491</div>
-                  <div class="card-title-green">RESSARCIMENTO DE DESPESAS (LÍQUIDO)</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
-
-              <div class="card-text">
-                <div class="mi-linha"><strong>Nome</strong> <span id="recNome"></span></div>
-                <div class="mi-linha"><strong>CPF</strong> <span id="recCpf"></span></div>
-                <div class="mi-linha"><strong>Vínculo</strong> <span id="recVinculo"></span></div>
-                <div class="mi-linha"><strong>Referência</strong> <span id="recReferencia"></span></div>
-                <div class="mi-linha"><strong>Cessionário</strong> <span id="recCessionario"></span></div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>Líquido</strong> <span id="recLiquido"></span></div>
-                  <div class="mi-linha"><strong>Férias</strong> <span id="recFerias"></span></div>
-                  <div class="mi-linha"><strong>13º Salário</strong> <span id="recDecimo"></span></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ========== IPASGO ========== 
-            <div class="card-info card-blue">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-heart-pulse"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">IPASGO 1585</div>
-                  <div class="card-value-blue">RESSARCIMENTO DE IPASGO</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
-
-              <div class="card-text">
-                <div class="mi-linha"><strong>Nome</strong> <span id="ipaNome"></span></div>
-                <div class="mi-linha"><strong>CPF</strong> <span id="ipaCpf"></span></div>
-                <div class="mi-linha"><strong>Vínculo</strong> <span id="ipaVinculo"></span></div>
-                <div class="mi-linha"><strong>Referência</strong> <span id="ipaReferencia"></span></div>
-                <div class="mi-linha"><strong>Cessionário</strong> <span id="ipaCessionario"></span></div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>IPASGO</strong> <span id="ipaValor"></span></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ========== PREVIDÊNCIA ========== 
-            <div class="card-info card-purple">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">PREVIDÊNCIA 4505</div>
-                  <div class="card-value-purple">RESSARCIMENTO DE PREVIDÊNCIA</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
-
-              <div class="card-text">
-                <div class="mi-linha"><strong>Nome</strong> <span id="prevNome"></span></div>
-                <div class="mi-linha"><strong>CPF</strong> <span id="prevCpf"></span></div>
-                <div class="mi-linha"><strong>Vínculo</strong> <span id="prevVinculo"></span></div>
-                <div class="mi-linha"><strong>Referência</strong> <span id="prevReferencia"></span></div>
-                <div class="mi-linha"><strong>Cessionário</strong> <span id="prevCessionario"></span></div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>Previdência</strong> <span id="prevCivil"></span></div>
-                  <div class="mi-linha"><strong>Prev 13</strong> <span id="prevCivil13"></span></div>
-                  <div class="mi-linha"><strong>Patronal</strong> <span id="prevPatronal"></span></div>
-                  <div class="mi-linha"><strong>Patronal 13</strong> <span id="prevPatronal13"></span></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ========== IRRF ========== 
-            <div class="card-info card-red">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-bank"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">IRRF 1210</div>
-                  <div class="card-value-red">RESSARCIMENTO DE IRRF</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
-
-              <div class="card-text">
-                <div class="mi-linha"><strong>Nome</strong> <span id="irrfNome"></span></div>
-                <div class="mi-linha"><strong>CPF</strong> <span id="irrfCpf"></span></div>
-                <div class="mi-linha"><strong>Vínculo</strong> <span id="irrfVinculo"></span></div>
-                <div class="mi-linha"><strong>Referência</strong> <span id="irrfReferencia"></span></div>
-                <div class="mi-linha"><strong>Cessionário</strong> <span id="irrfCessionario"></span></div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>IRRF</strong> <span id="irrfValor"></span></div>
-                  <div class="mi-linha"><strong>IRRF 13</strong> <span id="irrf13"></span></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ========== CONSIGNAÇÃO ========== 
-            <div class="card-info card-orange">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-credit-card-2-front"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">CONSIGNAÇÃO</div>
-                  <div class="card-value-orange">RESSARCIMENTO DE CONSIGNAÇÃO</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
-
-              <div class="card-text">
-                <div class="mi-linha"><strong>Nome</strong> <span id="empNome"></span></div>
-                <div class="mi-linha"><strong>CPF</strong> <span id="empCpf"></span></div>
-                <div class="mi-linha"><strong>Vínculo</strong> <span id="empVinculo"></span></div>
-                <div class="mi-linha"><strong>Referência</strong> <span id="empReferencia"></span></div>
-                <div class="mi-linha"><strong>Cessionário</strong> <span id="empCessionario"></span></div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>Empréstimos</strong> <span id="empValor"></span></div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- BOTÃO 
-          <div class="footer-btn">
-            <button type="button" class="btn-fechar" data-bs-dismiss="modal">
-              <i class="bi bi-x-circle"></i>
-              Fechar
-            </button>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
-  </div>
-</div>
-
-
-<script>
-/* Copiar os dados de um card no formato "ROTULO: valor" (um por linha) */
-(function () {
-    const modal = document.getElementById("modalInformativos");
-    if (!modal) return;
-
-    modal.addEventListener("click", async function (e) {
-        const btn = e.target.closest(".mi-copiar");
-        if (!btn) return;
-
-        const card = btn.closest(".card-info");
-        const titulo = card.querySelector(".mi-card-titulos > div:last-child")?.textContent.trim() || "";
-        const linhas = [...card.querySelectorAll(".mi-linha")].map(l => {
-            const rotulo = l.querySelector("strong").textContent.trim().toUpperCase();
-            const valor = l.querySelector("span").textContent.trim() || "-";
-            return `${rotulo}: ${valor}`;
-        });
-        const texto = [titulo, ...linhas].join("\n");
-
-        try {
-            await navigator.clipboard.writeText(texto);
-        } catch {
-            const area = document.createElement("textarea");
-            area.value = texto;
-            document.body.appendChild(area);
-            area.select();
-            document.execCommand("copy");
-            area.remove();
-        }
-
-        const label = btn.querySelector("span");
-        btn.classList.add("copiado");
-        label.textContent = "Copiado";
-        setTimeout(() => {
-            btn.classList.remove("copiado");
-            label.textContent = "Copiar";
-        }, 1500);
-    });
-})();
-</script> -->
-
-
-
-<!-- =====================================================
-     MODAL: INFORMATIVOS
-     IDs e classes originais preservados.
-     Classes novas são complementares (prefixo mi-).
-     Estilos escopados em #modalInformativos.
-     Elementos com data-mi-auto são calculados aqui
-     (só leem o que o _scripts.html já escreve).
-===================================================== -->
-<style>
-#modalInformativos {
-    --mi-verde: #21a51b;
-    --mi-surface: var(--surface, #ffffff);
-    --mi-soft: var(--surface-soft, #f8fafc);
-    --mi-fundo: var(--background, #f4f6f9);
-    --mi-borda: var(--border, #e2e8f0);
-    --mi-texto: var(--text, #0f172a);
-    --mi-muted: var(--text-light, #64748b);
-    --mi-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
-}
-
-/* ---------- Estrutura ---------- */
-#modalInformativos .modal-box {
-    border: none;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
-    background: var(--mi-fundo);
-}
-
-/* ---------- Cabeçalho (verde SGDP) ---------- */
-#modalInformativos .modal-header-custom {
-    position: relative;
-    gap: 14px;
-    padding: 18px 24px;
-    border: none;
-    color: #fff;
-    overflow: hidden;
-    background:
-        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
-        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
-}
-
-#modalInformativos .modal-header-custom::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
-    background-size: 22px 22px;
-    pointer-events: none;
-}
-
-#modalInformativos .modal-header-custom::after {
-    content: "";
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-}
-
-#modalInformativos .modal-header-custom > * { position: relative; z-index: 1; }
-
-#modalInformativos .mi-header-icon {
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    font-size: 20px;
-    border-radius: 12px;
-    background: rgba(255,255,255,.14);
-    border: 1px solid rgba(255,255,255,.22);
-    backdrop-filter: blur(6px);
-}
-
-#modalInformativos .modal-title {
-    font-weight: 700;
-    letter-spacing: .6px;
-    margin: 0;
-}
-
-#modalInformativos .mi-header-sub {
-    font-size: 12.5px;
-    opacity: .85;
-}
-
-/* ---------- Corpo ---------- */
-#modalInformativos .modal-body-custom {
-    background: var(--mi-fundo);
-    padding: 24px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--mi-verde) transparent;
-}
-
-#modalInformativos .modal-body-custom::-webkit-scrollbar { width: 8px; }
-#modalInformativos .modal-body-custom::-webkit-scrollbar-thumb { background: var(--mi-verde); border-radius: 10px; }
-
-#modalInformativos .container-custom {
-    max-width: 1200px;
-    margin: auto;
-}
-
-/* ---------- Identificação do servidor ---------- */
-#modalInformativos .header-info {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 16px 20px;
-    margin-bottom: 16px;
-    text-align: left;
-    background: var(--mi-surface);
-    border: 1px solid var(--mi-borda);
-    border-radius: 14px;
-    overflow: hidden;
-}
-
-#modalInformativos .header-info::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 14px; bottom: 14px;
-    width: 4px;
-    border-radius: 0 4px 4px 0;
-    background: linear-gradient(180deg, #34b314, #0d9b09);
-}
-
-#modalInformativos .mi-avatar {
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    font-size: 22px;
-    color: #fff;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #0d9b09, #34b314);
-    box-shadow: 0 6px 16px rgba(33,165,27,.28);
-}
-
-#modalInformativos .mi-ident-principal { flex: 1; min-width: 220px; }
-
-#modalInformativos .label-small {
-    font-family: var(--mi-mono);
-    font-size: 10.5px;
-    color: var(--mi-muted);
-    text-transform: uppercase;
-    letter-spacing: .12em;
-}
-
-#modalInformativos .title-main {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--mi-texto);
-    line-height: 1.3;
-}
-
-#modalInformativos .title-main:empty::before { content: "—"; color: var(--mi-muted); }
-
-#modalInformativos .subtitle {
-    display: inline-block;
-    margin-top: 4px;
-    padding: 2px 10px;
-    font-family: var(--mi-mono);
-    font-size: 12px;
-    color: #1a7a15;
-    background: rgba(33,165,27,.10);
-    border: 1px solid rgba(33,165,27,.25);
-    border-radius: 20px;
-}
-
-#modalInformativos .subtitle:empty { display: none; }
-
-/* chips com CPF / vínculo / cessionário (espelhados do card de receita) */
-#modalInformativos .mi-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-#modalInformativos .mi-chip {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 120px;
-    padding: 8px 12px;
-    background: var(--mi-soft);
-    border: 1px solid var(--mi-borda);
-    border-radius: 10px;
-}
-
-#modalInformativos .mi-chip small {
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--mi-muted);
-    text-transform: uppercase;
-    letter-spacing: .5px;
-}
-
-#modalInformativos .mi-chip b {
-    font-size: 13px;
-    color: var(--mi-texto);
-    overflow-wrap: anywhere;
-}
-
-#modalInformativos .mi-chip b:empty::before { content: "—"; color: var(--mi-muted); font-weight: 400; }
-
-/* ---------- Resumo dos totais ---------- */
-#modalInformativos .mi-resumo {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
-    margin-bottom: 18px;
-}
-
-#modalInformativos .mi-resumo-item {
-    --mi-cor: #16a34a;
-    position: relative;
-    padding: 12px 14px;
-    background: var(--mi-surface);
-    border: 1px solid var(--mi-borda);
-    border-left: 4px solid var(--mi-cor);
-    border-radius: 12px;
-    cursor: pointer;
-    text-align: left;
-    transition: transform .15s ease, box-shadow .15s ease;
-}
-
-#modalInformativos .mi-resumo-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(15,23,42,.08);
-}
-
-#modalInformativos .mi-resumo-item small {
-    display: block;
-    font-family: var(--mi-mono);
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--mi-muted);
-    text-transform: uppercase;
-    letter-spacing: .5px;
-}
-
-#modalInformativos .mi-resumo-item b {
-    display: block;
-    margin-top: 4px;
-    font-family: var(--mi-mono);
-    font-size: 15px;
-    color: var(--mi-cor);
-    font-variant-numeric: tabular-nums;
-}
-
-#modalInformativos .mi-r-green  { --mi-cor: #16a34a; }
-#modalInformativos .mi-r-blue   { --mi-cor: #2563eb; }
-#modalInformativos .mi-r-purple { --mi-cor: #7c3aed; }
-#modalInformativos .mi-r-red    { --mi-cor: #dc2626; }
-#modalInformativos .mi-r-orange { --mi-cor: #ea580c; }
-
-/* ---------- Grade de cards ---------- */
-#modalInformativos .grid-cards {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-}
-
-/* 5º card ocupa a linha inteira */
-#modalInformativos .grid-cards > .card-info:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-}
-
-#modalInformativos .card-info {
-    --mi-cor: #16a34a;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: var(--mi-surface);
-    border-radius: 14px;
-    padding: 0;
-    border: 1px solid var(--mi-borda);
-    box-shadow: 0 1px 2px rgba(15,23,42,.04);
-    overflow: hidden;
-    scroll-margin-top: 12px;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-}
-
-#modalInformativos .card-info:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--mi-cor) 45%, transparent);
-    box-shadow: 0 12px 28px rgba(15,23,42,.10);
-}
-
-/* realce quando o card é acessado pelo resumo */
-#modalInformativos .card-info.mi-realce {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mi-cor) 25%, transparent);
-}
-
-/* cor de cada tipo */
-#modalInformativos .card-green  { --mi-cor: #16a34a; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-blue   { --mi-cor: #2563eb; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-purple { --mi-cor: #7c3aed; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-red    { --mi-cor: #dc2626; border-top: 3px solid var(--mi-cor); }
-#modalInformativos .card-orange { --mi-cor: #ea580c; border-top: 3px solid var(--mi-cor); }
-
-/* topo do card */
-#modalInformativos .mi-card-topo {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px 18px 12px;
-    border-bottom: 1px solid var(--mi-borda);
-}
-
-#modalInformativos .mi-card-icone {
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    font-size: 18px;
-    border-radius: 10px;
-    color: var(--mi-cor);
-    background: color-mix(in srgb, var(--mi-cor) 12%, transparent);
-}
-
-#modalInformativos .mi-card-titulos { flex: 1; min-width: 0; }
-
-#modalInformativos .card-label {
-    display: inline-block;
-    font-family: var(--mi-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--mi-muted);
-    text-transform: uppercase;
-    letter-spacing: .5px;
-}
-
-#modalInformativos .card-title-green,
-#modalInformativos .card-value-blue,
-#modalInformativos .card-value-purple,
-#modalInformativos .card-value-red,
-#modalInformativos .card-value-orange {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--mi-cor);
-    line-height: 1.35;
-}
-
-/* botões copiar */
-#modalInformativos .mi-copiar,
-#modalInformativos .mi-copiar-tudo {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 10px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--mi-muted);
-    background: var(--mi-soft);
-    border: 1px solid var(--mi-borda);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: color .15s, border-color .15s, background .15s;
-}
-
-#modalInformativos .mi-copiar:hover {
-    color: var(--mi-cor);
-    border-color: var(--mi-cor);
-}
-
-#modalInformativos .mi-copiar.copiado {
-    color: #fff;
-    background: var(--mi-cor);
-    border-color: var(--mi-cor);
-}
-
-/* conteúdo */
-#modalInformativos .card-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 14px 18px 16px;
-    font-size: 13px;
-    color: var(--mi-texto);
-    line-height: 1.5;
-}
-
-/* identificação dentro do card: mais discreta (já aparece no topo) */
-#modalInformativos .mi-ident .mi-linha strong { font-size: 10.5px; }
-#modalInformativos .mi-ident .mi-linha span   { font-weight: 500; color: var(--mi-muted); font-size: 12.5px; }
-
-#modalInformativos .mi-linha {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 5px 0;
-    border-bottom: 1px dashed var(--mi-borda);
-}
-
-#modalInformativos .mi-linha:last-child { border-bottom: 0; }
-
-#modalInformativos .mi-linha strong {
-    flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--mi-muted);
-    text-transform: uppercase;
-    letter-spacing: .4px;
-    padding-top: 1px;
-}
-
-#modalInformativos .mi-linha span {
-    text-align: right;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-#modalInformativos .mi-linha span:empty::before {
-    content: "—";
-    color: var(--mi-muted);
-    font-weight: 400;
-}
-
-/* bloco de valores (fica no fim do card, alinhado entre cards vizinhos) */
-#modalInformativos .mi-valores {
-    margin-top: auto;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--mi-cor) 7%, transparent);
-    border: 1px solid color-mix(in srgb, var(--mi-cor) 22%, transparent);
-}
-
-#modalInformativos .mi-ident + .mi-valores { margin-top: 12px; }
-
-#modalInformativos .mi-valores .mi-linha {
-    border-bottom-color: color-mix(in srgb, var(--mi-cor) 20%, transparent);
-}
-
-#modalInformativos .mi-valores .mi-linha span {
-    font-family: var(--mi-mono);
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--mi-cor);
-    font-variant-numeric: tabular-nums;
-}
-
-/* linha de total calculado */
-#modalInformativos .mi-linha.mi-total {
-    margin-top: 4px;
-    padding-top: 8px;
-    border-top: 2px solid color-mix(in srgb, var(--mi-cor) 35%, transparent);
-    border-bottom: 0;
-}
-
-#modalInformativos .mi-linha.mi-total strong { color: var(--mi-texto); }
-#modalInformativos .mi-linha.mi-total span   { font-size: 15px; }
-
-/* ---------- Rodapé ---------- */
-#modalInformativos .footer-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px solid var(--mi-borda);
-}
-
-#modalInformativos .mi-copiar-tudo { padding: 9px 16px; font-size: 13px; }
-
-#modalInformativos .mi-copiar-tudo:hover {
-    color: var(--mi-verde);
-    border-color: var(--mi-verde);
-}
-
-#modalInformativos .mi-copiar-tudo.copiado {
-    color: #fff;
-    background: var(--mi-verde);
-    border-color: var(--mi-verde);
-}
-
-#modalInformativos .btn-fechar {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: linear-gradient(135deg, #0d9b09, #34b314);
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    padding: 9px 26px;
-    font-weight: 600;
-    box-shadow: 0 6px 16px rgba(33,165,27,.30);
-    cursor: pointer;
-    transition: transform .15s ease, box-shadow .15s ease;
-}
-
-#modalInformativos .btn-fechar:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px rgba(33,165,27,.38);
-}
-
-/* ---------- Responsivo ---------- */
-@media (max-width: 991.98px) {
-    #modalInformativos .mi-resumo { grid-template-columns: repeat(3, 1fr); }
-}
-
-@media (max-width: 767.98px) {
-    #modalInformativos .modal-body-custom { padding: 16px; }
-    #modalInformativos .grid-cards { grid-template-columns: 1fr; }
-    #modalInformativos .mi-resumo { grid-template-columns: repeat(2, 1fr); }
-    #modalInformativos .mi-header-sub { display: none; }
-    #modalInformativos .footer-btn { flex-direction: column-reverse; align-items: stretch; }
-    #modalInformativos .btn-fechar,
-    #modalInformativos .mi-copiar-tudo { width: 100%; justify-content: center; }
-}
-</style>
-
-
-<div class="modal" id="modalInformativos" tabindex="-1" aria-labelledby="modalInformativosLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content modal-box">
-
-      <!-- ================= HEADER ================= -->
-      <div class="modal-header modal-header-custom">
-        <div class="mi-header-icon" aria-hidden="true">
-          <i class="bi bi-receipt"></i>
-        </div>
-        <div class="flex-grow-1">
-          <h5 class="modal-title" id="modalInformativosLabel">INFORMATIVOS</h5>
-          <span class="mi-header-sub">Resumo dos valores de ressarcimento por rubrica</span>
-        </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
-      </div>
-
-      <!-- ================= BODY ================= -->
-      <div class="modal-body modal-body-custom">
-        <div class="container-custom">
-
-          <!-- SERVIDOR -->
-          <div class="header-info">
-            <div class="mi-avatar" aria-hidden="true">
-              <i class="bi bi-person"></i>
-            </div>
-
-            <div class="mi-ident-principal">
-              <div class="label-small">Servidor</div>
-              <div id="modalNomeServidor" class="title-main"></div>
-              <div id="modalReferencia" class="subtitle"></div>
-            </div>
-
-            <!-- espelho dos dados do card de receita (calculado) -->
-            <div class="mi-chips" data-mi-auto>
-              <div class="mi-chip"><small>CPF</small><b class="mi-mono-b" data-espelho="recCpf"></b></div>
-              <div class="mi-chip"><small>Vínculo</small><b data-espelho="recVinculo"></b></div>
-              <div class="mi-chip"><small>Cessionário</small><b data-espelho="recCessionario"></b></div>
-            </div>
-          </div>
-
-          <!-- RESUMO DOS TOTAIS (calculado; clique leva ao card) -->
-          <div class="mi-resumo" data-mi-auto>
-            <button type="button" class="mi-resumo-item mi-r-green"  data-alvo="0"><small>Receita 4491</small><b>—</b></button>
-            <button type="button" class="mi-resumo-item mi-r-blue"   data-alvo="1"><small>IPASGO 1585</small><b>—</b></button>
-            <button type="button" class="mi-resumo-item mi-r-purple" data-alvo="2"><small>Previdência 4505</small><b>—</b></button>
-            <button type="button" class="mi-resumo-item mi-r-red"    data-alvo="3"><small>IRRF 1210</small><b>—</b></button>
-            <button type="button" class="mi-resumo-item mi-r-orange" data-alvo="4"><small>Consignação</small><b>—</b></button>
+            <div class="label-small">SERVIDOR :</div>
+            <div id="modalNomeServidor" class="title-main"></div>
+            <div id="modalReferencia" class="subtitle"></div>
           </div>
 
           <!-- GRID -->
           <div class="grid-cards">
 
-            <!-- ========== RECEITA ========== -->
+            <!-- RECEITA -->
             <div class="card-info card-green">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-cash-coin"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">REC. RECEITAS 4491</div>
-                  <div class="card-title-green">RESSARCIMENTO DE DESPESAS (LÍQUIDO)</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
+              <div class="card-label">REC. RECEITAS 4491</div>
+              <div class="card-title-green">RESSARCIMENTO DE DESPESAS (LÍQUIDO)</div>
 
               <div class="card-text">
-                <div class="mi-ident">
-                  <div class="mi-linha"><strong>Nome</strong> <span id="recNome"></span></div>
-                  <div class="mi-linha"><strong>CPF</strong> <span id="recCpf"></span></div>
-                  <div class="mi-linha"><strong>Vínculo</strong> <span id="recVinculo"></span></div>
-                  <div class="mi-linha"><strong>Referência</strong> <span id="recReferencia"></span></div>
-                  <div class="mi-linha"><strong>Cessionário</strong> <span id="recCessionario"></span></div>
-                </div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>Líquido</strong> <span id="recLiquido"></span></div>
-                  <div class="mi-linha"><strong>Férias</strong> <span id="recFerias"></span></div>
-                  <div class="mi-linha"><strong>13º Salário</strong> <span id="recDecimo"></span></div>
-                </div>
+                <div><strong>NOME:</strong> <span id="recNome"></span></div>
+                <div><strong>CPF:</strong> <span id="recCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="recVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="recReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="recCessionario"></span></div>
+                <br>
+                <div><strong>LÍQUIDO:</strong> <span id="recLiquido"></span></div>
+                <div><strong>FÉRIAS:</strong> <span id="recFerias"></span></div>
+                <div><strong>13º SALÁRIO:</strong> <span id="recDecimo"></span></div>
               </div>
             </div>
 
-            <!-- ========== IPASGO ========== -->
+            <!-- IPASGO -->
             <div class="card-info card-blue">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-heart-pulse"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">IPASGO 1585</div>
-                  <div class="card-value-blue">RESSARCIMENTO DE IPASGO</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
+              <div class="card-label">IPASGO 1585</div>
+              <div class="card-value-blue">RESSARCIMENTO DE IPASGO</div>
 
               <div class="card-text">
-                <div class="mi-ident">
-                  <div class="mi-linha"><strong>Nome</strong> <span id="ipaNome"></span></div>
-                  <div class="mi-linha"><strong>CPF</strong> <span id="ipaCpf"></span></div>
-                  <div class="mi-linha"><strong>Vínculo</strong> <span id="ipaVinculo"></span></div>
-                  <div class="mi-linha"><strong>Referência</strong> <span id="ipaReferencia"></span></div>
-                  <div class="mi-linha"><strong>Cessionário</strong> <span id="ipaCessionario"></span></div>
-                </div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>IPASGO</strong> <span id="ipaValor"></span></div>
-                </div>
+                <div><strong>NOME:</strong> <span id="ipaNome"></span></div>
+                <div><strong>CPF:</strong> <span id="ipaCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="ipaVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="ipaReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="ipaCessionario"></span></div>
+                <br>
+                <div><strong>IPASGO:</strong> <span id="ipaValor"></span></div>
               </div>
             </div>
 
-            <!-- ========== PREVIDÊNCIA ========== -->
+            <!-- PREVIDÊNCIA -->
             <div class="card-info card-purple">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">PREVIDÊNCIA 4505</div>
-                  <div class="card-value-purple">RESSARCIMENTO DE PREVIDÊNCIA</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
+              <div class="card-label">PREVIDÊNCIA 4505</div>
+              <div class="card-value-purple">RESSARCIMENTO DE PREVIDÊNCIA</div>
 
               <div class="card-text">
-                <div class="mi-ident">
-                  <div class="mi-linha"><strong>Nome</strong> <span id="prevNome"></span></div>
-                  <div class="mi-linha"><strong>CPF</strong> <span id="prevCpf"></span></div>
-                  <div class="mi-linha"><strong>Vínculo</strong> <span id="prevVinculo"></span></div>
-                  <div class="mi-linha"><strong>Referência</strong> <span id="prevReferencia"></span></div>
-                  <div class="mi-linha"><strong>Cessionário</strong> <span id="prevCessionario"></span></div>
-                </div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>Previdência</strong> <span id="prevCivil"></span></div>
-                  <div class="mi-linha"><strong>Prev 13</strong> <span id="prevCivil13"></span></div>
-                  <div class="mi-linha"><strong>Patronal</strong> <span id="prevPatronal"></span></div>
-                  <div class="mi-linha"><strong>Patronal 13</strong> <span id="prevPatronal13"></span></div>
-                </div>
+                <div><strong>NOME:</strong> <span id="prevNome"></span></div>
+                <div><strong>CPF:</strong> <span id="prevCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="prevVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="prevReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="prevCessionario"></span></div>
+                <br>
+                <div><strong>PREVIDÊNCIA:</strong> <span id="prevCivil"></span></div>
+                <div><strong>PREV 13:</strong> <span id="prevCivil13"></span></div>
+                <div><strong>PATRONAL:</strong> <span id="prevPatronal"></span></div>
+                <div><strong>PATRONAL 13:</strong> <span id="prevPatronal13"></span></div>
               </div>
             </div>
 
-            <!-- ========== IRRF ========== -->
+            <!-- IRRF -->
             <div class="card-info card-red">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-bank"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">IRRF 1210</div>
-                  <div class="card-value-red">RESSARCIMENTO DE IRRF</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
+              <div class="card-label">IRRF 1210</div>
+              <div class="card-value-red">RESSARCIMENTO DE IRRF</div>
 
               <div class="card-text">
-                <div class="mi-ident">
-                  <div class="mi-linha"><strong>Nome</strong> <span id="irrfNome"></span></div>
-                  <div class="mi-linha"><strong>CPF</strong> <span id="irrfCpf"></span></div>
-                  <div class="mi-linha"><strong>Vínculo</strong> <span id="irrfVinculo"></span></div>
-                  <div class="mi-linha"><strong>Referência</strong> <span id="irrfReferencia"></span></div>
-                  <div class="mi-linha"><strong>Cessionário</strong> <span id="irrfCessionario"></span></div>
-                </div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>IRRF</strong> <span id="irrfValor"></span></div>
-                  <div class="mi-linha"><strong>IRRF 13</strong> <span id="irrf13"></span></div>
-                </div>
+                <div><strong>NOME:</strong> <span id="irrfNome"></span></div>
+                <div><strong>CPF:</strong> <span id="irrfCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="irrfVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="irrfReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="irrfCessionario"></span></div>
+                <br>
+                <div><strong>IRRF:</strong> <span id="irrfValor"></span></div>
+                <div><strong>IRRF 13:</strong> <span id="irrf13"></span></div>
               </div>
             </div>
 
-            <!-- ========== CONSIGNAÇÃO ========== -->
+            <!-- CONSIGNAÇÃO -->
             <div class="card-info card-orange">
-              <div class="mi-card-topo">
-                <div class="mi-card-icone" aria-hidden="true"><i class="bi bi-credit-card-2-front"></i></div>
-                <div class="mi-card-titulos">
-                  <div class="card-label">CONSIGNAÇÃO</div>
-                  <div class="card-value-orange">RESSARCIMENTO DE CONSIGNAÇÃO</div>
-                </div>
-                <button type="button" class="mi-copiar" title="Copiar dados do card">
-                  <i class="bi bi-clipboard"></i><span>Copiar</span>
-                </button>
-              </div>
+              <div class="card-label">CONSIGNAÇÃO</div>
+              <div class="card-value-orange">RESSARCIMENTO DE CONSIGNAÇÃO</div>
 
               <div class="card-text">
-                <div class="mi-ident">
-                  <div class="mi-linha"><strong>Nome</strong> <span id="empNome"></span></div>
-                  <div class="mi-linha"><strong>CPF</strong> <span id="empCpf"></span></div>
-                  <div class="mi-linha"><strong>Vínculo</strong> <span id="empVinculo"></span></div>
-                  <div class="mi-linha"><strong>Referência</strong> <span id="empReferencia"></span></div>
-                  <div class="mi-linha"><strong>Cessionário</strong> <span id="empCessionario"></span></div>
-                </div>
-
-                <div class="mi-valores">
-                  <div class="mi-linha"><strong>Empréstimos</strong> <span id="empValor"></span></div>
-                </div>
+                <div><strong>NOME:</strong> <span id="empNome"></span></div>
+                <div><strong>CPF:</strong> <span id="empCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="empVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="empReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="empCessionario"></span></div>
+                <br>
+                <div><strong>EMPRÉSTIMOS:</strong> <span id="empValor"></span></div>
               </div>
             </div>
 
           </div>
 
-          <!-- RODAPÉ -->
+          <!-- BOTÃO -->
           <div class="footer-btn">
-            <button type="button" class="mi-copiar-tudo" title="Copiar os dados de todos os cards">
-              <i class="bi bi-clipboard-check"></i><span>Copiar tudo</span>
-            </button>
-
-            <button type="button" class="btn-fechar" data-bs-dismiss="modal">
-              <i class="bi bi-x-circle"></i>
+            <button class="btn-fechar" data-bs-dismiss="modal">
               Fechar
             </button>
           </div>
 
         </div>
+
       </div>
 
     </div>
   </div>
 </div>
-
-
-<script>
-/* =====================================================
-   Complementos do modal (não alteram o _scripts.html):
-   - totais por rubrica e resumo no topo
-   - espelho de CPF/Vínculo/Cessionário no cabeçalho
-   - copiar card / copiar tudo
-===================================================== */
-(function () {
-    const modal = document.getElementById("modalInformativos");
-    if (!modal) return;
-
-    const cards = [...modal.querySelectorAll(".grid-cards > .card-info")];
-    const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-
-    /* "R$ 1.234,56" | "1234,56" | "1234.56" -> número (ou null) */
-    function paraNumero(txt) {
-        let t = (txt || "").replace(/[^\d,.\-]/g, "");
-        if (!t || !/\d/.test(t)) return null;
-        if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
-        const n = parseFloat(t);
-        return isNaN(n) ? null : n;
-    }
-
-    /* soma os valores de um card (ignora a linha de total) */
-    function totalDoCard(card) {
-        let soma = 0, algum = false;
-        card.querySelectorAll(".mi-valores .mi-linha:not(.mi-total) span").forEach(s => {
-            const n = paraNumero(s.textContent);
-            if (n !== null) { soma += n; algum = true; }
-        });
-        return algum ? soma : null;
-    }
-
-    function atualizar() {
-        cards.forEach((card, i) => {
-            const total = totalDoCard(card);
-            const texto = total === null ? "" : fmt.format(total);
-
-            /* linha "Total" só nos cards com mais de um valor */
-            const linhas = card.querySelectorAll(".mi-valores .mi-linha:not(.mi-total)");
-            if (linhas.length > 1) {
-                let linhaTotal = card.querySelector(".mi-total");
-                if (!linhaTotal) {
-                    linhaTotal = document.createElement("div");
-                    linhaTotal.className = "mi-linha mi-total";
-                    linhaTotal.setAttribute("data-mi-auto", "");
-                    linhaTotal.innerHTML = "<strong>Total</strong> <span></span>";
-                    card.querySelector(".mi-valores").appendChild(linhaTotal);
-                }
-                linhaTotal.querySelector("span").textContent = texto;
-            }
-
-            const item = modal.querySelector(`.mi-resumo-item[data-alvo="${i}"] b`);
-            if (item) item.textContent = texto || "—";
-        });
-
-        modal.querySelectorAll("[data-espelho]").forEach(el => {
-            el.textContent = (document.getElementById(el.dataset.espelho)?.textContent || "").trim();
-        });
-    }
-
-    /* recalcula quando o script preencher os campos (ignora o que este bloco escreve) */
-    let agendado = false;
-    new MutationObserver(muts => {
-        if (muts.every(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest("[data-mi-auto]"))) return;
-        if (agendado) return;
-        agendado = true;
-        requestAnimationFrame(() => { agendado = false; atualizar(); });
-    }).observe(modal.querySelector(".container-custom"), { childList: true, characterData: true, subtree: true });
-
-    modal.addEventListener("shown.bs.modal", atualizar);
-
-    /* ---------- texto para copiar ---------- */
-    function textoDoCard(card) {
-        const titulo = card.querySelector(".mi-card-titulos > div:last-child")?.textContent.trim() || "";
-        const linhas = [...card.querySelectorAll(".mi-linha")].map(l => {
-            const rotulo = l.querySelector("strong").textContent.trim().toUpperCase();
-            const valor = l.querySelector("span").textContent.trim() || "-";
-            return `${rotulo}: ${valor}`;
-        });
-        return [titulo, ...linhas].join("\n");
-    }
-
-    async function copiar(texto) {
-        try {
-            await navigator.clipboard.writeText(texto);
-        } catch {
-            const area = document.createElement("textarea");
-            area.value = texto;
-            document.body.appendChild(area);
-            area.select();
-            document.execCommand("copy");
-            area.remove();
-        }
-    }
-
-    function feedback(btn, rotuloOriginal) {
-        const label = btn.querySelector("span");
-        btn.classList.add("copiado");
-        label.textContent = "Copiado";
-        setTimeout(() => {
-            btn.classList.remove("copiado");
-            label.textContent = rotuloOriginal;
-        }, 1500);
-    }
-
-    modal.addEventListener("click", async function (e) {
-        /* copiar um card */
-        const btnCard = e.target.closest(".mi-copiar");
-        if (btnCard) {
-            await copiar(textoDoCard(btnCard.closest(".card-info")));
-            feedback(btnCard, "Copiar");
-            return;
-        }
-
-        /* copiar tudo */
-        const btnTudo = e.target.closest(".mi-copiar-tudo");
-        if (btnTudo) {
-            const nome = document.getElementById("modalNomeServidor")?.textContent.trim() || "-";
-            const ref = document.getElementById("modalReferencia")?.textContent.trim();
-            const cabecalho = `SERVIDOR: ${nome}` + (ref ? `\nREFERÊNCIA: ${ref}` : "");
-            await copiar([cabecalho, ...cards.map(textoDoCard)].join("\n\n"));
-            feedback(btnTudo, "Copiar tudo");
-            return;
-        }
-
-        /* resumo -> rola até o card */
-        const item = e.target.closest(".mi-resumo-item");
-        if (item) {
-            const card = cards[+item.dataset.alvo];
-            if (!card) return;
-            card.scrollIntoView({ behavior: "smooth", block: "start" });
-            card.classList.add("mi-realce");
-            setTimeout(() => card.classList.remove("mi-realce"), 1200);
-        }
-    });
-})();
-</script>

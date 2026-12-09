@@ -298,8 +298,8 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         # 1º processo do lote: realiza login no Expresso, entra no RHNet e navega até Consultar Ficha Financeira -> Servidor
         if not _ja_logado_no_rhnet(driver):
             if not _ja_logado_no_expresso(driver):
-                if not realizar_login(driver, exception=False, socket=False):
-                # if not realizar_login_portal_antigo(driver, exception=False, socket=False):
+                # if not realizar_login(driver, exception=False, socket=False):
+                if not realizar_login_portal_antigo(driver, exception=False, socket=False):
                     raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
 
             abas_antes = set(driver.window_handles)
@@ -349,12 +349,9 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
             logging.error("Failed to select the vinculo.")
             return None, None, None
 
-        # Sem Consultar ou Detalhar, a tela não é a da ficha: para antes de imprimir outra coisa como ficha financeira
-        if not click_consultar_button(driver):
-            return None, None, None
+        click_consultar_button(driver)
         click_checkboxes(driver)
-        if not click_detalhar_button(driver):
-            return None, None, None
+        click_detalhar_button(driver)
 
         # Pasta temporária só desta execução, para a ficha de um servidor não se misturar com a de outro
         temp_dir_path = tempfile.mkdtemp()
@@ -384,16 +381,14 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
     return person_name, vinculo_number, temp_dir_path
 
 def click_consultar_button(driver):
-    """Click the 'Consultar' button. Devolve False se o clique falhar"""
+    """Click the 'Consultar' button"""
     try:
         consultar_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '/html/body/form/center[2]/input[1]')))
         consultar_button.click()
-        return True
     except TimeoutException:
-        logging.error("Consultar button not found or not clickable")
+        logging.warning("Consultar button not found or not clickable")
     except Exception as e:
         logging.error(f"Error clicking 'Consultar' button: {e}")
-    return False
 
 def click_checkboxes(driver):
     """Click the checkboxes for the document pages"""
@@ -406,12 +401,10 @@ def click_checkboxes(driver):
             logging.error(f"Checkbox '{name}' click failed: {e}")
 
 def click_detalhar_button(driver):
-    """Click the 'Detalhar' button. Devolve False se o clique falhar"""
+    """Click the 'Detalhar' button"""
     try:
         detalhar_button = WebDriverWait(driver, 30).until(EC.element_to_be_clickable((By.XPATH, '/html/body/form/center[3]/input[2]')))
         detalhar_button.click()
         time.sleep(2)
-        return True
     except Exception as e:
         logging.error(f"Error clicking 'Detalhar' button: {e}")
-        return False

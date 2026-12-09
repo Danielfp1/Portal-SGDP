@@ -94,10 +94,8 @@ function lerParcelas() {
 /**
  * Crítica das parcelas: a mensagem curta (vai num badge) do primeiro problema, ou null. Com `aoVivo`, não cobra campo
  * ainda em branco. A API não recusa o fracionamento: até 3 parcelas, mínimo de 5 dias na não travada, 30 no total.
- * Nem o gozo que começa antes do mês atual, recusado aqui na parcela nova e na gravada cujo início mudou.
  */
 function validarParcelas(parcelas, aoVivo) {
-    const inicioDoMes = inicioDoMesIso();
     const novas = parcelas.filter((p) => !p.bloqueada);
 
     if (novas.length === 0) {
@@ -117,10 +115,6 @@ function validarParcelas(parcelas, aoVivo) {
     if (parcelas.length > 3) return 'máximo de 3 parcelas';
 
     for (const p of parcelas) {
-        // Vem antes da parcela pela metade: o aviso aparece assim que o início é digitado
-        if (!p.bloqueada && p.pg_inicio && p.pg_inicio < inicioDoMes && inicioNovoOuAlterado(p)) {
-            return `a ${p.parcela}ª parcela não pode começar antes de ${dataBr(inicioDoMes)}`;
-        }
         if (!p.pg_inicio || !p.pg_fim) {
             // Parcela ainda pela metade: só vira crítica na hora de enviar
             if (aoVivo) continue;
@@ -169,23 +163,6 @@ function definirAvisoParcelas(mensagem) {
 
     aviso.textContent = mensagem || '';
     aviso.hidden = !mensagem;
-}
-
-/**
- * Pede confirmação quando o gozo começa antes de hoje, o que costuma ser o ano digitado errado. Antes do mês atual a
- * crítica já recusou, então só pergunta do dia 1º até ontem. Só confere a parcela nova e a gravada cujo início mudou;
- * a travada e a gravada com o mesmo início não perguntam. False: o usuário desistiu.
- */
-function confirmarGozoNoPassado(parcelas) {
-    const hoje = hojeIso();
-
-    const noPassado = parcelas.filter((p) => !p.bloqueada && p.pg_inicio && p.pg_inicio < hoje && inicioNovoOuAlterado(p));
-
-    if (!noPassado.length) return true;
-
-    const lista = noPassado.map((p) => `• ${p.parcela}ª parcela: ${dataBr(p.pg_inicio)} a ${dataBr(p.pg_fim)}`).join('\n');
-
-    return confirm(`O gozo começa antes de hoje:\n\n${lista}\n\nConfira as datas, principalmente o ano. Salvar mesmo assim?`);
 }
 
 /**
@@ -291,11 +268,6 @@ function adicionarParcela(dados, bloqueada) {
         // A travada não muda de documento, e a lançada no RHNet não tem um
         linha.querySelector('[data-parcela-documento-bloco]').hidden = true;
     } else {
-        // O calendário não oferece dia antes do mês atual. A gravada que já começa antes vai só até o início dela: com o
-        // dia 1º, o navegador recusaria salvar o período com ela como está. A crítica das parcelas barra o resto.
-        const limite = [inicioDoMesIso(), dados?.id ? dataDoRegistro(dados, 'inicio_gozo') : ''].filter(Boolean).sort()[0];
-        [inicio, fim].forEach((campo) => { campo.min = limite; });
-
         // Início + dias calcula o fim, e início + fim calcula os dias. Nos dias, só números
         inicio.addEventListener('change', () => recalcularParcela(linha));
         dias.addEventListener('input', () => {
@@ -366,31 +338,6 @@ function descartarParcelasLancadas() {
 /** Período sem lugar para parcela nova: as 3 parcelas ou os 30 dias já usados. */
 function periodoEsgotado(quantidade, dias) {
     return quantidade >= 3 || dias >= 30;
-}
-
-/** Hoje no formato do <input type="date">, pelo relógio local: o toISOString() é UTC e já vira o dia às 21h. */
-function hojeIso() {
-    const agora = new Date();
-    return [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-}
-
-/** Dia 1º do mês atual, no formato do <input type="date">: o gozo não pode começar antes dele. */
-function inicioDoMesIso() {
-    return `${hojeIso().slice(0, 8)}01`;
-}
-
-/** De "2026-12-01" para "01/12/2026". */
-function dataBr(iso) {
-    return iso.split('-').reverse().join('/');
-}
-
-/**
- * Parcela nova ou gravada cujo início mudou na edição. A gravada com o mesmo início fica de fora das críticas de data,
- * para que o período antigo ainda possa ser editado no resto.
- */
-function inicioNovoOuAlterado(parcela) {
-    const gravada = parcela.id && (periodoEmEdicao?.parcelas || []).find((g) => Number(g.id) === parcela.id);
-    return !gravada || dataDoRegistro(gravada, 'inicio_gozo') !== parcela.pg_inicio;
 }
 
 /* ===========================================================================

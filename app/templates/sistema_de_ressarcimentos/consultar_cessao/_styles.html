@@ -767,6 +767,15 @@ body.dark-mode .form-label {
     white-space: nowrap;
 }
 
+.coluna-nome {
+
+    width: 400px;
+
+    min-width: 400px;
+
+    white-space: nowrap;
+}
+
 .coluna-vinculo {
 
     width: 100px;
@@ -776,35 +785,6 @@ body.dark-mode .form-label {
     white-space: nowrap;
 }
 
-
-/* Larguras da tabela de consulta (telas maiores que celular).
-   Servidor e origem dividem o espaço que sobra. */
-@media (min-width: 769px) {
-
-    .tabela-consulta {
-        table-layout: fixed;
-        min-width: 600px;
-    }
-
-    .tabela-consulta .col-cessao { width: 180px; }
-    .tabela-consulta .col-status { width: 116px; }
-    .tabela-consulta .col-acoes  { width: 124px; }
-}
-
-@media (min-width: 769px) and (max-width: 1150px) {
-
-    .cs-page .res-table.tabela-consulta thead th,
-    .cs-page .res-table.tabela-consulta tbody td {
-        padding-left: 8px;
-        padding-right: 8px;
-        white-space: normal;
-    }
-
-    .tabela-consulta .col-cessao { width: 152px; }
-    .tabela-consulta .col-status { width: 98px; }
-    .tabela-consulta .col-acoes  { width: 100px; }
-    .cs-page .cs-vinculo .input-vinculo { width: 100%; }
-}
 
 /* =========================================================
    INPUT DE VÍNCULO
@@ -1248,102 +1228,6 @@ body.dark-mode .res-badge.danger {
 
 
 /* =========================================================
-   SUGESTÕES DE CARGO E LOTAÇÃO
-========================================================= */
-
-.cs-sugestoes {
-
-    position: absolute;
-
-    top: 100%;
-    left: 0;
-    right: 0;
-
-    max-height: 200px;
-
-    margin-top: 4px;
-
-    overflow-y: auto;
-
-    background: var(--surface);
-
-    border: 1px solid var(--border);
-
-    border-radius: 8px;
-
-    box-shadow: 0 8px 20px rgba(15, 23, 42, .15);
-
-    z-index: 1000;
-}
-
-.cs-sugestao,
-.cs-sugestao-nova {
-
-    display: block;
-
-    width: 100%;
-
-    padding: 9px 12px;
-
-    background: transparent;
-
-    border: 0;
-
-    border-bottom: 1px solid var(--border);
-
-    color: var(--text);
-
-    font-size: 13px;
-
-    text-align: left;
-}
-
-.cs-sugestao:hover,
-.cs-sugestao.ativa {
-
-    background: rgba(33, 165, 27, .12);
-}
-
-.cs-sugestao-nova {
-
-    color: var(--text-light);
-}
-
-
-/* =========================================================
-   ABERTURA SUAVE DOS MODAIS DA CONSULTA
-========================================================= */
-
-.modal.fade.cs-modal,
-#modalVisualizarConsulta.fade,
-#modalRenovarCessao.fade {
-
-    transition: opacity .25s ease;
-}
-
-.modal.fade.cs-modal .modal-dialog,
-#modalVisualizarConsulta.fade .modal-dialog,
-#modalRenovarCessao.fade .modal-dialog {
-
-    transform: translateY(14px);
-
-    transition: transform .25s ease-out;
-}
-
-.modal.fade.cs-modal.show .modal-dialog,
-#modalVisualizarConsulta.fade.show .modal-dialog,
-#modalRenovarCessao.fade.show .modal-dialog {
-
-    transform: none;
-}
-
-.modal-backdrop.fade {
-
-    transition: opacity .25s ease;
-}
-
-
-/* =========================================================
    REDUÇÃO DE MOVIMENTO
 ========================================================= */
 
@@ -1361,50 +1245,6 @@ body.dark-mode .res-badge.danger {
 
         scroll-behavior: auto !important;
     }
-}
-
-
-/* Títulos das seções */
-.renovacao-titulo {
-    color: #218b1b;
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 16px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #e9ecef;
-}
-
-/* Cartões com os dados do servidor */
-.renovacao-info {
-    min-height: 65px;
-    padding: 10px 12px;
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
-    border-radius: 8px;
-    overflow-wrap: anywhere;
-}
-
-/* Rótulos: CPF, Nome completo, Vínculo etc. */
-.renovacao-info small {
-    display: block;
-    color: #6c757d;
-    font-size: 12px;
-    font-weight: 400;
-    margin-bottom: 5px;
-}
-
-/* Valores: nome, cargo, lotação etc. */
-.renovacao-info div {
-    color: #212529;
-    font-size: 16px;
-    font-weight: 400;
-    text-transform: uppercase;
-}
-
-
-#modalRenovarCessao #renovarVinculoCessao #renovarTipoCessao[readonly] {
-    background-color: #e9ecef;
-    cursor: not-allowed;
 }
 
 </style>

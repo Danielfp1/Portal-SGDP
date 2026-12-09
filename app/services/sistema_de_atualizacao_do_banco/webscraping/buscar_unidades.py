@@ -36,11 +36,10 @@ def _extrair_unidades() -> list:
 
     # Iniciando o driver
     with iniciar_chrome(headless=False) as driver:
-        driver.maximize_window()
 
         # Realiza login no Expresso
-        realizar_login(driver)
-        # realizar_login_portal_antigo(driver)
+        # realizar_login(driver)
+        realizar_login_portal_antigo(driver)
 
         # Acessa o RHNet
         click(driver, (By.XPATH, '//*[text()="RHNet"]'))
@@ -101,8 +100,8 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
     driver = iniciar_chrome(headless=False)
 
     # Realiza login no Expresso
-    realizar_login_with_credentials(driver, username, password)
-    # realizar_login_portal_antigo(driver)
+    # realizar_login_with_credentials(driver, username, password)
+    realizar_login_portal_antigo(driver)
 
     # Acessa o RHNet
     click(driver, (By.XPATH, '//*[text()="RHNet"]'))

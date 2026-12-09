@@ -575,20 +575,6 @@ document.addEventListener("DOMContentLoaded", function () {
             containerExibir.innerHTML = "";
         }
 
-        // Resumo do período volta ao padrão
-        const infoPeriodo = document.getElementById("infoPeriodoCalculo");
-        if (infoPeriodo) {
-            infoPeriodo.hidden = true;
-            infoPeriodo.innerHTML = "";
-        }
-
-        window.calculo_rubrica = [];
-        window.relatorio_proventos_descontos = [];
-
-        if (typeof limparAvisoMesesExcluidos === "function") {
-            limparAvisoMesesExcluidos();
-        }
-
 
         // ============================================================
         // 11. LIMPA BOTÃO ATUALIZAR PROCESSO
@@ -1360,185 +1346,6 @@ document.addEventListener("DOMContentLoaded", function () {
 btnCalcular.addEventListener("click", carregarRubricas);
 
 
-// ============================================================
-// RESUMO DO PERÍODO DA CESSÃO
-// Mostra acima da tabela:
-//   - período efetivo (início → retorno / data fim / em aberto);
-//   - se a cessão atravessa o ano: o que foi calculado e
-//     quais meses ficam para o cálculo do outro ano;
-//   - meses do período que ainda não têm folha;
-//   - total por ano.
-// ============================================================
-function mostrarInfoPeriodo(periodo, anoDigitado) {
-
-    const painel = document.getElementById("infoPeriodoCalculo");
-    if (!painel) return;
-
-    if (!periodo) {
-        painel.hidden = true;
-        painel.innerHTML = "";
-        return;
-    }
-
-    const moeda = (v) => Number(v || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-    });
-
-    const anos = periodo.anos || [];
-    const atravessaAno = anos.length > 1;
-    const itens = [];
-
-    // Período efetivo
-    const textoFim = {
-        "retorno": "data de retorno",
-        "data_fim": "data fim da cessão"
-    }[periodo.fim_considerado] || "hoje — cessão sem data fim";
-
-    itens.push(
-        `Período da cessão: <b>${periodo.data_inicio}</b> a ` +
-        `<b>${periodo.data_fim_efetiva}</b> (fim pela ${textoFim}).`
-    );
-
-    // Cessão que atravessa o ano: o cálculo é feito um ano por vez
-    if (atravessaAno) {
-
-        const nomesMeses = ["jan", "fev", "mar", "abr", "mai", "jun",
-                            "jul", "ago", "set", "out", "nov", "dez"];
-
-        // "01/08/2026" -> { mes: 8, ano: 2026 }
-        const lerData = (texto) => {
-            const partes = String(texto || "").split("/");
-            return { mes: Number(partes[1]), ano: Number(partes[2]) };
-        };
-
-        const inicio = lerData(periodo.data_inicio);
-        const fim = lerData(periodo.data_fim_efetiva);
-
-        // Meses da cessão dentro de um ano (ex.: "ago a dez")
-        const mesesDoAno = (anoCessao) => {
-            const primeiro = Number(anoCessao) === inicio.ano ? inicio.mes : 1;
-            const ultimo = Number(anoCessao) === fim.ano ? fim.mes : 12;
-
-            if (!primeiro || !ultimo)
-                return "";
-
-            return primeiro === ultimo
-                ? nomesMeses[primeiro - 1]
-                : `${nomesMeses[primeiro - 1]} a ${nomesMeses[ultimo - 1]}`;
-        };
-
-        const descricao = (anoCessao) => {
-            const meses = mesesDoAno(anoCessao);
-            return meses ? `<b>${anoCessao}</b> (${meses})` : `<b>${anoCessao}</b>`;
-        };
-
-        const outrosAnos = anos.filter(a => String(a) !== String(anoDigitado));
-
-        itens.push(
-            `A cessão atravessa o ano. Foi calculado somente ${descricao(anoDigitado)}. ` +
-            `Para calcular ${outrosAnos.map(descricao).join(", ")}, escolha ` +
-            `${outrosAnos.length === 1 ? "esse ano" : "cada um desses anos"} e o servidor, ` +
-            `e clique em Calcular.`
-        );
-    }
-
-    // Total por ano (quando há mais de um)
-    const totais = Object.entries(periodo.total_por_ano || {});
-    if (totais.length > 1) {
-        itens.push(
-            "Total por ano: " +
-            totais.map(([a, t]) => `<b>${a}</b> ${moeda(t)}`).join(" · ")
-        );
-    }
-
-    // Meses sem folha ainda
-    const semFolha = periodo.meses_sem_folha || [];
-    if (semFolha.length) {
-        itens.push(
-            `Ainda sem folha para calcular (${semFolha.length} ` +
-            `${semFolha.length === 1 ? "mês" : "meses"}): ${semFolha.join(", ")}.` +
-            (periodo.ultima_folha ? ` Última folha disponível: <b>${periodo.ultima_folha}</b>.` : "") +
-            ` Esses meses serão calculados quando a folha estiver disponível.`
-        );
-    }
-
-    if (periodo.cessao_em_aberto) {
-        itens.push("Cessão <b>sem data fim e sem retorno</b>: calculada até a última folha disponível.");
-    }
-
-    const alerta = semFolha.length > 0 || periodo.cessao_em_aberto || atravessaAno;
-
-    painel.classList.toggle("cr-periodo-alerta", alerta);
-    painel.innerHTML =
-        `<i class="bi bi-${alerta ? "exclamation-triangle" : "info-circle"}"></i>` +
-        `<div><strong>Resumo do período</strong><ul>${itens.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
-    painel.hidden = false;
-}
-
-
-// ============================================================
-// MESES EXCLUÍDOS: TOTAIS SEM O MÊS + AVISO
-// ============================================================
-window.mesesExcluidos = [];
-
-function moedaBR(valor) {
-    return Number(valor || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-    });
-}
-
-// Soma as linhas que ainda estão na tela (por ano e no geral)
-function recalcularTotaisTela() {
-
-    const linhas = document.querySelectorAll("#containerExibir .linha-ressarcimento");
-    const porAno = {};
-    let total = 0;
-
-    linhas.forEach(linha => {
-        const valor = Number(linha.dataset.total) || 0;
-        const ano = linha.dataset.ano;
-        porAno[ano] = (porAno[ano] || 0) + valor;
-        total += valor;
-    });
-
-    document.querySelectorAll("#containerExibir .cr-subtotal-ano").forEach(el => {
-        const alvo = el.querySelector(".cr-valor");
-        if (alvo) alvo.textContent = moedaBR(porAno[el.dataset.ano] || 0);
-    });
-
-    const alvoTotal = document.querySelector("#containerExibir .cr-total-geral .cr-valor");
-    if (alvoTotal) alvoTotal.textContent = moedaBR(total);
-}
-
-function mostrarAvisoMesesExcluidos() {
-
-    const aviso = document.getElementById("avisoMesesExcluidos");
-    if (!aviso) return;
-
-    const meses = window.mesesExcluidos || [];
-
-    if (!meses.length) {
-        aviso.hidden = true;
-        aviso.innerHTML = "";
-        return;
-    }
-
-    aviso.innerHTML =
-        `<i class="bi bi-trash"></i>` +
-        `<div><strong>Cálculo excluído: ${meses.join(", ")}</strong><br>` +
-        `Os totais abaixo estão <b>sem ${meses.length === 1 ? "esse mês" : "esses meses"}</b>. ` +
-        `Clique em <b>"Calcular Valores"</b> para recalcular com a folha disponível.</div>`;
-    aviso.hidden = false;
-}
-
-function limparAvisoMesesExcluidos() {
-    window.mesesExcluidos = [];
-    mostrarAvisoMesesExcluidos();
-}
-
-
 // CARREGAR RUBRICAS PARA CALCULO
 async function carregarRubricas() {
 
@@ -1638,16 +1445,8 @@ async function carregarRubricas() {
             vinculo: vinculoObj.vinculo,
             processo_ressarcimento: processoRessarcimento,
 
-            // ID da cessão escolhida: o back usa a cessão exata e as
-            // datas dela (retorno > data fim > hoje, se em aberto)
-            cessao_id: cessaoSelecionada.cessao_id || null,
-
             data_inicio: dataInicio,
             data_fim: dataFim,
-
-            // O cálculo é sempre do ano digitado. Cessão que atravessa
-            // o ano (ex.: 08/2026 a 09/2027) é calculada um ano por vez:
-            // 2026 (ago a dez) e depois 2027 (jan a set)
             ano_buscado: ano
         };
 
@@ -1731,7 +1530,7 @@ async function carregarRubricas() {
         // 13. MONTAGEM DAS LINHAS
         // ============================================================
 
-        const montarLinha = (item) => {
+        container.innerHTML = rubricas.map(item => {
 
             const mes = item.referencia?.mes ?? "";
             const anoRubrica = item.referencia?.ano ?? "";
@@ -1771,7 +1570,6 @@ async function carregarRubricas() {
                 <div
                     class="linha-ressarcimento d-flex align-items-center mb-2 border-bottom pb-1 gap-3"
                     data-id="${id}"
-                    data-total="${Number(total) || 0}"
                     data-mes="${mes}"
                     data-ano="${anoRubrica}"
                     data-status-original="${status}"
@@ -1874,7 +1672,7 @@ async function carregarRubricas() {
                     </div>
 
                     <div
-                        style="width:200px"
+                        style="width:120px"
                         class="d-flex gap-2"
                     >
 
@@ -1889,96 +1687,12 @@ async function carregarRubricas() {
 
                         </button>
 
-                        <!-- Apaga o cálculo deste mês no banco para ser
-                             recalculado (folha que chegou depois, cálculo
-                             errado, rubrica que faltou). Mês RESSARCIDO
-                             não pode ser excluído. -->
-                        <button
-                            type="button"
-                            class="btn btn-sm btn-outline-danger btn-excluir-mes d-flex align-items-center gap-1 px-3 rounded-pill"
-                            data-id="${id}"
-                            data-mes-ano="${mes}/${anoRubrica}"
-                            ${status === "RESSARCIDO" ? 'disabled title="Mês já ressarcido: não pode ser excluído"' : 'title="Excluir o cálculo deste mês para recalcular"'}
-                        >
-
-                            <i class="bi bi-trash"></i>
-
-                            Excluir
-
-                        </button>
-
                     </div>
 
                 </div>
             `;
 
-        };
-
-        // ============================================================
-        // 13.1 AGRUPA POR ANO (cessão que atravessa o ano)
-        // Com mais de um ano no resultado, mostra um separador por
-        // ano, o subtotal de cada ano e o total geral do período.
-        // ============================================================
-
-        const anosNoResultado = [...new Set(
-            rubricas.map(item => item.referencia?.ano).filter(Boolean)
-        )];
-
-        const variosAnos = anosNoResultado.length > 1;
-
-        let html = "";
-        let anoAtual = null;
-        let subtotalAno = 0;
-        let totalGeral = 0;
-
-        const fecharAno = () => {
-            if (variosAnos && anoAtual !== null) {
-                html += `
-                    <div class="cr-subtotal-ano" data-ano="${anoAtual}">
-                        <span>Subtotal ${anoAtual}:</span>
-                        <span class="cr-valor">${formatarMoeda(subtotalAno)}</span>
-                    </div>`;
-            }
-        };
-
-        rubricas.forEach(item => {
-
-            const anoItem = item.referencia?.ano ?? null;
-
-            if (variosAnos && anoItem !== anoAtual) {
-                fecharAno();
-                anoAtual = anoItem;
-                subtotalAno = 0;
-                html += `<div class="cr-ano-separador"><i class="bi bi-calendar3 me-2"></i>${anoItem}</div>`;
-            }
-
-            const valorMes = Number(item.total_mes) || 0;
-            subtotalAno += valorMes;
-            totalGeral += valorMes;
-
-            html += montarLinha(item);
-        });
-
-        fecharAno();
-
-        if (rubricas.length) {
-            html += `
-                <div class="cr-total-geral">
-                    <span>Total ${variosAnos ? "do período" : "do ano"}:</span>
-                    <span class="cr-valor">${formatarMoeda(totalGeral)}</span>
-                </div>`;
-        }
-
-        container.innerHTML = html;
-
-        // Recalculou: os meses excluídos voltaram (ou não têm folha)
-        limparAvisoMesesExcluidos();
-
-        // ============================================================
-        // 13.2 RESUMO DO PERÍODO
-        // ============================================================
-
-        mostrarInfoPeriodo(resultado_api.periodo, ano);
+        }).join("");
 
 
         // ============================================================
@@ -2455,80 +2169,6 @@ function mostrarDescontos(dados){
     }
 
 
-
-    // =========================================================
-    // EXCLUIR O CÁLCULO DE UM MÊS
-    // Apaga Ressarcimento + RessarcimentoValores do mês no banco.
-    // No próximo "Calcular", o mês é refeito com a folha atual.
-    // =========================================================
-    document.addEventListener("click", async function (e) {
-
-        const botao = e.target.closest(".btn-excluir-mes");
-        if (!botao || botao.disabled) return;
-
-        const idRessarcimento = botao.dataset.id;
-        const mesAno = botao.dataset.mesAno || "";
-        const servidor = window.vinculoSelecionadoObj;
-
-        if (!idRessarcimento || !servidor) {
-            alert("Não foi possível identificar o mês ou o servidor selecionado.");
-            return;
-        }
-
-        const confirmou = confirm(
-            `Excluir o cálculo de ${mesAno}?\n\n` +
-            "Os valores deste mês serão apagados do banco. " +
-            "Para calcular de novo, clique em \"Calcular Valores\".\n\n" +
-            "Essa ação não pode ser desfeita."
-        );
-
-        if (!confirmou) return;
-
-        const htmlOriginal = botao.innerHTML;
-        botao.disabled = true;
-        botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
-
-        try {
-            const resposta = await fetch("/sistema_de_ressarcimentos/excluir_calculo_mes", {
-                method: "DELETE",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    id_ressarcimento: idRessarcimento,
-                    cpf: servidor.cpf || inputCpf.value,
-                    vinculo: servidor.vinculo
-                })
-            });
-
-            const resultado = await resposta.json();
-
-            if (!resposta.ok || resultado.status !== "success") {
-                throw new Error(resultado.message || "Não foi possível excluir o cálculo do mês.");
-            }
-
-            // Remove a linha e o mês dos dados usados nos relatórios
-            botao.closest(".linha-ressarcimento")?.remove();
-
-            const semOMes = (lista) => (lista || []).filter(
-                item => String(item.id ?? item.ressarcimento_id) !== String(idRessarcimento)
-            );
-            window.calculo_rubrica = semOMes(window.calculo_rubrica);
-            window.relatorio_proventos_descontos = semOMes(window.relatorio_proventos_descontos);
-
-            // Total e subtotais passam a ser mostrados SEM o mês
-            // excluído, e o aviso fica na tela até recalcular.
-            window.mesesExcluidos = [...(window.mesesExcluidos || []), mesAno];
-            recalcularTotaisTela();
-            mostrarAvisoMesesExcluidos();
-
-            alert(resultado.message || `Cálculo de ${mesAno} excluído.`);
-
-        } catch (erro) {
-            console.error("Erro ao excluir o cálculo do mês:", erro);
-            alert(erro.message || "Erro ao excluir o cálculo do mês.");
-            botao.disabled = false;
-            botao.innerHTML = htmlOriginal;
-        }
-    });
 
     document.addEventListener("click", function (e) {
         if (!e.target.classList.contains("btn-ver")) return;

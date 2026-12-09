@@ -20,12 +20,6 @@ from app.services.sistema_de_cadastro_de_processos.gefop.lancar_acerto.lancar_ac
     bot_lancar_acerto_rhnet,
     bot_lancar_acerto_rhnet_lote,
 )
-from app.services.sistema_de_cadastro_de_processos.gefop.lancar_acerto.verificar_bloqueio import (
-    bot_verificar_bloqueio_rhnet,
-)
-from app.services.sistema_de_cadastro_de_processos.gefop.lancar_acerto.verificar_bloqueio_lote import (
-    bot_verificar_bloqueio_rhnet_lote,
-)
 from app.services.sistema_de_cadastro_de_processos.gefop.finalizar_ocorrencia.finalizar_ocorrencia import (
     bot_finalizar_ocorrencia_rhnet,
     bot_finalizar_ocorrencia_rhnet_lote,
@@ -44,27 +38,10 @@ ajustar_lp_blueprint = Blueprint(
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def ajustar_lp():
-    hoje = datetime.now()
-    mes_padrao = hoje.month
-    ano_padrao = hoje.year
-
-    if hoje.day > 10:
-        if mes_padrao == 12:
-            mes_padrao = 1
-            ano_padrao += 1
-        else:
-            mes_padrao += 1
-
-    mes = request.args.get("mes", default=mes_padrao, type=int)
-    ano = request.args.get("ano", default=ano_padrao, type=int)
-
+    # Lógica ou renderização da página de listagem / ajuste de licença-prêmio
     return render_template(
         "sistema_de_cadastro_de_processos/gefop/ajustar_lp/ajustar_lp.html",
         title="Ajustar Licença-Prêmio",
-        mes_padrao=mes_padrao,
-        mes=mes,
-        ano_padrao=ano_padrao,
-        ano=ano,
         hide_btn_voltar=True
     )
 
@@ -74,8 +51,6 @@ def ajustar_lp():
 def dados_licenca_premio():
     try:
         referencia_id = request.args.get('referencia_id', type=int)
-        mes = request.args.get('mes', type=int)
-        ano = request.args.get('ano', type=int)
         api_base_url = os.getenv('API_BASE_URL')
         
         # Faz a chamada para a API validando o token JWT integrado na requests_session
@@ -85,14 +60,7 @@ def dados_licenca_premio():
         )
         
         if response.status_code == 200:
-            dados = response.json()
-            if isinstance(dados, list) and dados:
-                usuario_logado = (session.get("servidor") or {}).get("id")
-                mapa_sit = _obter_mapa_situacao_pagamento_gefop(api_base_url, mes, ano, usuario_logado)
-                for item in dados:
-                    if isinstance(item, dict):
-                        _preencher_situacao_pagamento_item(item, mapa_sit)
-            return jsonify(dados)
+            return jsonify(response.json())
         else:
             logging.error(f"Erro na API dados_licenca_premio: {response.status_code} - {response.text}")
             return jsonify({"error": "Erro ao buscar dados da licença-prêmio"}), 500
@@ -1713,272 +1681,6 @@ def gefop_lancar_acerto_lote():
         registrar_log("error", f"Erro no lote Lançar Acerto GEFOP: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
-
-def _enviar_atualizacao_situacao_pagamento_api(api_base_url, payload_bloqueio):
-    """Chama /api/sistema_de_cadastro_de_processos/atualizar_gefop_situacao_pagamento (POST com fallback GET)."""
-    url = f"{api_base_url}/api/sistema_de_cadastro_de_processos/atualizar_gefop_situacao_pagamento"
-    resp = requests_session.post(url, json=payload_bloqueio)
-    if resp.status_code == 405:
-        resp = requests_session.get(url, params=payload_bloqueio)
-    return resp
-
-
-@ajustar_lp_blueprint.route("/gefop_verificar_bloqueio_individual", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-def gefop_verificar_bloqueio_individual():
-    data = request.get_json() or {}
-    api_base_url = os.getenv("API_BASE_URL")
-
-    processo = data.get("processo")
-    superintendente_id = data.get("superintendente_id")
-    cpf = data.get("cpf") or data.get("servidor_cpf")
-    vinculo = data.get("vinculo")
-    vinculo_id = data.get("vinculo_id") or vinculo
-    mes = data.get("mes")
-    ano = data.get("ano")
-
-    if not cpf or not mes or not ano:
-        return jsonify({
-            "status": "error",
-            "success": False,
-            "message": "CPF, mês e ano são obrigatórios para verificar bloqueio."
-        }), 400
-
-    try:
-        resultado = bot_verificar_bloqueio_rhnet(
-            processo=processo,
-            cpf=cpf,
-            vinculo=vinculo,
-            superintendente_id=superintendente_id,
-            mes=mes,
-            ano=ano,
-        )
-
-        if not resultado.get("success"):
-            return jsonify({
-                "status": "error",
-                "success": False,
-                "message": resultado.get("message", "Erro ao verificar bloqueio no RHNet.")
-            }), 200
-
-        if resultado.get("bloqueado"):
-            payload_api = {
-                "superintendente_id": superintendente_id,
-                "processo": processo,
-                "vinculo": vinculo,
-                "vinculo_id": vinculo_id,
-                "cpf": cpf,
-                "situacao_pagamento": "Bloqueado",
-                "mes": mes,
-                "ano": ano,
-                "dados_bloqueio": resultado.get("dados_bloqueio"),
-            }
-            resp_api = _enviar_atualizacao_situacao_pagamento_api(api_base_url, payload_api)
-            if not resp_api.ok:
-                logging.error(
-                    "Erro na API atualizar_gefop_situacao_pagamento para processo %s: %s - %s",
-                    processo,
-                    resp_api.status_code,
-                    resp_api.text,
-                )
-                return jsonify({
-                    "status": "warning",
-                    "success": True,
-                    "bloqueado": True,
-                    "message": f"{resultado.get('message')} Porém houve erro ao gravar na API (HTTP {resp_api.status_code})."
-                }), 200
-
-        return jsonify({
-            "status": "success",
-            "success": True,
-            "bloqueado": resultado.get("bloqueado", False),
-            "situacao_pagamento": resultado.get("situacao_pagamento"),
-            "message": resultado.get("message"),
-        }), 200
-
-    except Exception as e:
-        logging.error(f"Erro em gefop_verificar_bloqueio_individual: {e}\n{traceback.format_exc()}")
-        registrar_log("error", f"Erro ao verificar bloqueio individual GEFOP: {str(e)}")
-        return jsonify({"status": "error", "success": False, "message": str(e)}), 500
-
-
-@ajustar_lp_blueprint.route("/gefop_verificar_bloqueio_lote", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-def gefop_verificar_bloqueio_lote():
-    data = request.get_json() or {}
-    mes = data.get("mes")
-    ano = data.get("ano")
-    selected_ids = data.get("selected_ids", [])
-
-    api_base_url = os.getenv("API_BASE_URL")
-    usuario_logado = session["servidor"]["id"]
-
-    if not mes or not ano:
-        return jsonify({
-            "status": "error",
-            "message": "Mês e ano são obrigatórios para verificar bloqueio em lote."
-        }), 400
-
-    try:
-        payload = {
-            "mes": int(mes),
-            "ano": int(ano),
-            "query": None,
-            "usuario": 0,
-            "status": ["calculado", "lancado_rhnet"],
-            "page": 1,
-            "page_size": 1000,
-            "usuario_logado": usuario_logado,
-        }
-
-        response = requests_session.post(
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
-            json=payload,
-        )
-
-        if not response.ok:
-            return jsonify({"status": "error", "message": "Erro ao buscar processos na API."}), 500
-
-        processos_all = response.json().get("data", []) or []
-        ids_str = {str(item) for item in selected_ids if item is not None}
-
-        processos_para_lote = []
-        for p in processos_all:
-            if p.get("status") not in ("calculado", "lancado_rhnet", "lançado_rhnet"):
-                continue
-            if ids_str and (
-                str(p.get("superintendente_id")) not in ids_str
-                and str(p.get("processo")) not in ids_str
-            ):
-                continue
-
-            processos_para_lote.append({
-                "processo": p.get("processo"),
-                "cpf": p.get("servidor_cpf") or p.get("cpf"),
-                "vinculo": p.get("vinculo"),
-                "vinculo_id": p.get("vinculo_id") or p.get("vinculo"),
-                "superintendente_id": p.get("superintendente_id"),
-            })
-
-        if not processos_para_lote:
-            return jsonify({
-                "status": "warning",
-                "message": "Nenhum processo selecionado ou disponível nesta referência para verificar bloqueio."
-            }), 200
-
-        resultado_lote = bot_verificar_bloqueio_rhnet_lote(processos_para_lote, mes, ano)
-        if not resultado_lote.get("success"):
-            return jsonify({
-                "status": "error",
-                "message": resultado_lote.get("message", "Falha ao verificar bloqueio em lote no RHNet.")
-            }), 200
-
-        resultados = resultado_lote.get("resultados") or []
-        bloqueados = [r for r in resultados if r.get("bloqueado")]
-        atualizados_api = 0
-        erros_api = []
-
-        for item_bloq in bloqueados:
-            payload_api = {
-                "superintendente_id": item_bloq.get("superintendente_id"),
-                "processo": item_bloq.get("processo"),
-                "vinculo": item_bloq.get("vinculo"),
-                "vinculo_id": item_bloq.get("vinculo_id"),
-                "cpf": item_bloq.get("cpf"),
-                "situacao_pagamento": "Bloqueado",
-                "mes": mes,
-                "ano": ano,
-                "dados_bloqueio": item_bloq.get("dados_bloqueio"),
-            }
-            resp_api = _enviar_atualizacao_situacao_pagamento_api(api_base_url, payload_api)
-            if resp_api.ok:
-                atualizados_api += 1
-            else:
-                erros_api.append(str(item_bloq.get("processo") or item_bloq.get("vinculo")))
-
-        total_bloqueados_orgao = resultado_lote.get("total_bloqueados_orgao", 0)
-        mensagem = (
-            f"Verificação concluída ({len(resultados)} processo(s) verificado(s) contra {total_bloqueados_orgao} bloqueado(s) na planilha): "
-            f"{len(bloqueados)} bloqueado(s) encontrado(s), {atualizados_api} atualizado(s) no banco."
-        )
-        if erros_api:
-            return jsonify({
-                "status": "warning",
-                "message": f"{mensagem} Falha ao gravar na API para: {', '.join(erros_api)}."
-            }), 200
-
-        return jsonify({
-            "status": "success",
-            "message": mensagem,
-            "bloqueados_ids": [r.get("superintendente_id") for r in bloqueados],
-        }), 200
-
-    except Exception as e:
-        logging.error(f"Erro em gefop_verificar_bloqueio_lote: {e}\n{traceback.format_exc()}")
-        registrar_log("error", f"Erro no lote Verificar Bloqueio GEFOP: {str(e)}")
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-def _obter_mapa_situacao_pagamento_gefop(api_base_url, mes, ano, usuario_logado):
-    """
-    Busca situacao_pagamento em listar_processos_gefop para cruzar por superintendente_id, processo ou vínculo
-    nas rotas que consomem outros endpoints da API (como listar_ocorrencias_normais, listar_ocorrencias_mes_seguinte e dados_licenca_premio).
-    """
-    mapa = {"por_sup_id": {}, "por_processo": {}, "por_vinculo": {}, "por_cpf": {}}
-    try:
-        resp = requests_session.post(
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
-            json={
-                "mes": mes,
-                "ano": ano,
-                "query": None,
-                "usuario": 0,
-                "status": ["todos"],
-                "page": 1,
-                "page_size": 2000,
-                "usuario_logado": usuario_logado,
-            },
-        )
-        if resp.ok:
-            for item in resp.json().get("data", []) or []:
-                sit = item.get("situacao_pagamento")
-                if not sit:
-                    continue
-                if item.get("superintendente_id") is not None:
-                    mapa["por_sup_id"][str(item.get("superintendente_id"))] = sit
-                if item.get("processo"):
-                    mapa["por_processo"][str(item.get("processo")).strip()] = sit
-                if item.get("vinculo") is not None:
-                    mapa["por_vinculo"][str(item.get("vinculo")).strip()] = sit
-                cpf_num = re.sub(r"\D", "", str(item.get("servidor_cpf") or item.get("cpf") or ""))
-                if cpf_num:
-                    mapa["por_cpf"][cpf_num] = sit
-    except Exception as e:
-        logging.warning(f"Não foi possível obter mapa de situacao_pagamento: {e}")
-    return mapa
-
-
-def _preencher_situacao_pagamento_item(p, mapa):
-    """Preenche p['situacao_pagamento'] usando o mapa de listar_processos_gefop caso ainda não esteja presente."""
-    if p.get("situacao_pagamento"):
-        return p["situacao_pagamento"]
-    sup_id = p.get("superintendente_id")
-    proc = str(p.get("processo") or "").strip()
-    vinc = str(p.get("vinculo") if p.get("vinculo") is not None else (p.get("matricula") or "")).strip()
-    cpf_num = re.sub(r"\D", "", str(p.get("servidor_cpf") or p.get("cpf") or ""))
-
-    sit = (
-        (mapa["por_sup_id"].get(str(sup_id)) if sup_id is not None else None)
-        or (mapa["por_processo"].get(proc) if proc else None)
-        or (mapa["por_vinculo"].get(vinc) if vinc else None)
-        or (mapa["por_cpf"].get(cpf_num) if cpf_num else None)
-    )
-    if sit:
-        p["situacao_pagamento"] = sit
-    return sit
-
-
 @ajustar_lp_blueprint.route("/gefop_finalizar_ocorrencia_normal", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
@@ -2031,9 +1733,7 @@ def gefop_finalizar_ocorrencia_normal():
             response_data = response.json()
             if response_data.get('status') == 'success':
                 dados_brutos = response_data.get('data', []) or []
-                mapa_sit = _obter_mapa_situacao_pagamento_gefop(api_base_url, mes, ano, usuario_logado)
                 for p in dados_brutos:
-                    _preencher_situacao_pagamento_item(p, mapa_sit)
                     cpf_val = p.get("servidor_cpf") or p.get("cpf") or ""
                     nome_val = p.get("servidor_nome") or p.get("nome") or ""
                     tipo_apos = str(p.get("classificacao") or p.get("tipo_aposentadoria") or "").strip()
@@ -2318,9 +2018,7 @@ def gefop_finalizar_ocorrencia_mes_seguinte():
             response_data = response.json()
             if response_data.get('status') == 'success':
                 dados_brutos = response_data.get('data', []) or []
-                mapa_sit = _obter_mapa_situacao_pagamento_gefop(api_base_url, mes, ano, usuario_logado)
                 for p in dados_brutos:
-                    _preencher_situacao_pagamento_item(p, mapa_sit)
                     cpf_val = p.get("servidor_cpf") or p.get("cpf") or ""
                     nome_val = p.get("servidor_nome") or p.get("nome") or ""
                     tipo_apos = str(p.get("classificacao") or p.get("tipo_aposentadoria") or "").strip()

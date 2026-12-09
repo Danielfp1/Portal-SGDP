@@ -11,18 +11,6 @@
         color: #fff !important;
         border-color: #0d6efd !important;
     }
-    tr.row-bloqueado,
-    tr.row-bloqueado > td,
-    tr.row-bloqueado > th {
-        background-color: #ffe5e5 !important;
-    }
-    tr.row-bloqueado > td:first-child {
-        border-left: 4px solid #dc3545 !important;
-    }
-    .table-hover tr.row-bloqueado:hover > td,
-    .table-hover tr.row-bloqueado:hover > th {
-        background-color: #ffd6d6 !important;
-    }
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO GEFOP - CADASTRAR ACERTO</h1>
@@ -101,20 +89,14 @@
                         </thead>
                         <tbody>
                             {% for p in processos if p.status == 'calculado' %}
-                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
-                            <tr class="{% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}">
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}">
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}">
                                 </td>
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
-                                    <div class="d-flex align-items-center flex-wrap gap-1">
-                                        <span class="fw-bold">{{ p.servidor_nome }}</span>
-                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
-                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
-                                        </span>
-                                    </div>
+                                    <div class="fw-bold">{{ p.servidor_nome }}</div>
                                     <small class="text-muted">{{ p.servidor_cpf }}</small>
                                 </td>
                                 <td>

@@ -24,18 +24,6 @@
     .table-hover .row-concluido:hover > th {
         background-color: #dee2e6 !important;
     }
-    tr.row-bloqueado,
-    tr.row-bloqueado > td,
-    tr.row-bloqueado > th {
-        background-color: #ffe5e5 !important;
-    }
-    tr.row-bloqueado > td:first-child {
-        border-left: 4px solid #dc3545 !important;
-    }
-    .table-hover tr.row-bloqueado:hover > td,
-    .table-hover tr.row-bloqueado:hover > th {
-        background-color: #ffd6d6 !important;
-    }
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO GEFOP - FINALIZAR OCORRÊNCIAS</h1>
@@ -120,8 +108,7 @@
                             {% set cpf_val = p.servidor_cpf or p.cpf or '' %}
                             {% set nome_val = p.servidor_nome or p.nome or '' %}
                             {% set tipo_apos_val = p.classificacao or p.tipo_aposentadoria or '' %}
-                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
-                            <tr class="proc-row {% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}"
+                            <tr class="proc-row {% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}"
                                 data-proc='{{ (p.get("proc_payload") or {}) | tojson }}'>
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}">
@@ -129,12 +116,7 @@
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
-                                    <div class="d-flex align-items-center flex-wrap gap-1">
-                                        <span class="fw-bold">{{ nome_val }}</span>
-                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
-                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
-                                        </span>
-                                    </div>
+                                    <div class="fw-bold">{{ nome_val }}</div>
                                     <small class="text-muted font-monospace">CPF: {{ cpf_val or '-' }}</small>
                                 </td>
                                 <td class="text-center">{{ p.vinculo or '-' }}</td>

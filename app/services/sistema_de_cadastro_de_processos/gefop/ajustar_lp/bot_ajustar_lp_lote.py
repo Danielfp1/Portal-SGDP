@@ -52,10 +52,9 @@ def bot_ajustar_lp_rhnet_lote(processos, mes, ano):
 
     try:
         driver = iniciar_chrome()
-        driver.maximize_window()
 
-        if not realizar_login(driver):
-        # if not realizar_login_portal_antigo(driver):
+        # if not realizar_login(driver):
+        if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
 

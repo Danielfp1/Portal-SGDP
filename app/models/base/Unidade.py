@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
-    from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
 
 # =================================================================================================================================================================
 # Model de Unidade
@@ -80,4 +79,3 @@ class Unidade(db.Model):
     escola_estrutura:                   Mapped[Optional["EscolaEstrutura"]] = db.relationship("EscolaEstrutura", back_populates="unidade", uselist=False)
     modulacoes_matriz:                  Mapped[List["CHMatriz"]] = db.relationship("CHMatriz", back_populates="unidade")
     acessos_cre:                        Mapped[List["AcessosCRE"]] = db.relationship("AcessosCRE", back_populates="unidade")
-    faltas:                             Mapped[List["FaltasVinculo"]] = db.relationship("FaltasVinculo", back_populates="unidade")

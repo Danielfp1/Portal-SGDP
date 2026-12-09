@@ -76,40 +76,4 @@
     {% endif %}
 
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const cards = document.querySelectorAll('a.hover-effect');
-    cards.forEach(card => {
-        card.dataset.origHtml = card.innerHTML;
-        card.addEventListener('click', function (e) {
-            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-            if (this.dataset.loading === 'true') {
-                e.preventDefault();
-                return;
-            }
-            this.dataset.loading = 'true';
-            cards.forEach(c => { c.style.pointerEvents = 'none'; });
-            this.style.opacity = '0.85';
-            const titulo = this.querySelector('span')?.textContent?.trim() || 'Abrindo';
-            this.innerHTML = `
-                <div class="spinner-border text-success mb-3" role="status" style="width: 2.5rem; height: 2.5rem;">
-                    <span class="visually-hidden">Carregando...</span>
-                </div>
-                <span class="fw-semibold fs-5 text-center text-success">${titulo}</span>
-                <small class="text-muted mt-1">Carregando...</small>
-            `;
-        });
-    });
-
-    window.addEventListener('pageshow', () => {
-        cards.forEach(card => {
-            if (card.dataset.origHtml) card.innerHTML = card.dataset.origHtml;
-            card.dataset.loading = 'false';
-            card.style.pointerEvents = '';
-            card.style.opacity = '';
-        });
-    });
-});
-</script>
 {% endblock %}

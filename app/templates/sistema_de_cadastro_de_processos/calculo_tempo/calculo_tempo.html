@@ -1,260 +1,7 @@
 {% extends 'base/template/template.html' %}
 {% block content %}
 
-<style>
-    /* Largura confortável deixando apenas pequena margem lateral para caber Regra Específica sem espremer */
-    main > .container {
-        max-width: 1800px !important;
-        width: 96% !important;
-        margin-left: auto;
-        margin-right: auto;
-    }
-
-    /* Escala compacta e confortável alinhada à página da API (preserva @media print) */
-    @media screen {
-        #pagina_calculo_tempo {
-            font-size: 0.84rem;
-        }
-        #pagina_calculo_tempo > .card > .card-header {
-            padding-top: 0.45rem !important;
-            padding-bottom: 0.45rem !important;
-        }
-        #pagina_calculo_tempo > .card > .card-header span.fw-bold,
-        #pagina_calculo_tempo > .card > .card-header i.bi-calculator-fill {
-            font-size: 0.95rem !important;
-        }
-        #pagina_calculo_tempo > .card > .card-header .badge {
-            font-size: 0.78rem !important;
-            padding: 0.28rem 0.6rem !important;
-        }
-        #pagina_calculo_tempo > .card > .card-body {
-            padding: 0.65rem !important;
-        }
-        #pagina_calculo_tempo .card {
-            margin-bottom: 0.65rem !important;
-        }
-        #pagina_calculo_tempo .card .card-header {
-            padding: 0.36rem 0.65rem !important;
-        }
-        #pagina_calculo_tempo .card .card-header > span,
-        #pagina_calculo_tempo .card .card-header h6 {
-            font-size: 0.85rem !important;
-        }
-        #pagina_calculo_tempo .card .card-body {
-            padding: 0.6rem !important;
-        }
-        #pagina_calculo_tempo label,
-        #pagina_calculo_tempo .form-label {
-            font-size: 0.72rem !important;
-            margin-bottom: 0.15rem !important;
-        }
-        #pagina_calculo_tempo input.form-control,
-        #pagina_calculo_tempo select.form-select {
-            font-size: 0.80rem !important;
-            height: 30px !important;
-            padding-top: 0.15rem !important;
-            padding-bottom: 0.15rem !important;
-        }
-        #pagina_calculo_tempo textarea.form-control {
-            font-size: 0.80rem !important;
-            height: auto !important;
-        }
-        #pagina_calculo_tempo .input-group {
-            height: 30px !important;
-        }
-        #pagina_calculo_tempo .input-group-text {
-            font-size: 0.75rem !important;
-        }
-        #pagina_calculo_tempo .linha-gratificacao input.form-control,
-        #pagina_calculo_tempo .linha-gratificacao .input-group {
-            height: 28px !important;
-        }
-        #pagina_calculo_tempo table.table {
-            font-size: 0.78rem !important;
-        }
-        #pagina_calculo_tempo table.table th,
-        #pagina_calculo_tempo table.table td {
-            padding: 0.32rem 0.45rem !important;
-        }
-        #pagina_calculo_tempo #pedagio_display_mode {
-            font-size: 0.76rem !important;
-            height: 26px !important;
-        }
-        #pagina_calculo_tempo .badge {
-            font-size: 0.70rem !important;
-            padding: 0.25em 0.52em !important;
-        }
-        #pagina_calculo_tempo .btn-xs,
-        #pagina_calculo_tempo .btn-subgrupo,
-        #pagina_calculo_tempo .btn-acao-incluir,
-        #pagina_calculo_tempo .btn-acao-excluir,
-        #pagina_calculo_tempo .btn-doc-final {
-            font-size: 0.72rem !important;
-            padding: 0.16rem 0.45rem !important;
-        }
-        #pagina_calculo_tempo button[onclick="confirmarAddOcorrencia()"] {
-            height: 30px !important;
-            font-size: 0.78rem !important;
-        }
-        #pagina_calculo_tempo #painel_sugestao {
-            padding: 0.65rem 0.85rem !important;
-        }
-        #pagina_calculo_tempo #painel_sugestao_titulo {
-            font-size: 0.90rem !important;
-            margin-bottom: 0.35rem !important;
-        }
-        #pagina_calculo_tempo #lista_regras_atingidas,
-        #pagina_calculo_tempo #lista_regras_atingidas li,
-        #pagina_calculo_tempo #melhor_regra_destaque,
-        #pagina_calculo_tempo #alerta_regra {
-            font-size: 0.80rem !important;
-            line-height: 1.45 !important;
-        }
-        #pagina_calculo_tempo #btn_voltar_pagina,
-        #pagina_calculo_tempo #btn_ir_historico_funcional,
-        #pagina_calculo_tempo #btn_salvar_analise {
-            font-size: 0.84rem !important;
-            padding: 0.36rem 1.05rem !important;
-        }
-    }
-
-    /* Estilos específicos para visualização em Dispositivos Móveis (telas menores que 768px) */
-    @media (max-width: 767.98px) {
-        body {
-            font-size: 13px !important;
-        }
-        .container-fluid {
-            padding-left: 4px !important;
-            padding-right: 4px !important;
-        }
-        .table-responsive {
-            border: 0;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-        input.form-control, select.form-select, button.btn {
-            font-size: 0.85rem !important;
-            height: auto !important;
-            min-height: 32px;
-        }
-    }
-
-    @media print {
-        @page {
-            size: A4 portrait;
-            margin: 12mm;
-        }
-
-        html, body {
-            height: auto !important;
-            min-height: 0 !important;
-            overflow: visible !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #fff !important;
-            color: #000 !important;
-            font-size: 9pt !important;
-        }
-
-        #loading_spinner,
-        .modal,
-        .modal-backdrop,
-        .navbar,
-        .sidebar,
-        .menu,
-        .footer,
-        .no-print,
-        .container-doc-final-excluido,
-        button,
-        .btn {
-            display: none !important;
-        }
-
-        .btn-subgrupo {
-            display: inline !important;
-            border: 0 !important;
-            background: transparent !important;
-            padding: 0 !important;
-            color: #000 !important;
-            font-size: 7pt !important;
-            font-weight: bold !important;
-        }
-
-        .btn-subgrupo i {
-            display: none !important;
-        }
-
-        .card {
-            border: 1px solid #cccccc !important;
-            box-shadow: none !important;
-            margin-bottom: 10px !important;
-            page-break-inside: auto;
-            break-inside: auto;
-        }
-
-        .card-header {
-            background: #f1f1f1 !important;
-            color: #000000 !important;
-            border-bottom: 1px solid #cccccc !important;
-        }
-
-        .card-header,
-        thead {
-            break-after: avoid;
-            page-break-after: avoid;
-        }
-
-        .table {
-            width: 100% !important;
-            font-size: 8.5pt !important;
-            border-collapse: collapse !important;
-        }
-
-        .table-responsive {
-            overflow: visible !important;
-        }
-
-        thead {
-            display: table-header-group !important;
-        }
-
-        tr {
-            break-inside: avoid;
-            page-break-inside: avoid;
-        }
-
-        th, td {
-            padding: 3px 5px !important;
-            vertical-align: middle !important;
-            border-color: #cccccc !important;
-        }
-
-        input, select, textarea {
-            background: transparent !important;
-            box-shadow: none !important;
-            color: #000000 !important;
-            font-size: 8.5pt !important;
-            height: auto !important;
-        }
-
-        .badge {
-            border: 1px solid #888888 !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            font-size: 7pt !important;
-        }
-    }
-</style>
-
-<!-- Spinner Overlay Centralizado -->
-<div id="loading_spinner" class="d-none position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center bg-white bg-opacity-75" style="z-index: 9999;">
-    <div class="spinner-border text-primary" role="status" style="width: 3.5rem; height: 3.5rem;">
-        <span class="visually-hidden">Carregando...</span>
-    </div>
-    <p class="text-dark mt-3 fw-bold fs-6">Carregando dados...</p>
-</div>
-
-<div id="pagina_calculo_tempo" class="container-fluid px-2 py-2" style="max-width: 100% !important;">
+<div class="container-fluid px-2 py-2" style="max-width: 100% !important;">
     <!-- CARD PRINCIPAL COMPACTO -->
     <div class="card shadow-sm border-0 rounded-2 overflow-hidden">
         
@@ -264,29 +11,9 @@
                 <i class="bi bi-calculator-fill text-warning me-1" style="font-size: 0.85rem;"></i>
                 <span class="fw-bold" style="font-size: 0.80rem;">Cálculo de Tempo Unificado</span>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <a id="btn_link_ged_calculo"
-                   href="https://ged.educacao.go.gov.br/seduc-go/index.jsp"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="badge bg-info text-dark text-decoration-none px-2 py-1 d-inline-flex align-items-center gap-1"
-                   style="font-size: 0.72rem; cursor: pointer;"
-                   title="Abrir GED (SEDUC-GO)">
-                    <i class="bi bi-archive-fill"></i>
-                    <span>GED</span>
-                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
-                </a>
-                <button type="button"
-                        id="btn_link_processo_calculo_sei"
-                        onclick="abrirProcessoNoSEICalculo(this)"
-                        class="badge bg-primary text-white border-0 px-2 py-1 d-inline-flex align-items-center gap-1"
-                        style="font-size: 0.72rem; cursor: pointer;"
-                        title="Abrir processo {{ processo }} no SEI">
-                    <i class="bi bi-folder2-open"></i>
-                    <span>Processo: {{ processo }}</span>
-                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
-                </button>
-            </div>
+            <span class="badge bg-primary text-white px-2 py-1" style="font-size: 0.70rem;">
+                <i class="bi bi-folder2-open me-1"></i> Processo: {{ processo }}
+            </span>
         </div>
 
         <div id="conteudo_calculo" class="card-body bg-light-subtle p-2 {% if vinculo_id == 0 %}d-none{% endif %}">
@@ -310,21 +37,17 @@
                             <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Nome Completo">Nome</label>
                             <input type="text" class="form-control form-control-sm bg-light fw-bold text-dark border-secondary-subtle py-0 px-2" id="nome_servidor" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.nome_servidor|default('-') }}" readonly>
                         </div>
-                        <div class="col-md-1 px-1" style="flex: 0 0 11%; max-width: 11%;">
-                            <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-center text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="CPF">CPF</label>
+                        <div class="col-md-2 px-1">
+                            <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="CPF">CPF</label>
                             <input type="text" class="form-control form-control-sm bg-light text-center fw-bold text-dark border-secondary-subtle py-0 px-1" id="cpf_servidor" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.cpf|default('-') }}" readonly>
                         </div>
-                        <div class="col-md-1 px-1" style="flex: 0 0 5.66%; max-width: 5.66%;">
+                        <div class="col-md-1 px-1">
                             <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-center text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Sexo">Sexo</label>
                             <input type="text" class="form-control form-control-sm bg-light text-center fw-bold text-dark border-secondary-subtle py-0 px-0" id="sexo_servidor" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.sexo|default('-') }}" readonly>
                         </div>
                         <div class="col-md-1 px-1">
                             <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-center text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data de Nascimento">Nascimento</label>
                             <input type="text" class="form-control form-control-sm bg-light text-center fw-bold text-dark border-secondary-subtle py-0 px-0" id="nasc_servidor" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_nascimento_br|default('-') }}" readonly>
-                        </div>
-                        <div class="col-md-1 px-1">
-                            <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-center text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Idade na Data da Simulação">Idade</label>
-                            <input type="text" class="form-control form-control-sm bg-light text-center fw-bold text-dark border-secondary-subtle py-0 px-1" id="idade_servidor" style="font-size: 0.68rem; height: 26px;" value="-" readonly>
                         </div>
                         <div class="col-md-3 px-1">
                             <label class="form-label text-muted text-uppercase fw-semibold mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Cargo Origem (RHNet)">Cargo Origem (RHNet)</label>
@@ -344,19 +67,19 @@
                     <span class="fw-bold text-dark" style="font-size: 0.75rem;">
                         <i class="bi bi-sliders me-1 text-warning"></i>2. Parâmetros da Simulação Previdenciária
                     </span>
-                    <span class="badge bg-warning bg-opacity-25 text-dark" id="badge_perfil_vinculo" style="font-size: 0.65rem;"></span>
+                    <span class="badge bg-warning bg-opacity-25 text-dark" style="font-size: 0.60rem;"></span>
                 </div>
                 <div class="card-body p-2">
                     <div class="row g-1 align-items-end">
-                        <div class="col-md-1 px-1" style="flex: 0 0 9%; max-width: 9%;"> 
-                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Nomeação (editável)">Data Nomeação</label>
-                            <input type="text" class="form-control form-control-sm text-center fw-bold border-primary-subtle bg-white py-0 px-1" id="data_nomeacao" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_inicio_vinculo }}" data-original="{{ servidor.data_inicio_vinculo or '' }}" maxlength="10" placeholder="DD/MM/AAAA" onfocus="capturarDataNomeacaoOriginal(this)" oninput="mascararDataNomeacao(this)" onchange="aoEditarDataNomeacao()" onblur="aoEditarDataNomeacao()">
+                        <div class="col-md-1 px-1"> 
+                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Nomeação">Data Nomeação</label>
+                            <input type="text" class="form-control form-control-sm text-center fw-bold border-secondary-subtle py-0 px-1" id="data_nomeacao" style="font-size: 0.68rem; height: 26px;" value="{{ servidor.data_inicio_vinculo }}" placeholder="DD/MM/YYYY" onchange="recalcularTudo()" readonly>
                         </div>
-                        <div class="col-md-1 px-1" style="flex: 0 0 10%; max-width: 10%;">
+                        <div class="col-md-1 px-1">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Data Simulação">Data Simulação</label>
                             <input type="date" class="form-control form-control-sm text-primary fw-bold border-secondary-subtle py-0 px-1" id="data_simulacao" style="font-size: 0.68rem; height: 26px;" onchange="recalcularTudo()">
                         </div>
-                        <div class="col-md-2 px-1" style="flex: 0 0 18%; max-width: 18%;">
+                        <div class="col-md-1 px-1">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Artigo Base">Artigo Base</label>
                             <select class="form-select form-select-sm border-secondary-subtle fw-semibold py-0 px-1" id="artigo_base" style="font-size: 0.68rem; height: 26px;" onchange="atualizarOpcoesArtigo()">
                                 <option value="" selected disabled>Selecione...</option>
@@ -365,12 +88,9 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-8 px-1" style="flex: 0 0 63%; max-width: 63%;">
-                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-flex align-items-center justify-content-between" style="font-size: 0.62rem;" title="Regra Específica (GoiásPrevidência)">
-                                <span>Regra Específica (GoiásPrevidência)</span>
-                                <span id="badge_tipo_regra_selecionada"></span>
-                            </label>
-                            <select class="form-select form-select-sm border-secondary-subtle fw-semibold py-0 px-1" id="artigo_especifico" style="font-size: 0.68rem; height: 26px;" onchange="aplicarEstiloSelectRegra(); recalcularTudo();">
+                        <div class="col-md-8 px-1">
+                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Regra Específica (GoiásPrevidência)">Regra Específica (GoiásPrevidência)</label>
+                            <select class="form-select form-select-sm border-secondary-subtle fw-semibold py-0 px-1" id="artigo_especifico" style="font-size: 0.68rem; height: 26px;" onchange="recalcularTudo()">
                                 <option value="">Selecione o artigo base primeiro...</option>
                             </select>
                         </div>
@@ -389,42 +109,15 @@
                         </div>
                         <div class="col-md-1 px-1 mt-1">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Carga Horária">Carga Horária</label>
-                            <input type="text" class="form-control form-control-sm text-center border-secondary-subtle fw-bold py-0 px-1" id="ch_mensal" style="font-size: 0.68rem; height: 26px;" value="{{ "%.2f"|format(servidor.ch_mensal|float)|replace('.', ',') if servidor.ch_mensal and servidor.ch_mensal != '-' else '0,00' }}" readonly>
+                            <input type="text" class="form-control form-control-sm text-center border-secondary-subtle fw-bold py-0 px-1" id="ch_mensal" style="font-size: 0.68rem; height: 26px;" value="{{ "%.2f"|format(servidor.ch_mensal|float)|replace('.', ',') if servidor.ch_mensal else '0,00' }}" readonly>
                         </div>
-                        <div class="col-md-2 px-1 mt-1">
+                        <div class="col-md-1 px-1 mt-1">
                             <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Vencimento Base">Vencimento Base</label>
                             <div class="input-group input-group-sm" style="height: 26px;">
                                 <span class="input-group-text bg-light border-secondary-subtle fw-bold text-success py-0 px-2" style="font-size: 0.65rem;">R$</span>
                                 <input type="text" class="form-control input-moeda border-secondary-subtle fw-bold text-success py-0 px-1" id="vencimento_base_input" style="font-size: 0.68rem;" value="{{ servidor.vencimento_base|default(0.0) }}" readonly>
                             </div>
                         </div>
-
-                        <!-- Média CH Calculada -->
-                        <div class="col-md-1 px-1 mt-1">
-                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Média CH Calculada">Média CH Calculada</label>
-                            <input type="text" class="form-control form-control-sm text-center border-secondary-subtle fw-bold text-primary py-0 px-1" id="media_carga_horaria" style="font-size: 0.68rem; height: 26px;" value="{{ "%.2f"|format(servidor.media_carga_horaria|float)|replace('.', ',') if servidor.media_carga_horaria else '0,00' }}" readonly>
-                        </div>
-
-                        <!-- Valor da Hora Aula -->
-                        <div class="col-md-1 px-1 mt-1">
-                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Valor da Hora Aula">Valor Hora Aula</label>
-                            <div class="input-group input-group-sm" style="height: 26px;">
-                                <span class="input-group-text bg-light border-secondary-subtle fw-bold text-primary py-0 px-1" style="font-size: 0.60rem;">R$</span>
-                                <input type="text" class="form-control border-secondary-subtle fw-bold text-primary py-0 px-1" id="valor_hora_aula" style="font-size: 0.68rem;" value="{{ "%.4f"|format(servidor.valor_hora_aula|float)|replace('.', ',') if servidor.valor_hora_aula else '0,0000' }}" readonly>
-                            </div>
-                        </div>
-
-                        <!-- Valor do Vencimento -->
-                        <div class="col-md-2 px-1 mt-1">
-                            <label class="form-label fw-semibold text-muted mb-0 text-nowrap text-truncate d-block" style="font-size: 0.62rem;" title="Valor do Vencimento">Valor Vencimento</label>
-                            <div class="input-group input-group-sm" style="height: 26px;">
-                                <span class="input-group-text bg-light border-secondary-subtle fw-bold text-success py-0 px-1" style="font-size: 0.60rem;">R$</span>
-                                <input type="text" class="form-control input-moeda border-secondary-subtle fw-bold text-success py-0 px-1" id="valor_vencimento_calculado" style="font-size: 0.68rem;" value="{{ "%.2f"|format(servidor.valor_vencimento_calculado|float)|replace('.', ',') if servidor.valor_vencimento_calculado else '0,00' }}" readonly>
-                            </div>
-                        </div>
-
-                        <!-- Campo oculto para exportação do JSON da memória de cálculo -->
-                        <input type="hidden" id="json_memoria_calculo_planilha" name="json_memoria_calculo_planilha">
 
                         <!-- SUBSEÇÃO BENEFÍCIOS -->
                         <div class="col-md-12 mt-2 pt-1 border-top px-1">
@@ -558,7 +251,7 @@
                 </div>
             </div>
 
-            <!-- SEÇÃO 5: TABELA DE DETALHAMENTO DE TEMPO -->
+            <!-- SEÇÃO 5: TABELA DE DETALHAMENTO DE TEMPO (NOMEAÇÕES RESTAURADAS) -->
             <div id="secao_5_detalhamento" class="card border-0 shadow-sm rounded-2 mb-2">
                 <div class="card-header bg-primary bg-opacity-10 border-0 py-1 px-2">
                     <span class="fw-bold text-primary" style="font-size: 0.72rem;"><i class="bi bi-clock-history me-1"></i>4. Detalhamento do Tempo de Serviço</span>
@@ -610,6 +303,7 @@
                                     <td class="fw-bold text-start ps-2 py-1">De 31/12/2019</td>
                                     <td class="bruto py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
+                                <!-- As linhas dinâmicas (AFASTAMENTO, AVERBAÇÃO) serão inseridas AQUI via DOM insertBefore(trDet, row_t_pos_2019) -->
                                 <tr id="row_t_pos_2019" class="d-none">
                                     <td class="fw-bold text-start ps-2 py-1">Total após 31/12/2019</td>
                                     <td class="bruto py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
@@ -711,16 +405,10 @@
                                 {% set eh_afastamento = (oc in sremu) or (oc in remun) %}
 
                                 {% set total_d = oc.dias_calculados|int %}
+                                {% set anos_calc = total_d // 365 %}
                                 {% set dias_apos_anos = total_d % 365 %}
-                                {% if dias_apos_anos >= 360 %}
-                                    {% set anos_calc = (total_d // 365) + 1 %}
-                                    {% set meses_calc = 0 %}
-                                    {% set dias_restantes = dias_apos_anos - 360 %}
-                                {% else %}
-                                    {% set anos_calc = total_d // 365 %}
-                                    {% set meses_calc = dias_apos_anos // 30 %}
-                                    {% set dias_restantes = dias_apos_anos % 30 %}
-                                {% endif %}
+                                {% set meses_calc = dias_apos_anos // 30 %}
+                                {% set dias_restantes = dias_apos_anos % 30 %}
 
                                 <tr class="row-ocorrencia row-incluida table-active" 
                                     data-origem="api" 
@@ -736,9 +424,9 @@
                                     </td>
                                     <td class="align-middle fw-semibold py-1">
                                         {{ oc.tipo }}
-                                        <span class="badge bg-secondary text-white ms-1" style="font-size: 0.58rem;"><i class="bi bi-shield-check me-1"></i>RHNet</span>
-                                        {% if eh_averbacao %}<span class="badge bg-success text-white ms-1" style="font-size: 0.58rem;"><i class="bi bi-plus-circle me-1"></i>Averbação</span>{% endif %}
-                                        {% if eh_afastamento %}<span class="badge bg-danger text-white ms-1" style="font-size: 0.58rem;"><i class="bi bi-dash-circle me-1"></i>Afastamento</span>{% endif %}
+                                        <span class="badge bg-secondary ms-1" style="font-size: 0.58rem;">RHNet</span>
+                                        {% if eh_averbacao %}<span class="badge bg-success ms-1" style="font-size: 0.58rem;">Averbação</span>{% endif %}
+                                        {% if eh_afastamento %}<span class="badge bg-danger ms-1" style="font-size: 0.58rem;">Afastamento</span>{% endif %}
                                     </td>
                                     <td class="text-center align-middle py-1">{{ oc.inicio }}</td>
                                     <td class="text-center align-middle py-1">{{ oc.termino }}</td>
@@ -816,34 +504,26 @@
                     <label class="form-label text-muted text-uppercase fw-bold mb-1" style="font-size: 0.62rem;">
                         <i class="bi bi-pencil-square me-1"></i> Observações e Ressalvas Técnicas do Analista
                     </label>
-                    <textarea class="form-control form-control-sm border-secondary-subtle" id="observacoes_finais" rows="4" style="font-size: 0.72rem; resize: vertical;" oninput="ajustarAlturaObservacoes(this)" placeholder="Digite observações sobre averbações, processos pendentes ou justificativas..."></textarea>
+                    <textarea class="form-control form-control-sm border-secondary-subtle" id="observacoes_finais" rows="2" style="font-size: 0.68rem;" placeholder="Digite observações sobre averbações, processos pendentes ou justificativas..."></textarea>
                 </div>
             </div>
 
             <!-- BARRA DE AÇÕES (RODAPÉ) -->
-            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top flex-wrap gap-2">
+            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
                 <a id="btn_voltar_pagina" href="javascript:void(0)" onclick="voltarComLoading(this)" class="btn btn-xs btn-outline-secondary fw-bold px-3 py-1 rounded-pill d-flex align-items-center gap-1" style="font-size: 0.70rem;">
                     <i class="bi bi-arrow-left"></i>
                     <span>Voltar</span>
                 </a>
 
-                <div class="d-flex align-items-center gap-2">
-                    <a id="btn_ir_historico_funcional"
-                       href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.historico_funcional', processo=processo, vinculo_id=vinculo_id) }}"
-                       onclick="navegarComLoading(this, 'Abrindo...')"
-                       class="btn btn-sm btn-outline-primary fw-bold shadow-sm px-3 py-1 rounded-pill"
-                       style="font-size: 0.75rem;">
-                        <i class="bi bi-file-earmark-text me-1"></i>Histórico Funcional
-                    </a>
-                    <button id="btn_salvar_analise" class="btn btn-sm btn-success fw-bold shadow-sm px-4 py-1 rounded-pill" style="font-size: 0.75rem;" type="button" onclick="salvarAnalise()">
-                        <i class="bi bi-check-circle-fill me-1"></i>Salvar Análise Previdenciária
-                    </button>
-                </div>
+                <button id="btn_salvar_analise" class="btn btn-sm btn-success fw-bold shadow-sm px-4 py-1 rounded-pill" style="font-size: 0.75rem;" type="button" onclick="salvarAnalise()">
+                    <i class="bi bi-check-circle-fill me-1"></i>Salvar Análise Previdenciária
+                </button>
             </div>
 
         </div>
     </div>
 </div>
+
 
 <!-- MODAL DE CONFIRMAÇÃO DE GRATIFICAÇÃO -->
 <div class="modal fade" id="modalConfirmarGratificacao" tabindex="-1" aria-hidden="true">
@@ -861,9 +541,11 @@
         </p>
       </div>
       <div class="modal-footer justify-content-center py-2 border-0">
+        <!-- Sim Button -->
         <button type="button" class="btn btn-sm btn-success px-3 fw-bold" onclick="confirmarGratificacaoModal(true)">
           <i class="bi bi-check-lg me-1"></i>Sim
         </button>
+        <!-- Não Button -->
         <button type="button" class="btn btn-sm btn-secondary px-3 fw-bold" onclick="confirmarGratificacaoModal(false)">
           <i class="bi bi-x-lg me-1"></i>Não
         </button>
@@ -888,9 +570,11 @@
         </p>
       </div>
       <div class="modal-footer justify-content-center py-2 border-0">
+        <!-- Sim Button -->
         <button type="button" class="btn btn-sm btn-danger px-3 fw-bold" onclick="confirmarExclusaoDocModal(true)">
           <i class="bi bi-file-earmark-check me-1"></i>Sim, constar no Doc
         </button>
+        <!-- Não Button -->
         <button type="button" class="btn btn-sm btn-outline-secondary px-3 fw-bold" onclick="confirmarExclusaoDocModal(false)">
           <i class="bi bi-eye-slash me-1"></i>Não (Fora do Doc)
         </button>

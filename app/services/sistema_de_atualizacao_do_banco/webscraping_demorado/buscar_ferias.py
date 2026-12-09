@@ -18,7 +18,7 @@ from sqlalchemy import text
 from app.config.db import db
 from app.models.base.Ferias import Ferias
 from app.utils.selenium_utils import iniciar_chrome
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.rhnet_utils import acessar_rhnet, buscar_dados_ferias
 from app.utils.multiprocessing_utils import split_ordered_data
 from app.utils.db_utils import set_ultima_atualizacao
@@ -104,8 +104,7 @@ def iniciar_driver():
     while True:
         try:
             driver = iniciar_chrome()
-            driver.maximize_window()
-            realizar_login(driver, goias_prev=True)
+            realizar_login_portal_antigo(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
             return driver
         except Exception as e:

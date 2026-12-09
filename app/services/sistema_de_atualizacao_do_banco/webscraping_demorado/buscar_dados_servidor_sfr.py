@@ -23,7 +23,7 @@ try:
     from app.models.base.Servidor import Servidor
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login
+    from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr as buscar_dados
     from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
@@ -34,7 +34,7 @@ except ImportError:
     from app.models.base.Servidor import Servidor
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login
+    from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr as buscar_dados
     from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
@@ -110,8 +110,7 @@ def iniciar_driver():
         try: 
 
             driver = iniciar_chrome()
-            driver.maximize_window()
-            realizar_login(driver)
+            realizar_login_portal_antigo(driver)
             acessar_sfr(driver, portal="Portal Goiás")
             login_sucesso = True
 

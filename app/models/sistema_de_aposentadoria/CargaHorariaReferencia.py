@@ -38,27 +38,8 @@ class CargaHorariaReferencia(db.Model):
     ch:                                 Mapped[Optional[float]] = mapped_column() # Coluna CH CÁLCULO do arquivo geral da folha.
     cargo_id:                           Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
     letra:                              Mapped[Optional[str]] = mapped_column(String(1))
-    vencimento:                         Mapped[Optional[float]] = mapped_column() # 100046 (Efetivo) ou 100061 + 1200001 (Contrato Temporário)
+    vencimento:                         Mapped[Optional[float]] = mapped_column()
     licenca:                            Mapped[Optional[str]] = mapped_column(String(5))
-    # Base Efetivo complementar (RUBRICAS_BASE_EFETIVO)
-    rub_100290:                         Mapped[Optional[float]] = mapped_column(default=0.0) # AUXÍLIO-DOENÇA / SUBSÍDIO
-    # Subtotal 2.1 - Com incidência de encargos (RUBRICAS_SUBTOTAL_21)
-    rub_200002:                         Mapped[Optional[float]] = mapped_column(default=0.0) # ADIC. TEMPO SERV. - PROFESSOR (Quinquênio/ATS)
-    rub_200006:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRAT. INC. FUNCIONAL
-    rub_100021:                         Mapped[Optional[float]] = mapped_column(default=0.0) # QUINQUÊNIO
-    rub_200058:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRAT. FORMAÇÃO AVANÇADA
-    rub_100022:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRAT. INC. FUNCIONAL / ATS
-    rub_100161:                         Mapped[Optional[float]] = mapped_column(default=0.0) # VANTAGEM PESSOAL
-    rub_100369:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRATIFICAÇÃO ADICIONAL
-    rub_200086:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRAT. CAPACITAÇÃO CONTINUADA
-    # Subtotal 2.2 - Sem incidência de encargos para Efetivo (RUBRICAS_SUBTOTAL_22)
-    rub_200069:                         Mapped[Optional[float]] = mapped_column(default=0.0) # COMPL. CARGA HORÁRIA / GRAT. TITULARIDADE
-    rub_200050:                         Mapped[Optional[float]] = mapped_column(default=0.0) # SUBSTITUIÇÃO - LEI 13.909
-    rub_100065:                         Mapped[Optional[float]] = mapped_column(default=0.0) # COMPLEMENTO SALARIAL / PISO
-    rub_200001:                         Mapped[Optional[float]] = mapped_column(default=0.0) # ADIC. TRAB. NOTURNO - PROFESSOR
-    rub_100289:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRATIFICAÇÃO
-    # Abono Permanência (RUBRICA_ABONO_PERMANENCIA)
-    rub_100085:                         Mapped[Optional[float]] = mapped_column(default=0.0) # ABONO PERMANÊNCIA
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now)
 

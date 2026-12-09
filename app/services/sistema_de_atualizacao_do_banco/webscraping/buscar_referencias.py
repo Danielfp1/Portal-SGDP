@@ -47,8 +47,8 @@ def _extrair_referencias(servidores: list) -> tuple:
     with iniciar_chrome() as driver:
         driver.maximize_window()
         # Realiza o login
-        realizar_login(driver)
-        # realizar_login_portal_antigo(driver)
+        # realizar_login(driver)
+        realizar_login_portal_antigo(driver)
 
         # Entra no RHNet
         click(driver, (By.XPATH ,'//*[text()="RHNet"]'))

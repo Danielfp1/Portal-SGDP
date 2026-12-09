@@ -52,10 +52,9 @@ def bot_finalizar_ocorrencia_mseguinte_rhnet(
         if driver is None:
             driver = iniciar_chrome()
             driver_proprio = True
-            driver.maximize_window()
 
-            if not realizar_login(driver):
-            # if not realizar_login_portal_antigo(driver):
+            # if not realizar_login(driver):
+            if not realizar_login_portal_antigo(driver):
                 logging.error("Login to RHnet failed.")
                 return {'success': False, 'message': "Falha no login do RHNet (Expresso)."}
 

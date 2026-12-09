@@ -359,8 +359,6 @@ async function enviarCadastroFerias(form) {
 
     definirAvisoParcelas('');
 
-    if (!confirmarGozoNoPassado(parcelas)) return;
-
     // As lançadas só entram na crítica: a API as busca por conta própria. As novas não têm id.
     dados.parcelas = parcelas.filter((p) => !p.bloqueada).map(({ bloqueada, id, ...p }) => p);
 

@@ -596,8 +596,6 @@ def incluir_processo():
         status_filtro = request.args.get("status_filtro", default=None, type=str)
         tipo_execucao = request.args.get("tipo_execucao", default="em_execucao", type=str)
         filtro_pdf = request.args.get("filtro_pdf", default="", type=str)
-        filtro_processo = (request.args.get("filtro_processo", default="", type=str) or "").strip()
-        filtro_portaria = (request.args.get("filtro_portaria", default="", type=str) or "").strip()
 
         # Sanitiza o parâmetro do filtro de CRE recebido na URL
         cre_filtro = limpar_prefixo_cre(request.args.get("cre_filtro", default="", type=str))
@@ -681,32 +679,14 @@ def incluir_processo():
                 if str(item.get("cre") or "").strip().upper() == cre_filtro_upper
             ]
 
-        # Filtro por Processo
-        if filtro_processo:
-            proc_lower = filtro_processo.lower()
-            dados_base = [
-                item for item in dados_base
-                if proc_lower in str(item.get("processo") or "").lower()
-            ]
-
-        # Filtro por N° Portaria
-        if filtro_portaria:
-            port_lower = filtro_portaria.lower()
-            dados_base = [
-                item for item in dados_base
-                if port_lower in str(item.get("numero_portaria") or "").lower()
-            ]
-
         # 5. Filtro textual
         if query:
             query_lower = query.lower()
             dados_base = [
                 item for item in dados_base
-                if query_lower in str(item.get("cpf") or "").lower()
-                or query_lower in str(item.get("nome") or "").lower()
-                or query_lower in str(item.get("vinculo_numero") or "").lower()
-                or query_lower in str(item.get("processo") or "").lower()
-                or query_lower in str(item.get("numero_portaria") or "").lower()
+                if query_lower in item.get("cpf", "").lower()
+                or query_lower in item.get("nome", "").lower()
+                or query_lower in str(item.get("vinculo_numero", ""))
             ]
 
         # Paginação
@@ -729,8 +709,6 @@ def incluir_processo():
             status_filtro=status_filtro,
             tipo_execucao=tipo_execucao,
             filtro_pdf=filtro_pdf,
-            filtro_processo=filtro_processo,
-            filtro_portaria=filtro_portaria,
             cres=cres_disponiveis,
             cre_filtro=cre_filtro,
             ref_mes=ref_mes,

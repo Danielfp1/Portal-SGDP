@@ -113,74 +113,6 @@ def buscar_id_documento(numero_evento):
 
     return response.json()["data"].get("IdDocumento")
 
-def enviar_apostila_sei(process_number, secoes, conteudo_log, idUnidade, bloco_interno, bloco_assinatura):
-    """
-    Cria a Apostila no SEI com as `secoes` ([{Nome, Conteudo}]), registra no log do Portal e põe no bloco de assinatura.
-    Devolve False se o SEI não criou. Depois de criada, falha no log ou no bloco levanta exceção com o nº da apostila.
-    Usada pela apostila normal (automate_Apostila) e pela retificada (retificados/apostila_retificada.py).
-    """
-    try:
-        payload={
-            "IdUnidade": idUnidade,
-            "Documento": {
-                "Tipo": "G",
-                "IdProcedimento": process_number,
-                "IdSerie": "30",
-                "Descricao": "Documento inserido via API",
-                "NivelAcesso": 0,
-                "Remetente": {"Nome": "PSGDP"},
-                "ConteudoSecoes": secoes
-            }
-        }
-
-        response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
-
-        # Erro do SEI devolve False, para a apostila não ser contada como gerada
-        if response.status_code != 200:
-            logging.error(f"Erro ao criar a Apostila no SEI ({response.status_code}): {response.text}")
-            return False
-
-        data_resp = response.json()["data"]
-        evento = data_resp.get("DocumentoFormatado")
-        link_acesso = data_resp.get("LinkAcesso")
-
-        servidor_id = session["servidor"]["id"]
-
-    except Exception as e:
-        logging.error(f"Failed to edit Apostila: {str(e)}")
-        return False
-
-    # Fora do try: se o registro falhar, a mensagem chega à tela com o nº da apostila, para ela não ser gerada de novo
-    response = requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
-        json={
-            "servidor_id": servidor_id,
-            "process_number": process_number,
-            "evento": evento,
-            "idUnidade": idUnidade,
-            "documento_gerado": "Apostila",
-            "conteudo_documento": conteudo_log,
-            "status": "apostilamento",
-            "link_acesso": link_acesso,
-            "bloco_interno": bloco_interno,
-            "bloco_assinatura": bloco_assinatura
-        }
-    )
-    if not response.ok:
-        raise Exception(f"Apostila {evento} criada no SEI, mas não foi registrada no Portal. Apague-a no SEI antes de gerar de novo.")
-
-    # Bloco de assinatura, depois do log: se só este passo falhar, a apostila não é gerada de novo
-    payload_bloco_sgdp = {
-        "IdUnidade": idUnidade,
-        "IdBloco": bloco_assinatura,
-        "ProtocoloDocumento": evento
-    }
-
-    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_sgdp)
-    if not response.ok:
-        raise Exception(f"Apostila {evento} criada, mas não entrou no bloco de assinatura {bloco_assinatura}. Inclua-a pelo SEI.")
-    return True
-
 # Função Principal
 def automate_Apostila(titulo_portaria, evento_portaria, process_number, 
                        person_name, cpf_number, texto_despacho, titulo_despacho, 
@@ -223,35 +155,83 @@ def automate_Apostila(titulo_portaria, evento_portaria, process_number,
 
         data_doc = f"""
             <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Superintendente de Gestão e Desenvolvimento de Pessoas da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p>
-            <br>
-            <br>
-            <p class='Texto_Centralizado'>{str(nome_sgdp or '').upper()}</p>
-            <p class='Texto_Centralizado'>{cargo_sgdp}</p>
-            <br>
         """
 
-        # format_assinaturas = f"""
-        #     <br>
-        #     <br>
-        #     <p class='Texto_Centralizado'><b>{nome_sgdp}</b></p>
-        #     <p class='Texto_Centralizado'>{cargo_sgdp}</p>
-        #     <br>
-        #     """
+        format_assinaturas = f"""
+            <br>
+            <br>
+            <p class='Texto_Centralizado'><b>{nome_sgdp}</b></p>
+            <p class='Texto_Centralizado'>{cargo_sgdp}</p>
+            <br>
+            """
 
-        secoes = [
-            {
-                "Nome": "Corpo do Texto", "Conteudo": corpo_texto
-            },
-            {
-                "Nome": "Data do documento", "Conteudo": data_doc
-            },
-            {
-                "Nome": "Rodapé", "Conteudo": ""
+        payload={
+            "IdUnidade": idUnidade,
+            "Documento": {
+                "Tipo": "G",
+                "IdProcedimento": process_number,
+                "IdSerie": "30",
+                "Descricao": "Documento inserido via API",
+                "NivelAcesso": 0,
+                "Remetente": {"Nome": "PSGDP"},
+                "ConteudoSecoes": [
+                    {
+                        "Nome": "Corpo do Texto", "Conteudo": corpo_texto
+                    },
+                    {
+                        "Nome": "Data do documento", "Conteudo": data_doc
+                    },
+                    {
+                        "Nome": "Rodapé", "Conteudo": format_assinaturas
+                    }
+                ]
             }
-        ]
+        }
+
+        response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
+
+        # Erro do SEI devolve False, para a apostila não ser contada como gerada
+        if response.status_code != 200:
+            logging.error(f"Erro ao criar a Apostila no SEI ({response.status_code}): {response.text}")
+            return False
+
+        data_resp = response.json()["data"]
+        evento = data_resp.get("DocumentoFormatado")
+        link_acesso = data_resp.get("LinkAcesso")
+
+        servidor_id = session["servidor"]["id"]
 
     except Exception as e:
         logging.error(f"Failed to edit Apostila: {str(e)}")
         return False
 
-    return enviar_apostila_sei(process_number, secoes, texto_formatado, idUnidade, bloco_interno, bloco_assinatura)
+    # Fora do try: se o registro falhar, a mensagem chega à tela com o nº da apostila, para ela não ser gerada de novo
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+        json={
+            "servidor_id": servidor_id,
+            "process_number": process_number,
+            "evento": evento,
+            "idUnidade": idUnidade,
+            "documento_gerado": "Apostila",
+            "conteudo_documento": texto_formatado,
+            "status": "apostilamento",
+            "link_acesso": link_acesso,
+            "bloco_interno": bloco_interno,
+            "bloco_assinatura": bloco_assinatura
+        }
+    )
+    if not response.ok:
+        raise Exception(f"Apostila {evento} criada no SEI, mas não foi registrada no Portal. Apague-a no SEI antes de gerar de novo.")
+
+    # Bloco de assinatura, depois do log: se só este passo falhar, a apostila não é gerada de novo
+    payload_bloco_sgdp = {
+        "IdUnidade": idUnidade,
+        "IdBloco": bloco_assinatura,
+        "ProtocoloDocumento": evento
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_sgdp)
+    if not response.ok:
+        raise Exception(f"Apostila {evento} criada, mas não entrou no bloco de assinatura {bloco_assinatura}. Inclua-a pelo SEI.")
+    return True
