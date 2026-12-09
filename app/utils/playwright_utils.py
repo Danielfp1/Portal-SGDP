@@ -1,14 +1,47 @@
 import os
 import re
 import time
+import logging
 
 from playwright.async_api import (
     async_playwright,
     Page,
     Playwright,
     Frame,
+    Browser,
+    Locator,
     expect
 )
+
+
+def sync_acessar_rhnet(browser: Browser) -> Page:
+    page = browser.new_page()
+
+    page.goto("https://aplicacoes.expresso.go.gov.br/")
+    page.get_by_placeholder("Digite seu nome de usuário").fill(os.getenv("USUARIO_EXPRESSO"))
+    page.get_by_placeholder("Digite sua senha").fill(os.getenv("SENHA_EXPRESSO"))
+    page.get_by_role("button", name=re.compile(r"^Entrar$", re.IGNORECASE)).click()
+
+    # expect(page.get_by_role("heading", name="RHNet")).to_be_visible()
+    page.locator("a").filter(has_text="RHNetSistema de Recursos").click()
+
+    return page
+
+def sync_get_dados_tabela_td(page: Page, table_locator: Locator) -> list[tuple[str, ...]]:
+    try:
+        rows = list()
+        tr_locator = table_locator.first.locator("tbody tr") if table_locator.first.locator("tbody tr").count() != 0 else table_locator.first.locator("tr")
+
+        for r in range(tr_locator.count()):
+            row = tr_locator.nth(r)
+            cells = row.locator("td").all_inner_texts() if row.locator("td").all_inner_texts() else []
+            rows.append(cells)
+
+        return rows
+
+    except Exception as e:
+        logging.error("Service error: get_table_rows. Não foi possível recuperar a lista da tabela, erro: %s", e)
+        raise RuntimeError("Não foi possível recuperar a lista da tabela.")
 
 
 async def iniciar_chrome(playwright: Playwright, headless: bool = True) -> Page:
