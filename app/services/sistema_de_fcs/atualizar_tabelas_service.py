@@ -16,7 +16,7 @@ def atualizar_tipadas():
     Returns:
         ...
     """
-    raise NotImplementedError("Atualização de Tipadas indisponível.")
+    # raise NotImplementedError("Atualização de Tipadas indisponível.")
 
     global nao_encontradas
     todas_fcs_diferenciadas = {

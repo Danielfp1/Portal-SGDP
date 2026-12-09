@@ -35,27 +35,27 @@ def atualizar_progressoes(mes, ano):
         cargo_str = str(registro.cargo).strip()
         tipo_prof_id = tipo_prof_inverse.get(cargo_str)
 
-        data_prog = registro.proxima_data_progressao
+        # data_prog = registro.proxima_data_progressao
         
-        # Sanitização de Datas para envio via JSON
-        if pd.isna(data_prog):
-            data_prog_str = None
-        elif isinstance(data_prog, datetime):
-            data_prog_str = data_prog.strftime("%Y-%m-%d")
-        elif isinstance(data_prog, str):
-            try:
-                # Tenta converter do padrão brasileiro para o ISO 8601
-                data_prog_str = datetime.strptime(data_prog, "%d/%m/%Y").strftime("%Y-%m-%d")
-            except ValueError:
-                data_prog_str = data_prog # Fallback caso a string seja fora do padrão
-        else:
-            data_prog_str = str(data_prog)
+        # # Sanitização de Datas para envio via JSON
+        # if pd.isna(data_prog):
+        #     data_prog_str = None
+        # elif isinstance(data_prog, datetime):
+        #     data_prog_str = data_prog.strftime("%Y-%m-%d")
+        # elif isinstance(data_prog, str):
+        #     try:
+        #         # Tenta converter do padrão brasileiro para o ISO 8601
+        #         data_prog_str = datetime.strptime(data_prog, "%d/%m/%Y").strftime("%Y-%m-%d")
+        #     except ValueError:
+        #         data_prog_str = data_prog # Fallback caso a string seja fora do padrão
+        # else:
+        #     data_prog_str = str(data_prog)
 
         payload_registros.append({
             "cpf": str(registro.cpf).strip(),
             "vinculo": str(int(registro.vinculo)),
             "tipo_prof": tipo_prof_id,
-            "data_ultima_progressao": data_prog_str,
+            "data_ultima_progressao": f"{ano}-{mes}-01",
             "referencia_nova": str(registro.nova_referencia).strip()
         })
 
