@@ -230,7 +230,7 @@ def get_sistemas_do_usuario() -> list[dict]:
         {
             "nome": acesso["sistema"]["nome"],
             "url": "/" + formatar_nome_sistema(acesso["sistema"]["nome"]) + "/",
-            "nivel": acesso["nivel_acesso"]["nivel"],
+            "nivel": acesso["nivel_acesso"],
             "nivel_acesso_id": acesso["nivel_acesso_id"],
         }
         for acesso in acessos
