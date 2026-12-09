@@ -47,7 +47,7 @@ def home_page():
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
     # Renderiza a página
-    return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", hide_btn_voltar=True, nivel_acesso=nivel_acesso)
+    return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_buscar_modulacoes_pge_blueprint.route("/buscar_modulacoes_pge")
 @login_requerido()
@@ -66,7 +66,7 @@ def buscar_modulacoes_pge():
     cpf = request.args.get("cpf", default="", type=str) # Apenas para retornar o CPF já preenchido quando recarregar a página
 
     # Renderiza a página
-    return render_template("sistema_de_buscar_modulacoes_pge/home/buscar_modulacoes_pge.html", cpf=cpf, hide_btn_voltar=True, nivel_acesso=nivel_acesso)
+    return render_template("sistema_de_buscar_modulacoes_pge/home/buscar_modulacoes_pge.html", cpf=cpf, nivel_acesso=nivel_acesso)
 
 @sistema_de_buscar_modulacoes_pge_blueprint.route("/buscar_vinculos", methods=["POST"])
 @login_requerido()
@@ -135,7 +135,7 @@ def download_modulacoes():
 #     cpf = request.args.get("cpf", default="", type=str) # Apenas para retornar o CPF já preenchido quando recarregar a página
 
 #     # Renderiza a página
-#     return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", cpf=cpf, hide_btn_voltar=True, nivel_acesso=nivel_acesso)
+#     return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", cpf=cpf, nivel_acesso=nivel_acesso)
 
 @sistema_de_buscar_modulacoes_pge_blueprint.route("/criar_declaracao")
 @login_requerido()
@@ -151,7 +151,7 @@ def criar_declaracao():
     # Busca os dados da URL
     cpf = request.args.get("cpf", default="", type=str) # Apenas para retornar o CPF já preenchido quando recarregar a página
     # Renderiza a página
-    return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", cpf=cpf, hide_btn_voltar=True, nivel_acesso=nivel_acesso)
+    return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", cpf=cpf, nivel_acesso=nivel_acesso)
 
 @sistema_de_buscar_modulacoes_pge_blueprint.route("/criar_declaracao_action", methods=["POST"])
 @login_requerido()

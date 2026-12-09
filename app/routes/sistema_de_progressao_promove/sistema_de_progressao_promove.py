@@ -104,7 +104,6 @@ def home_page():
     # Renderiza a página
     return render_template("sistema_de_progressao_promove/home.html",
                             nivel_acesso=nivel_acesso,
-                            hide_btn_voltar=True,
                         )
 
 
@@ -123,7 +122,6 @@ def calcular_progressao_page():
 
     # Renderiza a página
     return render_template("sistema_de_progressao_promove/calcular_progressao_page/calcular_progressao_page.html",
-                            hide_btn_voltar=True,
                             form_calcular_progressao=form_calcular_progressao,
                             tooltip_efetivo_exercicio=TOOLTIP_EFETIVO_EXERCICIO,
                             tooltip_desempenho=TOOLTIP_DESEMPENHO,
@@ -215,7 +213,6 @@ def controle_progressao_page():
             return redirect(url_for("sistema_de_progressao_promove.home_page"))
 
         return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
-            hide_btn_voltar=True,
             progressoes_solicitadas=data["solicitacoes"],
             total_solicitacoes=data['total_solicitacoes'],
             pages=data["paginas_total"],
@@ -928,7 +925,6 @@ def analise_comissao_page():
             flash(blocos['message'], blocos['status'])
 
         return render_template("sistema_de_progressao_promove/analise_comissao_page/analise_comissao.html",
-            hide_btn_voltar=True,
             progressoes_solicitadas=data["solicitacoes"],
             total_solicitacoes=0,
             pages=data["paginas_total"],
@@ -1283,8 +1279,7 @@ def controlar_portarias_page():
                                 page_02=page_02,
                                 pages=data["paginas_total"],
                                 pages_02=data_02["paginas_total"],
-                                active_tab=active_tab,
-                                hide_btn_voltar=True
+                                active_tab=active_tab
                             )
 
 

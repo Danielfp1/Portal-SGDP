@@ -30,7 +30,7 @@ def registrar_log(tipo: str, mensagem: str):
 
         requests_session.post(f'{os.getenv("API_BASE_URL")}/api/crud/Log', 
                                 json={"usuario_id": session["usuario"]["id"] if session.get("usuario") else None, 
-                                    "sistema_id": session["sistema_atual"]["id"] if session.get("sistema_atual") else None, 
+                                    "sistema_id": session["sistema_atual"]["id"] if isinstance(session.get("sistema_atual"), dict) else None, 
                                     "tipo": tipo,
                                     "mensagem": mensagem})
 

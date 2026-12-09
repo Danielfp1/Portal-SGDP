@@ -78,7 +78,6 @@ def cadastrar_ocorrencia_gevan():
 
     return render_template(
         "sistema_de_licenca_premio/cadastrar_ocorrencia_gevan/cadastrar_ocorrencia_gevan.html",
-        hide_btn_voltar=True,
         dados=resultado.get("data", []),
         total=resultado.get("total", 0),
         paginas=resultado.get("pages", 1),
@@ -303,7 +302,6 @@ def cadastrar_ocorrencia_gefop():
 
     return render_template(
         "sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/cadastrar_ocorrencia_gefop.html",
-        hide_btn_voltar=True,
         dados=resultado.get("data", []),
         total=resultado.get("total", 0),
         paginas=resultado.get("pages", 1),

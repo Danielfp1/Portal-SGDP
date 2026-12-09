@@ -397,9 +397,7 @@ def relatorio_de_modulacao_page():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def calculo():
     """Página de cálculo da licença prêmio (busca de vínculos por CPF)."""
-    return render_template(
-        "sistema_de_licenca_premio/home/calculo.html",
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+    return render_template("sistema_de_licenca_premio/home/calculo.html"
     )
 
 

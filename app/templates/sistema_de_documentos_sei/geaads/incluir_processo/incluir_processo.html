@@ -411,16 +411,10 @@
     
     <!-- Rodapé de Ações e Paginação -->
     <div class="row align-items-center mt-3">
-        <!-- O botão Voltar agora fica sempre visível, independente do número de páginas -->
+        <!-- Contador de páginas à esquerda; a coluna fica mesmo vazia para centralizar a paginação -->
         <div class="col-3 d-flex justify-content-start align-items-center gap-3">
-            <a href="{{ url_for('sistema_de_documentos_sei.geaads_page') }}"
-            class="text-decoration-none text-success d-flex gap-2 align-items-center" 
-            id="btn-voltar">
-                <i class="bi bi-arrow-left fs-5"></i>
-                <span>Voltar</span>
-            </a>
             {% if total > 0 %}
-            <small class="text-muted text-nowrap border-start ps-3">
+            <small class="text-muted text-nowrap">
                 Página <span class="text-dark fw-bold">{{ pagina_atual }}</span> de <span class="text-dark fw-bold">{{ paginas }}</span>
             </small>
             {% endif %}

@@ -36,7 +36,7 @@ def home_page():
     nivel_acesso = get_nivel_acesso_usuario("DESATIVADO Sistema de Aposentadoria")
 
     # Renderiza a página
-    return render_template("sistema_de_aposentadoria/home/home.html", hide_btn_voltar=True, nivel_acesso=nivel_acesso)
+    return render_template("sistema_de_aposentadoria/home/home.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_de_aposentadoria_blueprint.route("/calcular_carga_horaria_page")
@@ -59,10 +59,10 @@ def calcular_carga_horaria_page():
             flash(erro, "error")
                     
         # Renderiza a página com os resultados
-        return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=cargas_horarias, anos=anos, vinculo=vinculo)
+        return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", vinculo_query=vinculo_query, cargas_horarias=cargas_horarias, anos=anos, vinculo=vinculo)
 
     # Renderiza a página
-    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=None, anos=None, vinculo=None)
+    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", vinculo_query=vinculo_query, cargas_horarias=None, anos=None, vinculo=None)
 
 
 @sistema_de_aposentadoria_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])

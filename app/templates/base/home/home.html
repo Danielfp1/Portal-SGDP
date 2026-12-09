@@ -1,7 +1,5 @@
 {% extends 'base/template/template.html' %}
 
-{% from "base/home/_card/_card.html" import option %}
-
 {% block head %}
     <title>Home</title>
 {% endblock %}
@@ -10,14 +8,214 @@
     {# Especificamente para essa página, o container deve possuir largura máxima #}
     <style>.container {max-width: 100%;}</style>
 
-    {# Lista de sistemas do usuário #}
-    <div class="p-5 d-flex flex-wrap gap-5">
-        {% if sistemas|length == 0 %}
-            Não há sistemas cadastrados.
-        {% else %}
-            {% for sistema in sistemas %}
-                {{ option(sistema.nome, sistema.url) }}
-            {% endfor %}
-        {% endif %}
+    {# flex-grow-1 faz a página ocupar a altura da janela, para o carrossel ir até o fim #}
+    <div class="p-4 d-flex flex-column gap-4 flex-grow-1">
+
+        {# Links para os sistemas externos (abrem em janela pop-up), cada um com a cor e o logo do próprio site #}
+        <style>
+            .link-externo { height: 52px; background-color: #fff; border: 1px solid; cursor: pointer; transition: filter .15s; }
+            .link-externo:hover { filter: brightness(0.94); }
+        </style>
+        <div class="d-flex flex-wrap gap-3">
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center"
+                    style="border-color: #00A76F;" title="Aplicações Expresso"
+                    onclick="abrirLink('https://aplicacoes.expresso.go.gov.br/')">
+                <img src="{{ url_for('static', filename='base/home/icones/expresso.png') }}" height="36" alt="Aplicações Expresso">
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    style="border-color: #1B5721; background-color: #1B5721; color: #fff;"
+                    onclick="abrirLink('https://portal.go.gov.br/cas/login')">
+                <img src="{{ url_for('static', filename='base/home/icones/portal_goias.png') }}" height="30" alt="">
+                <span>Portal Goiás</span>
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center"
+                    style="border-color: #0994DC;" title="SEI"
+                    onclick="abrirLink('https://sei.go.gov.br/sei/')">
+                <img src="{{ url_for('static', filename='base/home/icones/sei.png') }}" height="34" alt="SEI">
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center"
+                    style="border-color: #0A528F;" title="SIGE"
+                    onclick="abrirLink('https://sige.educacao.go.gov.br/sige/login.asp')">
+                <img src="{{ url_for('static', filename='base/home/icones/sige.png') }}" height="32" alt="SIGE">
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
+                    onclick="abrirLink('https://modulacao.educacao.go.gov.br/')">
+                <i class="bi bi-diagram-3 fs-5"></i>
+                <span>Modulação</span>
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
+                    onclick="abrirLink('https://ged.educacao.go.gov.br/seduc-go/index.jsp')">
+                <i class="bi bi-folder2-open fs-5"></i>
+                <span>GED</span>
+            </button>
+            <button type="button" class="link-externo flex-fill rounded-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-semibold text-success border-success"
+                    onclick="abrirLink('https://goias.gov.br/educacao/')">
+                <i class="bi bi-globe2 fs-5"></i>
+                <span>Site SEDUC</span>
+            </button>
+        </div>
+
+        {# Calendários do mês atual, gravados pelo bot de referências (folha pelo RHNet, modulação pela imagem do site da modulação); borda e topo verdes para chamar atenção #}
+        <style>
+            .calendario { border: 2px solid var(--custom-green-1); }
+            .calendario-valor { color: var(--custom-green-2); font-weight: 700; }
+            /* Mês no topo: verde um pouco mais escuro que o topo (#3b9c20), para destacar de leve */
+            .calendario-mes { background-color: #2d7a18; }
+        </style>
+        {% set folha = calendarios.folha or {} %}
+        {% set modulacao = calendarios.modulacao or {} %}
+        {% set mes_ano = (["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"][calendarios.mes - 1] ~ "/" ~ calendarios.ano) if calendarios.mes else "" %}
+        <div class="row g-4 flex-grow-1">
+
+            {# Calendários empilhados à esquerda, a folha em cima; 5/12 da largura até 1400px (para os títulos não quebrarem com a sidebar aberta) e 1/3 acima disso #}
+            <div class="col-lg-5 col-xxl-4 d-flex flex-column gap-3">
+
+                {# Calendário da folha de pagamento #}
+                <div class="card calendario rounded-4 shadow-lg overflow-hidden">
+
+                    {# Topo verde: ícone, título e mês #}
+                    <div class="card-header bg-custom-green-1 text-white border-0 px-4 py-3 d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                            <i class="bi bi-calendar3 fs-3"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold fs-5">Calendário Folha de Pagamento</div>
+                            {% if mes_ano %}<span class="badge calendario-mes text-white fs-6 fw-bold">{{ mes_ano }}</span>{% endif %}
+                        </div>
+                    </div>
+
+                    {# Etapas e dias #}
+                    <div class="card-body px-4 py-3">
+                        <div class="row">
+                            <div class="col-7"></div>
+                            <div class="col-5 small text-muted fw-semibold">Dia(s)</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Comparativos de Diferenças</div>
+                            <div class="col-5 calendario-valor">{{ folha.comparativos_de_diferencas or "—" }}</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Comparativos</div>
+                            <div class="col-5 calendario-valor">{{ folha.comparativos or "—" }}</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Bloqueios</div>
+                            <div class="col-5 calendario-valor">{{ folha.bloqueios or "—" }}</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Entrega Tesouro</div>
+                            <div class="col-5 calendario-valor">{{ folha.entrega_tesouro or "—" }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {# Calendário da modulação #}
+                <div class="card calendario rounded-4 shadow-lg overflow-hidden">
+
+                    {# Topo verde: ícone, título e mês #}
+                    <div class="card-header bg-custom-green-1 text-white border-0 px-4 py-3 d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                            <i class="bi bi-gear fs-3"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold fs-5">Calendário de Modulação</div>
+                            {% if mes_ano %}<span class="badge calendario-mes text-white fs-6 fw-bold">{{ mes_ano }}</span>{% endif %}
+                        </div>
+                    </div>
+
+                    {# Etapas e prazos #}
+                    <div class="card-body px-4 py-3">
+                        <div class="row py-2">
+                            <div class="col-7">Modulação</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.modulacao if modulacao.modulacao else "—" }}</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Bloqueio do SIGE</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.bloqueio_sige if modulacao.bloqueio_sige else "—" }}</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Validações Finais</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.validacoes_finais if modulacao.validacoes_finais else "—" }}</div>
+                        </div>
+                        <div class="row py-2">
+                            <div class="col-7">Comparativo</div>
+                            <div class="col-5 calendario-valor">{{ "Até o dia " ~ modulacao.comparativo if modulacao.comparativo else "—" }}</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            {# Carrossel de imagens à direita, até o fim da página; cada imagem aparece inteira, com as laterais preenchidas pela própria imagem desfocada; setas e indicadores ficam dentro #}
+            <style>
+                .carrossel-fundo { filter: blur(24px) brightness(.8); transform: scale(1.15); }
+                #carrossel-home .carousel-control-prev, #carrossel-home .carousel-control-next { width: 64px; opacity: .6; }
+                .seta-carrossel { width: 36px; height: 36px; border-radius: 50%; background-color: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; }
+                #carrossel-home .carousel-indicators { left: 50%; right: auto; transform: translateX(-50%); margin: 0 0 .75rem; padding: 0 .5rem; border-radius: 1rem; background-color: rgba(0, 0, 0, .35); } /* pílula escura, como as setas, para as barrinhas aparecerem sobre fundo claro */
+            </style>
+            <div class="col-lg-7 col-xxl-8 d-flex">
+                {# O carrossel é absoluto para ocupar a altura da coluna sem esticar a página; a altura mínima vale quando a tela é estreita e ele desce para baixo dos calendários #}
+                <div class="position-relative flex-grow-1" style="min-height: 420px;">
+                    <div id="carrossel-home" class="carousel slide position-absolute top-0 start-0 w-100 h-100 shadow-lg rounded-4 overflow-hidden bg-dark" data-bs-ride="carousel">
+
+                        {# Imagens que ainda estão no prazo, cadastradas no banco pelo botão "Gerenciar imagens" #}
+                        {% set imagens_carrossel = imagens | selectattr("vigente") | list %}
+
+                        {% if imagens_carrossel %}
+
+                            {# Indicadores: um botão por imagem #}
+                            <div class="carousel-indicators">
+                                {% for imagem in imagens_carrossel %}
+                                    <button type="button" data-bs-target="#carrossel-home" data-bs-slide-to="{{ loop.index0 }}" {% if loop.first %}class="active" aria-current="true"{% endif %} aria-label="Imagem {{ loop.index }}"></button>
+                                {% endfor %}
+                            </div>
+
+                            {# Imagens: a de trás, ampliada e desfocada, preenche as laterais; a da frente aparece inteira #}
+                            <div class="carousel-inner h-100">
+                                {% for imagem in imagens_carrossel %}
+                                    <div class="carousel-item h-100 overflow-hidden {% if loop.first %}active{% endif %}">
+                                        <img src="{{ url_for('home_page.imagem_carrossel', imagem_id=imagem.id) }}" class="carrossel-fundo position-absolute top-0 start-0 w-100 h-100 object-fit-cover" alt="" aria-hidden="true">
+                                        <img src="{{ url_for('home_page.imagem_carrossel', imagem_id=imagem.id) }}" class="position-relative d-block w-100 h-100 object-fit-contain" alt="{{ imagem.descricao }}">
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {# Setas dentro da imagem: círculo escuro translúcido #}
+                            <button type="button" class="carousel-control-prev" data-bs-target="#carrossel-home" data-bs-slide="prev" title="Anterior" aria-label="Anterior">
+                                <span class="seta-carrossel"><i class="bi bi-chevron-left"></i></span>
+                            </button>
+                            <button type="button" class="carousel-control-next" data-bs-target="#carrossel-home" data-bs-slide="next" title="Próxima" aria-label="Próxima">
+                                <span class="seta-carrossel"><i class="bi bi-chevron-right"></i></span>
+                            </button>
+
+                        {% else %}
+
+                            {# Sem imagem no prazo, aparece o logo da SEDUC #}
+                            <div class="h-100 d-flex align-items-center justify-content-center bg-white">
+                                <img src="{{ url_for('static', filename='base/imagens/SEDUC.png') }}" class="w-50 h-50 object-fit-contain" alt="Secretaria de Estado da Educação">
+                            </div>
+
+                        {% endif %}
+
+                        {# Botão dos administradores do Sistema de Acessos para cuidar das imagens; fica acima das setas #}
+                        {% if pode_editar %}
+                            <button type="button" class="btn btn-light btn-sm position-absolute top-0 end-0 m-3 shadow-sm" style="z-index: 3;" onclick="abrirModalImagensCarrossel()">
+                                <i class="bi bi-images me-1"></i>Gerenciar imagens
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
     </div>
+
+    {# Modal das imagens do carrossel, só para os administradores do Sistema de Acessos #}
+    {% if pode_editar %}
+        {% include 'base/home/_modal_imagens_carrossel.html' %}
+    {% endif %}
+
+    {# Scripts #}
+    {% include 'base/home/_scripts.html' %}
 {% endblock %}

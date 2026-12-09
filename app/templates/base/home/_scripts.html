@@ -1,0 +1,105 @@
+<script>
+/* ===========================================================================
+ *  2. UI e modais — manipulação do DOM e interações da página
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Links externos
+ * ------------------------------------------------------------------------- */
+
+// Abre o link numa janela pop-up, porque o pywebview não tem abas
+function abrirLink(url) {
+    window.open(url, '_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600');
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal das imagens do carrossel
+ * ------------------------------------------------------------------------- */
+
+// Abre o modal em que os administradores do Sistema de Acessos cuidam das imagens do carrossel
+function abrirModalImagensCarrossel() {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalImagensCarrossel')).show();
+}
+
+// Recarrega a página e reabre o modal, para quem está ordenando ou removendo seguir de onde parou
+function recarregarComModalAberto() {
+    location.hash = 'imagens';
+    location.reload();
+}
+
+/* ===========================================================================
+ *  4. Chamadas — requisições às rotas do Portal
+ * ========================================================================= */
+
+// Envia o JSON para a rota do Portal; se vier erro, mostra a mensagem e devolve null
+async function chamarRota(url, dados) {
+    try {
+        const resposta = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados)});
+        const json = await resposta.json();
+
+        if (json.status === 'error') {
+            alert(json.message);
+            return null;
+        }
+
+        return json;
+    } catch (erro) {
+        alert('Não foi possível falar com o Portal. Tente de novo.');
+        return null;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ *  Imagens do carrossel
+ * ------------------------------------------------------------------------- */
+
+// Lê a imagem escolhida, envia em base64 sem o prefixo "data:" e recarrega a página com a imagem nova no carrossel
+function gravarImagemCarrossel() {
+    const arquivo = document.getElementById('arquivoImagemCarrossel').files[0];
+    const botao = document.getElementById('botaoGravarImagemCarrossel');
+    const leitor = new FileReader();
+
+    leitor.onload = async () => {
+        const json = await chamarRota("{{ url_for('home_page.gravar_imagem_carrossel') }}", {
+            descricao: document.getElementById('descricaoImagemCarrossel').value,
+            mime_type: arquivo.type,
+            conteudo: leitor.result.split(',')[1],
+            data_fim: document.getElementById('dataFimImagemCarrossel').value,
+        });
+
+        if (json) recarregarComModalAberto();
+        else botao.disabled = false;
+    };
+
+    // Trava o botão enquanto envia, para a mesma imagem não entrar duas vezes
+    botao.disabled = true;
+    leitor.readAsDataURL(arquivo);
+}
+
+// Remove a imagem depois da confirmação
+async function removerImagemCarrossel(imagemId) {
+    if (!confirm('Remover esta imagem do carrossel?')) return;
+
+    const json = await chamarRota("{{ url_for('home_page.remover_imagem_carrossel') }}", {imagem_id: imagemId});
+    if (json) recarregarComModalAberto();
+}
+
+// Sobe ou desce a imagem uma posição no carrossel
+async function moverImagemCarrossel(imagemId, direcao) {
+    const json = await chamarRota("{{ url_for('home_page.mover_imagem_carrossel') }}", {imagem_id: imagemId, direcao: direcao});
+    if (json) recarregarComModalAberto();
+}
+
+/* ===========================================================================
+ *  5. Inicialização
+ * ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    // Depois de gravar, ordenar ou remover, a página volta com o modal aberto; o "#imagens" sai do endereço para um F5 não reabrir
+    if (location.hash === '#imagens' && document.getElementById('modalImagensCarrossel')) {
+        history.replaceState(null, '', location.pathname);
+        abrirModalImagensCarrossel();
+    }
+});
+</script>

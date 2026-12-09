@@ -36,7 +36,7 @@ def home_page():
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Frequência")
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True, nivel_acesso=nivel_acesso)
+    return render_template("sistema_de_frequencia/home/home.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_de_frequencia_blueprint.route("/consultar_servidor")

@@ -48,5 +48,4 @@ def home_page():
     return render_template(
         "sistema_de_atestados/home/home.html",
         nivel_acesso=nivel_acesso,
-        hide_btn_voltar=True,
     )

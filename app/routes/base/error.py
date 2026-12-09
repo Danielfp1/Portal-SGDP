@@ -22,7 +22,7 @@ def error_404_page_not_found(e):
     try:
                 
         # Cria um log de erro no banco, exceto para o nível de acesso de administrador
-        requests_session.post(f'{os.getenv("API_BASE_URL")}/api/crud/Log', json={"usuario_id": session["usuario"]["id"] if session.get("usuario") else None, "sistema_id": session["sistema_atual"]["id"] if session.get("sistema_atual") else None, "tipo": "error", "mensagem": traceback.format_exc()})
+        requests_session.post(f'{os.getenv("API_BASE_URL")}/api/crud/Log', json={"usuario_id": session["usuario"]["id"] if session.get("usuario") else None, "sistema_id": session["sistema_atual"]["id"] if isinstance(session.get("sistema_atual"), dict) else None, "tipo": "error", "mensagem": traceback.format_exc()})
     
     except:
 
@@ -39,7 +39,7 @@ def uncaught_exception(e):
     try:
 
         # Cria um log de erro no banco, exceto para o nível de acesso de administrador
-        requests_session.post(f'{os.getenv("API_BASE_URL")}/api/crud/Log', json={"usuario_id": session["usuario"]["id"] if session.get("usuario") else None, "sistema_id": session["sistema_atual"]["id"] if session.get("sistema_atual") else None, "tipo": "error", "mensagem": traceback.format_exc()})    
+        requests_session.post(f'{os.getenv("API_BASE_URL")}/api/crud/Log', json={"usuario_id": session["usuario"]["id"] if session.get("usuario") else None, "sistema_id": session["sistema_atual"]["id"] if isinstance(session.get("sistema_atual"), dict) else None, "tipo": "error", "mensagem": traceback.format_exc()})    
     
     except:
 

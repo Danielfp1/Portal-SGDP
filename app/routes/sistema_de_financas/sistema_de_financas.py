@@ -48,10 +48,10 @@ def menu():
         nivel_acesso = get_nivel_acesso_usuario("Sistema de Finanças")
 
         # Renderiza a página
-        return render_template("sistema_de_financas/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+        return render_template("sistema_de_financas/home/home.html", nivel_acesso=nivel_acesso)
     
     except Exception as e:
-        return render_template("base/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+        return render_template("base/home/home.html", nivel_acesso=nivel_acesso)
     
 ##################################
 # Rotas Gerar Dare Ressarcimento
@@ -100,7 +100,7 @@ def gerar_dare_ressarcimento_page():
 
     registros = buscar_registros(CAMINHO_PLANILHA_DARE_RESSARCIMENTO, query, status, competencia, "BASE")
 
-    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista, voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
      
 
 @sistema_de_financas_blueprint.route("/gerar_dare_ress_automacao",methods=["POST"])
@@ -178,7 +178,7 @@ def liquidar_folha_page():
         df= df[df["Situação"].fillna("").str.lower() != "ok"]
         empenhos = df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos, voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos)
 
 
 @sistema_de_financas_blueprint.route("/liquidar_folha_automacao", methods=["POST"])
@@ -223,7 +223,7 @@ def liquidar_page():
         df= df[df["Situação"].fillna("").str.lower() != "ok"]
         empenhos= df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos, voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos)
 
 
 @sistema_de_financas_blueprint.route("/liquidar_automacao", methods=["POST"])
@@ -304,7 +304,7 @@ def gerar_dare_page():
     status= request.args.get("filtro-status", "Pendente")
 
     registros= buscar_registros(CAMINHO_PLALINHA_DARE, query, status, "","DareGeral")
-    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"), voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"))
 
 @sistema_de_financas_blueprint.route("/gerar_dare_automacao",methods=["POST"])
 @login_requerido()
@@ -368,7 +368,7 @@ def gerar_rascunho_folha_page():
 
         rascunhos= df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos, voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
 
 
 @sistema_de_financas_blueprint.route("/gerar_rascunho_folha/automacao",methods=["POST"])
@@ -400,7 +400,7 @@ def verificar_cmdf_page():
     
     resultados= []
 
-    return render_template("sistema_de_financas/verificar_cmdf/verificar_cmdf.html", resultados=resultados, voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/verificar_cmdf/verificar_cmdf.html", resultados=resultados)
 
 
 @sistema_de_financas_blueprint.route("/verificar_cmdf",methods=["POST"])
@@ -444,7 +444,7 @@ def verificar_cmdf_automacao():
         return redirect(url_for("sistema_de_financas.verificar_cmdf_page"))
 
     flash("Verificação das CMDFs concluida", "success")
-    return render_template("sistema_de_financas/verificar_cmdf/verificar_cmdf.html", resultados=resultados, data_selecionada= data_formulario, voltar_href=url_for("sistema_de_financas.menu"))
+    return render_template("sistema_de_financas/verificar_cmdf/verificar_cmdf.html", resultados=resultados, data_selecionada= data_formulario)
 
 @sistema_de_financas_blueprint.route("/baixar_excel_cmdf",methods=["GET"])
 @login_requerido()

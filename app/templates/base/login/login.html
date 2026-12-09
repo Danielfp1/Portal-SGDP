@@ -2,17 +2,34 @@
 
 {% block head %}
 <title>Login</title>
+
+{# Foto da SEDUC no fundo da tela de login, com uma máscara escura por cima #}
+<style>
+    body { background-color: #0b1e3a; }
+    .login-fundo {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)),
+            url("{{ url_for('static', filename='base/login/fundo_login.jpg') }}") center / cover no-repeat;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-    <form action="/login" method="post" class="align-self-center my-auto border rounded-4 p-4 container-sm" style="max-width: 500px;">
+    {# Fundo da tela de login #}
+    <div class="login-fundo"></div>
+
+    <form action="/login" method="post" class="align-self-center my-auto border rounded-4 p-4 container-sm bg-white shadow-lg" style="max-width: 500px;">
 
         {# Logo #}
         <img src="{{ url_for('static', filename='base/login/LogoSeduc.png') }}" height=100 alt="Logo" class="img-fluid d-block mx-auto" style="width: auto; height: 150px;">
 
         
         {# Título #}
-        <h1 class="text-center fw-light">LOGIN</h1>
+        <h2 class="text-center">PORTAL SGDP</h2>
 
         {# Usuário e senha #}
         <label for="cpf" class="form-label">CPF:</label>

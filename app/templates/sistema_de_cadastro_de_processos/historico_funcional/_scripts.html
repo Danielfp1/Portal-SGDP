@@ -48,19 +48,6 @@ function obterFundamentacaoPorTipoAposentadoria(modoTipo = obterModoTipoAposenta
     return '';
 }
 
-// Preserva a URL de origem externa (ex.: /sistema_de_aposentadoria/aposentadoria) para o botão Voltar
-(function registrarOrigemHistoricoFuncional() {
-    try {
-        const ref = document.referrer || '';
-        if (ref && ref.startsWith(window.location.origin)) {
-            const pathRef = new URL(ref).pathname || '';
-            if (!pathRef.includes('/calculo_tempo/') && !pathRef.includes('/historico_funcional/')) {
-                sessionStorage.setItem('calculo_tempo_return_url', ref);
-            }
-        }
-    } catch (_) {}
-})();
-
 const TEXTO_PADRAO_TRANSPOSICAO =
     "Esclarecemos que a transposição do (a) servidor (a) em questão, para o cargo de Agente Administrativo Educacional, " +
     "foi efetivada considerando o símbolo A – 1 e A – 2, M – 1 e M – 2, S – 5 do cargo ocupado, conforme os critérios estabelecidos na Lei " +
@@ -1772,27 +1759,6 @@ function navegarComLoadingHF(element, textoLoading = 'Abrindo...') {
     element.classList.add('disabled');
     element.style.pointerEvents = 'none';
     element.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.78rem; height: 0.78rem;"></span><span>${textoLoading}</span>`;
-}
-
-function voltarParaAposentadoriaComLoading(element) {
-    if (!element || element.classList.contains('disabled')) return;
-    navegarComLoadingHF(element, 'Voltando...');
-
-    const fallbackUrl = "{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}";
-    let destino = fallbackUrl;
-    try {
-        const salvo = sessionStorage.getItem('calculo_tempo_return_url');
-        if (salvo && salvo.startsWith(window.location.origin)) {
-            const pathSalvo = new URL(salvo).pathname || '';
-            if (!pathSalvo.includes('/calculo_tempo/') && !pathSalvo.includes('/historico_funcional/')) {
-                destino = salvo;
-            }
-        }
-    } catch (_) {}
-
-    setTimeout(() => {
-        window.location.href = destino;
-    }, 100);
 }
 
 async function abrirProcessoNoSEIHF(btn = null) {

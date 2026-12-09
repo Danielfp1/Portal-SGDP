@@ -4508,20 +4508,6 @@ document.addEventListener('DOMContentLoaded', function() {
     calcularTudoFinanceiro();
 });
 
-// Registra a página de origem real (ex.: /sistema_de_aposentadoria/aposentadoria com filtros),
-// ignorando retornos internos vindos de /historico_funcional/ ou /calculo_tempo/.
-(function registrarOrigemCalculoTempo() {
-    try {
-        const ref = document.referrer || '';
-        if (ref && ref.startsWith(window.location.origin)) {
-            const pathRef = new URL(ref).pathname || '';
-            if (!pathRef.includes('/calculo_tempo/') && !pathRef.includes('/historico_funcional/')) {
-                sessionStorage.setItem('calculo_tempo_return_url', ref);
-            }
-        }
-    } catch (_) {}
-})();
-
 function navegarComLoading(element, textoLoading = 'Carregando...') {
     if (!element || element.classList.contains('disabled')) return;
     element.dataset.origHtml = element.dataset.origHtml || element.innerHTML;
@@ -4531,33 +4517,6 @@ function navegarComLoading(element, textoLoading = 'Carregando...') {
         <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.75rem; height: 0.75rem;"></span>
         <span>${textoLoading}</span>
     `;
-}
-
-function voltarComLoading(element) {
-    if (element.classList.contains('disabled')) return;
-
-    element.classList.add('disabled');
-    element.style.pointerEvents = 'none';
-    element.innerHTML = `
-        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.75rem; height: 0.75rem;"></span>
-        <span>Voltando...</span>
-    `;
-
-    const fallbackUrl = "{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}";
-    let destino = fallbackUrl;
-    try {
-        const salvo = sessionStorage.getItem('calculo_tempo_return_url');
-        if (salvo && salvo.startsWith(window.location.origin)) {
-            const pathSalvo = new URL(salvo).pathname || '';
-            if (!pathSalvo.includes('/calculo_tempo/') && !pathSalvo.includes('/historico_funcional/')) {
-                destino = salvo;
-            }
-        }
-    } catch (_) {}
-
-    setTimeout(() => {
-        window.location.href = destino;
-    }, 100);
 }
 
 let CACHE_LINK_PROCESSO_SEI_CALCULO = '';

@@ -1,62 +1,148 @@
-{# Bootstrap Navbar #}
-<nav class="navbar navbar-expand-lg bg-custom-green-grad" id="ancora-inicio">
-    <div class="container-fluid">
-  
-      {# Logo e nome do sistema #}
-      <a class="navbar-brand d-flex align-items-center gap-3" href="{{ url_for('home_page.home') }}">
-        <img src="{{ url_for('static', filename='base/template/_navbar/logo_seduc.png') }}" alt="" height="80"
-          class="d-none d-lg-block">
-        <span class="text-white fs-4 me-2 fw-semibold">
-          {% if session.sistema_atual != 'Portal SGDP' %}
-              {{ session.sistema_atual.nome }}
-          {% else %}
-              Portal SGDP
-          {% endif %}
-        </span>
-      </a>
-  
-      {# Itens da navbar que só aparecem quando o usuário está logado #}
-      {% if session['jwt'] %}
+{% if session['jwt'] %}
 
-        {# Botão de menu dropdown da navbar para telas pequenas #}
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText"
-          aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
+{# Sistema da página atual, identificado pela URL #}
+{% set sistema_atual_sidebar = sistemas|selectattr('ativo')|first %}
+
+{# No Início o Voltar fica desabilitado: a página anterior a ele é o login #}
+{% set voltar_desabilitado = request.path == url_for('home_page.home') %}
+
+<nav class="sidebar navbar navbar-expand-lg navbar-dark bg-custom-green-grad align-items-start p-0">
+  <div class="container-fluid flex-lg-column align-items-lg-start p-0 w-100">
+    <div class="d-flex align-items-center justify-content-between w-100 mb-1 mb-lg-2 px-3 pt-3 brand-container">
+      <a class="navbar-brand d-flex align-items-center gap-2 brand-top m-0" href="{{ url_for('home_page.home') }}">
+        <img src="{{ url_for('static', filename='base/template/_navbar/logo_seduc.png') }}" alt="" height="40">
+        <span class="text-white fs-6 fw-bold text-wrap">PORTAL SGDP</span>
+      </a>
+
+      <button type="button" id="btn-fixar-sidebar"
+              class="btn text-white border-0 p-2 d-none d-lg-inline-flex align-items-center justify-content-center rounded custom-background-transparency flex-shrink-0"
+              title="Ocultar menu" aria-pressed="true">
+        <i class="bi bi-pin-angle-fill fs-5"></i>
+      </button>
+
+      <button class="navbar-toggler text-white border-white" type="button" data-bs-toggle="collapse"
+              data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+
+    {# Bloco do Usuário (Nome + Avatar) #}
+    <div class="user-profile w-100 px-2 my-2">
+      <div class="dropdown w-100">
+        {# Botão do usuário que abre o menu dropdown #}
+        <button class="btn p-2 text-white d-flex align-items-center w-100 dropdown-toggle user-btn rounded custom-background-transparency" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <img src="{{ url_for('static', filename='base/template/_navbar/usuario.svg') }}" alt="" height="40" class="user-avatar bg-custom-green-2 rounded-circle p-1 me-2 flex-shrink-0">
+          <span class="fw-bold text-truncate text-start flex-grow-1" style="max-width: 160px;">{{ session['servidor']['nome'] }}</span>
         </button>
 
-        <div class="collapse navbar-collapse flex-column flex-lg-row justify-content-between" id="navbarText">
-          {# Itens da navbar #}
-          <ul class="navbar-nav">
-            <li class="nav-item d-lg-none">
-              <button class="nav-link text-white fs-5" data-bs-toggle="modal" data-bs-target="#modalAlterarSenha"> {# Botão de alterar senha para telas pequenas #}
-                Alterar senha
-              </button>
-            </li>
-            <li class="nav-item d-lg-none">
-              <a class="nav-link text-white fs-5" href="{{ url_for('login_page.logout') }}">Sair</a> {# Botão de logout para telas pequenas #}
-            </li>
-          </ul>
-    
-          {# Ícone do usuário com menu dropdown para telas grandes #}
-          <div class="dropdown d-none d-lg-block">
-            <button class="btn m-2 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <span class="fw-bold text-white me-2 text-nowrap">{{ session['servidor']['nome'] }}</span>
-              <img src="{{ url_for('static', filename='base/template/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block bg-custom-green-2 rounded-circle p-1">
+        {# Menu dropdown do usuário #}
+        <ul class="dropdown-menu">
+          <li>
+            <button class="dropdown-item" onclick="exibirModalAtualizacao('Deseja reinstalar o sistema?', false)">
+              Atualizar sistema
             </button>
-    
-            {# Menu dropdown do usuário #}
-            <ul class="dropdown-menu dropdown-menu-end">
-              <button class="dropdown-item" onclick="exibirModalAtualizacao('Deseja reinstalar o sistema?', false)">
-                Atualizar sistema
-              </button>
-              <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modalAlterarSenha">
-                Alterar senha
-              </button>
-              <li><a class="dropdown-item" href="{{ url_for('login_page.logout') }}">Sair</a></li>
-            </ul>
-          </div>
-
-          {% include 'base/template/_navbar/_modal_alterar_senha.html' %}
-        {% endif %}
+          </li>
+          <li>
+            <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modalAlterarSenha">
+              Alterar senha
+            </button>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="{{ url_for('login_page.logout') }}">Sair</a></li>
+        </ul>
       </div>
-  </nav>
+    </div>
+
+    {# Navegação #}
+    <div class="d-flex justify-content-between align-items-center w-100 px-2 my-2 brand-container" style="height: 48px;">
+      <a class="d-flex text-decoration-none align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6"
+        style="width: 49%; color: white;"
+        href="{{ url_for('home_page.home') }}"
+        id="btn-inicio-pagina-navegador">
+          <i class="bi bi-house fs-5 me-2"></i>
+          <span>Início</span>
+      </a>
+
+      {# Voltar: mesma função do voltar do navegador (ver _scripts.html) #}
+      <button type="button"
+        class="d-flex border-0 align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6 {% if voltar_desabilitado %}opacity-50 pe-none{% endif %}"
+        style="width: 49%; color: white;"
+        {% if voltar_desabilitado %}disabled{% endif %}
+        id="btn-voltar-pagina-navegador">
+          <i class="bi bi-arrow-left fs-5 me-2"></i>
+          <span>Voltar</span>
+      </button>
+    </div>
+
+    {# Itens da navbar que só aparecem quando o usuário está logado #}
+    <div class="collapse navbar-collapse flex-column align-items-start w-100 sidebar-scrollable" id="navbarText">
+
+      {# Links dos Sistemas na Barra Lateral (abrir um submenu fecha os outros) #}
+      <ul class="navbar-nav flex-column w-100 gap-1 px-2 mt-2" id="lista-sistemas">
+        {% if sistemas|length == 0 %}
+          <li class="nav-item">
+            <span class="nav-link text-white-50 fs-6 fst-italic px-2">Nenhum sistema disponível</span>
+          </li>
+        {% else %}
+          {% for sistema in sistemas %}
+            <li class="nav-item">
+              {% if sistema.paginas %}
+                <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if sistema.ativo %}active{% endif %}"
+                  href="#submenu-{{ loop.index }}"
+                  data-bs-toggle="collapse"
+                  role="button"
+                  aria-expanded="{{ 'true' if sistema.ativo else 'false' }}"
+                  aria-controls="submenu-{{ loop.index }}">
+                  <i class="bi {{ sistema.icone }}"></i>
+                  <span class="fw-medium flex-grow-1">{{ sistema.nome_menu }}</span>
+                  <i class="bi bi-chevron-down submenu-chevron"></i>
+                </a>
+                <div class="collapse {% if sistema.ativo %}show{% endif %}" id="submenu-{{ loop.index }}" data-bs-parent="#lista-sistemas">
+                  <ul class="navbar-nav flex-column w-100 ps-4 gap-1 mt-1 mb-1">
+                    {% for pagina in sistema.paginas %}
+                      <li class="nav-item">
+                        <a class="nav-link text-white text-opacity-75 px-3 py-1 rounded sidebar-sublink {% if pagina.ativo %}active{% endif %}"
+                          href="{{ pagina.url }}">
+                          <i class="bi bi-dot"></i> {{ pagina.nome }}
+                        </a>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% else %}
+                <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if sistema.ativo %}active{% endif %}"
+                  href="{{ sistema.url }}">
+                  <i class="bi {{ sistema.icone }}"></i> <span class="fw-medium">{{ sistema.nome_menu }}</span>
+                </a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        {% endif %}
+      </ul>
+
+    </div>
+
+    {# Sistema da página atual e a versão instalada #}
+    <footer class="sidebar-footer w-100 text-white px-3 py-2 text-center">
+      {% if sistema_atual_sidebar %}
+        {{ sistema_atual_sidebar.nome }}{% if config.get(sistema_atual_sidebar.nome) %} - {{ config.get(sistema_atual_sidebar.nome) }}{% endif %}
+      {% else %}
+        Portal SGDP - {{ config['Portal SGDP'] }}
+      {% endif %}
+    </footer>
+
+  </div>
+</nav>
+
+{# Seta que indica a sidebar oculta; ao clicar, fixa a sidebar #}
+<button type="button"
+        id="btn-mostrar-sidebar"
+        class="sidebar-peek-arrow"
+        title="Mostrar menu"
+        aria-label="Mostrar menu">
+  <i class="bi bi-chevron-left"></i>
+</button>
+
+{% include 'base/template/_navbar/_scripts.html' %}
+
+{% endif %}

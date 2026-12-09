@@ -43,7 +43,7 @@ def home_page():
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Inclusão")
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    return render_template("sistema_de_inclusao/home/home.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["GET"])
@@ -323,7 +323,7 @@ def analise_gemos_page():
         inclusoes_serializable = []
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'), inclusoes=inclusoes_serializable)
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", inclusoes=inclusoes_serializable)
 
 
 @sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["POST"])
@@ -365,7 +365,7 @@ def analise_gemos_page_analisar_inclusao():
 
     # Renderiza a página
     flash("Inclusão analisada com sucesso!", "success")
-    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html")
 
 
 @sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["GET"])
@@ -403,7 +403,7 @@ def criar_inclusao_sucot_page():
     }
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", data=serialized_data,voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", data=serialized_data)
 
 
 @sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["POST"])
@@ -420,7 +420,7 @@ def criar_inclusao_sucot_page_nova_inclusao():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html")
 
 
 @sistema_de_inclusao_blueprint.route("/rescisao", methods=["GET"])
@@ -437,7 +437,7 @@ def rescisao_page():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/rescisao/rescisao.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/rescisao/rescisao.html")
 
 
 @sistema_de_inclusao_blueprint.route("/rescisao", methods=["POST"])
@@ -454,7 +454,7 @@ def rescisao_page_rescindir():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/rescisao/rescisao.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/rescisao/rescisao.html")
 
 
 @sistema_de_inclusao_blueprint.route("/consultar_vagas", methods=["GET"])
@@ -471,7 +471,7 @@ def consultar_vagas_page():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/consultar_vagas/consultar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/consultar_vagas/consultar_vagas.html")
 
 
 @sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["GET"])
@@ -514,7 +514,7 @@ def alterar_vagas_page():
         } for quantitativo in quantitativos]
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), 
+    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html",
                            quantitativos=quantitativos_serializable,
                            page=page,
                            pages=quantitativos.pages,

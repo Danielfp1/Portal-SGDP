@@ -1,11 +1,11 @@
-<div class="modal fade" id="modalAlterarSenha" tabindex="-1" aria-labelledby="modalAlterarSenha" aria-hidden="true">
+<div class="modal fade" id="modalAlterarSenha" tabindex="-1" aria-labelledby="modalAlterarSenhaLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <form action="{{ url_for('login_page.alterar_senha') }}" method="POST">
 
                 {# Header #}
                 <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="modalAlterarSenha">Alterar senha</h1>
+                    <h1 class="modal-title fs-5" id="modalAlterarSenhaLabel">Alterar senha</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 

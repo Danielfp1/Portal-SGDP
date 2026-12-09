@@ -8,5 +8,10 @@
 {% include 'base/template/_modais/_modal_atualizacao/_modal_atualizacao.html' %}
 {% include 'base/template/_modais/_modal_sgg/_modal_sgg.html' %}
 
+{# Modal aberto pelo menu do usuário na sidebar (fora da nav, para não ficar preso ao transform dela) #}
+{% if session['jwt'] %}
+    {% include 'base/template/_navbar/_modal_alterar_senha.html' %}
+{% endif %}
+
 {# Scripts #}
 {% include 'base/template/_modais/_scripts.html' %}
