@@ -3,103 +3,96 @@
 {% block content %}
 
 <style>
-
-.main{
-    padding:30px;
-    animation: pageEnter .45s ease;
-}
-
-@keyframes pageEnter{
-    from{
-        opacity:0;
-        transform:translateY(20px);
-    }
-    to{
-        opacity:1;
-        transform:translateY(0);
-    }
-}
-
-    
-
 /* =====================================================
    ROOT
 ===================================================== */
+:root {
+    --sidebar-width: 290px;
 
-:root{
+    --primary: #14b31c;
+    --primary-dark: #0c832a;
 
 
-    --primary:#14b31c;
-    --primary-dark:#0c832a;
+    --background: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border: #e2e8f0;
 
-    --success:#16a34a;
-    --warning:#f59e0b;
-    --danger:#dc2626;
+    --text: #0f172a;
+    --text-light: #64748b;
+    --text-muted: #94a3b8;
 
-    --background:#f5f7fb;
-    --surface:#ffffff;
+    --hover-bg: #f3f8f4;
+    --active-bg: #dbeafe;
 
-    --border:#e2e8f0;
+    --shadow: 0 10px 25px rgba(15,23,42,.05);
+    --shadow-lg: 0 16px 35px rgba(15,23,42,.10);
 
-    --text:#0f172a;
-    --text-light:#64748b;
+    --container-cadastro: #e8f5e9;
 
-    --hover-bg:#eff6ff;
-    --active-bg:#dbeafe;
-
-    --shadow:
-        0 10px 25px rgba(15,23,42,.05);
-
-    --container-cadastro:#e8f5e9;
+    /* tokens do novo padrão */
+    --grafite: #218b1b;
+    --grafite-gradient:
+        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
+    --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    --step-bg: #34b314;
+    --step-text: #ffffff;
+    --titulo-secao: #218b1b;
 }
 
 /* =====================================================
    DARK MODE
 ===================================================== */
+body.dark-mode {
+    --background: #0f172a;
+    --surface: #111827;
+    --surface-soft: #1e293b;
+    --border: #1f2937;
 
-body.dark-mode{
+    --text: #f8fafc;
+    --text-light: #94a3b8;
+    --text-muted: #64748b;
 
-    --background:#0f172a;
-    --surface:#111827;
+    --hover-bg: #1e293b;
+    --active-bg: #334155;
 
-    --border:#1f2937;
+    --container-cadastro: #18261a;
 
-    --text:#f8fafc;
-    --text-light:#94a3b8;
+    --shadow: 0 10px 25px rgba(0,0,0,.35);
+    --shadow-lg: 0 16px 35px rgba(0,0,0,.45);
 
-    --hover-bg:#1e293b;
-    --active-bg:#334155;
-
-    --container-cadastro:#18261a;
-
-    --shadow:
-        0 10px 25px rgba(0,0,0,.35);
+    --step-bg: #34b314;
+    --step-text: #0f172a;
+    --titulo-secao: #4ade80;
 }
 
 /* =====================================================
    GLOBAL
 ===================================================== */
-
-body{
-    margin:0;
-
-    background:var(--background);
-    color:var(--text);
-
-    font-family:
-        Inter,
-        Segoe UI,
-        sans-serif;
-
-    overflow-x:hidden;
-
-    transition:
-        background-color .3s ease,
-        color .3s ease;
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", sans-serif;
+    overflow-x: hidden;
+    transition: background-color .3s ease, color .3s ease;
 }
 
-a{
-    text-decoration:none;
+a { text-decoration: none; }
+
+.wrapper { display: flex; min-height: 100vh; }
+
+.pe-mono { font-family: var(--mono); letter-spacing: .3px; }
+
+.pe-step {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--step-text);
+    background: var(--step-bg);
+    border-radius: 6px;
+    padding: 3px 7px;
 }
 
 .wrapper{
@@ -125,268 +118,919 @@ a{
 }
 
 /* =====================================================
-   TOPBAR
+   CONTENT / TOPBAR / MAIN
 ===================================================== */
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-.topbar{
-
-    background:var(--surface);
-    border-bottom:1px solid var(--border);
-    height:75px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:0 25px;
+.topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    height: 75px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 25px;
 }
 
-.page-title{
+.page-title { font-size: 24px; font-weight: 700; margin: 0; }
+.page-subtitle { font-size: 13px; color: var(--text-light); }
+.topbar-right { display: flex; align-items: center; gap: 20px; }
 
-    font-size:24px;
-    font-weight:700;
-    margin:0;
+.theme-toggle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: #f8fafc;
+    transition: .3s;
 }
 
-.page-subtitle{
+body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
 
-    font-size:13px;
-    color:var(--text-light);
+.main {
+    padding: 30px;
+    animation: pageEnter .45s ease;
 }
 
-.topbar-right{
-
-    display:flex;
-    align-items:center;
-    gap:20px;
-}
-
-/* BOTÃO TEMA */
-
-.theme-toggle{
-
-    width:42px;
-    height:42px;
-    border-radius:50%;
-    border:none;
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:18px;
-    background:#f8fafc;
-    transition:.3s;
-}
-
-body.dark-mode .theme-toggle{
-
-    background:#1f2937;
-    color:#fff;
-}
-
-
-
-
-
-/* =====================================================
-   MAIN
-===================================================== */
-
-.main{
-
-    padding:30px;
-    animation:pageEnter .45s ease;
-}
-
-@keyframes pageEnter{
-
-    from{
-        opacity:0;
-        transform:translateY(15px);
-    }
-
-    to{
-        opacity:1;
-        transform:translateY(0);
-    }
+@keyframes pageEnter {
+    from { opacity: 0; transform: translateY(15px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
 /* =====================================================
    CARDS
 ===================================================== */
-
-.card-sgdp{
-
-    border:none;
-    border-radius:20px;
-    background:var(--surface);
-    box-shadow:var(--shadow);
+.card-sgdp {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
 }
 
-.card-body-sgdp{
+.card-body-sgdp { padding: 22px; }
 
-    padding:24px;
+/* barra lateral em gradiente nos cards de seção */
+.pe-secao::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 4px;
+    z-index: 2;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #34b314, #0d9b09);
 }
 
+.pe-secao:focus-within {
+    border-color: rgba(33,165,27,.55);
+    box-shadow: 0 0 0 4px rgba(33,165,27,.08), var(--shadow);
+}
 
+.pe-secao-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+.pe-secao-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--titulo-secao);
+}
+
+.pe-secao-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.pe-chip {
+    padding: 5px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: rgba(20,179,28,.10);
+    border: 1px solid rgba(20,179,28,.25);
+    border-radius: 20px;
+    white-space: nowrap;
+}
 
 /* =====================================================
-   KPI ICON
+   HERO
 ===================================================== */
-
-.kpi-body{
-
-    padding:20px;
-
+.pe-hero {
+    border: 0;
+    border-radius: 18px;
+    color: #fff;
+    background: var(--grafite-gradient);
+    box-shadow: 0 14px 30px rgba(20, 179, 28, .20);
 }
 
-.kpi-number{
-
-    font-size:30px;
-
-    font-weight:200;
-    line-height:1;
-    margin-top:12px;
-
+.pe-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
 }
 
-
-.kpi-number{
-
-    font-size:30px;
-    font-weight:400;
-    letter-spacing:-2px;
-
+.pe-hero::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
 }
 
+.pe-hero .card-body-sgdp { position: relative; z-index: 1; padding: 28px 34px; }
 
-.kpi-icon{
-
-    width:45px;
-    height:45px;
-
-    display:flex;
-    align-items:center;
-    justify-content:center;
-
-    border-radius:50%;
-
-    color:#fff;
-
-    font-size:22px;
-
-    transition:all .3s ease;
-
+.pe-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    margin-bottom: 10px;
+    border-radius: 50px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
 }
 
-.kpi-icon i{
+.pe-hero-title { font-size: 32px; font-weight: 700; margin: 0 0 6px; }
+.pe-hero-sub { font-size: 15px; opacity: .85; margin: 0; }
 
-    font-size:22px;
-
+.pe-hero-icon {
+    width: 96px;
+    height: 96px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 24px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.16);
+    backdrop-filter: blur(6px);
+    font-size: 46px;
+    color: rgba(255,255,255,.85);
 }
 
-/* Hover */
-
-.kpi-card:hover .kpi-icon{
-
-    transform:translateY(-4px) scale(1.08);
-
+/* =====================================================
+   KPI
+===================================================== */
+.kpi-card {
+    --pe-cor: #64748b;
+    position: relative;
+    height: 100%;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    min-height: 80px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: transform .3s ease, box-shadow .3s ease;
 }
 
-
-.bg-soft-success{
-
-    background:linear-gradient(
-        135deg,
-        #14b31c,
-        #70e879
-    );
-
-    box-shadow:0 8px 20px rgba(20,179,28,.30);
-
-    color:#fff;
-
+.kpi-card::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 3px;
+    background: var(--pe-cor);
 }
 
-.bg-soft-warning{
+.kpi-card.pe-kpi-success { --pe-cor: linear-gradient(90deg, #0d9b09, #34b314); }
+.kpi-card.pe-kpi-warning { --pe-cor: linear-gradient(90deg, #f59e0b, #facc15); }
+.kpi-card.pe-kpi-danger  { --pe-cor: linear-gradient(90deg, #dc2626, #f87171); }
+.kpi-card.pe-kpi-primary { --pe-cor: linear-gradient(90deg, #1d4ed8, #60a5fa); }
 
-    background:linear-gradient(
-        135deg,
-        #f59e0b,
-        #facc15
-    );
+.kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
 
-    box-shadow:0 8px 20px rgba(245,158,11,.30);
-    color:#fff;
+.kpi-body { padding: 20px; }
 
+.kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+    color: var(--text-light);
 }
 
-.bg-soft-danger{
-
-    background:linear-gradient(
-        135deg,
-        #ef4444,
-        #f87171
-    );
-
-    box-shadow:0 8px 20px rgba(239,68,68,.30);
-    color:#fff;
-
+.kpi-number {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
 }
 
-.bg-soft-primary{
-
-    background:linear-gradient(
-        135deg,
-        #2563eb,
-        #60a5fa
-    );
-
-    box-shadow:0 8px 20px rgba(37,99,235,.30);
-    color:#fff;
-
+.kpi-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 22px;
+    transition: transform .3s ease;
 }
 
+.kpi-icon i { font-size: 22px; }
 
+.kpi-card:hover .kpi-icon { transform: translateY(-3px) scale(1.06); }
 
-.kpi-card{
+.bg-soft-success { background: linear-gradient(135deg, #0d9b09, #34b314); box-shadow: 0 8px 20px rgba(20,179,28,.30); color: #fff; }
+.bg-soft-warning { background: linear-gradient(135deg, #f59e0b, #facc15); box-shadow: 0 8px 20px rgba(245,158,11,.30); color: #fff; }
+.bg-soft-danger  { background: linear-gradient(135deg, #dc2626, #f87171); box-shadow: 0 8px 20px rgba(239,68,68,.30); color: #fff; }
+.bg-soft-primary { background: linear-gradient(135deg, #1d4ed8, #60a5fa); box-shadow: 0 8px 20px rgba(37,99,235,.30); color: #fff; }
 
-    border:none;
-    border-radius:18px;
-
-    background:#fff;
-
-    min-height:80px;
-
-    box-shadow:0 10px 28px rgba(15,23,42,.08);
-
-    transition:all .3s ease;
-
+/* =====================================================
+   GRÁFICO
+===================================================== */
+.pe-grafico-wrap {
+    position: relative;
+    padding: 10px 6px 0;
 }
 
-.kpi-card:hover{
+/* =====================================================
+   INDICADORES (lista lateral)
+===================================================== */
+.pe-ind-lista { display: flex; flex-direction: column; gap: 10px; padding: 18px 22px 22px; }
 
-    transform:translateY(-5px);
-    box-shadow:0 16px 35px rgba(15,23,42,.12);
-
+.pe-ind {
+    --pe-cor: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--pe-cor);
 }
 
+.pe-ind-success { --pe-cor: #16a34a; }
+.pe-ind-primary { --pe-cor: #2563eb; }
+.pe-ind-danger  { --pe-cor: #dc2626; }
+.pe-ind-warning { --pe-cor: #f59e0b; }
+
+.pe-ind-icone {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+    font-size: 17px;
+    color: var(--pe-cor);
+    background: color-mix(in srgb, var(--pe-cor) 12%, transparent);
+}
+
+.pe-ind small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--text-light) !important;
+}
+
+.pe-ind h2 {
+    margin: 2px 0 0;
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================
+   FILTROS
+===================================================== */
+.form-label {
+    margin-bottom: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+
+.form-select,
+.form-control {
+    min-height: 42px;
+    border-color: var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.form-select:focus,
+.form-control:focus {
+    border-color: rgba(20,179,28,.60);
+    box-shadow: 0 0 0 .22rem rgba(20,179,28,.15);
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.form-control::placeholder { color: var(--text-muted); }
+
+.pe-search { position: relative; }
+
+.pe-search > i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.pe-search .form-control { padding-left: 36px; }
+
+/* =====================================================
+   TABELA
+===================================================== */
+.pe-btn-exportar {
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #0d9b09, #34b314);
+    box-shadow: 0 6px 16px rgba(33,165,27,.25);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.pe-btn-exportar:hover {
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(33,165,27,.32);
+}
+
+.pe-tabela-wrap {
+    max-height: 70vh;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #21a51b transparent;
+}
+
+.pe-tabela-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.pe-tabela-wrap::-webkit-scrollbar-thumb { background: #21a51b; border-radius: 10px; }
+
+#tabelaServidores {
+    margin: 0;
+    color: var(--text);
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text);
+    --bs-table-hover-bg: var(--hover-bg);
+    --bs-table-hover-color: var(--text);
+}
+
+#tabelaServidores thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 12px 12px;
+    background: var(--grafite);
+    color: #e2e8f0;
+    border-bottom: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#tabelaServidores tbody td {
+    padding: 11px 12px;
+    font-size: 13.5px;
+    border-color: var(--border);
+}
+
+#tabelaServidores tbody tr { transition: background .15s ease; }
+
+#tabelaServidores tbody td:first-child { font-weight: 600; }
+
+.pe-vazio {
+    display: none;
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+.pe-vazio i { display: block; font-size: 36px; color: var(--text-muted); margin-bottom: 6px; }
+.pe-vazio strong { display: block; color: var(--text); }
+.pe-vazio.ativo { display: block; }
+
+/* paginação */
+.pe-paginacao-wrap {
+    padding: 12px 22px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-soft);
+}
+
+#paginacaoServidores { margin: 0 !important; gap: 4px; }
+
+#paginacaoServidores .page-link {
+    min-width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px !important;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12.5px;
+}
+
+#paginacaoServidores .page-link:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+#paginacaoServidores .page-item.active .page-link {
+    border-color: transparent;
+    color: #fff;
+    background: linear-gradient(135deg, #0d9b09, #34b314);
+}
+
+#paginacaoServidores .page-item.disabled .page-link { opacity: .5; }
+
+/* =====================================================
+   MODAL DETALHES
+===================================================== */
+#modalServidor .modal-content {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--background);
+    color: var(--text);
+    box-shadow: 0 20px 60px rgba(15,23,42,.25);
+}
+
+#modalServidor .modal-header {
+    position: relative;
+    gap: 14px;
+    padding: 18px 24px;
+    border: 0;
+    color: #fff;
+    background: var(--grafite-gradient);
+}
+
+#modalServidor .modal-header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+}
+
+#modalServidor .pe-modal-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+}
+
+#modalServidor .modal-title { font-weight: 700; margin: 0; }
+#modalServidor .pe-modal-sub { font-size: 12.5px; opacity: .75; }
+
+#modalServidor .modal-body { padding: 20px 24px 24px; }
+
+#modalServidor .pe-modal-secao {
+    position: relative;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+#modalServidor .pe-modal-secao:last-child { margin-bottom: 0; }
+
+#modalServidor .pe-modal-secao::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #34b314, #0d9b09);
+}
+
+#modalServidor .pe-modal-secao h6 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--titulo-secao);
+}
+
+#modalServidor .pe-info {
+    min-height: 62px;
+    padding: 10px 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+#modalServidor .pe-info strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--text-light);
+}
+
+#modalServidor .pe-info span {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+#modalServidor .pe-info span:empty::before {
+    content: "—";
+    color: var(--text-muted);
+    font-weight: 400;
+}
 
 /* =====================================================
    CONTAINER
 ===================================================== */
-
-.container{
-    max-width:95% !important;
-    margin-left:10px !important;
-    margin-right:auto !important;
+.container {
+    max-width: 95% !important;
+    margin-left: 10px !important;
+    margin-right: auto !important;
 }
 
-.res-container-cadastro{
-    width:100%;
-    max-width:95%;
-    margin:0 auto;
-    padding:12px;
-    background:var(--container-cadastro);
-    border-radius:12px;
+.res-container-cadastro {
+    width: 100%;
+    max-width: 95%;
+    margin: 0 auto;
+    padding: 12px;
+    background: var(--container-cadastro);
+    border-radius: 12px;
+}
+
+/* =====================================================
+   PADRÃO DA TELA DE CONSULTA
+===================================================== */
+.pe-hero { box-shadow: none; }
+
+.pe-hero .card-body-sgdp { padding: 24px; }
+
+.pe-hero .row { min-height: 150px; }
+
+.pe-hero-icon {
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.10);
+    border-color: rgba(255,255,255,.18);
+    backdrop-filter: none;
+    font-size: 26px;
+    color: #fff;
+}
+
+.pe-hero-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.pe-hero-title { margin: 2px 0 4px; }
+
+.pe-hero-bg { margin-right: 30px; font-size: 90px; opacity: .15; }
+
+.pe-secao,
+.kpi-card {
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+
+.pe-secao::before,
+.kpi-card::before { display: none; }
+
+.kpi-card:hover { transform: none; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+
+.kpi-label,
+.pe-ind small {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.kpi-number { font-family: inherit; font-size: 34px; font-weight: 700; letter-spacing: 0; }
+
+.kpi-card .text-warning,
+.pe-ind .text-warning { color: #b45309 !important; }
+
+body.dark-mode .kpi-card .text-warning,
+body.dark-mode .pe-ind .text-warning { color: #fbbf24 !important; }
+
+.pe-secao-topo { padding: 14px 18px; }
+
+.pe-secao-topo .pe-chip { padding: 5px 8px; }
+
+.pe-secao-topo > div { flex: 1 1 320px; }
+
+.pe-secao-titulo {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.2px;
+    text-transform: none;
+    color: var(--text);
+}
+
+/* Indicadores em lista simples */
+.pe-secao:has(.pe-ind-lista) { display: flex; flex-direction: column; }
+
+.pe-ind-lista { flex: 1; gap: 0; padding: 4px 18px 8px; }
+
+.pe-ind {
+    flex: 1;
+    padding: 14px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+}
+
+.pe-ind:last-child { border-bottom: 0; }
+
+.pe-ind > div {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pe-ind h2 { margin: 0; font-family: inherit; font-size: 22px; }
+
+.pe-secao-sub { font-size: 13px; }
+
+.pe-ind-dica {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+/* Filtros em uma linha */
+.pe-filtros-linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+}
+
+.pe-filtro-busca { flex: 1 1 220px; min-width: 0; }
+.pe-filtro-ano { flex: 0 0 130px; }
+.pe-filtro-inicio { flex: 0 0 230px; }
+
+/* Gráfico: ano para comparar */
+.pe-comparar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 18px 0;
+    font-size: 12px;
+}
+
+.pe-comparar-titulo {
+    margin: 0;
+    font-weight: 700;
+    color: var(--text-light);
+}
+
+.pe-comparar .form-control {
+    width: 130px;
+}
+
+/* Linha da tabela: cessão iniciada em ano anterior */
+.pe-ano-anterior {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: rgba(37,99,235,.10);
+    border: 1px solid rgba(37,99,235,.25);
+}
+.pe-filtro-status { flex: 0 0 180px; }
+.pe-filtro-orgao { flex: 0 1 260px; min-width: 0; }
+.pe-filtro-onus { flex: 0 1 200px; min-width: 0; }
+
+.pe-filtros-linha .form-select,
+.pe-filtros-linha .form-control,
+.pe-btn-buscar { min-height: 0; height: 40px; }
+
+.pe-btn-buscar,
+.pe-btn-buscar:hover {
+    flex: 0 0 auto;
+    color: #fff;
+    background: #188514;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.pe-btn-buscar:hover { background: #126b0f; }
+
+.pe-btn-exportar,
+.pe-btn-exportar:hover {
+    flex: 0 0 auto;
+    color: var(--text);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.pe-btn-exportar:hover { background: var(--hover-bg); }
+
+/* Tabela */
+#tabelaServidores { table-layout: fixed; min-width: 760px; }
+
+#tabelaServidores .pe-col-periodo { width: 120px; }
+#tabelaServidores .pe-col-status { width: 230px; }
+#tabelaServidores .pe-col-acoes { width: 76px; }
+
+#tabelaServidores thead th {
+    padding: 10px 12px;
+    background: #e5f4e4;
+    color: #1a6b16;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+body.dark-mode #tabelaServidores thead th { background: #17301f; color: #86efac; }
+
+#tabelaServidores tbody td { padding: 7px 12px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+#tabelaServidores tbody td:first-child { font-weight: 400; }
+
+/* Uma linha branca e outra cinza-claro, para acompanhar melhor */
+#tabelaServidores tbody tr:nth-child(even) td { background-color: #f1f4f7; }
+body.dark-mode #tabelaServidores tbody tr:nth-child(even) td { background-color: #1a2436; }
+#tabelaServidores tbody tr:nth-child(n):hover td { background-color: #e3f1e2; }
+body.dark-mode #tabelaServidores tbody tr:nth-child(n):hover td { background-color: #26344a; }
+#tabelaServidores { --bs-table-hover-bg: transparent; }
+
+.pe-nome { display: block; font-weight: 600; text-transform: uppercase; }
+.pe-orgao { text-transform: uppercase; }
+
+.pe-linha2 {
+    display: block;
+    margin-top: 1px;
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.pe-status {
+    --pe-cor: #475569;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-transform: uppercase;
+    color: var(--pe-cor);
+    background: color-mix(in srgb, var(--pe-cor) 10%, transparent);
+}
+
+.pe-status::before {
+    content: "";
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.pe-status-success { --pe-cor: #15803d; }
+.pe-status-warning { --pe-cor: #b45309; }
+.pe-status-danger { --pe-cor: #dc2626; }
+.pe-status-primary,
+.pe-status-info { --pe-cor: #1d4ed8; }
+
+body.dark-mode .pe-status { --pe-cor: #cbd5e1; }
+body.dark-mode .pe-status-success { --pe-cor: #4ade80; }
+body.dark-mode .pe-status-warning { --pe-cor: #fbbf24; }
+body.dark-mode .pe-status-danger { --pe-cor: #f87171; }
+body.dark-mode .pe-status-primary,
+body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
+
+.pe-btn-ver {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.pe-btn-ver:hover { color: #1d4ed8; border-color: currentColor; }
+
+.pe-paginacao-wrap { background: var(--surface); }
+.pe-paginacao-wrap:has(#paginacaoServidores:empty) { display: none; }
+#paginacaoServidores { flex-wrap: wrap; }
+#paginacaoServidores .page-link { font-family: inherit; }
+#paginacaoServidores .page-item.active .page-link { background: #188514; }
+
+/* Abertura suave do modal */
+#modalServidor.fade { transition: opacity .45s ease-in-out; }
+.modal-backdrop.fade { transition: opacity .3s ease-in-out; }
+
+#modalServidor.fade .modal-dialog {
+    transform: translateY(8px);
+    transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+}
+
+#modalServidor.fade.show .modal-dialog { transform: none; }
+
+/* Ajuda */
+.content .ajuda-tela {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+}
+
+.content .ajuda-tela summary { color: var(--titulo-secao); }
+
+@media (max-width: 1150px) {
+    .pe-filtro-status { flex-basis: 150px; }
+    .pe-filtro-orgao { flex-basis: 170px; }
+    .pe-filtro-onus { flex-basis: 160px; }
+}
+
+@media (max-width: 767.98px) {
+    .pe-filtros-linha { flex-direction: column; align-items: stretch; }
+    .pe-filtro-status,
+    .pe-filtro-orgao,
+    .pe-filtro-onus,
+    .pe-filtro-ano,
+    .pe-filtro-inicio { flex: 0 0 auto; }
+    .pe-hero .row { min-height: 120px; }
+    .pe-hero-icon { width: 48px; height: 48px; font-size: 20px; }
 }
 
 /* =====================================================
@@ -401,538 +1045,442 @@ body.dark-mode .theme-toggle{
 
 }
 
+@media (max-width: 768px) {
+    .main { padding: 18px; }
+    .pe-hero .card-body-sgdp { padding: 22px; }
+    .pe-hero-title { font-size: 24px; }
+    .pe-hero-sub { font-size: 13px; }
+}
+
+@media (max-width: 576px) {
+    .main { padding: 12px; }
+    .pe-secao-topo { padding: 14px 16px; }
+    .card-body-sgdp { padding: 16px; }
+}
 </style>
 
-</head>
 
+<div class="wrapper">
 
     <div class="wrapper">
         <!-- CONTENT -->
         <main class="content">
 
-            <!-- TOPBAR -->
-            <!-- <header class="topbar">
-
-                <section>
-                    <h1 class="page-title">Servidores Cedidos e à Disposição</h1>
-                    <div class="page-subtitle">Dashboard executivo e monitoramento de prazos</div>
-                </section>
-
-                <div class="topbar-right"> -->
-
-                    <!-- <button class="btn btn-light" id="toggleTheme">
-                        <i class="bi bi-moon"></i>
-                    </button> -->
-
-                    <!-- <div class="notification-btn">
-                        <i class="bi bi-bell"></i>
-                    </div> -->
-                    <!-- <div class="user-box">
-
-                        <div class="user-avatar">
-                            LF
-                        </div>
-
-                        <div>
-
-                            <div style="font-weight:600">
-                                Lucas França
-                            </div>
-
-                            <small class="text-secondary">
-                                Administrador
-                            </small>
-
-                        </div>
-
-                    </div> -->
-
-                <!-- </div>
-
-            </header> -->
-
-            <!-- MAIN -->
-
-            <main class="main">
             <!-- =====================================================
-                HERO EXECUTIVO
+                 HERO EXECUTIVO
             ===================================================== -->
+            <section class="row mb-4">
+                <div class="col-12">
+                    <article class="card-sgdp pe-hero">
+                        <div class="card-body-sgdp">
+                            <div class="row align-items-center">
 
-                <section class="row mb-4">
-
-                    <div class="col-12">
-
-                        <article class="card-sgdp" style=" background: linear-gradient( 135deg, #0d9b09, #34b314);color:white;">
-
-                            <div class="card-body-sgdp">
-
-                                <div class="row align-items-center">
-
-                                    <div class="col-lg-8">
-                                        <hrader>
-                                            <h2 style=" font-size:34px; font-weight:700;">Painel Executivo</h2>
-                                            <p style="font-size:16px; opacity:.9; margin-bottom:0;">Monitoramento de cessões, requisições, devoluções e prazos dos servidores.</p>
-                                        </hrader>
-                                    </div>
-
-                                    <div class="col-lg-4 text-end">
-                                        <i class="bi bi-graph-up-arrow" style=" font-size:90px;opacity:.2;"></i>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </article>
-
-                    </div>
-
-                </section>
-
-                <!-- =====================================================
-                    KPI
-                ===================================================== -->
-
-                <div class="row g-4 mb-4">
-
-                    <!-- CARD 1 -->
-
-                    <div class="col-xl-3 col-md-6">
-
-                        <div class="kpi-card">
-
-                            <div class="kpi-body">
-
-                                <div class="d-flex justify-content-between align-items-center">
-
+                                <div class="col-lg-8">
+                                    <header class="d-flex align-items-center gap-3">
+                                    <span class="pe-hero-icon" aria-hidden="true">
+                                        <i class="bi bi-speedometer2"></i>
+                                    </span>
                                     <div>
-                                        <div class="kpi-label">Servidores Ativos</div>
-                                        <div id="kpiNoPrazo" class="kpi-number text-success" style="font-weight: 500;">0%</div>
+                                        <span class="pe-hero-kicker">SGDP · Servidores à Disposição</span>
+                                        <h2 class="pe-hero-title">Painel Executivo</h2>
+                                        <p class="pe-hero-sub">
+                                            Monitoramento de cessões, requisições, devoluções e prazos dos servidores.
+                                        </p>
                                     </div>
+                                </header>
+                                </div>
 
-                                    <div class="kpi-icon bg-soft-success">
-                                        <i class="bi bi-people"></i>
-                                    </div>
-
+                                <div class="col-lg-4 text-end d-none d-lg-block">
+                                    <i class="bi bi-graph-up-arrow pe-hero-bg" aria-hidden="true"></i>
                                 </div>
 
                             </div>
-
                         </div>
+                    </article>
+                </div>
+            </section>
 
+            <!-- =====================================================
+                 PARA QUE SERVE ESTE PAINEL
+            ===================================================== -->
+            <section class="mb-4">
+                <details class="ajuda-tela">
+                    <summary>
+                        <i class="bi bi-question-circle me-2"></i>
+                        Para que serve este painel?
+                    </summary>
+
+                    <div class="ajuda-tela-corpo">
+                        <p>
+                            Acompanha os <b>prazos das cessões</b>: quais estão ativas, quais vencem
+                            nos próximos 30 dias e quais já foram encerradas.
+                        </p>
+                        <ul>
+                            <li>Conta <b>cessões (processos)</b>: um servidor com duas cessões aparece duas vezes.</li>
+                            <li>Inclui <b>todas as cessões</b>: entrada e saída, ressarcimento e requisitante, vínculos internos e externos.</li>
+                            <li>Considera o <b>ano atual</b>, com as cessões iniciadas em anos anteriores que continuam em vigor.</li>
+                            <li><b>Cessões Ativas</b> = já começaram e ainda não terminaram. O fim considerado é a data de retorno; sem retorno, a data fim.</li>
+                            <li>Não mostra pagamentos.</li>
+                        </ul>
+                        <p class="mb-0">
+                            Para saber <b>quais meses já foram ressarcidos</b>, use o
+                            <a href="/sistema_de_ressarcimentos/servidores_ressarcidos">Acompanhamento de Ressarcimentos</a>.
+                            Ele conta por <b>vínculo</b> e só cessões de <b>ressarcimento</b>, por isso os totais das duas telas são diferentes.
+                        </p>
                     </div>
+                </details>
+            </section>
 
-                    <!-- CARD 2 -->
+            <style>
+                .ajuda-tela {
+                    background: #fff;
+                    border: 1px solid #e2e8f0;
+                    border-left: 4px solid #0ea5e9;
+                    border-radius: 12px;
+                    padding: 10px 16px;
+                    font-size: 13px;
+                    color: #334155;
+                }
+                .ajuda-tela summary {
+                    cursor: pointer;
+                    font-weight: 700;
+                    color: #0c4a6e;
+                    list-style-position: inside;
+                }
+                .ajuda-tela-corpo { margin-top: 10px; }
+                .ajuda-tela-corpo ul { margin: 6px 0 10px; padding-left: 18px; }
+            </style>
 
-                    <div class="col-xl-3 col-md-6">
+            <!-- =====================================================
+                 KPI
+            ===================================================== -->
+            <div class="row g-4 mb-4">
 
-                        <div class="kpi-card">
-
-                            <div class="kpi-body">
-
-                                <div class="d-flex justify-content-between align-items-center">
-
-                                    <div>
-                                        <div class="kpi-label">30 Dias até o encerramento</div>
-                                        <div id="kpiVencendo" class="kpi-number text-warning" style="font-weight: 500;">12</div>
-                                    </div>
-
-                                    <div class="kpi-icon bg-soft-warning">
-                                        <i class="bi bi-hourglass-split"></i>
-                                    </div>
-
+                <div class="col-xl-3 col-md-6">
+                    <div class="kpi-card pe-kpi-success">
+                        <div class="kpi-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="kpi-label">Cessões Ativas</div>
+                                    <!-- vigentes hoje: já começaram e ainda não terminaram -->
+                                    <div id="kpiNoPrazo" class="kpi-number text-success">0</div>
                                 </div>
-
                             </div>
-
                         </div>
-
                     </div>
-
-                    <!-- CARD 3 -->
-
-                    <div class="col-xl-3 col-md-6">
-
-                        <div class="kpi-card">
-
-                            <div class="kpi-body">
-
-                                <div class="d-flex justify-content-between align-items-center">
-
-                                    <div>
-                                        <div class="kpi-label">Encerrados</div>
-                                        <div id="kpiVencidos"class="kpi-number text-danger" style="font-weight: 500;">5</div>
-                                    </div>
-
-                                    <div class="kpi-icon bg-soft-danger">
-                                        <i class="bi bi-patch-check-fill"></i>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <!-- CARD 4 -->
-
-                    <div class="col-xl-3 col-md-6">
-
-                        <div class="kpi-card">
-
-                            <div class="kpi-body">
-
-                                <div class="d-flex justify-content-between align-items-center">
-
-                                    <div>
-                                        <div class="kpi-label">Total Geral</div>
-                                        <div id="kpiTotal" class="kpi-number text-primary" style="font-weight: 500;">102</div>
-                                    </div>
-
-                                    <div class="kpi-icon bg-soft-primary">
-                                        <i class="bi bi-bar-chart-fill"></i>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
                 </div>
 
-                <!-- =====================================================
-                    RESUMO EXECUTIVO
-                ===================================================== -->
-
-                <div class="row g-4 mb-4">
-
-                    <div class="col-lg-8">
-
-                        <div class="card-sgdp">
-
-                            <div class="card-body-sgdp">
-
-                                <div class="d-flex justify-content-between align-items-center mb-4">
-                                    <h5 class="mb-0">Evolução dos Processos</h5>
-                                    <span class="badge bg-primary">Últimos meses</span>
+                <div class="col-xl-3 col-md-6">
+                    <div class="kpi-card pe-kpi-warning">
+                        <div class="kpi-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="kpi-label">30 dias para data fim</div>
+                                    <div id="kpiVencendo" class="kpi-number text-warning">0</div>
                                 </div>
-
-                                <canvas id="graficoProcessos"height="120"></canvas>
-
                             </div>
+                        </div>
+                    </div>
+                </div>
 
+                <div class="col-xl-3 col-md-6">
+                    <div class="kpi-card pe-kpi-danger">
+                        <div class="kpi-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="kpi-label">Cessões Encerradas</div>
+                                    <div id="kpiVencidos" class="kpi-number text-danger">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-3 col-md-6">
+                    <div class="kpi-card pe-kpi-primary">
+                        <div class="kpi-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="kpi-label">Total Geral de Cessões</div>
+                                    <div id="kpiTotal" class="kpi-number text-primary">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- =====================================================
+                 RESUMO EXECUTIVO
+            ===================================================== -->
+            <div class="row g-4 mb-4">
+
+                <!-- GRÁFICO -->
+                <div class="col-lg-8">
+                    <div class="card-sgdp pe-secao h-100">
+                        <div class="pe-secao-topo">
+                            <h5 class="pe-secao-titulo">
+                                Evolução dos Processos - SEDUC - Cedidos para outros órgãos
+                            </h5>
+                            <!-- Cessões que INICIARAM em cada mês: ano escolhido x anos comparados -->
+                            <span id="graficoAnoChip" class="pe-chip">Início das cessões</span>
                         </div>
 
+                        <!-- Ano para comparar: digitado, só os anos do banco -->
+                        <div class="pe-comparar">
+                            <label for="filtroComparar" class="pe-comparar-titulo">
+                                Comparar <span id="anoComparacaoBase">-</span> com:
+                            </label>
+                            <input
+                                type="text"
+                                id="filtroComparar"
+                                class="form-control form-control-sm pe-mono"
+                                list="listaAnosBanco"
+                                placeholder="Digite o ano"
+                                autocomplete="off"
+                                inputmode="numeric"
+                                maxlength="4"
+                            >
+                        </div>
+
+                        <div class="card-body-sgdp">
+                            <div class="pe-grafico-wrap">
+                                <canvas id="graficoProcessos" height="120" aria-label="Gráfico de evolução dos processos" role="img"></canvas>
+                            </div>
+                        </div>
                     </div>
+                </div>
 
-                    <div class="col-lg-4">
+                <!-- INDICADORES -->
+                <div class="col-lg-4">
+                    <div class="card-sgdp pe-secao h-100">
+                        <div class="pe-secao-topo">
+                            <h5 class="pe-secao-titulo">
+                                Indicadores
+                            </h5>
+                        </div>
 
-                        <div class="card-sgdp h-100">
-
-                            <div class="card-body-sgdp">
-
-                                <h5 class="mb-4">Indicadores</h5>
-
-                                <div class="mb-4">
+                        <div class="pe-ind-lista">
+                            <div class="pe-ind pe-ind-success">
+                                <div>
                                     <small class="text-secondary">Taxa de Regularidade</small>
                                     <h2 id="taxaRegularidade" class="text-success">0%</h2>
                                 </div>
+                            </div>
 
-                                <div class="mb-4">
-                                    <small class="text-secondary">Processos Ativos</small>
+                            <div class="pe-ind pe-ind-primary">
+                                <div>
+                                    <small class="text-secondary" title="Não encerradas e sem vencimento nos próximos 30 dias (inclui as que ainda vão começar)">Cessões no Prazo</small>
                                     <h2 id="processosAtivos" class="text-primary">0</h2>
                                 </div>
+                            </div>
 
-                                <div class="mb-4">
-                                    <small class="text-secondary">Processos Finalizados</small>
+                            <div class="pe-ind pe-ind-danger">
+                                <div>
+                                    <small class="text-secondary">Cessões Finalizadas</small>
                                     <h2 id="processosFinalizados" class="text-danger">0</h2>
                                 </div>
+                            </div>
 
+                            <div class="pe-ind pe-ind-warning">
                                 <div>
-                                    <small class="text-secondary">Vencimentos Próximos</small>
+                                    <small class="text-secondary">
+                                        Vencimentos Próximos
+                                        <span class="pe-ind-dica">Faltam até 30 dias para a data fim</span>
+                                    </small>
                                     <h2 id="vencimentosProximos" class="text-warning">0</h2>
                                 </div>
-
                             </div>
 
-                        </div>
+                            <div class="pe-ind pe-ind-primary">
+                                <div>
+                                    <small class="text-secondary">
+                                        Iniciadas em <span id="anoIniciados">-</span>
+                                        <span class="pe-ind-dica">Data início dentro do ano escolhido</span>
+                                    </small>
+                                    <h2 id="iniciadosNoAno" class="text-primary">0</h2>
+                                </div>
+                            </div>
 
+                            <div class="pe-ind pe-ind-primary">
+                                <div>
+                                    <small class="text-secondary">
+                                        Iniciadas em anos anteriores
+                                        <span id="iniciadosAnterioresDetalhe" class="pe-ind-dica">Ainda vigentes no ano escolhido</span>
+                                    </small>
+                                    <h2 id="iniciadosAnteriores" class="text-primary">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- =====================================================
+                 FILTROS
+            ===================================================== -->
+            <div class="card-sgdp pe-secao mb-4">
+                <div class="pe-filtros-linha">
+
+                    <div class="pe-filtro-busca">
+                        <label for="filtroPesquisa" class="visually-hidden">Pesquisar</label>
+                        <div class="pe-search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input id="filtroPesquisa" type="text" class="form-control"
+                                   placeholder="Nome ou CPF" autocomplete="off">
+                        </div>
                     </div>
 
-                </div>
-
-                <!-- =====================================================
-                    FILTROS
-                ===================================================== -->
-
-                <div class="card-sgdp mb-4">
-
-                    <div class="card-body-sgdp">
-
-                        <div class="row g-3">
-
-                            <div class="col-lg-3">
-                                <label class="form-label">Status Prazo</label>
-                                <select id="filtroStatus" class="form-select">
-                                    <option value="">Todos</option>
-                                    <option value="ativo">Ativo</option>
-                                    <option value="emAndamento">Em andamento</option>
-                                    <option value="encerrado">Encerrado</option>
-                                </select>
-                            </div>
-
-                            <div class="col-lg-3">
-
-                                <label class="form-label">Órgão Destino</label>
-                                <select id="filtroCessionario" class="form-select">
-                                    <option value="">Todos</option>
-                                </select>
-
-                            </div>
-
-                            <div class="col-lg-3">
-
-                                <label class="form-label">Situação</label>
-                                <select class="form-select">
-                                    <option>Todos</option>
-                                </select>
-
-                            </div>
-
-                            <div class="col-lg-3">
-                                <label class="form-label">Pesquisar</label>
-                                <input id="filtroPesquisa" type="text" class="form-control" placeholder="Nome ou CPF">
-                            </div>
-
-                        </div>
-
+                    <div class="pe-filtro-ano">
+                        <label for="filtroAno" class="visually-hidden">Ano</label>
+                        <input
+                            type="text"
+                            id="filtroAno"
+                            class="form-control pe-mono"
+                            list="listaAnosBanco"
+                            placeholder="Ano"
+                            title="Ano analisado (cessões vigentes no ano)"
+                            autocomplete="off"
+                            inputmode="numeric"
+                            maxlength="4"
+                        >
+                        <!-- Só os anos que existem no banco: preenchido pelo JavaScript.
+                             Serve para as caixas "Ano" e "Comparar com". -->
+                        <datalist id="listaAnosBanco"></datalist>
                     </div>
 
-                </div>
-                <!-- =====================================================
-                    TABELA PRINCIPAL
-                ===================================================== -->
-
-                <div class="card-sgdp">
-
-                    <div class="card-body-sgdp">
-
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-
-                            <div>
-                                <h5 class="mb-0">Servidores Cedidos e à Disposição</h5>
-                                <small class="text-secondary">Relação completa dos Servidores Ativos Cedidos e à Disposição no Ano Atual</small>
-                            </div>
-
-                            <div>
-                                <button type="button"
-                                        id="btnExportarExcel"
-                                        class="btn btn-outline-primary">
-                                        <i class="bi bi-download"></i>
-                                        Exportar Excel
-                                </button>
-                            </div>
-
-                        </div>
-
-                        <div class="table-responsive">
-
-                            <table id="tabelaServidores" class="table table-hover align-middle">
-
-                                <thead>
-
-                                    <tr>
-                                        <th style="width: 25%;">Servidor</th>
-                                        <!-- <th style="width: 12%;">CPF</th> -->
-                                        <th style="width: 13%;">Vínculo</th>
-                                        <th style="width: 25%;">Órgão Destino</th>
-                                        <th style="width: 8%;">Início</th>
-                                        <th style="width: 8%;">Fim</th>
-                                        <th style="width: 8%;">Status</th>
-                                        <th style="width: 2%;">Ações</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody id="tbodyServidores">
-
-                                    <!-- Preenchido pelo JavaScript -->
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                        <nav aria-label="Paginação dos servidores">
-                            <ul
-                                id="paginacaoServidores"
-                                class="pagination justify-content-center mt-3">
-                            </ul>
-                        </nav>
-
+                    <div class="pe-filtro-inicio">
+                        <label for="filtroInicio" class="visually-hidden">Início da cessão</label>
+                        <select id="filtroInicio" class="form-select">
+                            <option value="">Todos os inícios</option>
+                            <option value="no_ano">Iniciadas no ano</option>
+                            <option value="anteriores">Iniciadas em anos anteriores</option>
+                        </select>
                     </div>
 
-                </div>
-
-                </div>
-
-                <!-- =====================================================
-                    MODAL
-                ===================================================== -->
-
-                <div class="modal fade" id="modalServidor" tabindex="-1">
-
-                    <div class="modal-dialog modal-lg">
-
-                        <div class="modal-content">
-
-                            <div class="modal-header">
-                                <h5 class="modal-title">Detalhes do Servidor</h5>
-                                <button class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-
-                            <div class="modal-body">
-
-                                <div class="row">
-
-                                    <div class="col-md-6">
-                                        <strong>Nome:</strong><br>
-                                        <span id="modalNome"></span>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <strong>CPF:</strong><br>
-                                        <span id="modalCpf"></span>
-                                    </div>
-
-                                </div>
-
-                                <hr>
-
-                                <div class="row">
-
-                                    <div class="col-md-6">
-                                        <strong>Vínculo:</strong><br>
-                                        <span id="modalVinculo"></span>
-                                        &nbsp;-&nbsp;
-                                        <span id="modalCargo"></span>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <strong>Status:</strong><br>
-                                        <span id="modalStatus"></span>
-                                    </div>
-
-                                </div>
-
-                                <hr>
-
-                                <div class="row">
-
-                                    <div class="col-md-6">
-                                        <strong>Origem:</strong><br>
-                                        <span id="modalOrigem"></span>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <strong>Cessionário:</strong><br>
-                                        <span id="modalCessionario"></span>
-                                    </div>
-
-                                </div>
-
-                                <hr>
-
-                                <div class="row">
-
-                                    <div class="col-md-4">
-                                        <strong>Início:</strong><br>
-                                        <span id="modalInicio"></span>
-                                    </div>
-
-                                    <div class="col-md-4">
-                                        <strong>Fim:</strong><br>
-                                        <span id="modalFim"></span>
-                                    </div>
-
-                                    <div class="col-md-4">
-                                        <strong>Retorno:</strong><br>
-                                        <span id="modalRetorno"></span>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
+                    <div class="pe-filtro-status">
+                        <label for="filtroStatus" class="visually-hidden">Status do prazo</label>
+                        <select id="filtroStatus" class="form-select">
+                            <option value="">Todos os prazos</option>
+                            <option value="ativo">Ativo</option>
+                            <option value="emAndamento">Em andamento</option>
+                            <option value="encerrado">Encerrado</option>
+                        </select>
                     </div>
 
+                    <div class="pe-filtro-orgao">
+                        <label for="filtroCessionario" class="visually-hidden">Órgão destino</label>
+                        <select id="filtroCessionario" class="form-select">
+                            <option value="">Todos os órgãos</option>
+                        </select>
+                    </div>
+
+                    <div class="pe-filtro-onus">
+                        <label for="filtroOnus" class="visually-hidden">Ônus da cessão</label>
+                        <select id="filtroOnus" class="form-select">
+                            <option value="">Todos os ônus</option>
+                            <option value="RESSARCIMENTO">Ressarcimento</option>
+                            <option value="REQUISITANTE">Requisitante</option>
+                            <option value="COM ÔNUS SEDUC">Com ônus SEDUC</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="btn pe-btn-buscar" onclick="carregarDados()">
+                        <i class="bi bi-search me-1"></i>
+                        Buscar
+                    </button>
+
+                </div>
+            </div>
+
+            <!-- =====================================================
+                 TABELA PRINCIPAL
+            ===================================================== -->
+            <div class="card-sgdp pe-secao">
+
+                <div class="pe-secao-topo">
+                    <div>
+                        <h5 class="pe-secao-titulo">
+                            Servidores Cedidos e à Disposição
+                        </h5>
+                        <small class="pe-secao-sub">
+                            Todas as cessões com vigência no ano escolhido (entrada e saída; ressarcimento, requisitante e com ônus SEDUC),
+                            incluindo as iniciadas em anos anteriores que continuam em vigor (marcadas com o ano de início) e as encerradas no ano.
+                            Cada linha é uma cessão.
+                        </small>
+                    </div>
+
+                    <button type="button" id="btnExportarExcel" class="btn btn-outline-primary pe-btn-exportar">
+                        <i class="bi bi-file-earmark-excel me-1"></i>
+                        Exportar Excel
+                    </button>
                 </div>
 
-            </main>
-            
+                <div class="table-responsive pe-tabela-wrap">
+                    <table id="tabelaServidores" class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Servidor</th>
+                                <th>Órgão destino</th>
+                                <th class="pe-col-periodo">Período</th>
+                                <th class="pe-col-status">Status</th>
+                                <th class="pe-col-acoes text-center">Ações</th>
+                            </tr>
+                        </thead>
 
-        </div>
+                        <tbody id="tbodyServidores">
+                            <!-- Preenchido pelo JavaScript -->
+                        </tbody>
+                    </table>
 
-        </div>
+                    <div class="pe-vazio" id="peTabelaVazia">
+                        <i class="bi bi-inbox"></i>
+                        <strong>Nenhum servidor encontrado</strong>
+                        <span>Ajuste os filtros de pesquisa.</span>
+                    </div>
+                </div>
 
-        <!-- =====================================================
-            SCRIPTS
-        ===================================================== -->
+                <nav aria-label="Paginação dos servidores" class="pe-paginacao-wrap">
+                    <ul id="paginacaoServidores" class="pagination justify-content-center mt-3"></ul>
+                </nav>
 
-        <!-- <script src="{{ url_for('static', filename='js/cadastro_cessao/jquery-3.7.1.min.js') }}"></script>
+            </div>
 
-        <script src="{{ url_for('static', filename='js/cadastro_cessao/jquery.dataTables.min.js') }}"></script>
+        </main>
+    </div>
 
-        <script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.bootstrap5.min.js') }}"></script>
-
-        <script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.responsive.min.js') }}"></script>
-
-        <script src="{{ url_for('static', filename='js/cadastro_cessao/responsive.bootstrap5.min.js') }}"></script>
-
-        <script src="{{ url_for('static', filename='js/cadastro_cessao/chart.umd.min.js') }}"></script> -->
-
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
-        <!-- <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script> -->
-
-        <!-- <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script> -->
-        <!-- <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script> -->
-        <!-- <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script> -->
-        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-        <script>
-
-        /* =====================================================
-        DATATABLE
-        ===================================================== */
-
-        // $('#tabelaServidores').DataTable({
-
-        //     responsive:true,
-
-        //     pageLength:10,
-
-        //     language:{
-
-        //         url:'https://cdn.datatables.net/plug-ins/1.13.8/i18n/pt-BR.json'
-
-        //     }
-
-        // });
-
-        </script>
+</div>
 
 
+<!-- =====================================================
+     SCRIPTS
+===================================================== -->
+
+<!--
+    Bootstrap já é carregado pelo template base (os modais das outras telas
+    funcionam sem carregá-lo de novo). Carregar duas vezes faz modais abrirem/
+    fecharem em dobro. Se este painel parar de abrir o modal, descomente a linha:
+-->
+<!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script> -->
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+/* Estado vazio da tabela (só observa o tbody que o script já preenche) */
+document.addEventListener("DOMContentLoaded", function () {
+    const tbody = document.getElementById("tbodyServidores");
+    const vazio = document.getElementById("peTabelaVazia");
+    if (!tbody || !vazio) return;
+
+    const atualizar = () => vazio.classList.toggle("ativo", tbody.querySelectorAll("tr").length === 0);
+    new MutationObserver(atualizar).observe(tbody, { childList: true });
+    atualizar();
+});
+</script>
+{% include 'sistema_de_ressarcimentos/servidores_disposicao/modal_detalhes_servidor.html' %}
 {% include 'sistema_de_ressarcimentos/servidores_disposicao/_scripts.html' %}
-
 
 {% endblock %}

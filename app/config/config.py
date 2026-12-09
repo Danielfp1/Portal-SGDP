@@ -90,23 +90,23 @@ def configure_flask(app) -> None:
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Aposentadoria'] = '1.9.63' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '2.0.4' # Sistema de Cadastro de Processos
     app.config['Sistema de Atestados'] = '1.5.1'
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.83'
+    app.config['Sistema de Buscar Modulações'] = '1.0.84'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.51'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.83'
     app.config['Sistema de Consultas de PAD'] = '1.2'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Documentos SEI'] = '0.2.92'
+    app.config['Sistema de Documentos SEI'] = '0.2.94'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
-    app.config['Sistema de Férias'] = '1.2.0'
+    app.config['Sistema de Férias'] = '1.2.3'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
-    app.config['Sistema de Finanças'] = '1.0.6'
+    app.config['Sistema de Finanças'] = '1.0.7'
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
@@ -116,7 +116,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema de Relatório de Faltas'] = '1.0.0'
+    app.config['Sistema de Relatório de Faltas'] = '1.4.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
@@ -407,6 +407,7 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
+    from app.models.servidores_complementares.servidores_complementares import ServidorComplementar
     from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
@@ -521,6 +522,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoAto import ConcessaoAto
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.ConcessaoHistorico import ConcessaoHistorico
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
+    from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RevisaoComparativo import RevisaoComparativo
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
     from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 

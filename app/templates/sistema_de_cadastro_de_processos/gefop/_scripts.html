@@ -394,6 +394,141 @@ if (btnLoteFinalizar) {
     });
 }
 
+const btn_bot_contracheque = document.getElementById("btnExecutarLoteContraCheque");
+btn_bot_contracheque.addEventListener("click", async () => {
+    try {
+        const credenciais_expresso = await getCredentials("Expresso");
+        if (credenciais_expresso != true) {
+            return;
+        }
 
+        travarPagina();
+
+        var status = []
+        const status_elements = document.querySelectorAll(".form-checkbox-status");
+        status_elements.forEach((element) => {
+            if (element.checked) {
+                status.push(element.value.trim())
+            }
+        })
+
+        data = {
+            mes: parseInt(document.getElementById("selectMes").value),
+            ano: parseInt(document.getElementById("inputAno").value),
+            query: document.getElementById("inputFiltroTabela").value.trim(),
+            status: status,
+            page: parseInt(document.getElementById("pagina_atual").value),
+            paginas_totais: parseInt(document.getElementById("pagina_totais").value)
+        }
+
+        response = await fetch("/sistema_de_aposentadoria/contracheque", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data),
+            }
+        );
+        const request_response = await response.json();
+
+        if (!response.ok) {
+            modalAviso("error", "Erro", request_response.message);
+            return;
+        }
+        else {
+            modalAviso("success", "Sucesso", request_response.message);
+            return;
+        }
+    }
+    catch (error) {
+        console.error("An error occurred:", error.message);
+        modalAviso("error", "Erro", `Erro: ${error.message}`);
+        return;
+    }
+    finally {
+        destravarPagina();
+    }
+})
+
+async function carregar_pdf_contracheque(event) {
+    try {
+        const credenciais_expresso = await getCredentials("Expresso");
+        if (credenciais_expresso != true) {
+            return;
+        }
+
+        travarPagina();
+        const row_event_target = event.target.closest("button").parentElement.parentElement.parentElement;
+        const id_registro = row_event_target.cells[0].lastElementChild.value.trim();
+        const dt_inicio_vinculo = row_event_target.cells[12].textContent.trim();
+        const cpf_servidor = row_event_target.cells[3].children[1].textContent.trim();
+
+        const request_data = {
+            id_registro: parseInt(id_registro),
+            mes_referencia: parseInt(document.getElementById("selectMes").value.trim()),
+            dt_inicio_vinculo: dt_inicio_vinculo,
+            cpf_servidor: cpf_servidor
+        }
+
+        const params = new URLSearchParams(request_data).toString();
+        response = await fetch(`/sistema_de_aposentadoria/contracheque?${params}`, {
+            method: 'GET',
+            headers: {
+                "Content-Type": "application/json",
+            },
+        });
+        const request_response = await response.json();
+
+        if (!response.ok) {
+            modalAviso("error", "Erro", request_response.message);
+            return;
+        }
+        else {
+            const binaryString = atob(request_response.data);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            const blob = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+            const fittedPdfUrl = `${blob}#view=FitH`;
+
+            const iframe_pdf_viewer = document.getElementById("framePdfContracheque");
+            if (iframe_pdf_viewer.dataset.blobUrl) {
+                URL.revokeObjectURL(iframe_pdf_viewer.dataset.blobUrl);
+            }
+            iframe_pdf_viewer.dataset.blobUrl = blob;
+            iframe_pdf_viewer.style.width = "100%";
+            iframe_pdf_viewer.style.minHeight = "75vh";
+            iframe_pdf_viewer.src = blob;
+            iframe_pdf_viewer.src = fittedPdfUrl;
+
+            // const features = ["popup=yes", "width=1000", "height=750", "left=120", "top=80", "resizable=yes", "scrollbars=yes"].join(",");
+            // let detachedWin = null;
+            // try {
+                // detachedWin = window.open(blob, "_blank", features);
+            // } catch (_) {
+                // detachedWin = null;
+            // }
+
+            // if (detachedWin && !detachedWin.closed) {
+                // detachedWin.focus();
+                // return;
+            // }
+
+            const modalVisualizarPdf = document.getElementById("modalVisualizarPdf");
+            const modal_visualizar_pdf_contracheque = bootstrap.Modal.getOrCreateInstance(modalVisualizarPdf);
+            modal_visualizar_pdf_contracheque.show();
+            return;
+        }
+    }
+    catch (error) {
+        console.error("An error occurred:", error.message);
+        modalAviso("error", "Erro", `Erro: ${error.message}`);
+        return;
+    }
+    finally {
+        destravarPagina();
+    }
+}
 
 </script>

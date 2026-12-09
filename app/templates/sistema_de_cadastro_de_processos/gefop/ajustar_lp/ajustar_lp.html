@@ -40,6 +40,18 @@
     .table tbody tr.linha-concluida:hover > td {
         background-color: #e9ecef !important;
     }
+    .table tbody tr.row-bloqueado,
+    .table tbody tr.row-bloqueado > td,
+    .table tbody tr.row-bloqueado > th {
+        background-color: #ffe5e5 !important;
+    }
+    .table tbody tr.row-bloqueado > td:first-child {
+        border-left: 4px solid #dc3545 !important;
+    }
+    .table-hover tbody tr.row-bloqueado:hover > td,
+    .table-hover tbody tr.row-bloqueado:hover > th {
+        background-color: #ffd6d6 !important;
+    }
     .card {
         border-radius: 0.5rem !important;
     }
@@ -76,17 +88,21 @@
                 <div class="w-100">
                     <div class="input-group input-group-sm w-100 g-2 align-items-center justify-content-center flex-wrap">
 
+                        <!-- Filtro Mês e Ano (como nas demais páginas do GEFOP) -->
+                        <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required>
+                            {% for m in range(1, 13) %}
+                                <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <input type="number" class="form-control" name="ano" id="inputAno" style="max-width: 80px;" value="{{ ano }}" required>
+
                         <!-- Busca Geral -->
-                        <input type="search" id="buscaTabela" class="form-control flex-grow-1" placeholder="Buscar Processo, CPF, Nome..." autocomplete="off" style="min-width: 180px; max-width: 180px;">
+                        <input type="search" id="buscaTabela" class="form-control flex-grow-1" placeholder="Buscar Processo, CPF, Nome..." autocomplete="off" style="min-width: 180px; max-width: 220px;">
                         <button type="button" id="btnBuscarTabela" class="btn btn-primary" title="Buscar">
                             <i class="bi bi-search" aria-hidden="true"></i>
                             <span class="visually-hidden">Buscar</span>
                         </button>
-
-                        <!-- Filtro Referência -->
-                        <select id="filtroReferencia" class="form-select flex-grow-1" style="min-width: 150px; max-width: 200px;">
-                            <option value="">Todas as Referências</option>
-                        </select>
 
                         <!-- Filtro CRE -->
                         <select id="filtroCre" class="form-select flex-grow-1" style="min-width: 130px; max-width: 160px;">

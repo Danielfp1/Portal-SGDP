@@ -8,14 +8,18 @@ import pandas as pd
 import json
 import os
 # Imports de Terceiros
-from flask import Blueprint, flash, jsonify, make_response, redirect, request, url_for, render_template, session, send_file
+from flask import Blueprint, flash, jsonify, make_response, redirect, request, url_for, render_template, session, send_file, abort, current_app
 from pathlib import Path
+from uuid import uuid4
+import re
+from datetime import datetime
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service, verificar_cmdf_service
+from app.scripts.gerof.verificar_cmdf import gerar_excel_cmdf
 ################################################################################################################################################################################################
 # Globais
 ################################################################################################################################################################################################
@@ -31,7 +35,6 @@ CAMINHO_PLANILHA_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquida
 CAMINHO_PLANILHA_RASCUNHAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\ControleRascunhoFolha\PlanilhaControleRascunhoFolha.xlsx")
 # Caminhos Planilha Modelos
 CAMINHO_PLANILHA_MODELO_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Planilhas Modelo\ControleLiquidarGeral.xlsx")
-
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
@@ -97,7 +100,7 @@ def gerar_dare_ressarcimento_page():
 
     registros = buscar_registros(CAMINHO_PLANILHA_DARE_RESSARCIMENTO, query, status, competencia, "BASE")
 
-    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista, voltar_href=url_for("sistema_de_financas.menu"))
      
 
 @sistema_de_financas_blueprint.route("/gerar_dare_ress_automacao",methods=["POST"])
@@ -175,7 +178,7 @@ def liquidar_folha_page():
         df= df[df["Situação"].fillna("").str.lower() != "ok"]
         empenhos = df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos)
+    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos, voltar_href=url_for("sistema_de_financas.menu"))
 
 
 @sistema_de_financas_blueprint.route("/liquidar_folha_automacao", methods=["POST"])
@@ -220,7 +223,7 @@ def liquidar_page():
         df= df[df["Situação"].fillna("").str.lower() != "ok"]
         empenhos= df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos)
+    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos, voltar_href=url_for("sistema_de_financas.menu"))
 
 
 @sistema_de_financas_blueprint.route("/liquidar_automacao", methods=["POST"])
@@ -301,7 +304,7 @@ def gerar_dare_page():
     status= request.args.get("filtro-status", "Pendente")
 
     registros= buscar_registros(CAMINHO_PLALINHA_DARE, query, status, "","DareGeral")
-    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"))
+    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"), voltar_href=url_for("sistema_de_financas.menu"))
 
 @sistema_de_financas_blueprint.route("/gerar_dare_automacao",methods=["POST"])
 @login_requerido()
@@ -365,7 +368,7 @@ def gerar_rascunho_folha_page():
 
         rascunhos= df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
+    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos, voltar_href=url_for("sistema_de_financas.menu"))
 
 
 @sistema_de_financas_blueprint.route("/gerar_rascunho_folha/automacao",methods=["POST"])
@@ -386,3 +389,85 @@ def gerar_rascunho_folha_automacao():
     gerar_rascunho_folha_service(rascunhos)
     flash("Geração dos rascunhos concluída.", "success")
     return redirect(url_for("sistema_de_financas.gerar_rascunho_folha_page"))
+
+#####################################
+# ROTAS VERIFICAR CMDFS
+#####################################
+@sistema_de_financas_blueprint.route("/verificar_cmdf",methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def verificar_cmdf_page():
+    
+    resultados= []
+
+    return render_template("sistema_de_financas/verificar_cmdf/verificar_cmdf.html", resultados=resultados, voltar_href=url_for("sistema_de_financas.menu"))
+
+
+@sistema_de_financas_blueprint.route("/verificar_cmdf",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def verificar_cmdf_automacao():
+
+    # busca as cmdfs
+    data_formulario= request.form.get("data_cmdf", "").strip()
+
+    if data_formulario:
+        try:
+            data_consulta= datetime.strptime(data_formulario, "%Y-%m-%d").strftime("%d/%m/%Y")
+
+        except ValueError:
+            flash("Data informada inválida.", "danger")
+            return redirect(url_for("sistema_de_financas.verificar_cmdf_page"))
+
+    else:
+        # Se não informar uma data, utilize hoje
+        data_consulta= datetime.now().strftime("%d/%m/%Y")
+
+    resultados= verificar_cmdf_service(data_consulta)
+
+    # gera o excel para os mesmo resultados
+    arquivo_excel= gerar_excel_cmdf(resultados)
+
+    pasta = Path(current_app.instance_path) / "relatorios_cmdf"
+    pasta.mkdir(parents=True, exist_ok=True)
+
+    identificador = uuid4().hex # Identificador exclusivo para este relatório
+
+    caminho = pasta / f"{identificador}.xlsx"
+
+    caminho.write_bytes(arquivo_excel.getvalue()) # Salva os bytes produzidos pelo openpyxl
+    session["relatorio_cmdf"]= identificador # Guarda somente o identificador na sessão
+    session["data_relatorio_cmdf"]= data_consulta # guarda a data na sessão 
+
+    if not resultados:
+        flash("Nenhuma CMDF na data de hoje foi encontrada!!!", "warning")
+        return redirect(url_for("sistema_de_financas.verificar_cmdf_page"))
+
+    flash("Verificação das CMDFs concluida", "success")
+    return render_template("sistema_de_financas/verificar_cmdf/verificar_cmdf.html", resultados=resultados, data_selecionada= data_formulario, voltar_href=url_for("sistema_de_financas.menu"))
+
+@sistema_de_financas_blueprint.route("/baixar_excel_cmdf",methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def baixar_excel_cmdf():
+
+    identificador= session.get("relatorio_cmdf")
+    
+    # verifica se existe um relatório valido
+    if not identificador or not re.fullmatch(r"[0-9a-f]{32}", identificador):
+        abort(404, description= "Nenhum Excel disponível.")
+
+    # monta o caminho do excel já gerado
+    pasta= Path(current_app.instance_path) / "relatorios_cmdf"
+    caminho= pasta / f"{identificador}.xlsx"
+
+    if not caminho.is_file():
+        abort(404, description="Arquivo Excel não encontrado.")
+
+    data_relatorio= session.get("data_relatorio_cmdf")    
+    if data_relatorio:
+        data_arquivo= datetime.strptime(data_relatorio, "%d/%m/%Y").strftime("%d-%m-%Y")
+    else:
+        data_arquivo= datetime.now().strftime("%d-%m-%Y")
+        
+    return send_file(caminho, as_attachment=True, download_name=f"CMDFs_{data_arquivo}.xlsx", mimetype=("application/vnd.openxmlformats-officedocument." "spreadsheetml.sheet"))

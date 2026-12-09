@@ -39,8 +39,8 @@ def buscar_codigos_ocorrencias() -> dict:
         with iniciar_chrome() as driver:
             driver.maximize_window()
             # Entra no RHNet
-            # realizar_login(driver)
-            realizar_login_portal_antigo(driver)
+            realizar_login(driver)
+            # realizar_login_portal_antigo(driver)
             click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
             janela_original = driver.current_window_handle
 

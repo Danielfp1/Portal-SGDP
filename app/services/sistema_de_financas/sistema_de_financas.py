@@ -19,11 +19,12 @@ from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, sen
 from selenium.webdriver.support import expected_conditions as EC
 from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia, ErroLiquidarEmpenho
 from app.utils.expresso_utils import realizar_login_with_credentials
-from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia, enviar_dare_sei
+from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia
 from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
 from app.scripts.gerof.liquidar import liquidar_empenhos 
 from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
-from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha
+from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha, esperar_tela_siafic
+from app.scripts.gerof.verificar_cmdf import verificar_cmdf
 from app.utils.sei_API_utils import requisicao_incluir_anexo
 ################################################################################################################################################################################################
 # Services
@@ -232,7 +233,7 @@ def liquidar_empenhos_service(empenhos):
 
         driver_liquidar.switch_to.default_content()
         click(driver_liquidar, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(20)
+        esperar_tela_siafic(driver_liquidar)
 
         click(driver_liquidar, (By.XPATH, '//*[text()="Liq.Despesa"]'), delay=2)
         click(driver_liquidar, (By.XPATH, '//*[text()="Liquidar Despesa"]'))
@@ -373,33 +374,135 @@ def gerar_dare_service(data_vencimento, processos):
 # SERVICE GERAR ORDEM DE PAGAMENTO FOLHA
 #=================================================
 def gerar_rascunho_folha_service(rascunhos):
-
     driver_rascunho= None
-
+    
     try:
-        driver_rascunho= iniciar_chrome()
+        driver_rascunho= iniciar_firefox()
         driver_rascunho.maximize_window()
-        realizar_login_with_credentials(driver_rascunho, "matheuslemes", "matheus25")
-
-        driver_rascunho.switch_to.default_content()
-        click(driver_rascunho, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(20)
-
-        click(driver_rascunho, (By.XPATH, '//*[text()="Ex.Financeira"]'), delay=2)
-        click(driver_rascunho, (By.XPATH, '//*[text()="Efetuar Ordem de Pagamento"]'))
+        realizar_login_with_credentials(driver_rascunho, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
 
         rascunhos_pendentes=[
             rascunho for rascunho in rascunhos
             if str(rascunho.get("Situação", "")).strip().lower() != "ok"
         ]
 
+        driver_rascunho.switch_to.default_content()
+        click(driver_rascunho, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        esperar_tela_siafic(driver_rascunho)
+
+        click(driver_rascunho, (By.XPATH, '//*[text()="Ex.Financeira"]'), delay=2)
+        click(driver_rascunho, (By.XPATH, '//*[text()="Efetuar Ordem de Pagamento"]'))
+        
         for rascunho in rascunhos_pendentes:
+
             try:
-                gerar_rascunho_folha(driver_rascunho, rascunho)
+                resultado= gerar_rascunho_folha(driver_rascunho, rascunho)
+
+                if resultado == "pular":
+                    continue
+
+                if resultado == "erro_navegacao":
+                    break
 
             except Exception as erro:
-                print(f"Erro ao gerar Rascunho: {erro}")
+                raise(f"Erro ao gerar Rascunho: {erro}")
 
     finally:
         if driver_rascunho:
             driver_rascunho.quit()
+
+
+#=================================================
+# SERVICE VERIFICAR CMDFs
+#=================================================
+def verificar_cmdf_service(data_consulta= None):
+
+    driver_cmdf= None
+    resultados_cmdf= []
+    if data_consulta is None:
+        data_consulta= datetime.now().strftime("%d/%m/%Y")
+    
+    try:
+        driver_cmdf= iniciar_chrome()
+        driver_cmdf.maximize_window()
+
+        realizar_login_with_credentials(driver_cmdf, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+
+        driver_cmdf.switch_to.default_content()
+        click(driver_cmdf, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        esperar_tela_siafic(driver_cmdf)
+
+        click(driver_cmdf, (By.XPATH, '//*[text()="CMDF"]'), delay=2)
+        click(driver_cmdf, (By.XPATH, '//*[text()="Consultas"]'), delay=2)
+        click(driver_cmdf, (By.XPATH, '//*[text()="Consultar Solicitações de Pagamento"]'), delay=2)
+        click(driver_cmdf, (By.XPATH, '//*[text()="Por Órgão/Mês"]'), delay=2)
+
+        driver_cmdf.switch_to.default_content()
+        switch_to_frame(driver_cmdf, (By.NAME, "principal"))
+        sleep(0.2)
+
+        send_keys(driver_cmdf, (By.NAME, "txtOrgao"), "2401")
+        select_option(driver_cmdf, (By.NAME, "selSituacao"), option_value= 6)
+        click(driver_cmdf, (By.XPATH, "//input[@value='Consultar']"))
+        
+        linhas= driver_cmdf.find_elements(By.XPATH, "//table//tr[td]")
+        
+        cmdfs_hoje= []
+
+        #  guarda somente as cmdfs a serem utilizadas
+        for linha in linhas:
+            colunas= linha.find_elements(By.TAG_NAME, "td")
+            dados=[
+                coluna.text.strip()
+                for coluna in colunas
+            ]
+
+            # filtra pela data de hoje
+            if data_consulta in dados:
+                solicitacao= colunas[0].text.strip()
+                cmdfs_hoje.append(solicitacao)
+                print(dados)
+
+        print(f"\n===== CMDFs DE {data_consulta} =====")
+        for cmdf in cmdfs_hoje:
+            print(cmdf)
+
+
+        # busca as CMDFs
+        for cmdf in cmdfs_hoje:
+            
+            try:
+                resultado= verificar_cmdf(driver_cmdf, cmdf, data_consulta, "2401")
+                resultados_cmdf.append(resultado)
+
+            except Exception as e:
+                print(f"Erro ao verificar CMDF {cmdf}: {e}")
+                partes_cmdf = cmdf.split(".")    
+                
+                resultados_cmdf.append({
+                    
+                    # dados HTML
+                    "CMDF": cmdf,
+                    "Código Fonte": "",
+                    "Fonte Identificada": "",
+                    "Status": "ERRO",
+                    "Problemas": str(e),
+
+                    # dados EXCEL 
+                    "Data": data_consulta,
+                    "Exercício": partes_cmdf[0],
+                    "Nº da CMDF": partes_cmdf[-1],
+                    "Unidade": "2401",
+                    "Tipo": "",
+                    "Fila": "",
+                    "Valor": None,
+                    "Despesa": "",
+                    "Propag": ""
+                })
+
+
+        return resultados_cmdf
+
+    finally:
+        if driver_cmdf:
+            driver_cmdf.quit()

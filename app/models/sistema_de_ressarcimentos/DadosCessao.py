@@ -58,7 +58,8 @@ class DadosCessao(db.Model):
     # RETORNO
     numero_ato_retorno:             Mapped[str] = mapped_column(String(255), nullable=True) # Número do ato
     ato_retorno:                    Mapped[str] = mapped_column(String(255), nullable=True) # Tipo de documento (retorno)
-    data_retorno:                   Mapped[date] = mapped_column(nullable=True) # Data do retorno
+    data_ato_retorno:               Mapped[date] = mapped_column(nullable=True) # Data do documento (ato) de retorno
+    data_retorno:                   Mapped[date] = mapped_column(nullable=True) # Data do retorno do servidor (encerra a cessão)
     processo_retorno:               Mapped[str] = mapped_column(String(255), nullable=True) # Número do processo de retorno
     
     # CASA CIVIL

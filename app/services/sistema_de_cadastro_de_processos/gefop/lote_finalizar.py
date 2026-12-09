@@ -22,9 +22,10 @@ def executar_lote_finalizar(processos, mes, ano):
     try:
         # Iniciamos o driver UMA VEZ para o lote todo
         driver = iniciar_chrome()
+        driver.maximize_window()
 
-        # if not realizar_login(driver):
-        if not realizar_login_portal_antigo(driver):
+        if not realizar_login(driver):
+        # if not realizar_login_portal_antigo(driver):
             raise Exception("Falha no login do RHNet (Expresso).")
 
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))

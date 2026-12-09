@@ -24,7 +24,7 @@ from app.models.base.Formacao import Formacao
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.selenium_utils import click, click_on_invisible_element, send_keys, get_table_data, switch_to_frame, iniciar_chrome
 from app.config.config import create_context
-from app.utils.expresso_utils import realizar_login_portal_antigo
+from app.utils.expresso_utils import realizar_login
 from app.utils.rhnet_utils import acessar_rhnet
 from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
 
@@ -105,7 +105,9 @@ def iniciar_driver():
         try: 
 
             driver = iniciar_chrome()
-            realizar_login_portal_antigo(driver, goias_prev=True)
+            driver.maximize_window()
+
+            realizar_login(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
             login_sucesso = True
 
