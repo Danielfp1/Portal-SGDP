@@ -2962,7 +2962,7 @@ def analise_sgdp_page():
             flash("Um ou mais campos preenchidos incorretamente ou inválidos, tente novamente.", "error")
         return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page", **filtros_args))
     else:
-        return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
+        return {"status": "error", "message": "Apenas requisições \"GET\" ou \"POST\" são permitidas para essa requisição.", "data": ""}, 405
 
 
 @sistema_de_licenca_premio_blueprint.route("/read_analise_sgdp_detalhes", methods=["GET"])
