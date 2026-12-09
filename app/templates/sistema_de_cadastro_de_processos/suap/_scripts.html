@@ -842,6 +842,14 @@ const rascunhosApostila = new Map();
 // Modal aberto: processo, assinante, seções do modelo, última seleção dentro de um editor e a lista de documentos carregada
 const editorApostila = { processo: null, assinante: null, modelo: null, selecao: null, documentos: [] };
 
+// Desfazer e refazer do editor. O histórico é próprio porque o do navegador não vê o que o script muda no texto
+// (o link do SEI, o campo pendente preenchido, o "Restaurar modelo") e se perde depois dessas mudanças
+const historicoApostila = { desfazer: [], refazer: [], grupo: null };
+const LIMITE_HISTORICO_APOSTILA = 100;
+
+// Digitação seguida no mesmo editor vira um passo só do desfazer, até uma pausa deste tamanho
+const PAUSA_DIGITACAO_APOSTILA_MS = 1000;
+
 /* ---------------------------------------------------------------------------
  *  UI: modal do editor
  * ------------------------------------------------------------------------- */
@@ -907,6 +915,7 @@ async function abrirModalApostilaRetificada(botao, assinante) {
     document.getElementById('apostilaProcesso').textContent = `Processo ${dados.processo}`;
     document.getElementById('apostilaCabecalho').innerHTML = resultado.secoes.cabecalho || '';
     preencherEditoresApostila(rascunho || resultado.secoes);
+    limparHistoricoApostila();
     definirApostilaEditavel(!existente);
     document.getElementById('apostilaAvisoExistente').classList.toggle('d-none', !existente);
     document.getElementById('apostilaAvisoRascunho').classList.toggle('d-none', !rascunho);
@@ -973,15 +982,68 @@ function mostrarMensagemApostila(texto) {
 }
 
 /**
- * "Restaurar modelo": descarta as edições e o rascunho do processo
+ * "Restaurar modelo": descarta as edições e o rascunho do processo (o Ctrl+Z traz as edições de volta)
  */
 function restaurarModeloApostila() {
     if (!confirm('Desfazer as edições e voltar ao texto do modelo?')) return;
 
+    registrarPassoApostila(Object.values(SECOES_EDITOR_APOSTILA));
     preencherEditoresApostila(editorApostila.modelo);
     rascunhosApostila.delete(editorApostila.processo);
     document.getElementById('apostilaAvisoRascunho').classList.add('d-none');
     mostrarMensagemApostila('');
+}
+
+/* ---------------------------------------------------------------------------
+ *  UI: desfazer e refazer (histórico próprio do editor)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Guarda o estado dos editores `ids` antes de uma mudança. Com `tipo` (digitar ou apagar), a sequência do mesmo
+ * tipo no mesmo editor, sem pausa, fica num passo só
+ */
+function registrarPassoApostila(ids, tipo = null) {
+    const agora = Date.now();
+    const grupo = historicoApostila.grupo;
+    if (tipo && grupo && grupo.tipo === tipo && grupo.id === ids[0] && agora - grupo.quando < PAUSA_DIGITACAO_APOSTILA_MS) {
+        grupo.quando = agora;
+        return;
+    }
+
+    historicoApostila.desfazer.push(fotografarApostila(ids));
+    if (historicoApostila.desfazer.length > LIMITE_HISTORICO_APOSTILA) historicoApostila.desfazer.shift();
+    historicoApostila.refazer = [];
+    historicoApostila.grupo = tipo ? { tipo, id: ids[0], quando: agora } : null;
+}
+
+function desfazerApostila() {
+    trocarPassoApostila(historicoApostila.desfazer, historicoApostila.refazer);
+}
+
+function refazerApostila() {
+    trocarPassoApostila(historicoApostila.refazer, historicoApostila.desfazer);
+}
+
+/**
+ * Volta os editores ao passo do topo de `origem` e guarda em `destino` como eles estavam
+ */
+function trocarPassoApostila(origem, destino) {
+    historicoApostila.grupo = null;
+    const passo = origem.pop();
+    if (!passo) return;
+
+    destino.push(fotografarApostila(passo.secoes.map(secao => secao.id)));
+    passo.secoes.forEach(secao => { document.getElementById(secao.id).innerHTML = secao.html; });
+    posicionarCursorApostila(passo.cursor, passo.secoes[0].id);
+}
+
+/**
+ * Histórico vazio, ao abrir o editor de um processo
+ */
+function limparHistoricoApostila() {
+    historicoApostila.desfazer = [];
+    historicoApostila.refazer = [];
+    historicoApostila.grupo = null;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1134,15 +1196,17 @@ function itemMensagemDocumentos(texto, carregando = false) {
 /**
  * Põe o link no ponto do cursor, no lugar do nº selecionado ou do campo pendente em que o cursor está.
  * A inserção é pelo Range, e não pelo insertHTML: no fim do parágrafo o Chrome punha o link fora do <p> e
- * copiava estilos do editor para ele. O link é uma peça só, e o Backspace o apaga
+ * copiava estilos do editor para ele. Por isso ela entra no histórico próprio do editor (o Ctrl+Z desfaz).
+ * O link é uma peça só, e o Backspace o apaga
  */
 function inserirReferenciaNoEditor(ref) {
     cacheReferenciasSei.set(ref.protocolo, ref);
 
-    restaurarSelecaoApostila();
+    const editor = restaurarSelecaoApostila();
     const selecao = window.getSelection();
     const faixa = selecao.getRangeAt(0);
     const pendente = campoPendenteDe(faixa.startContainer);
+    registrarPassoApostila([editor.id]);
     if (pendente) faixa.selectNode(pendente);
     faixa.deleteContents();
 
@@ -1208,6 +1272,78 @@ function restaurarSelecaoApostila() {
         selecao.addRange(fim);
     }
     return alvo;
+}
+
+/**
+ * Estado dos editores `ids` e do cursor, para o histórico do desfazer
+ */
+function fotografarApostila(ids) {
+    return {
+        secoes: ids.map(id => ({ id, html: document.getElementById(id).innerHTML })),
+        cursor: lerCursorApostila()
+    };
+}
+
+/**
+ * Cursor como { id do editor, posição em caracteres desde o início dele }, ou null fora dos editores.
+ * Em caracteres porque o desfazer troca o HTML, e os nós de antes deixam de existir
+ */
+function lerCursorApostila() {
+    const selecao = window.getSelection();
+    const editor = selecao.rangeCount ? editorDoNo(selecao.anchorNode) : null;
+    if (!editor) return null;
+
+    const faixa = selecao.getRangeAt(0);
+    const antes = document.createRange();
+    antes.selectNodeContents(editor);
+    antes.setEnd(faixa.startContainer, faixa.startOffset);
+    return { id: editor.id, posicao: antes.toString().length };
+}
+
+/**
+ * Põe o cursor na posição guardada por lerCursorApostila; dentro de um link, ele vai para antes ou depois do link.
+ * Sem posição, vai para o fim do editor `idPadrao`
+ */
+function posicionarCursorApostila(cursor, idPadrao) {
+    const editor = document.getElementById(cursor ? cursor.id : idPadrao);
+    editor.focus();
+
+    const faixa = document.createRange();
+    faixa.selectNodeContents(editor);
+    faixa.collapse(false);
+
+    if (cursor) {
+        let restante = cursor.posicao;
+        const caminhante = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+        let no;
+        while ((no = caminhante.nextNode())) {
+            if (restante <= no.length) {
+                const link = no.parentElement.closest('[contenteditable="false"]');
+                if (link && link !== editor && editor.contains(link)) {
+                    if (restante === 0) faixa.setStartBefore(link); else faixa.setStartAfter(link);
+                } else {
+                    faixa.setStart(no, restante);
+                }
+                faixa.collapse(true);
+                break;
+            }
+            restante -= no.length;
+        }
+    }
+
+    const selecao = window.getSelection();
+    selecao.removeAllRanges();
+    selecao.addRange(faixa);
+    editorApostila.selecao = faixa.cloneRange();
+}
+
+/**
+ * Tipo da edição para agrupar o desfazer: digitar e apagar em sequência viram um passo; o resto é um passo cada
+ */
+function tipoEdicaoApostila(evento) {
+    if (evento.inputType === 'insertText' || evento.inputType === 'insertCompositionText') return 'digitar';
+    if (evento.inputType === 'deleteContentBackward' || evento.inputType === 'deleteContentForward') return 'apagar';
+    return null;
 }
 
 /**
@@ -1441,9 +1577,35 @@ function iniciarEditorApostila() {
         // Colar entra como texto puro, sem a formatação do Word ou da página de origem
         editor.addEventListener('paste', (evento) => {
             evento.preventDefault();
+            registrarPassoApostila([editor.id]);
             document.execCommand('insertText', false, evento.clipboardData.getData('text/plain'));
         });
         editor.addEventListener('drop', evento => evento.preventDefault());
+
+        // Desfazer e refazer pelo histórico próprio; mover o cursor encerra o passo da digitação
+        editor.addEventListener('keydown', (evento) => {
+            const atalho = (evento.ctrlKey || evento.metaKey) && !evento.altKey;
+            const tecla = evento.key.toLowerCase();
+            if (atalho && (tecla === 'z' || tecla === 'y')) {
+                evento.preventDefault();
+                if (tecla === 'y' || evento.shiftKey) refazerApostila(); else desfazerApostila();
+            } else if (evento.key.startsWith('Arrow') || ['Home', 'End', 'PageUp', 'PageDown'].includes(evento.key)) {
+                historicoApostila.grupo = null;
+            }
+        });
+        editor.addEventListener('mousedown', () => { historicoApostila.grupo = null; });
+
+        // Toda edição do usuário passa por aqui antes de mudar o texto; o "Desfazer" do menu de contexto também
+        editor.addEventListener('beforeinput', (evento) => {
+            if (evento.inputType === 'historyUndo' || evento.inputType === 'historyRedo') {
+                evento.preventDefault();
+                if (evento.inputType === 'historyUndo') desfazerApostila(); else refazerApostila();
+                return;
+            }
+            // Digitar sobre uma seleção (um campo pendente, por exemplo) abre um passo novo, que segue com o resto da digitação
+            if (!window.getSelection().isCollapsed) historicoApostila.grupo = null;
+            registrarPassoApostila([editor.id], tipoEdicaoApostila(evento));
+        });
 
         editor.addEventListener('input', () => {
             atualizarCamposPendentes(editor);
@@ -1470,12 +1632,18 @@ function iniciarEditorApostila() {
         });
     });
 
-    // Barra: o mousedown não tira o foco do texto, então o comando vale para a seleção do usuário
+    // Barra: o mousedown não tira o foco do texto, então o comando vale para a seleção do usuário.
+    // Desfazer e Refazer usam o histórico próprio; a formatação entra nele como um passo
     document.querySelectorAll('#apostilaBarra [data-comando]').forEach(botao => {
         botao.addEventListener('mousedown', evento => evento.preventDefault());
         botao.addEventListener('click', () => {
-            restaurarSelecaoApostila();
-            document.execCommand(botao.dataset.comando);
+            const comando = botao.dataset.comando;
+            if (comando === 'undo') return desfazerApostila();
+            if (comando === 'redo') return refazerApostila();
+
+            const editor = restaurarSelecaoApostila();
+            registrarPassoApostila([editor.id]);
+            document.execCommand(comando);
         });
     });
 
