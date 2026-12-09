@@ -2254,7 +2254,7 @@ function hfSerializarNoParaValor(node, isMultiline) {
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
     const tag = node.tagName.toUpperCase();
-    if (tag === 'BR') return isMultiline ? '\n' : ' ';
+    if (tag === 'BR') return '\n';
     if (tag === 'SCRIPT' || tag === 'STYLE') return '';
 
     let inner = '';
@@ -2263,7 +2263,7 @@ function hfSerializarNoParaValor(node, isMultiline) {
         if (idx > 0 && child.nodeType === Node.ELEMENT_NODE) {
             const cTag = child.tagName.toUpperCase();
             if ((cTag === 'DIV' || cTag === 'P' || cTag === 'LI') && inner && !inner.endsWith('\n')) {
-                inner += isMultiline ? '\n' : ' ';
+                inner += '\n';
             }
         }
         inner += parte;
@@ -2333,11 +2333,11 @@ function hfFecharTagsPorLinha(str) {
 
 function hfSanitizarElementoParaValor(el, isMultiline) {
     let val = hfSerializarNoParaValor(el, isMultiline);
+    val = val.replace(/\r\n/g, '\n').replace(/\n+$/, '');
+    val = hfFecharTagsPorLinha(val);
     if (!isMultiline) {
-        val = val.replace(/\r?\n/g, ' ');
-    } else {
-        val = val.replace(/\r\n/g, '\n').replace(/\n+$/, '');
-        val = hfFecharTagsPorLinha(val);
+        // <input type="text"> descarta '\n' em .value; persistimos quebra de linha como <br>
+        val = val.replace(/\n/g, '<br>');
     }
     return val;
 }
@@ -2348,7 +2348,7 @@ function hfValorParaHtmlEditor(val, isMultiline) {
     if (!s) return '';
     let esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     esc = esc.replace(/&lt;(\/?)(b|strong|i|em|u|s)&gt;/gi, (_, sl, tg) => `<${sl}${tg.toLowerCase()}>`);
-    esc = esc.replace(/&lt;br\s*\/?&gt;/gi, isMultiline ? '<br>' : ' ');
+    esc = esc.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
     esc = esc.replace(/&lt;\/span&gt;/gi, '</span>');
     esc = esc.replace(/&lt;span\s+style="([^"]{1,160})"&gt;/gi, (full, st) => {
         const decls = st.split(';').map(x => x.trim()).filter(Boolean);
@@ -2360,9 +2360,7 @@ function hfValorParaHtmlEditor(val, isMultiline) {
         }
         return validas.length ? `<span style="${validas.join('; ')};">` : '';
     });
-    if (isMultiline) {
-        esc = esc.replace(/\r?\n/g, '<br>');
-    }
+    esc = esc.replace(/\r?\n/g, '<br>');
     return esc;
 }
 
@@ -2448,8 +2446,10 @@ function hfAtivarEditorNoCampo(el) {
     });
 
     editorDiv.addEventListener('keydown', (e) => {
-        if (!isMultiline && e.key === 'Enter') {
+        if (e.key === 'Enter' && !isMultiline) {
             e.preventDefault();
+            document.execCommand('insertLineBreak');
+            hfSincronizarEditorParaInput(editorDiv);
         }
     });
 
@@ -2457,17 +2457,17 @@ function hfAtivarEditorNoCampo(el) {
         if (hfTentarColarMultiplasLinhas(e, editorDiv)) {
             return;
         }
-        // Colagem limpa em célula única ou textarea (mantém vermelho/negrito/itálico/sublinhado se vier do SEI)
+        // Colagem limpa em célula única ou textarea (mantém vermelho/negrito/itálico/sublinhado e quebras de linha)
         e.preventDefault();
         const htmlClip = e.clipboardData?.getData('text/html') || '';
         const textClip = e.clipboardData?.getData('text/plain') || '';
         let htmlLimpo = '';
-        if (htmlClip && /<(span|font|b|strong|i|em|u|s|mark)\b/i.test(htmlClip)) {
+        if (htmlClip && /<(span|font|b|strong|i|em|u|s|mark|br|div|p)\b/i.test(htmlClip)) {
             const doc = new DOMParser().parseFromString(htmlClip, 'text/html');
             const valSanitizado = hfSanitizarElementoParaValor(doc.body, isMultiline);
             htmlLimpo = hfValorParaHtmlEditor(valSanitizado, isMultiline);
         } else {
-            htmlLimpo = hfValorParaHtmlEditor(isMultiline ? textClip : textClip.replace(/\r?\n/g, ' '), isMultiline);
+            htmlLimpo = hfValorParaHtmlEditor(textClip, isMultiline);
         }
         document.execCommand('insertHTML', false, htmlLimpo);
         hfSincronizarEditorParaInput(editorDiv);
@@ -2624,13 +2624,10 @@ function hfEditorLimparFormatacao() {
 
     if (temSelParcial) {
         const textoPuro = sel.toString();
-        document.execCommand('insertText', false, isMultiline ? textoPuro : textoPuro.replace(/\r?\n/g, ' '));
+        document.execCommand('insertHTML', false, hfValorParaHtmlEditor(textoPuro, isMultiline));
     } else {
         const textoPuro = editorDiv.innerText || editorDiv.textContent || '';
-        editorDiv.innerHTML = hfValorParaHtmlEditor(
-            isMultiline ? textoPuro.replace(/\r\n/g, '\n') : textoPuro.replace(/\r?\n/g, ' '),
-            isMultiline
-        );
+        editorDiv.innerHTML = hfValorParaHtmlEditor(textoPuro.replace(/\r\n/g, '\n'), isMultiline);
     }
     hfSincronizarEditorParaInput(editorDiv);
     hfAtualizarStatusEditor('Formatação removida.', 'success');
