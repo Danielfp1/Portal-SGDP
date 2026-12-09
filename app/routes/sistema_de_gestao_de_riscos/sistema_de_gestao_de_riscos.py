@@ -33,7 +33,7 @@ def home_page():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_gestao_de_riscos/home/home.html", hide_btn_voltar=True)
+    return render_template("sistema_de_gestao_de_riscos/home/home.html")
 
 
 @sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page")
@@ -56,7 +56,6 @@ def alocar_setores_page():
 
         # Renderiza a página
         return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
-                                hide_btn_voltar=False, 
                                 query=codigo_estabelecimento, 
                                 servidores=servidores, 
                                 setores=setores,
@@ -65,7 +64,6 @@ def alocar_setores_page():
     except Exception as e:
         flash(str(e), "error")
         return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
-                                hide_btn_voltar=False, 
                                 query=codigo_estabelecimento, 
                                 servidores=None, 
                                 setores=None,
@@ -178,7 +176,6 @@ def limpar_setores_page():
 
     # Renderiza a página
     return render_template("sistema_de_gestao_de_riscos/limpar_setores/limpar_setores.html",
-                            hide_btn_voltar=False, 
                             query=codigo_estabelecimento, 
                             setores=setores)
 
@@ -239,7 +236,6 @@ def limpar_setores_page_limpar_setores():
 
         # servidores_editar = importar_servidores_editar_service()
         # return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
-                                    # hide_btn_voltar=False,
                                     # servidor_details=servidor_details,
                                     # setores_escola=setores_escola,
                                     # servidores_editar=servidores_editar)
@@ -247,7 +243,6 @@ def limpar_setores_page_limpar_setores():
     # except Exception as e:
         # flash(str(e), "error")
         # return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
-                                # hide_btn_voltar=False,
                                 # servidor_details=servidor_details,
                                 # setores_escola=setores_escola,
                                 # servidores_editar=servidores_editar)

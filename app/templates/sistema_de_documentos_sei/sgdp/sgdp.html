@@ -233,14 +233,6 @@
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
-    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
-    <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('sistema_de_documentos_sei.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <img src="{{ url_for('static', filename='sistema_de_documentos_sei/sgdp/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-            <span>Voltar</span>
-        </a>
-    </div>
-
     {# Scripts #}
     {% include 'sistema_de_documentos_sei/sgdp/_scripts.html' %}
     

@@ -430,8 +430,7 @@ def consultar_inscricoes_page():
                             nivel_acesso=get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado"),
                             inscricoes=inscricoes_paginated, 
                             pages=pages, 
-                            page=page,
-                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
+                            page=page)
     
     except Exception as e:
 
@@ -614,7 +613,6 @@ def analisar_solicitacoes_page():
                             query=query,
                             pages=solicitacoes_paginated["pages"],
                             page=solicitacoes_paginated["page"],
-                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id),
                             municipios=municipios,
                             disciplinas=disciplinas,
                             status_list=status_list)
@@ -1003,7 +1001,6 @@ def lancar_convocacoes_page():
                             query=query,
                             pages=solicitacoes_paginated["pages"],
                             page=solicitacoes_paginated["page"],
-                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id),
                             status_list=status_list)
     
     except Exception as e:
@@ -1559,8 +1556,7 @@ def retificar_inscricao_page():
     processo_id = request.args.get("processo_id")
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/retificar_inscricao/retificar_inscricao.html",
-                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
+    return render_template("sistema_do_processo_seletivo_simplificado/retificar_inscricao/retificar_inscricao.html")
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao_page_buscar_detalhes_inscricao", methods=["POST"])

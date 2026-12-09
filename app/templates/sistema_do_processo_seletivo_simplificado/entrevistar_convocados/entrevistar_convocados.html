@@ -106,15 +106,6 @@
         </ul>
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
-    
-    {# Botões do final da página. Substitui o botão de voltar original #}
-    <div class="position-relative mt-auto mb-3">
-
-        <a href="{{ url_for('sistema_do_processo_seletivo_simplificado.home_page', processo_id=processo.id) }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-            <span>Voltar</span>
-        </a>
-    </div>
 
     {# Modais #}
     {% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}

@@ -84,7 +84,6 @@ def relatorio_goiasprev():
         "sistema_de_relatorio_goiasprev/relatorio_goiasprev/relatorio_goiasprev.html",
         is_desenvolvedor=is_desenvolvedor,
         cre_usuario=cre_usuario,
-        hide_btn_voltar=True,
     )
 
 

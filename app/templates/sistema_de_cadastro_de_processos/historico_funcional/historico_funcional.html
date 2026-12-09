@@ -780,12 +780,6 @@
     <!-- BARRA DE AÇÕES (RODAPÉ) -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 mb-4 pt-2 border-top">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <a id="btn_voltar_aposentadoria_hf"
-               href="javascript:void(0)"
-               onclick="voltarParaAposentadoriaComLoading(this)"
-               class="btn btn-sm btn-outline-secondary fw-bold px-3 rounded-pill">
-                <i class="bi bi-arrow-left me-1"></i>Voltar
-            </a>
             <a id="btn_voltar_calculo_hf"
                href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo, vinculo_id=vinculo_id) }}"
                onclick="navegarComLoadingHF(this, 'Abrindo Cálculo...')"

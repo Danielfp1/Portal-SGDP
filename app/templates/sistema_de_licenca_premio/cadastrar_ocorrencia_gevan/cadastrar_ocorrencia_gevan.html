@@ -207,12 +207,8 @@
         </table>
     </div>
 
-    <!-- Rodapé: Voltar, páginas e total. Os links levam a busca, os filtros e a ordem adiante -->
+    <!-- Rodapé: páginas e total. Os links levam a busca, os filtros e a ordem adiante -->
     <div class="gefop-rodape">
-        <a href="{{ url_for('sistema_de_licenca_premio.home_page') }}" class="gefop-voltar" id="btn-voltar">
-            <i class="bi bi-arrow-left"></i>Voltar
-        </a>
-
         <nav class="gefop-paginacao" aria-label="Navegação entre páginas">
             {% if paginas > 1 %}
                 {% set url_params = "sort=" ~ sort_column ~ "&order=" ~ sort_order ~ filtros %}

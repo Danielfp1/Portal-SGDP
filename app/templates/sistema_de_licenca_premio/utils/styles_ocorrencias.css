@@ -438,7 +438,7 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 }
 
 /* ==========================================================================
-   Rodapé do quadro: Voltar, páginas e total
+   Rodapé do quadro: páginas no centro e total à direita
    ========================================================================== */
 .gefop-rodape{
 display: grid;
@@ -448,19 +448,8 @@ gap: 14px;
 padding: 18px 6px 4px;
 }
 
-.gefop-voltar{
-justify-self: start;
-display: inline-flex;
-align-items: center;
-gap: 8px;
-font-size: 13px;
-font-weight: 600;
-color: var(--green-dark);
-text-decoration: none;
-}
-.gefop-voltar:hover{ color: var(--approved-text); }
-
 .gefop-paginacao{
+grid-column: 2;
 display: flex;
 align-items: center;
 gap: 6px;

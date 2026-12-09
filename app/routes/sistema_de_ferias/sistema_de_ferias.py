@@ -109,7 +109,6 @@ def processos_sei_page():
             # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
             ordenar=data["ordenar"],
             direcao=data["direcao"],
-            voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
     except Exception as e:
@@ -268,7 +267,6 @@ def consultar_ferias_sei_page():
             # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
             ordenar=data["ordenar"],
             direcao=data["direcao"],
-            voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
     except Exception as e:
@@ -317,9 +315,6 @@ def automacoes_page():
             solicitacoes=data["solicitacoes"],
             referencias=data["referencias"],
             referencia=data["referencia"],
-            voltar_href=url_for("sistema_de_ferias.home_page"),
-            # O Voltar fica na barra de ações da página, junto das automações.
-            hide_btn_voltar=True,
         )
 
     except Exception as e:

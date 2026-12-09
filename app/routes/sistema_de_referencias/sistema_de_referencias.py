@@ -49,7 +49,6 @@ def home_page():
     # Renderiza a página
     return render_template("sistema_de_referencias/home/home.html", 
         referencias=referencias,
-        hide_btn_voltar=True,
         page=page,
         query=query,
         pages=pages)

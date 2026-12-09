@@ -251,7 +251,6 @@ def aposentadoria_page():
     # 3. Pass filters back to template
     return render_template("sistema_de_cadastro_de_processos/home/home.html", 
         processos=processos_data["items"],
-        hide_btn_voltar=True,
         page=page,
         query=query,
         pages=processos_data["pages"],
@@ -1300,8 +1299,7 @@ def gemos_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True
+        tem_processo_novo=tem_processo_novo
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
@@ -1580,8 +1578,7 @@ def suspe_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True
+        tem_processo_novo=tem_processo_novo
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
@@ -1863,8 +1860,7 @@ def set_data_termino_lote_suspe():
 def gefop_page():
     return render_template(
         "sistema_de_cadastro_de_processos/gefop/menu_gefop/menu_gefop.html",
-        title="Menu GEFOP",
-        hide_btn_voltar=True
+        title="Menu GEFOP"
     )
 
 # ======================================================================
@@ -1963,8 +1959,7 @@ def gefop_processos():
         query=query,
         templates=templates_dict,
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar=True
+        tem_processo_novo=tem_processo_novo
     )
 
 
@@ -2551,8 +2546,7 @@ def suap_page():
         parametros_suap=parametros_suap,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True
+        tem_processo_novo=tem_processo_novo
     )
 
 # ==============================================================================

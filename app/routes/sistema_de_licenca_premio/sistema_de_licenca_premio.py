@@ -103,8 +103,7 @@ def modulacao_gemos_page():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def calculo():
     """Página de cálculo da licença prêmio (busca de vínculos por CPF)."""
-    return render_template("sistema_de_licenca_premio/home/calculo.html",
-        hide_btn_voltar=True                       
+    return render_template("sistema_de_licenca_premio/home/calculo.html"
     )
 
 

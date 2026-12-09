@@ -1,4 +1,3 @@
-{% set hide_btn_voltar = True %}
 {% extends 'base/template/template.html' %}
 
 {% block content %}
@@ -687,35 +686,6 @@ body.dark-mode .btn-salvar {
 body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 
 /* =========================================================
-   VOLTAR
-========================================================= */
-.page-footer {
-    display: flex;
-    justify-content: flex-start;
-    padding: 4px 0 20px;
-}
-
-.btn-voltar {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 9px;
-    color: var(--primary);
-    font-size: 13px;
-    font-weight: 600;
-    transition: background .2s ease, transform .2s ease;
-}
-
-.btn-voltar:hover {
-    background: rgba(20, 179, 28, .08);
-    color: var(--primary-dark);
-    transform: translateX(-2px);
-}
-
-.btn-voltar img { width: 20px; height: 20px; }
-
-/* =========================================================
    RESPONSIVIDADE
 ========================================================= */
 @media (max-width: 1200px) {
@@ -1157,16 +1127,6 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 
                 </div>
             </section>
-
-            <!-- =================================================
-                 VOLTAR
-            ================================================== -->
-            <footer class="page-footer">
-                <a href="/sistema_de_ressarcimentos/" class="btn-voltar" id="btn-voltar">
-                    <img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar">
-                    <span>Voltar</span>
-                </a>
-            </footer>
 
         </main>
     </div>

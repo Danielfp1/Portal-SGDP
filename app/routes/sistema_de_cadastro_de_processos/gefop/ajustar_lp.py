@@ -64,8 +64,7 @@ def ajustar_lp():
         mes_padrao=mes_padrao,
         mes=mes,
         ano_padrao=ano_padrao,
-        ano=ano,
-        hide_btn_voltar=True
+        ano=ano
     )
 
 @ajustar_lp_blueprint.route("/ajustar_lp/dados", methods=["GET"])
@@ -417,8 +416,7 @@ def gefop_analisar_acerto():
         query=query,
         templates=templates_dict,
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar=True
+        tem_processo_novo=tem_processo_novo
     )
 
 @ajustar_lp_blueprint.route("/analisar_ocorrencia_gefop", methods=["POST"])
@@ -814,8 +812,7 @@ def gefop_cadastrar_acerto():
         query=query,
         templates=templates_dict,
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar=True
+        tem_processo_novo=tem_processo_novo
     )
 
 CODIGO_OCORRENCIA_CATEGORIA = {
@@ -1481,8 +1478,7 @@ def gefop_lancar_acerto():
         query=query,
         templates=templates_dict,
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar=True
+        tem_processo_novo=tem_processo_novo
     )
 
 @ajustar_lp_blueprint.route("/gefop_lancar_acerto_individual", methods=["POST"])
@@ -2136,8 +2132,7 @@ def gefop_finalizar_ocorrencia_normal():
         query=query,
         templates=templates_dict,
         processos_novos=processos_novos,
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar=True
+        tem_processo_novo=tem_processo_novo
     )
 
 @ajustar_lp_blueprint.route("/gefop_executar_finalizar_ocorrencia_individual", methods=["POST"])
@@ -2425,8 +2420,7 @@ def gefop_finalizar_ocorrencia_mes_seguinte():
         query=query,
         templates=templates_dict,
         processos_novos=processos_novos,
-        tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar=True
+        tem_processo_novo=tem_processo_novo
     )
 
 

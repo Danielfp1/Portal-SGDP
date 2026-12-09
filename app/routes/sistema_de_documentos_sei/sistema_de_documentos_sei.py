@@ -126,7 +126,6 @@ def sgdp_page():
     # 3. Pass filters back to template
     return render_template("sistema_de_documentos_sei/sgdp/sgdp.html", 
         processos=processos_data["items"],
-        hide_btn_voltar=True,
         page=page,
         query=query,
         pages=processos_data["pages"],
@@ -239,7 +238,7 @@ def gerar_documento_page():
             "unidade": request.args.get('unidade', ''),
             "cpf": request.args.get('cpf', '')
         }
-        return render_template("sistema_de_documentos_sei/sgdp/gerar_documento/gerar_documento.html", **dados, hide_btn_voltar=True)
+        return render_template("sistema_de_documentos_sei/sgdp/gerar_documento/gerar_documento.html", **dados)
     
     # Lógica de POST para salvar o documento final (implementar depois)
     return redirect(url_for('sistema_de_documentos_sei.sgdp_page'))
@@ -548,7 +547,6 @@ def geaads_page():
         return render_template(
             "sistema_de_documentos_sei/geaads/geaads.html",
             title="GEAADS — tbETL",
-            hide_btn_voltar=True,
             dados=dados_paginados,
             total=total,
             paginas=paginas,
@@ -720,7 +718,6 @@ def incluir_processo():
         return render_template(
             "sistema_de_documentos_sei/geaads/incluir_processo/incluir_processo.html",
             title="Incluir Processo SEI",
-            hide_btn_voltar=True,
             dados=dados_paginados,
             total=total,
             paginas=paginas,

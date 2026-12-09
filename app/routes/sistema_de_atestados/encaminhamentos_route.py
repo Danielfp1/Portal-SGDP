@@ -57,7 +57,6 @@ def encaminhamento_page():
         return render_template(
             "sistema_de_atestados/encaminhamento/consulta_encaminhamento.html",
             linhas_encaminhamentos=linhas_encaminhamentos,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -113,7 +112,6 @@ def criar_encaminhamento_page():
             return render_template(
                 "sistema_de_atestados/encaminhamento/criar_encaminhamento.html",
                 unidades=unidades,
-                voltar_href=url_for("sistema_de_atestados.encaminhamento_page"),
             )
 
         if request.method == "POST":
@@ -194,7 +192,6 @@ def editar_encaminhamento_page():
                 unidade_responsavel=unidade_responsavel,
                 index_unidade_superior=index_unidade_superior,
                 unidade_superior_editada=unidade_superior_mdl,
-                voltar_href=url_for("sistema_de_atestados.encaminhamento_page"),
             )
 
         if request.method == "POST":
@@ -285,8 +282,7 @@ def encaminhamento_excecao_page():
         
         return render_template(
             "sistema_de_atestados/encaminhamento/consultar_encaminhamento_excecao.html",
-            encaminhamentos=encaminhamentos,
-            voltar_href=url_for("sistema_de_atestados.home_page")
+            encaminhamentos=encaminhamentos
         )
 
     except Exception as e:
@@ -312,8 +308,7 @@ def criar_encaminhamento_excecao_page():
 
             return render_template(
                 "sistema_de_atestados/encaminhamento/criar_encaminhamento_excecao.html",
-                unidades=unidades,
-                voltar_href=url_for("sistema_de_atestados.encaminhamento_excecao_page")
+                unidades=unidades
             )
 
         if request.method == "POST":
@@ -357,7 +352,6 @@ def editar_encaminhamento_excecao_page():
                 "sistema_de_atestados/encaminhamento/editar_encaminhamento_excecao.html",
                 dados=dados,
                 unidades=unidades,
-                voltar_href=url_for("sistema_de_atestados.encaminhamento_excecao_page"),
             )
 
         if request.method == "POST":

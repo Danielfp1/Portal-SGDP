@@ -58,7 +58,6 @@ def home_page():
     # Renderiza a página
     return render_template("sistema_de_acessos/home/home.html", 
         acessos=acessos_paginated["acessos"],
-        hide_btn_voltar=True,
         page=page,
         query=query,
         pages=acessos_paginated["pages"],

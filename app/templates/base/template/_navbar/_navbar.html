@@ -3,14 +3,8 @@
 {# Sistema da página atual, identificado pela URL #}
 {% set sistema_atual_sidebar = sistemas|selectattr('ativo')|first %}
 
-{# Destino do Voltar: o voltar_href da página, senão a home do sistema atual, senão o Início #}
-{% if voltar_href %}
-  {% set url_voltar = voltar_href %}
-{% elif sistema_atual_sidebar and request.path != sistema_atual_sidebar.url %}
-  {% set url_voltar = sistema_atual_sidebar.url %}
-{% elif request.path != url_for('home_page.home') %}
-  {% set url_voltar = url_for('home_page.home') %}
-{% endif %}
+{# No Início o Voltar fica desabilitado: a página anterior a ele é o login #}
+{% set voltar_desabilitado = request.path == url_for('home_page.home') %}
 
 <nav class="sidebar navbar navbar-expand-lg navbar-dark bg-custom-green-grad align-items-start p-0">
   <div class="container-fluid flex-lg-column align-items-lg-start p-0 w-100">
@@ -69,13 +63,15 @@
           <span>Início</span>
       </a>
 
-      <a class="d-flex text-decoration-none align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6 {% if not url_voltar %}opacity-50 pe-none{% endif %}"
+      {# Voltar: mesma função do voltar do navegador (ver _scripts.html) #}
+      <button type="button"
+        class="d-flex border-0 align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6 {% if voltar_desabilitado %}opacity-50 pe-none{% endif %}"
         style="width: 49%; color: white;"
-        {% if url_voltar %}href="{{ url_voltar }}"{% else %}aria-disabled="true"{% endif %}
+        {% if voltar_desabilitado %}disabled{% endif %}
         id="btn-voltar-pagina-navegador">
           <i class="bi bi-arrow-left fs-5 me-2"></i>
           <span>Voltar</span>
-      </a>
+      </button>
     </div>
 
     {# Itens da navbar que só aparecem quando o usuário está logado #}

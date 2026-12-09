@@ -141,15 +141,6 @@
     </div>
 
     
-    
-    {# Botão do final da página. Substitui o botão de voltar original #}
-    <div class="position-relative mt-auto mb-3">
-
-        <a href="{{ url_for('sistema_de_gestao_de_riscos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/editar_servidor/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-            <span>Voltar</span>
-        </a>
-    </div>
 
     {# Scripts #}
     {% include 'sistema_de_gestao_de_riscos/editar_servidor/_scripts.html' %}

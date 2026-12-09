@@ -97,13 +97,6 @@
         </form>
     {% endif %}
 
-    {# Botão de voltar #}
-    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}"
-    class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
-        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-        <span>Voltar</span>
-    </a>
-
     {# Scripts #}
     {% include 'sistema_de_progressao_promove/importar_progressao/_scripts.html' %}
 {% endblock %}

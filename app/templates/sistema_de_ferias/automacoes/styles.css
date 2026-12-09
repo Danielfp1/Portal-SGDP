@@ -221,7 +221,7 @@ font-weight: 600;
 color: var(--text-secondary);
 }
 
-/* Uma fileira na largura toda, em três colunas: o Voltar na primeira e as etapas centralizadas na do meio.
+/* Uma fileira na largura toda, em três colunas: as etapas centralizadas na do meio e a lixeira na última.
    As colunas laterais têm a mesma largura (1fr), então o centro das etapas é o centro da barra. */
 .barra-acoes__botoes{
 display: grid;
@@ -239,18 +239,10 @@ justify-content: center;
 gap: 12px;
 }
 
-/* Lixeira na terceira coluna, encostada na ponta direita, espelhando o Voltar */
+/* Lixeira na terceira coluna, encostada na ponta direita */
 .barra-acoes__lixeira{
 grid-column: 3;
 justify-self: end;
-}
-
-.barra-acoes__voltar,
-.barra-acoes__voltar:hover{
-grid-column: 1;
-justify-self: start;
-color: var(--text-primary);
-text-decoration: none;
 }
 
 /* Verificar assinatura: verde claro, com texto verde escuro para manter o contraste, para se destacar das etapas em azul */

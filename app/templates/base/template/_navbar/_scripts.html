@@ -34,6 +34,29 @@
     }
 
     /*
+    * Volta para a página anterior, como o voltar do navegador. A Navigation API anda só no histórico da página
+    * principal: o history.back() voltaria antes os iframes de PDF que trocam de src, e o clique pareceria não fazer nada.
+    */
+    function voltarPagina() {
+        if (window.navigation) {
+            if (navigation.canGoBack) navigation.back();
+            return;
+        }
+        history.back();
+    }
+
+    /*
+    * Desabilita o Voltar quando não há página anterior no histórico.
+    */
+    function atualizarBotaoVoltar() {
+        if (!window.navigation || navigation.canGoBack) return;
+
+        const botao = document.getElementById('btn-voltar-pagina-navegador');
+        botao.disabled = true;
+        botao.classList.add('opacity-50', 'pe-none');
+    }
+
+    /*
     * Rola a lista de sistemas até a página ou o sistema atual, se estiver fora da área visível (só no desktop).
     */
     function rolarAteSistemaAtivo() {
@@ -49,9 +72,11 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         atualizarBotaoFixar();
+        atualizarBotaoVoltar();
         rolarAteSistemaAtivo();
 
         document.getElementById('btn-fixar-sidebar').addEventListener('click', alternarFixacaoSidebar);
         document.getElementById('btn-mostrar-sidebar').addEventListener('click', alternarFixacaoSidebar);
+        document.getElementById('btn-voltar-pagina-navegador').addEventListener('click', voltarPagina);
     });
 </script>

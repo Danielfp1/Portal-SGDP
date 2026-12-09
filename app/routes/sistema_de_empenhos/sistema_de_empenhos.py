@@ -35,7 +35,7 @@ def home_page():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_empenhos/home/home.html", hide_btn_voltar=True)
+    return render_template("sistema_de_empenhos/home/home.html")
 
 
 @sistema_de_empenhos_blueprint.route("/buscar_empenhos")
