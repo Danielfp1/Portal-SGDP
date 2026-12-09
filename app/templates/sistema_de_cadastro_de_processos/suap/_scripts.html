@@ -387,8 +387,9 @@ function abrirModalAssinatura() {
 }
 
 // FUNÇÃO DE AUTOMAÇÃO ATUALIZADA (Individual com auto-recuperação de login)
-// `extras` vai junto no corpo do POST (a apostila editada do retificado). Devolve true se o processo foi concluído
-async function executarAutomacao(botao, rota, nomeAutomacao, extras = {}) {
+// `extras` vai junto no corpo do POST (a apostila editada do retificado). Com `assinaturas` já escolhidas
+// (o retificado pede antes do editor), o modal de Assinatura não abre de novo. Devolve true se o processo foi concluído
+async function executarAutomacao(botao, rota, nomeAutomacao, extras = {}, assinaturas = null) {
     const processo = botao.getAttribute('data-processo');
     const cpf = botao.dataset.cpf;
     const vinculo = botao.dataset.vinculo;
@@ -399,7 +400,7 @@ async function executarAutomacao(botao, rota, nomeAutomacao, extras = {}) {
     if (!loginOk) return false;
 
     // 2. Abre Modal de Assinatura
-    const dadosAssinatura = await abrirModalAssinatura();
+    const dadosAssinatura = assinaturas || await abrirModalAssinatura();
     if (!dadosAssinatura) return false;
 
     let processando = true;
@@ -835,37 +836,47 @@ const cacheReferenciasSei = new Map();
 // Documentos de cada processo (a Promise da consulta), buscados só quando o usuário abre a lista
 const cacheDocumentosProcessoSei = new Map();
 
-// Texto editado de cada processo: se a automação falhar ou o usuário cancelar, o editor reabre com ele
+// Texto editado de cada processo ({ secoes, assinante }): se a automação falhar ou o usuário cancelar, o editor reabre com ele
 const rascunhosApostila = new Map();
 
-// Modal aberto: processo, seções do modelo, última seleção dentro de um editor e a lista de documentos carregada
-const editorApostila = { processo: null, modelo: null, selecao: null, documentos: [] };
+// Modal aberto: processo, assinante, seções do modelo, última seleção dentro de um editor e a lista de documentos carregada
+const editorApostila = { processo: null, assinante: null, modelo: null, selecao: null, documentos: [] };
 
 /* ---------------------------------------------------------------------------
  *  UI: modal do editor
  * ------------------------------------------------------------------------- */
 
 /**
- * Botão retificado da linha: abre o editor da apostila e, se o usuário continuar, roda a automação com o texto editado
+ * Botão retificado da linha: pede a Assinatura, abre o editor da apostila com o assinante escolhido e, se o
+ * usuário continuar, roda a automação com o texto editado (o modal de Assinatura não abre de novo)
  */
 async function executarAutomacaoRetificada(botao) {
-    const escolha = await abrirModalApostilaRetificada(botao);
+    // O editor só abre depois que o modal de Assinatura termina de fechar, para os dois não se cruzarem na animação
+    const assinaturaFechada = aguardarModalFechado('modalAssinatura');
+    const dadosAssinatura = await abrirModalAssinatura();
+    if (!dadosAssinatura) return;
+    await assinaturaFechada;
+
+    const escolha = await abrirModalApostilaRetificada(botao, dadosAssinatura.sgdp);
     if (!escolha) return;
 
-    const concluido = await executarAutomacao(botao, ROTAS_APOSTILA.automacao, 'Apostilamento Retificado', { apostila: escolha.apostila });
+    const concluido = await executarAutomacao(botao, ROTAS_APOSTILA.automacao, 'Apostilamento Retificado', { apostila: escolha.apostila }, dadosAssinatura);
     if (concluido) rascunhosApostila.delete(botao.dataset.processo);
 }
 
 /**
- * Abre o editor com o modelo preenchido, ou com o rascunho do processo. Resolve { apostila } ao continuar
- * (apostila null quando ela já está no SEI e não será gerada) ou null se o usuário cancelar
+ * Abre o editor com o modelo preenchido (o rodapé com o `assinante` do modal de Assinatura), ou com o rascunho do
+ * processo. Resolve { apostila } ao continuar (apostila null quando ela já está no SEI e não será gerada) ou null
+ * se o usuário cancelar
  */
-async function abrirModalApostilaRetificada(botao) {
+async function abrirModalApostilaRetificada(botao, assinante) {
     const dados = {
         processo: botao.dataset.processo,
         cpf: botao.dataset.cpf,
         vinculo: botao.dataset.vinculo,
-        nome: botao.dataset.nome
+        nome: botao.dataset.nome,
+        nome_sgdp: assinante.nome,
+        cargo_sgdp: assinante.cargo
     };
 
     travarPagina();
@@ -878,9 +889,17 @@ async function abrirModalApostilaRetificada(botao) {
     }
 
     const existente = Boolean(resultado.apostila_existente);
-    const rascunho = existente ? null : rascunhosApostila.get(dados.processo);
+    const chaveAssinante = `${assinante.nome}\n${assinante.cargo}`;
+    const salvo = existente ? null : rascunhosApostila.get(dados.processo);
+
+    // Rascunho de outro assinante: o texto editado fica e o rodapé passa a ser o do assinante escolhido agora
+    let rascunho = null;
+    if (salvo) {
+        rascunho = salvo.assinante === chaveAssinante ? salvo.secoes : { ...salvo.secoes, rodape: resultado.secoes.rodape };
+    }
 
     editorApostila.processo = dados.processo;
+    editorApostila.assinante = chaveAssinante;
     editorApostila.modelo = resultado.secoes;
     editorApostila.selecao = null;
     editorApostila.documentos = [];
@@ -1240,7 +1259,7 @@ function guardarRascunhoApostila() {
     const editado = Object.keys(SECOES_EDITOR_APOSTILA).some(chave => atual[chave] !== normalizar(editorApostila.modelo[chave]));
 
     if (editado) {
-        rascunhosApostila.set(editorApostila.processo, atual);
+        rascunhosApostila.set(editorApostila.processo, { secoes: atual, assinante: editorApostila.assinante });
     } else {
         rascunhosApostila.delete(editorApostila.processo);
     }
@@ -1296,6 +1315,15 @@ function exportarApostila() {
     return Object.fromEntries(
         Object.entries(SECOES_EDITOR_APOSTILA).map(([chave, id]) => [chave, exportarSecaoApostila(id)])
     );
+}
+
+/**
+ * Promise que resolve quando o modal termina de fechar; chame antes de abrir o modal
+ */
+function aguardarModalFechado(id) {
+    return new Promise(resolve => {
+        document.getElementById(id).addEventListener('hidden.bs.modal', () => resolve(), { once: true });
+    });
 }
 
 /**

@@ -2632,7 +2632,8 @@ def automacao_apostilamento_retificado():
 def modelo_apostila_retificada_suap():
     """
     Modelo da apostila retificada (apostila_suap.html, em Z:) preenchido com os dados da linha da tela e o
-    assinante salvo no modal de Assinatura. Diz também se a apostila do processo já está no SEI.
+    assinante escolhido no modal de Assinatura, que a tela abre antes do editor (sem ele, vale o salvo).
+    Diz também se a apostila do processo já está no SEI.
     """
     try:
         data = request.get_json() or {}
@@ -2640,14 +2641,20 @@ def modelo_apostila_retificada_suap():
         if not processo:
             return jsonify({"status": "error", "message": "Processo não informado."}), 400
 
-        parametros = _carregar_parametros_suap()
+        nome_sgdp = str(data.get("nome_sgdp") or "").strip()
+        cargo_sgdp = str(data.get("cargo_sgdp") or "").strip()
+        if not nome_sgdp or not cargo_sgdp:
+            parametros = _carregar_parametros_suap()
+            nome_sgdp = nome_sgdp or parametros.get("nomeSGDP")
+            cargo_sgdp = cargo_sgdp or parametros.get("cargoSGDP")
+
         secoes = montar_modelo_apostila_retificada(
             processo=processo,
             cpf=data.get("cpf"),
             vinculo=data.get("vinculo"),
             nome_servidor=data.get("nome"),
-            nome_sgdp=parametros.get("nomeSGDP"),
-            cargo_sgdp=parametros.get("cargoSGDP")
+            nome_sgdp=nome_sgdp,
+            cargo_sgdp=cargo_sgdp
         )
 
         return jsonify({"status": "success", "secoes": secoes, "apostila_existente": apostila_ja_gerada(processo)}), 200
