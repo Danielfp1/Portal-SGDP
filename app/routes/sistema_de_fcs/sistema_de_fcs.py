@@ -9,6 +9,7 @@ from datetime import date,datetime
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 
 # Imports locais
+from app.services.sistema_de_fcs.atualizar_tabelas_service import atualizar_tipadas
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.scripts.monitoramento_fcs.bots.processar_ocorrencias import processar_lote
@@ -397,6 +398,9 @@ def atualizar_tabela(tabela_id):
         elif data.get("tabela") == "Tabela Base":
             # rota que lê o excel e processa os lotes
             return redirect(url_for("sistema_de_fcs_e_grat.atualizar_base_por_lote"))
+
+        elif data.get("tabela") == "Tabela Tipada":
+            atualizar_tipadas()
         
         else:
             flash("Atualização realizada com sucesso!", "success")
