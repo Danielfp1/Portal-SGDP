@@ -7,11 +7,13 @@
    ROOT
 ===================================================== */
 :root {
-    --sidebar-width: 290px;
-
     --primary: #14b31c;
     --primary-dark: #0c832a;
 
+    --success: #16a34a;
+    --warning: #f59e0b;
+    --danger: #dc2626;
+    --info: #2563eb;
 
     --background: #f5f7fb;
     --surface: #ffffff;
@@ -93,28 +95,6 @@ a { text-decoration: none; }
     background: var(--step-bg);
     border-radius: 6px;
     padding: 3px 7px;
-}
-
-.wrapper{
-    display:flex;
-    min-height:100vh;
-}
-
-
-
-
-
-
-
-
-/* =====================================================
-   CONTENT
-===================================================== */
-
-.content{
-    flex:1;
-    display:flex;
-    flex-direction:column;
 }
 
 /* =====================================================
@@ -1036,13 +1016,8 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
 /* =====================================================
    RESPONSIVO
 ===================================================== */
-
-@media(max-width:991px){
-
-    .wrapper{
-        flex-direction:column;
-    }
-
+@media (max-width: 991px) {
+    .wrapper { flex-direction: column; }
 }
 
 @media (max-width: 768px) {
@@ -1062,9 +1037,9 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
 
 <div class="wrapper">
 
-    <div class="wrapper">
-        <!-- CONTENT -->
-        <main class="content">
+    <!-- CONTENT -->
+    <div class="content">
+        <main class="main">
 
             <!-- =====================================================
                  HERO EXECUTIVO

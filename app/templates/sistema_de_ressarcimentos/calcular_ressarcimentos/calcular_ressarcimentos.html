@@ -4,13 +4,10 @@
 {% block content %}
 
 <style>
-
-    /* =========================================================
-       VARIÁVEIS
-    ========================================================= */
-
-    :root {
-
+/* =========================================================
+   VARIÁVEIS
+========================================================= */
+:root {
     --primary: #14b31c;
     --primary-dark: #0c832a;
     --primary-light: #e8f5e9;
@@ -102,22 +99,15 @@ a { text-decoration: none; }
     min-height: 100vh;
 }
 
-
-
-    /* =========================================================
-       CONTENT
-    ========================================================= */
-
-    .content {
-
-        flex: 1;
-
-        min-width: 0;
-
-        display: flex;
-
-        flex-direction: column;
-    }
+/* =========================================================
+   CONTENT / MAIN
+========================================================= */
+.content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
 
 .main {
     width: 100%;
@@ -725,35 +715,18 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 
 .btn-voltar img { width: 20px; height: 20px; }
 
-    /* =========================================================
-       RESPONSIVIDADE
-    ========================================================= */
+/* =========================================================
+   RESPONSIVIDADE
+========================================================= */
+@media (max-width: 1200px) {
+    .main { padding: 22px; }
+    .hero-calculo h2 { font-size: 28px; }
+}
 
-    @media (max-width: 1200px) {
+@media (max-width: 992px) {
+    .ressarcimento-wrapper { flex-direction: column; }
 
-        .main {
-            padding: 22px;
-        }
-
-
-        .hero-calculo h2 {
-            font-size: 28px;
-        }
-    }
-
-
-    @media (max-width: 992px) {
-
-        .ressarcimento-wrapper {
-
-            flex-direction: column;
-        }
-
-
-        .hero-calculo-content {
-
-            padding: 24px;
-        }
+    .hero-calculo-content { padding: 24px; }
 
     .valores-acoes { align-items: flex-start; flex-direction: column; }
     .valores-acoes-esquerda,
@@ -779,27 +752,11 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
     .cr-acoes-rotulo { width: 100%; }
 }
 
-    @media (max-width: 576px) {
-
-        .main {
-            padding: 12px;
-        }
-
-
-        .hero-calculo {
-
-            border-radius: 15px;
-        }
-
-
-        .hero-calculo-content {
-            padding: 20px;
-        }
-
-
-        .hero-calculo h2 {
-            font-size: 22px;
-        }
+@media (max-width: 576px) {
+    .main { padding: 12px; }
+    .hero-calculo { border-radius: 15px; }
+    .hero-calculo-content { padding: 20px; }
+    .hero-calculo h2 { font-size: 22px; }
 
     .sgdp-card { border-radius: 14px; }
     .sgdp-card-body { padding: 15px; }
@@ -871,7 +828,6 @@ body.dark-mode .modal-alerta-botao { background: #34b314; color: #0f172a; }
 <!-- =========================================================
      LAYOUT PRINCIPAL
 ========================================================= -->
-
 <div class="ressarcimento-wrapper">
 
     <div class="content">

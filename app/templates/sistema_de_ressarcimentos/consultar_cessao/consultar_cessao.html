@@ -4,17 +4,26 @@
 
 {% block content %}
 
+{# Link de paginação preservando os filtros atuais #}
+{% macro url_pagina(p) -%}
+    {{ url_for(
+        'sistema_de_ressarcimentos.consultar_cessoes_page',
+        page=p,
+        opcao_meses=request.args.get('opcao_meses', 0),
+        opcao_anos=request.args.get('opcao_anos', 0),
+        query=request.args.get('query', '')
+    ) }}
+{%- endmacro %}
+
+{# Mostra o texto em maiúsculas somente na tela #}
+{% macro texto_orgao(valor) -%}
+    {{ (valor or '-')|string|trim|upper }}
+{%- endmacro %}
 
 <div class="wrapper">
 
-    <!-- =====================================================
-         CONTENT
-    ====================================================== -->
-
-    <main class="content">
-
-        <main class="main">
-
+    <main class="content cs-page">
+        <div class="main">
 
             <!-- =================================================
                  HERO
