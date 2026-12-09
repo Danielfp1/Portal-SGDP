@@ -11,6 +11,18 @@
         color: #fff !important;
         border-color: #0d6efd !important;
     }
+    tr.row-bloqueado,
+    tr.row-bloqueado > td,
+    tr.row-bloqueado > th {
+        background-color: #ffe5e5 !important;
+    }
+    tr.row-bloqueado > td:first-child {
+        border-left: 4px solid #dc3545 !important;
+    }
+    .table-hover tr.row-bloqueado:hover > td,
+    .table-hover tr.row-bloqueado:hover > th {
+        background-color: #ffd6d6 !important;
+    }
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO GEFOP - LANÇAR ACERTO</h1>
@@ -67,6 +79,10 @@
                                     <i class="bi bi-arrow-bar-up fs-6 me-1"></i>Bônus
                                 </button>
 
+                                <button type="button" class="btn btn-danger ms-2 text-nowrap fw-bold shadow-sm" id="btnVerificarBloqueioLote" title="Verificar bloqueio de pagamento em lote no RHNet" onclick="verificarBloqueioLote(this)">
+                                    <i class="bi bi-shield-lock-fill fs-6 me-1"></i>Verificar Bloqueio
+                                </button>
+
                                 {% if tem_processo_novo %}
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
                                     <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
@@ -105,14 +121,20 @@
                         </thead>
                         <tbody>
                             {% for p in processos if p.status in ['calculado', 'lancado_rhnet', 'lançado_rhnet'] %}
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}">
+                            {% set is_bloqueado = (p.situacao_pagamento | default('', true) | string | trim | lower) == 'bloqueado' %}
+                            <tr data-superintendente-id="{{ p.superintendente_id }}" class="{% if is_bloqueado %}row-bloqueado{% elif p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% endif %}">
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}" {% if p.status_lancamento == 'lançado_rhnet' %}disabled{% endif %}>
                                 </td>
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
-                                    <div class="fw-bold">{{ p.servidor_nome }}</div>
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <span class="fw-bold">{{ p.servidor_nome }}</span>
+                                        <span class="badge bg-danger text-white badge-bloqueado {% if not is_bloqueado %}d-none{% endif %}" title="Folha / Pagamento Bloqueado no RHNet">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>Bloqueado
+                                        </span>
+                                    </div>
                                     <small class="text-muted">{{ p.servidor_cpf }}</small>
                                 </td>
                                 <td>
@@ -276,6 +298,21 @@
                                                 referencia: '{{ p.referencia }}'
                                             }, this)">
                                             <i class="bi bi-eye"></i>
+                                        </button>
+
+                                        <button type="button"
+                                            class="btn btn-sm {% if is_bloqueado %}btn-danger{% else %}btn-outline-danger{% endif %} py-0 shadow-sm btn-verificar-bloqueio"
+                                            title="{% if is_bloqueado %}Situação de Pagamento: Bloqueado{% else %}Verificar Bloqueio de Pagamento no RHNet{% endif %}"
+                                            onclick="verificarBloqueioIndividual({
+                                                superintendente_id: '{{ p.superintendente_id }}',
+                                                processo: '{{ p.processo }}',
+                                                servidor_nome: '{{ p.servidor_nome }}',
+                                                servidor_cpf: '{{ p.servidor_cpf }}',
+                                                vinculo: '{{ p.vinculo }}',
+                                                vinculo_id: '{{ p.vinculo_id if p.vinculo_id is defined else p.vinculo }}',
+                                                referencia: '{{ p.referencia }}'
+                                            }, this)">
+                                            <i class="bi bi-shield-lock-fill"></i>
                                         </button>
                                     </div>
                                 </td>

@@ -1,57 +1,60 @@
+<!-- =====================================================
+     MODAL: VISUALIZAR / EDITAR CONSULTA
+     IDs, names, data-edit, data-field e classes originais preservados.
+     Classes novas são complementares (prefixo vc-).
+     Estilos escopados em #modalVisualizarConsulta.
+===================================================== -->
 <div class="modal fade"
      id="modalVisualizarConsulta"
      tabindex="-1"
+     aria-labelledby="modalVisualizarConsultaLabel"
      aria-hidden="true">
 
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content res-card">
 
-
-            <!-- HEADER -->
+            <!-- ================= HEADER ================= -->
             <div class="modal-header">
-
                 <div class="cabecalho-cessao">
-                    <h5 class="modal-title fw-bold mb-1 titulo-cessao">
+                    <div class="vc-header-icon" aria-hidden="true">
                         <i class="bi bi-person-vcard"></i>
-                        Dados da Cessão
-                    </h5>
+                    </div>
 
-                    <small class="text-muted">
-                        Consulta detalhada do servidor
-                    </small>
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title fw-bold mb-1 titulo-cessao" id="modalVisualizarConsultaLabel">
+                            Dados da Cessão
+                        </h5>
+                        <small class="text-muted">Consulta detalhada do servidor</small>
+                    </div>
+
+                    <span class="vc-modo-edicao" aria-hidden="true">
+                        <i class="bi bi-pencil-square"></i> Modo edição
+                    </span>
+
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-                <!-- <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal">
-                </button> -->
-
             </div>
 
-
-
-            <!-- BODY -->
+            <!-- ================= BODY ================= -->
             <div class="modal-body">
 
-                <!-- ================= SERVIDOR ================= -->
-
+                <!-- ========== 01 · SERVIDOR ========== -->
                 <div class="modal-section">
-
                     <div class="modal-section-title">
+                        <span class="vc-step">01</span>
                         <i class="bi bi-person-circle"></i>
-                        DADOS DO SERVIDOR
+                        Dados do servidor
                     </div>
 
                     <div class="row g-3">
-
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <div class="info-caixa">
                                 <span>CPF</span>
-                                <strong id="modalCpf"> - </strong>
+                                <strong id="modalCpf" class="vc-mono"> - </strong>
                             </div>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-5">
                             <div class="info-caixa">
                                 <span>Nome Completo</span>
                                 <strong id="modalNome"> - </strong>
@@ -64,15 +67,13 @@
                                 <strong id="modalVinculo"> - </strong>
                             </div>
                         </div>
+
                         <div class="col-md-2">
                             <div class="info-caixa">
                                 <span>Tipo de Cessão</span>
-                                <strong id="modalTipoCessao"
-                                        class="res-badge success">
-                                </strong>
+                                <strong id="modalTipoCessao" class="res-badge success"></strong>
                             </div>
                         </div>
-
 
                         <div class="col-md-6">
                             <div class="info-caixa">
@@ -87,104 +88,70 @@
                                 <strong id="modalLotacaoOrigem"> - </strong>
                             </div>
                         </div>
-
                     </div>
                 </div>
 
-
-                <!-- ================= CESSÃO ================= -->
-
+                <!-- ========== 02 · CESSÃO ========== -->
                 <div class="modal-section">
-
                     <div class="modal-section-title">
+                        <span class="vc-step">02</span>
                         <i class="bi bi-arrow-left-right"></i>
-                        DADOS DA CESSÃO
+                        Dados da cessão
                     </div>
 
                     <div class="row g-3">
-
-                        <!-- Número Processo -->
                         <div class="col-md-3">
                             <div class="info-caixa">
                                 <span>Número Processo</span>
-
-                                <strong id="modalNumProcesso">
-                                    -
-                                </strong>
-
+                                <strong id="modalNumProcesso" class="vc-mono"> - </strong>
                                 <input type="text"
-                                    id="editNumProcesso"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="processo_cessao">
+                                       id="editNumProcesso"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="processo_cessao">
                             </div>
                         </div>
 
-
-                        <!-- Modalidade -->
                         <div class="col-md-3">
                             <div class="info-caixa">
-
                                 <span>Modalidade Pagamento</span>
-
-                                <strong id="modalModalidade">
-                                    -
-                                </strong>
-
+                                <strong id="modalModalidade"> - </strong>
                                 <select id="editModalModalidade"
                                         class="form-select form-select-sm d-none"
                                         data-edit="true"
                                         data-field="onus">
-
                                     <option value="">Selecione</option>
-                                    <option value="RESSARCIMENTO">
-                                        RESSARCIMENTO
-                                    </option>
-                                    <option value="REQUISITANTE">
-                                        REQUISITANTE
-                                    </option>
-
+                                    <option value="RESSARCIMENTO">RESSARCIMENTO</option>
+                                    <option value="REQUISITANTE">REQUISITANTE</option>
+                                    <option value="COM ÔNUS SEDUC">COM ÔNUS SEDUC</option>
                                 </select>
-
                             </div>
                         </div>
 
-
-                        <!-- Vínculo Cessão -->
                         <div class="col-md-3">
                             <div class="info-caixa">
-
                                 <span>Vínculo Cessão</span>
-
-                                <strong id="modalVinculoCessao">
-                                    -
-                                </strong>
-
+                                <strong id="modalVinculoCessao"> - </strong>
                                 <input type="text"
-                                    id="editVinculoCessao"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="vinculo">
-
+                                       id="editVinculoCessao"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="vinculo">
                             </div>
                         </div>
+
                         <div class="col-md-3">
                             <div class="info-caixa">
-
                                 <span>Processo Ressarcimento</span>
-
-                                <strong id="modalProcessoRessarcimento"> - </strong>
+                                <strong id="modalProcessoRessarcimento" class="vc-mono"> - </strong>
                                 <input type="text"
-                                        id="editNumProcessoRessarcimento"
-                                        class="form-control form-control-sm d-none"
-                                        data-edit="true"
-                                        data-field="processo_ressarcimento">
-
+                                       id="editNumProcessoRessarcimento"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="processo_ressarcimento">
                             </div>
                         </div>
 
-
-                        <!-- Requisitante -->
                         <div class="col-md-6">
                             <div class="info-caixa">
                                 <span>Requisitante</span>
@@ -192,8 +159,6 @@
                             </div>
                         </div>
 
-
-                        <!-- Cedente -->
                         <div class="col-md-6">
                             <div class="info-caixa">
                                 <span>Cedente</span>
@@ -201,660 +166,734 @@
                             </div>
                         </div>
 
-
-                        <!-- Cargo -->
                         <div class="col-md-6">
                             <div class="info-caixa">
-
                                 <span>Cargo da Cessão</span>
-
-                                <strong id="modalCargoCessao">
-                                    -
-                                </strong>
-
+                                <strong id="modalCargoCessao"> - </strong>
                                 <input type="text"
-                                    id="editCargoCessao"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="cargo_cadastro">
-
+                                       id="editCargoCessao"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="cargo_cadastro">
                             </div>
                         </div>
 
-
-                        <!-- Lotação -->
                         <div class="col-md-6">
                             <div class="info-caixa">
-
                                 <span>Lotação da Cessão</span>
-
-                                <strong id="modalLotacaoCessao">
-                                    -
-                                </strong>
-
+                                <strong id="modalLotacaoCessao"> - </strong>
                                 <input type="text"
-                                    id="editLotacaoCessao"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="lotacao_cadastro">
-
+                                       id="editLotacaoCessao"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="lotacao_cadastro">
                             </div>
                         </div>
+                    </div>
 
-
-                        <!-- Data Início -->
-                        <div class="col-md-6">
-                            <div class="info-caixa">
-                                <span>Data Início</span>
-                                <strong id="modalDataInicio"> - </strong>
+                    <!-- Período -->
+                    <div class="vc-periodo">
+                        <div class="vc-periodo-label">
+                            <i class="bi bi-calendar-range me-2"></i>Período da cessão
+                        </div>
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-5">
+                                <div class="info-caixa">
+                                    <span>Data Início</span>
+                                    <strong id="modalDataInicio" class="vc-mono"> - </strong>
+                                </div>
+                            </div>
+                            <div class="col-md-2 text-center d-none d-md-block">
+                                <i class="bi bi-arrow-right vc-periodo-seta"></i>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="info-caixa">
+                                    <span>Data Fim</span>
+                                    <strong id="modalDataFim" class="vc-mono"> - </strong>
+                                </div>
                             </div>
                         </div>
-
-
-                        <!-- Data Fim -->
-                        <div class="col-md-6">
-                            <div class="info-caixa">
-                                <span>Data Fim</span>
-                                <strong id="modalDataFim"> - </strong>
-                            </div>
-                        </div>
-
                     </div>
                 </div>
 
-
-                <!-- ================= ATO ================= -->
-
+                <!-- ========== 03 · ATO ADMINISTRATIVO + DIÁRIO OFICIAL ========== -->
                 <div class="modal-section">
-
                     <div class="modal-section-title">
+                        <span class="vc-step">03</span>
                         <i class="bi bi-file-earmark-text"></i>
-                        ATO ADMINISTRATIVO
+                        Ato administrativo
                     </div>
 
-                    <div class="row g-3">
-
-                        <!-- Tipo Ato -->
+                    <div class="vc-subtitulo">Ato</div>
+                    <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <div class="info-caixa">
-
                                 <span>Tipo do Ato</span>
-
-                                <strong id="modalTipoAto">
-                                    -
-                                </strong>
-
+                                <strong id="modalTipoAto"> - </strong>
+                                <!-- ATENÇÃO: este select usa o mesmo id do <strong> acima (id duplicado no original). -->
                                 <select id="modalTipoAto"
                                         class="form-select form-select-sm d-none"
                                         data-edit="true"
                                         data-field="ato">
-
-                                    <option value="">Selecione</option>
-                                    <option value="DECRETO">DECRETO</option>
-                                    <option value="OFÍCIO">OFÍCIO</option>
-                                    <option value="PORTARIA">PORTARIA</option>
-
-                                </select>
-
-                            </div>
-                        </div>
-
-
-                        <!-- Número -->
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-
-                                <span>Número</span>
-
-                                <strong id="modalNumeroAto">
-                                    -
-                                </strong>
-
-                                <input type="text"
-                                    id="editNumeroAto"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="ato_numero">
-
-                            </div>
-                        </div>
-
-
-                        <!-- Data -->
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-
-                                <span>Data Documento</span>
-
-                                <strong id="modalDataAto">
-                                    -
-                                </strong>
-
-                                <input type="date"
-                                    id="editDataAto"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="ato_data">
-
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-
-                <!-- ================= ATO DE RETORNO ================= -->
-                <div class="modal-section">
-
-                    <div class="modal-section-title">
-                        <i class="bi bi-arrow-return-left"></i>
-                        ATO DE RETORNO ADMINISTRATIVO
-                    </div>
-
-                    <div class="row g-3">
-
-                        <!-- Tipo do Ato de Retorno -->
-                        <div class="col-md-3">
-                            <div class="info-caixa">
-
-                                <span>Tipo do Ato</span>
-
-                                <strong id="modalTipoAtoRetorno">-</strong>
-
-                                <select
-                                    id="editTipoAtoRetorno"
-                                    name="ato_retorno"
-                                    class="form-select form-select-sm d-none"
-                                    data-edit="true"
-                                    data-field="ato_retorno">
-
                                     <option value="">Selecione</option>
                                     <option value="DECRETO">DECRETO</option>
                                     <option value="OFÍCIO">OFÍCIO</option>
                                     <option value="PORTARIA">PORTARIA</option>
                                     <option value="DESPACHO">DESPACHO</option>
-
                                 </select>
-
                             </div>
                         </div>
 
-                        <!-- Número do Ato -->
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="info-caixa">
+                                <span>Número</span>
+                                <strong id="modalNumeroAto" class="vc-mono"> - </strong>
+                                <input type="text"
+                                       id="editNumeroAto"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="ato_numero">
+                            </div>
+                        </div>
 
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Data Documento</span>
+                                <strong id="modalDataAto" class="vc-mono"> - </strong>
+                                <input type="date"
+                                       id="editDataAto"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="ato_data">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vc-subtitulo">Diário oficial</div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Tipo da Publicação</span>
+                                <strong id="modalTipoPublicacao">-</strong>
+                                <select id="editTipoPublicacao"
+                                        name="tipo_publicacao_cadastro"
+                                        class="form-select form-select-sm d-none"
+                                        data-edit="true"
+                                        data-field="tipo_publicacao_cadastro">
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
+                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">DIÁRIO OFICIAL SUPLEMENTO</option>
+                                    <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Número do Diário Oficial</span>
+                                <strong id="modalNumeroDiario" class="vc-mono">-</strong>
+                                <input type="text"
+                                       id="editNumeroDiario"
+                                       name="numero_diario_oficial"
+                                       maxlength="50"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="numero_diario_oficial"
+                                       placeholder="Informe o número do diário">
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Data da Publicação</span>
+                                <strong id="modalDataDiario" class="vc-mono">-</strong>
+                                <input type="date"
+                                       id="editDataDiario"
+                                       name="data_diario_oficial"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_diario_oficial">
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div class="info-caixa vc-observacao">
+                                <span>Observação</span>
+                                <strong id="modalObservacao">-</strong>
+                                <textarea id="editObservacao"
+                                          name="observacao_diario_oficial"
+                                          class="form-control form-control-sm d-none"
+                                          rows="3"
+                                          maxlength="5000"
+                                          data-edit="true"
+                                          data-field="observacao_diario_oficial"
+                                          placeholder="Digite uma observação sobre a publicação..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 04 · CASA CIVIL ========== -->
+                <div class="modal-section">
+                    <div class="modal-section-title">
+                        <span class="vc-step">04</span>
+                        <i class="bi bi-building"></i>
+                        Casa civil
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="info-caixa">
+                                <span>Número Ofício Casa Civil</span>
+                                <strong id="modalNumCasaCivil" class="vc-mono"> - </strong>
+                                <input type="text"
+                                       id="editNumCasaCivil"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="numero_casa_civil">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="info-caixa">
+                                <span>Data Ofício</span>
+                                <strong id="modalDataCasaCivil" class="vc-mono"> - </strong>
+                                <input type="date"
+                                       id="editDataCasaCivil"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_casa_civil">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 05 · ATO DE RETORNO ========== -->
+                <div class="modal-section mb-0">
+                    <div class="modal-section-title">
+                        <span class="vc-step">05</span>
+                        <i class="bi bi-arrow-return-left"></i>
+                        Ato de retorno administrativo
+                    </div>
+
+                    <div class="vc-subtitulo">Ato</div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-2">
+                            <div class="info-caixa">
+                                <span>Tipo do Ato</span>
+                                <strong id="modalTipoAtoRetorno">-</strong>
+                                <select id="editTipoAtoRetorno"
+                                        name="ato_retorno"
+                                        class="form-select form-select-sm d-none"
+                                        data-edit="true"
+                                        data-field="ato_retorno">
+                                    <option value="">Selecione</option>
+                                    <option value="DECRETO">DECRETO</option>
+                                    <option value="OFÍCIO">OFÍCIO</option>
+                                    <option value="PORTARIA">PORTARIA</option>
+                                    <option value="DESPACHO">DESPACHO</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-2">
+                            <div class="info-caixa">
                                 <span>Número do Ato</span>
-
-                                <strong id="modalNumeroAtoRetorno">-</strong>
-
-                                <input
-                                    type="text"
-                                    id="editNumeroAtoRetorno"
-                                    name="numero_ato_retorno"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="numero_ato_retorno">
-
+                                <strong id="modalNumeroAtoRetorno" class="vc-mono">-</strong>
+                                <input type="text"
+                                       id="editNumeroAtoRetorno"
+                                       name="numero_ato_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="numero_ato_retorno">
                             </div>
                         </div>
 
-                        <!-- Data do Documento -->
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <div class="info-caixa">
-
-                                <span>Data do Documento</span>
-
-                                <strong id="modalDataAtoRetorno">-</strong>
-
-                                <input
-                                    type="date"
-                                    id="editDataAtoRetorno"
-                                    name="data_retorno"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="data_retorno">
-
+                                <span>Data do Ato</span>
+                                <strong id="modalDataAtoRetorno" class="vc-mono">-</strong>
+                                <input type="date"
+                                       id="editDataAtoRetorno"
+                                       name="data_ato_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_ato_retorno">
                             </div>
                         </div>
 
-                        <!-- Processo de Retorno -->
                         <div class="col-md-3">
                             <div class="info-caixa">
-
                                 <span>Processo de Retorno</span>
-
-                                <strong id="modalProcessoRetorno">-</strong>
-
-                                <input
-                                    type="text"
-                                    id="editProcessoRetorno"
-                                    name="processo_retorno"
-                                    maxlength="15"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="processo_retorno">
-
+                                <strong id="modalProcessoRetorno" class="vc-mono">-</strong>
+                                <input type="text"
+                                       id="editProcessoRetorno"
+                                       name="processo_retorno"
+                                       maxlength="15"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="processo_retorno">
                             </div>
                         </div>
 
-                        <!-- Tipo da Publicação de Retorno -->
                         <div class="col-md-3">
                             <div class="info-caixa">
+                                <span>Data do Retorno do Servidor</span>
+                                <strong id="modalDataRetornoServidor" class="vc-mono">-</strong>
+                                <input type="date"
+                                       id="editDataRetornoServidor"
+                                       name="data_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_retorno">
+                            </div>
+                        </div>
+                    </div>
 
-                                <span>Tipo da Publicação de Retorno</span>
-
+                    <div class="vc-subtitulo">Publicação do retorno</div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+                                <span>Tipo da Publicação</span>
                                 <strong id="modalTipoPublicacaoRetorno">-</strong>
-
-                                <select
-                                    id="editTipoPublicacaoRetorno"
-                                    name="tipo_publicacao_retorno"
-                                    class="form-select form-select-sm d-none"
-                                    data-edit="true"
-                                    data-field="tipo_publicacao_retorno">
-
+                                <select id="editTipoPublicacaoRetorno"
+                                        name="tipo_publicacao_retorno"
+                                        class="form-select form-select-sm d-none"
+                                        data-edit="true"
+                                        data-field="tipo_publicacao_retorno">
                                     <option value="">Selecione</option>
                                     <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
-                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">
-                                        DIÁRIO OFICIAL SUPLEMENTO
-                                    </option>
+                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">DIÁRIO OFICIAL SUPLEMENTO</option>
                                     <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
-
                                 </select>
-
                             </div>
                         </div>
 
-                        <!-- Número do Diário Oficial -->
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="info-caixa">
-
                                 <span>Número do Diário Oficial</span>
-
-                                <strong id="modalNumeroDiarioRetorno">-</strong>
-
-                                <input
-                                    type="text"
-                                    id="editNumeroDiarioRetorno"
-                                    name="numero_diario_retorno"
-                                    maxlength="30"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="numero_diario_retorno">
-
-                            </div>
-                        </div>
-
-                        <!-- Data da Publicação de Retorno -->
-                        <div class="col-md-3">
-                            <div class="info-caixa">
-
-                                <span>Data da Publicação de Retorno</span>
-
-                                <strong id="modalDataPublicacaoRetorno">-</strong>
-
-                                <input
-                                    type="date"
-                                    id="editDataPublicacaoRetorno"
-                                    name="data_publicacao_retorno"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="data_publicacao_retorno"
-                                >
-
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-
-
-                <!-- ================= DIÁRIO OFICIAL ================= -->
-
-                <div class="modal-section">
-
-                    <div class="modal-section-title">
-                        <i class="bi bi-newspaper"></i>
-                        DIÁRIO OFICIAL
-                    </div>
-
-                    <div class="row g-3">
-
-                        <!-- Número do Diário Oficial -->
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-
-                                <span>Número do Diário Oficial</span>
-
-                                <strong id="modalNumeroDiario">-</strong>
-
-                                <input
-                                    type="text"
-                                    id="editNumeroDiario"
-                                    name="numero_diario_oficial"
-                                    maxlength="50"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="numero_diario_oficial"
-                                    placeholder="Informe o número do diário"
-                                >
-
-                            </div>
-                        </div>
-
-                        <!-- Data da Publicação -->
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-
-                                <span>Data da Publicação</span>
-
-                                <strong id="modalDataDiario">-</strong>
-
-                                <input
-                                    type="date"
-                                    id="editDataDiario"
-                                    name="data_diario_oficial"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="data_diario_oficial"
-                                >
-
-                            </div>
-                        </div>
-
-                        <!-- Tipo da Publicação do Cadastro -->
-                        <div class="col-md-4">
-                            <div class="info-caixa">
-
-                                <span>Tipo da Publicação</span>
-
-                                <strong id="modalTipoPublicacao">-</strong>
-
-                                <select
-                                    id="editTipoPublicacao"
-                                    name="tipo_publicacao_cadastro"
-                                    class="form-select form-select-sm d-none"
-                                    data-edit="true"
-                                    data-field="tipo_publicacao_cadastro"
-                                >
-                                    <option value="">Selecione o tipo</option>
-                                    <option value="DIÁRIO OFICIAL">
-                                        DIÁRIO OFICIAL
-                                    </option>
-                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">
-                                        DIÁRIO OFICIAL SUPLEMENTO
-                                    </option>
-                                    <option value="EDIÇÃO EXTRA">
-                                        EDIÇÃO EXTRA
-                                    </option>
-                                </select>
-
-                            </div>
-                        </div>
-
-                        <!-- Observação -->
-                        <div class="col-md-12">
-                            <div class="info-caixa">
-
-                                <span>Observação</span>
-
-                                <strong id="modalObservacao">-</strong>
-
-                                <textarea
-                                    id="editObservacao"
-                                    name="observacao_diario_oficial"
-                                    class="form-control form-control-sm d-none"
-                                    rows="3"
-                                    maxlength="5000"
-                                    data-edit="true"
-                                    data-field="observacao_diario_oficial"
-                                    placeholder="Digite uma observação sobre a publicação..."
-                                ></textarea>
-
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-
-
-                <!-- ================= CASA CIVIL ================= -->
-
-                <div class="modal-section">
-
-                    <div class="modal-section-title">
-                        <i class="bi bi-building"></i>
-                        CASA CIVIL
-                    </div>
-
-                    <div class="row g-3">
-
-                        <!-- Número Ofício -->
-                        <div class="col-md-6">
-                            <div class="info-caixa">
-
-                                <span>Número Ofício Casa Civil</span>
-
-                                <strong id="modalNumCasaCivil">
-                                    -
-                                </strong>
-
+                                <strong id="modalNumeroDiarioRetorno" class="vc-mono">-</strong>
                                 <input type="text"
-                                    id="editNumCasaCivil"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="numero_casa_civil">
-
+                                       id="editNumeroDiarioRetorno"
+                                       name="numero_diario_retorno"
+                                       maxlength="30"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="numero_diario_retorno">
                             </div>
                         </div>
 
-
-                        <!-- Data Ofício -->
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="info-caixa">
-
-                                <span>Data Ofício</span>
-
-                                <strong id="modalDataCasaCivil">
-                                    -
-                                </strong>
-
+                                <span>Data da Publicação</span>
+                                <strong id="modalDataPublicacaoRetorno" class="vc-mono">-</strong>
                                 <input type="date"
-                                    id="editDataCasaCivil"
-                                    class="form-control form-control-sm d-none"
-                                    data-edit="true"
-                                    data-field="data_casa_civil">
-
+                                       id="editDataPublicacaoRetorno"
+                                       name="data_publicacao_retorno"
+                                       class="form-control form-control-sm d-none"
+                                       data-edit="true"
+                                       data-field="data_publicacao_retorno">
                             </div>
                         </div>
-
                     </div>
                 </div>
 
             </div>
 
-
-
-            <!-- FOOTER -->
-
+            <!-- ================= FOOTER ================= -->
             <div class="modal-footer d-flex justify-content-between">
 
-                <!-- Lado esquerdo -->
-                <button type="button"
-                        class="btn btn-secondary"
-                        data-bs-dismiss="modal">
-
+                <button type="button" class="btn btn-secondary vc-btn-fechar" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i>
                     Fechar
-
                 </button>
 
-
-                <!-- Lado direito -->
                 <div class="d-flex gap-2">
-
-                    <button type="button"
-                            id="btnCancelar"
-                            class="btn btn-secondary d-none">
-
-                        <i class="bi bi-x-circle"></i>
+                    <button type="button" id="btnCancelar" class="btn btn-secondary d-none">
+                        <i class="bi bi-arrow-counterclockwise"></i>
                         Cancelar
-
                     </button>
 
-                    <button type="button"
-                            id="btnEditar"
-                            class="btn btn-warning">
-
+                    <button type="button" id="btnEditar" class="btn btn-warning">
                         <i class="bi bi-pencil-square"></i>
                         Editar
-
                     </button>
 
-                    <button type="button"
-                            id="btnSalvar"
-                            class="btn btn-success d-none">
-
+                    <button type="button" id="btnSalvar" class="btn btn-success d-none">
                         <i class="bi bi-floppy"></i>
                         Salvar
-
                     </button>
-
                 </div>
 
             </div>
 
-
         </div>
-
     </div>
-
 </div>
 
+
 <style>
-
-.modal-section-title {
-
-    background: linear-gradient(135deg, #82d319, #048f71);
-    color: white;
-
-    padding: 10px 15px;
-
-    border-radius: 8px;
-
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    font-weight: 700;
-    margin-bottom: 15px;
+/* =====================================================
+   MODAL VISUALIZAR CONSULTA — padrão verde SGDP
+   Tudo escopado em #modalVisualizarConsulta para não
+   afetar outros modais da página (o original mexia em
+   .modal-header e .modal-footer .btn globalmente).
+===================================================== */
+#modalVisualizarConsulta {
+    --vc-verde: #21a51b;
+    --vc-verde-escuro: #188514;
+    --vc-verde-claro: rgba(33, 165, 27, .10);
+    --vc-surface: var(--surface, #ffffff);
+    --vc-soft: var(--surface-soft, #f8fafc);
+    --vc-fundo: var(--background, #f6f8fb);
+    --vc-borda: var(--border, #e2e8f0);
+    --vc-texto: var(--text, #0f172a);
+    --vc-muted: var(--text-light, #64748b);
+    --vc-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
 }
 
-
-.modal-section-title i {
-    color: rgb(75, 73, 73);
+#modalVisualizarConsulta .modal-content {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--vc-fundo);
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
 }
 
-.modal-section {
-    background: #fff;
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 15px;
-    border: 1px solid #959596;
+#modalVisualizarConsulta .vc-mono {
+    font-family: var(--vc-mono);
+    letter-spacing: .3px;
 }
 
-
-.modal-section-title {
-
-    font-weight: 700;
-    font-size: 0.90rem;
-    margin-bottom: 15px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-}
-
-
-.info-caixa {
-    background: #f8f9fa;
-    border-radius: 10px;
-    padding: 12px 15px;
-    min-height: 70px;
-}
-
-
-.info-caixa span {
-    display:block;
-    font-size: .75rem;
-    color:#6c757d;
-    text-transform: uppercase;
-    margin-bottom:5px;
-}
-
-
-.info-caixa strong {
-    font-size: .85rem;
-    font-weight: 400;
-    text-transform: uppercase;
-    color:#212529;
-}
-
-
-
-
-
-
-
-.modal-header {
+/* ---------- Cabeçalho ---------- */
+#modalVisualizarConsulta .modal-header {
     padding: 0;
+    border: 0;
 }
 
-
-.cabecalho-cessao {
-    background: linear-gradient(75deg, #73bb14, #048f71);
-    color: white;
-    padding: 15px 25px;
-    border-radius: 10px 0 0 10px;
+#modalVisualizarConsulta .cabecalho-cessao {
+    position: relative;
     flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 24px;
+    color: #fff;
+    border-radius: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
 }
 
-
-.cabecalho-cessao h5 {
-    color: white !important;
+#modalVisualizarConsulta .cabecalho-cessao::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
 }
 
-
-.cabecalho-cessao i {
-    color: white !important;
-    margin-right: 8px;
+#modalVisualizarConsulta .cabecalho-cessao::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
 }
 
+#modalVisualizarConsulta .cabecalho-cessao > * { position: relative; z-index: 1; }
 
-.cabecalho-cessao small {
-    color: rgba(255,255,255,.85);
+#modalVisualizarConsulta .vc-header-icon {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22);
 }
 
-
-
-
-
-
-/* Movimento suave dos botões do modal */
-.modal-footer .btn {
-    transition: all 0.2s ease-in-out;
+#modalVisualizarConsulta .cabecalho-cessao h5 {
+    color: #fff !important;
+    margin: 0;
+    letter-spacing: .3px;
 }
 
-.modal-footer .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+#modalVisualizarConsulta .cabecalho-cessao i { color: #fff !important; }
+
+#modalVisualizarConsulta .cabecalho-cessao small {
+    color: rgba(255,255,255,.85) !important;
+    font-size: 12.5px;
 }
 
-.modal-footer .btn:active {
-    transform: translateY(0);
+/* selo "Modo edição" aparece sozinho quando algum campo editável está visível */
+#modalVisualizarConsulta .vc-modo-edicao {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #78350f;
+    background: #fde68a;
+    border-radius: 20px;
+    white-space: nowrap;
 }
 
+#modalVisualizarConsulta .vc-modo-edicao i { color: #78350f !important; }
 
+#modalVisualizarConsulta:has([data-edit]:not(.d-none)) .vc-modo-edicao {
+    display: inline-flex;
+}
 
+/* ---------- Corpo ---------- */
+#modalVisualizarConsulta .modal-body {
+    padding: 20px 24px 24px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--vc-verde) transparent;
+}
+
+#modalVisualizarConsulta .modal-body::-webkit-scrollbar { width: 8px; }
+#modalVisualizarConsulta .modal-body::-webkit-scrollbar-thumb { background: var(--vc-verde); border-radius: 10px; }
+
+/* ---------- Seções ---------- */
+#modalVisualizarConsulta .modal-section {
+    position: relative;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-borda);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+#modalVisualizarConsulta .modal-section::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #34b314, #0d9b09);
+}
+
+#modalVisualizarConsulta .modal-section:focus-within {
+    border-color: rgba(33,165,27,.55);
+    box-shadow: 0 0 0 4px rgba(33,165,27,.08);
+}
+
+#modalVisualizarConsulta .modal-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 12px;
+    margin-bottom: 14px;
+    background: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--vc-borda);
+    color: #218b1b;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+}
+
+#modalVisualizarConsulta .modal-section-title i { color: #218b1b; }
+
+#modalVisualizarConsulta .vc-step {
+    font-family: var(--vc-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #0d9b09, #34b314);
+    border-radius: 6px;
+    padding: 3px 7px;
+    margin-right: 2px;
+}
+
+#modalVisualizarConsulta .vc-subtitulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--vc-muted);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+}
+
+#modalVisualizarConsulta .vc-subtitulo::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--vc-borda);
+}
+
+/* ---------- Caixas de informação ---------- */
+#modalVisualizarConsulta .info-caixa {
+    position: relative;
+    height: 100%;
+    min-height: 68px;
+    padding: 10px 14px;
+    background: var(--vc-soft);
+    border: 1px solid var(--vc-borda);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+}
+
+#modalVisualizarConsulta .info-caixa > span {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--vc-muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+#modalVisualizarConsulta .info-caixa > strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--vc-texto);
+    text-transform: uppercase;
+}
+
+/* Só aparência: o valor enviado segue o padrão do banco */
+#modalVisualizarConsulta #editLotacaoCessao {
+    text-transform: uppercase;
+}
+
+/* Cargo aparece como está no banco */
+#modalVisualizarConsulta #modalCargoOrigem,
+#modalVisualizarConsulta #modalCargoCessao {
+    text-transform: none;
+}
+
+#modalVisualizarConsulta .info-caixa > strong.res-badge {
+    display: inline-flex;
+}
+
+#modalVisualizarConsulta .vc-observacao > strong {
+    text-transform: none;
+    font-weight: 500;
+    white-space: pre-line;
+}
+
+/* lápis discreto nos campos que podem ser editados */
+#modalVisualizarConsulta .info-caixa:has([data-edit]) > span::after {
+    content: "\F4CB";              /* bi-pencil */
+    font-family: "bootstrap-icons";
+    margin-left: 6px;
+    font-size: 10px;
+    color: #b0b8c4;
+}
+
+/* destaque da caixa quando está em edição */
+#modalVisualizarConsulta .info-caixa:has([data-edit]:not(.d-none)) {
+    background: #fffbeb;
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, .15);
+}
+
+#modalVisualizarConsulta .info-caixa:has([data-edit]:not(.d-none)) > span::after {
+    color: #d97706;
+}
+
+/* campos de edição */
+#modalVisualizarConsulta .info-caixa .form-control,
+#modalVisualizarConsulta .info-caixa .form-select {
+    margin-top: 4px;
+    border-radius: 8px;
+    border-color: #d8dee6;
+    font-size: 13px;
+}
+
+#modalVisualizarConsulta .info-caixa .form-control:focus,
+#modalVisualizarConsulta .info-caixa .form-select:focus {
+    border-color: var(--vc-verde);
+    box-shadow: 0 0 0 .2rem rgba(33,165,27,.18);
+}
+
+/* ---------- Período ---------- */
+#modalVisualizarConsulta .vc-periodo {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--vc-verde-claro);
+    border: 1px solid rgba(33,165,27,.25);
+}
+
+#modalVisualizarConsulta .vc-periodo .info-caixa { background: var(--vc-surface); }
+
+#modalVisualizarConsulta .vc-periodo-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1a7a15;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 10px;
+}
+
+#modalVisualizarConsulta .vc-periodo-seta {
+    font-size: 22px;
+    color: var(--vc-verde);
+}
+
+/* ---------- Rodapé ---------- */
+#modalVisualizarConsulta .modal-footer {
+    padding: 14px 24px;
+    background: var(--vc-surface);
+    border-top: 1px solid var(--vc-borda);
+}
+
+#modalVisualizarConsulta .modal-footer .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-weight: 600;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+#modalVisualizarConsulta .modal-footer .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(0,0,0,.14);
+}
+
+#modalVisualizarConsulta .modal-footer .btn:active { transform: translateY(0); }
+
+#modalVisualizarConsulta #btnEditar {
+    border: 0;
+    color: #1f1f1f;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
+
+#modalVisualizarConsulta #btnSalvar {
+    border: 0;
+    background: linear-gradient(135deg, #0d9b09, #34b314);
+    box-shadow: 0 6px 16px rgba(33,165,27,.30);
+}
+
+/* ---------- Dark mode (usa as variáveis da página) ---------- */
+body.dark-mode #modalVisualizarConsulta .info-caixa:has([data-edit]:not(.d-none)) {
+    background: rgba(251, 191, 36, .08);
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 767.98px) {
+    #modalVisualizarConsulta .cabecalho-cessao { padding: 14px 16px; }
+    #modalVisualizarConsulta .cabecalho-cessao small { display: none; }
+    #modalVisualizarConsulta .modal-body { padding: 16px; }
+    #modalVisualizarConsulta .modal-footer { flex-wrap: wrap; gap: 8px; }
+}
 </style>

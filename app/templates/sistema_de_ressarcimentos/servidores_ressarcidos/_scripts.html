@@ -21,6 +21,39 @@
             .getElementById("btnLimpar")
             .addEventListener("click", limparFiltros);
 
+        document
+            .getElementById("btnExportar")
+            ?.addEventListener("click", exportarExcel);
+
+        // Trocar a situação ou Entrada / Saída já refaz a pesquisa
+        document
+            .getElementById("selectTipoCessao")
+            ?.addEventListener("change", pesquisar);
+
+        document
+            .getElementById("selectSituacao")
+            ?.addEventListener("change", pesquisar);
+
+        // Enter na pesquisa e no ano também buscam
+        ["txtPesquisar", "selectAno"].forEach(id => {
+
+            document
+                .getElementById(id)
+                ?.addEventListener("keypress", e => {
+
+                    if (e.key === "Enter")
+                        pesquisar();
+
+                });
+
+        });
+
+        // Abre sempre no ano atual (antes vinha fixo "2026" no HTML)
+        const campoAno = document.getElementById("selectAno");
+        if (campoAno && !campoAno.value.trim()) {
+            campoAno.value = String(new Date().getFullYear());
+        }
+
         pesquisar();
 
     });
@@ -39,6 +72,7 @@
 
             const campoAno = document.getElementById("selectAno");
             const situacao = document.getElementById("selectSituacao").value;
+            const tipoCessao = document.getElementById("selectTipoCessao").value;
             const pesquisa = document.getElementById("txtPesquisar").value.trim();
 
             const ano = campoAno.value.trim();
@@ -77,6 +111,7 @@
             const params = new URLSearchParams({
                 ano: ano,
                 situacao: situacao,
+                tipo_cessao: tipoCessao,
                 pesquisa: pesquisa
             });
 
@@ -89,12 +124,6 @@
                 `buscar_servidores_ressarcidos?${params}`
             );
 
-            console.log("STATUS:", resposta.status);
-            console.log("URL:", resposta.url);
-            console.log(
-                "CONTENT-TYPE:",
-                resposta.headers.get("content-type")
-            );
 
             if (!resposta.ok) {
                 throw new Error(
@@ -108,15 +137,13 @@
 
             const retorno = await resposta.json();
 
-            console.log("RETORNO DA API:", retorno);
 
             if (
                 !retorno ||
                 typeof retorno !== "object"
             ) {
                 console.error(
-                    "Resposta inesperada:",
-                    retorno
+                    "Resposta inesperada."
                 );
 
                 throw new Error(
@@ -165,6 +192,15 @@
                     }
                 );
             }
+
+            // =========================================================================
+            // TOTAIS DE ENTRADA E SAÍDA
+            // =========================================================================
+
+            const totaisTipo = retorno.totais_tipo_cessao || {};
+
+            document.getElementById("kpiEntrada").textContent = totaisTipo.entrada ?? 0;
+            document.getElementById("kpiSaida").textContent = totaisTipo.saida ?? 0;
 
             // =========================================================================
             // ATUALIZA TABELA
@@ -235,8 +271,7 @@
             } else {
 
                 console.error(
-                    "Dados recebidos pela montarTabela não são uma lista:",
-                    dados
+                    "Dados recebidos pela montarTabela não são uma lista."
                 );
 
                 listaServidores = [];
@@ -351,24 +386,30 @@
                 <tr>
 
                     <!-- ============================================
-                         SERVIDOR
+                         SERVIDOR: nome, CPF · vínculo e tipo de cessão
                     ============================================= -->
 
                     <td>
 
-                        <strong>
+                        <span class="sr-nome">
 
                             ${servidor.nome ?? ""}
 
-                        </strong>
+                            ${servidor.tipo_cessao ? `
+                                <span class="sr-tipo-cessao ${servidor.tipo_cessao === "Entrada" ? "sr-tipo-entrada" : "sr-tipo-saida"}">
+                                    ${servidor.tipo_cessao}
+                                </span>
+                            ` : ""}
 
-                        <br>
+                        </span>
 
-                        <small class="text-muted">
+                        <!-- CPF · Vínculo: diferencia o mesmo servidor
+                             com mais de um vínculo de ressarcimento -->
+                        <span class="sr-linha2 sr-mono">
 
-                            ${servidor.cpf ?? ""}
+                            ${servidor.cpf ?? ""}${servidor.vinculo ? ` · Vínculo ${servidor.vinculo}` : ""}${servidor.externo ? " (Externo)" : ""}
 
-                        </small>
+                        </span>
 
                     </td>
 
@@ -389,133 +430,43 @@
                     servidor.meses?.[mes];
 
 
-                let classe =
-                    "bg-secondary-subtle text-secondary";
+                let classe = "";
+
+                let icone = '<i class="bi bi-dash"></i>';
+
+                let titulo = "Sem registro";
 
 
-                let icone =
-                    '<i class="bi bi-dash"></i>';
+                if (status === "RESSARCIDO") {
 
+                    classe = "sr-mes-ok";
+                    icone = '<i class="bi bi-check-lg"></i>';
+                    titulo = "Ressarcimento realizado";
 
-                let titulo =
-                    "Sem registro";
+                } else if (status === "PENDENTE") {
 
+                    classe = "sr-mes-pendente";
+                    icone = '<i class="bi bi-exclamation-lg"></i>';
+                    titulo = "Pagamento pendente";
 
-                // ------------------------------------------------
-                // RESSARCIDO
-                // ------------------------------------------------
+                } else if (status === "NAO_APLICAVEL") {
 
-                if (
-                    status === "RESSARCIDO"
-                ) {
+                    titulo = "Fora do período da cessão";
 
-                    classe =
-                        "bg-success text-white";
+                } else if (status === null) {
 
-
-                    icone =
-                        '<i class="bi bi-check-lg"></i>';
-
-
-                    titulo =
-                        "Ressarcimento realizado";
-
-                }
-
-
-                // ------------------------------------------------
-                // PENDENTE
-                // ------------------------------------------------
-
-                else if (
-                    status === "PENDENTE"
-                ) {
-
-                    classe =
-                        "bg-danger text-white";
-
-
-                    icone =
-                        '<i class="bi bi-exclamation-lg"></i>';
-
-
-                    titulo =
-                        "Pagamento pendente";
-
-                }
-
-
-                // ------------------------------------------------
-                // NÃO APLICÁVEL
-                // ------------------------------------------------
-
-                else if (
-                    status === "NAO_APLICAVEL"
-                ) {
-
-                    classe =
-                        "bg-secondary-subtle text-secondary";
-
-
-                    icone =
-                        '<i class="bi bi-dash"></i>';
-
-
-                    titulo =
-                        "Não aplicável";
-
-                }
-
-
-                // ------------------------------------------------
-                // MÊS FUTURO
-                // ------------------------------------------------
-
-                else if (
-                    status === null
-                ) {
-
-                    classe =
-                        "bg-light text-secondary";
-
-
-                    icone =
-                        '<i class="bi bi-dash"></i>';
-
-
-                    titulo =
-                        "Mês ainda não disponível";
+                    classe = "sr-mes-futuro";
+                    titulo = "Mês ainda não chegou";
 
                 }
 
 
                 linha += `
 
-                    <td class="text-center">
-
-                        <span
-
-                            class="badge rounded-pill ${classe}"
-
-                            data-bs-toggle="tooltip"
-
-                            title="${titulo}"
-
-                            style="
-                                width:20px;
-                                height:20px;
-                                display:inline-flex;
-                                align-items:center;
-                                justify-content:center;
-                                font-size:16px;
-                            "
-
-                        >
-
+                    <td class="sr-col-mes">
+                        <span class="sr-mes ${classe}" title="${titulo}">
                             ${icone}
-
                         </span>
-
                     </td>
 
                 `;
@@ -524,7 +475,7 @@
 
 
             // ====================================================
-            // STATUS
+            // SITUAÇÃO
             // ====================================================
 
             linha += `
@@ -533,10 +484,8 @@
 
                     ${
                         completo
-
-                            ? '<span class="badge bg-success">Completo</span>'
-
-                            : '<span class="badge bg-danger">Pendente</span>'
+                            ? '<span class="sr-status sr-status-success">Completo</span>'
+                            : '<span class="sr-status sr-status-danger">Pendente</span>'
                     }
 
                 </td>
@@ -545,14 +494,28 @@
 
 
             // ====================================================
-            // COBERTURA
+            // COBERTURA: texto + barra
             // ====================================================
+
+            const totalAplicaveis = (servidor.meses_aplicaveis || []).length;
+
+            const totalRessarcidos = (servidor.meses_aplicaveis || [])
+                .filter(mes => servidor.meses?.[mes] === "RESSARCIDO")
+                .length;
+
+            const percentualCobertura = totalAplicaveis
+                ? Math.round((totalRessarcidos / totalAplicaveis) * 100)
+                : 0;
 
             linha += `
 
-                <td>
+                <td class="sr-cobertura">
 
-                    ${calcularCobertura(servidor)}
+                    <strong>${calcularCobertura(servidor)}</strong>
+
+                    <div class="sr-cobertura-barra" aria-hidden="true">
+                        <span style="width:${percentualCobertura}%"></span>
+                    </div>
 
                 </td>
 
@@ -577,27 +540,10 @@
 
             linha += `
 
-                <td class="text-center">
+                <td title="${diasFerias} dias disponíveis">
 
-                    <span
-
-                        class="badge bg-primary-subtle text-primary"
-
-                        data-bs-toggle="tooltip"
-
-                        title="${diasFerias} dias disponíveis"
-
-                        style="
-                            transform: translateX(-10px);
-                        "
-
-                    >
-
-                        <i class="bi bi-calendar-check me-1"></i>
-
-                        ${descricaoFerias}
-
-                    </span>
+                    <i class="bi bi-calendar-check me-1 text-primary"></i>
+                    ${descricaoFerias}
 
                 </td>
 
@@ -608,11 +554,20 @@
             // MESES PENDENTES
             // ====================================================
 
+            const pendentes = listarMesesPendentes(servidor);
+
             linha += `
 
                 <td>
 
-                    ${listarMesesPendentes(servidor)}
+                    ${
+                        pendentes === "-"
+                            ? '<span class="sr-linha2">-</span>'
+                            : pendentes
+                                .split(", ")
+                                .map(mes => `<span class="sr-pendente-mes">${mes}</span>`)
+                                .join("")
+                    }
 
                 </td>
 
@@ -839,13 +794,20 @@
 
     function limparFiltros() {
 
+        // Volta para o ano atual (com o ano vazio, o pesquisar()
+        // mostrava o alerta "Informe o ano")
         document
             .getElementById("selectAno")
-            .value = "";
+            .value = String(new Date().getFullYear());
 
 
         document
             .getElementById("selectSituacao")
+            .value = "";
+
+
+        document
+            .getElementById("selectTipoCessao")
             .value = "";
 
 
@@ -863,12 +825,71 @@
     // EXPORTAR
     // ============================================================
 
-    function exportarExcel() {
+    // Baixa o Excel com os MESMOS filtros da tela
+    // (ano, situação, tipo de cessão e pesquisa). A rota usa a mesma consulta
+    // da tabela, então o arquivo traz o que está sendo exibido.
+    async function exportarExcel() {
 
-        console.log(
-            "Exportar Excel"
-        );
+        const campoAno = document.getElementById("selectAno");
+        const ano = campoAno.value.trim();
+        const situacao = document.getElementById("selectSituacao").value;
+        const tipo_cessao = document.getElementById("selectTipoCessao").value;
+        const pesquisa = document.getElementById("txtPesquisar").value.trim();
 
+        if (!/^\d{4}$/.test(ano)) {
+            alert("Informe um ano válido (4 dígitos) para exportar.");
+            campoAno.focus();
+            return;
+        }
+
+        if (!listaServidoresGlobal.length) {
+            alert("Não há servidores na lista para exportar.");
+            return;
+        }
+
+        const botao = document.getElementById("btnExportar");
+        const htmlOriginal = botao.innerHTML;
+
+        botao.disabled = true;
+        botao.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>Exportando...';
+
+        try {
+            const params = new URLSearchParams({ ano, situacao, tipo_cessao, pesquisa });
+
+            const resposta = await fetch(
+                `/sistema_de_ressarcimentos/exportar_servidores_ressarcidos?${params}`
+            );
+
+            if (!resposta.ok) {
+                let mensagem = `Erro HTTP ${resposta.status}`;
+                try {
+                    const erro = await resposta.json();
+                    mensagem = erro.erro || erro.mensagem || mensagem;
+                } catch (_) { /* resposta não é JSON */ }
+                throw new Error(mensagem);
+            }
+
+            const blob = await resposta.blob();
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `acompanhamento_ressarcimentos_${ano}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        } catch (erro) {
+            console.error("Erro ao exportar:", erro);
+            alert(erro.message || "Não foi possível exportar a planilha.");
+
+        } finally {
+            botao.disabled = false;
+            botao.innerHTML = htmlOriginal;
+        }
     }
 
 
@@ -1001,41 +1022,41 @@
         }
 
 
+        // Cria um item da paginação (Anterior, números e Próxima)
+
+        function criarItem(texto, pagina, desabilitado = false, ativo = false) {
+
+            const li =
+                document.createElement("li");
+
+            li.className =
+                `page-item ${desabilitado ? "disabled" : ""} ${ativo ? "active" : ""}`;
+
+            li.innerHTML = `
+                <button type="button" class="page-link">
+                    ${texto}
+                </button>
+            `;
+
+            if (!desabilitado && !ativo) {
+
+                li.addEventListener(
+                    "click",
+                    () => irParaPagina(pagina)
+                );
+
+            }
+
+            paginacao.appendChild(li);
+
+        }
+
+
         // ========================================================
         // ANTERIOR
         // ========================================================
 
-        const anterior =
-            document.createElement(
-                "button"
-            );
-
-
-        anterior.type =
-            "button";
-
-
-        anterior.className =
-            "btn btn-outline-primary btn-sm";
-
-
-        anterior.innerHTML =
-            "&laquo; Anterior";
-
-
-        anterior.disabled =
-            paginaAtual === 1;
-
-
-        anterior.addEventListener(
-            "click",
-            paginaAnterior
-        );
-
-
-        paginacao.appendChild(
-            anterior
-        );
+        criarItem("Anterior", paginaAtual - 1, paginaAtual === 1);
 
 
         // ========================================================
@@ -1052,118 +1073,16 @@
 
         ) {
 
-            const botao =
-                document.createElement(
-                    "button"
-                );
-
-
-            botao.type =
-                "button";
-
-
-            botao.className =
-                i === paginaAtual
-
-                    ?
-
-                    "btn btn-primary btn-sm"
-
-                    :
-
-                    "btn btn-outline-primary btn-sm";
-
-
-            botao.textContent =
-                i;
-
-
-            botao.addEventListener(
-                "click",
-                () => irParaPagina(i)
-            );
-
-
-            paginacao.appendChild(
-                botao
-            );
+            criarItem(i, i, false, i === paginaAtual);
 
         }
 
 
         // ========================================================
-        // PRÓXIMO
+        // PRÓXIMA
         // ========================================================
 
-        const proximo =
-            document.createElement(
-                "button"
-            );
-
-
-        proximo.type =
-            "button";
-
-
-        proximo.className =
-            "btn btn-outline-primary btn-sm";
-
-
-        proximo.innerHTML =
-            "Próximo &raquo;";
-
-
-        proximo.disabled =
-            paginaAtual === totalPaginas;
-
-
-        proximo.addEventListener(
-            "click",
-            proximaPagina
-        );
-
-
-        paginacao.appendChild(
-            proximo
-        );
-
-
-        // ========================================================
-        // INFORMAÇÃO
-        // ========================================================
-
-        const info =
-            document.createElement(
-                "span"
-            );
-
-
-        info.className =
-            "ms-3 text-muted align-self-center";
-
-
-        const inicio =
-            (
-                (paginaAtual - 1) *
-                registrosPorPagina
-            ) + 1;
-
-
-        const fim =
-            Math.min(
-                paginaAtual *
-                registrosPorPagina,
-                listaServidoresGlobal.length
-            );
-
-
-        info.textContent =
-            `${inicio}–${fim} de ${listaServidoresGlobal.length}`;
-
-
-        paginacao.appendChild(
-            info
-        );
+        criarItem("Próxima", paginaAtual + 1, paginaAtual === totalPaginas);
 
     }
 

@@ -4,6 +4,7 @@ import shutil
 from app.services.sistema_de_cadastro_de_processos.suap.utils import *
 from app.services.sistema_de_cadastro_de_processos.suap.rhnet import *
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.sei_retificado import select_processo_sei
+from app.services.sistema_de_cadastro_de_processos.suap.retificados.apostila_retificada import incluir_apostila_retificada
 from app.services.sistema_de_cadastro_de_processos.suap.edital import automate_Edital
 from app.services.sistema_de_cadastro_de_processos.suap.apostilamento import *
 from app.services.sistema_de_cadastro_de_processos.suap.ficha_financeira import *
@@ -12,7 +13,11 @@ from app.config.requests import requests_session
 
 idUnidade = "6631"
 
-def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_vinculo=None, cargo_vinculo=None):
+def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_vinculo=None, cargo_vinculo=None, apostila=None):
+    """
+    `apostila` são as seções editadas no modal da tela ({corpo, data, rodape}). Só pode faltar quando a
+    Apostila que o SUAP gerou já está no SEI, porque aí ela não é gerada de novo.
+    """
 
     nome_sgdp = assinaturas.get('sgdp', {}).get('nome')
     cargo_sgdp = assinaturas.get('sgdp', {}).get('cargo')
@@ -39,6 +44,10 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         if not resp_documentos.ok:
             raise Exception(resp_documentos.json().get("message"))
         documentos_existentes = resp_documentos.json()["data"]
+
+        # A apostila vem do editor da tela: sem ela, para antes de abrir o Chrome
+        if "Apostila" not in documentos_existentes and not apostila:
+            raise Exception("A Apostila deste processo não está no SEI e o texto editado não chegou. Abra o editor da apostila de novo.")
 
         if driver is None:
             driver = start_new_driver_session()
@@ -82,7 +91,10 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
             if not upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
                 raise Exception("Falha no upload da Ficha Financeira.")
 
-        # 5. SKIP APOSTILAMENTO
+        # 5. APOSTILA, com o texto editado no modal da tela; a que o SUAP já gerou e continua no SEI não é gerada de novo
+        if "Apostila" not in documentos_existentes:
+            if not incluir_apostila_retificada(process_number, apostila, idUnidade, bloco_interno, bloco_assinatura):
+                raise Exception("Falha ao criar a Apostila no SEI.")
 
         # # 6. Criar DESPACHO FINAL
         # if not automate_Despacho(
