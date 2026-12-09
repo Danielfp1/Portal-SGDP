@@ -5,6 +5,7 @@
 # Imports padrões
 import logging
 import os
+import re
 
 # Imports de terceiros
 from flask import session
@@ -211,7 +212,15 @@ def enviar_planilha_de_calculo_sei_service(processo: str, id_unidade: int):
         [{"Nome": 'Corpo do Texto', 'Conteudo': template_limpo}]
     )
     json_resp = response.json()
-    
+    evento_gerado = _extrair_documento_formatado_sei(json_resp)
+    if evento_gerado:
+        registrar_log_documento_aposentadoria(
+            processo=processo,
+            evento=evento_gerado,
+            documento_gerado="Planilha de Cálculo",
+            conteudo_documento=template_limpo,
+            link_acesso=_extrair_link_acesso_sei(json_resp),
+        )
     return json_resp
 
 
@@ -240,21 +249,71 @@ def enviar_termo_de_ciencia_sei_service(processo: str, id_unidade: int):
         [{"Nome": 'Corpo do Texto', 'Conteudo': template_limpo}, {"Nome": 'Data', 'Conteudo': ''}]
     )
     json_resp = response.json()
-    
+    evento_gerado = _extrair_documento_formatado_sei(json_resp)
+    if evento_gerado:
+        registrar_log_documento_aposentadoria(
+            processo=processo,
+            evento=evento_gerado,
+            documento_gerado="Termo de Ciência",
+            conteudo_documento=template_limpo,
+            link_acesso=_extrair_link_acesso_sei(json_resp),
+        )
     return json_resp
 
 
+_RE_TAG_SIMPLES_SEI = re.compile(r"&lt;(/?)(b|strong|i|em|u|s)&gt;", re.IGNORECASE)
+_RE_TAG_BR_SEI = re.compile(r"&lt;br\s*/?&gt;", re.IGNORECASE)
+_RE_TAG_SPAN_FECHAR_SEI = re.compile(r"&lt;/span&gt;", re.IGNORECASE)
+_RE_TAG_SPAN_ABRIR_SEI = re.compile(r"&lt;span\s+style=&quot;((?:(?!&quot;).){1,200})&quot;&gt;", re.IGNORECASE)
+_RE_CSS_SEGURO_SEI = re.compile(
+    r"^(?:"
+    r"color\s*:\s*(?:#[0-9a-fA-F]{3,6}|red|black|blue|green|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))"
+    r"|background-color\s*:\s*(?:#[0-9a-fA-F]{3,6}|yellow|transparent|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))"
+    r"|text-decoration\s*:\s*(?:underline|line-through|none)"
+    r"|font-weight\s*:\s*(?:bold|normal|700|400)"
+    r"|font-style\s*:\s*(?:italic|normal)"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def _restaurar_span_seguro_sei(match) -> str:
+    style_raw = match.group(1)
+    decls = [d.strip() for d in style_raw.split(";") if d.strip()]
+    if not decls:
+        return match.group(0)
+    decls_validas = []
+    for d in decls:
+        if not _RE_CSS_SEGURO_SEI.match(d):
+            return match.group(0)
+        decls_validas.append(d)
+    return f'<span style="{"; ".join(decls_validas)};">'
+
+
 def _esc_html(val) -> str:
-    """Escapa caracteres HTML básicos mantendo o texto limpo para o editor do SEI."""
+    """Escapa caracteres HTML básicos preservando apenas formatação inline segura do editor SEI
+    (cor de texto/vermelho, marca-texto, negrito, itálico, sublinhado, tachado e quebra de linha)."""
     if val is None:
         return ""
     s = str(val)
-    return (
+    esc = (
         s.replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace('"', "&quot;")
     )
+    if "&lt;" not in esc:
+        return esc
+    esc = _RE_TAG_SIMPLES_SEI.sub(lambda m: f"<{m.group(1)}{m.group(2).lower()}>", esc)
+    esc = _RE_TAG_BR_SEI.sub("<br>", esc)
+    esc = _RE_TAG_SPAN_ABRIR_SEI.sub(_restaurar_span_seguro_sei, esc)
+    esc = _RE_TAG_SPAN_FECHAR_SEI.sub("</span>", esc)
+    # Garante fechamento de <span> caso algum trecho tenha sido cortado por quebra de linha
+    abertos = len(re.findall(r"<span\b", esc, re.IGNORECASE))
+    fechados = len(re.findall(r"</span\s*>", esc, re.IGNORECASE))
+    if abertos > fechados:
+        esc += "</span>" * (abertos - fechados)
+    return esc
 
 
 def _fmt_int_br(val) -> str:
@@ -951,6 +1010,81 @@ SEI_API_BASE_PROD = "https://sgdp.educacao.go.gov.br"
 SEI_API_INCLUIR_DOCUMENTO_URL = f"{SEI_API_BASE_PROD}/api/sei_api/incluir_documento"
 SEI_UNIDADE_SUAP = "06631"
 SEI_ID_SERIE_HISTORICO_FUNCIONAL = "14136"
+STATUS_LOG_APOSENTADORIA = "Sistema de Aposentadoria"
+
+
+def _extrair_documento_formatado_sei(payload) -> str:
+    """Extrai DocumentoFormatado de respostas da API SEI em diferentes níveis."""
+    if not isinstance(payload, dict):
+        return ""
+    doc = payload.get("DocumentoFormatado")
+    if doc:
+        return str(doc).strip()
+    data_sub = payload.get("data")
+    if isinstance(data_sub, dict) and data_sub.get("DocumentoFormatado"):
+        return str(data_sub.get("DocumentoFormatado")).strip()
+    return ""
+
+
+def registrar_log_documento_aposentadoria(
+    processo: str,
+    evento: str,
+    documento_gerado: str,
+    conteudo_documento="",
+    link_acesso: str = "",
+    bloco_interno: str = "",
+    bloco_assinatura: str = "",
+    unidade: str = SEI_UNIDADE_SUAP,
+    status: str = STATUS_LOG_APOSENTADORIA,
+) -> bool:
+    """
+    Registra o log do documento SEI gerado no Sistema de Aposentadoria via API
+    (/api/sistema_de_cadastro_de_processos/registrar_log_documento_suap),
+    seguindo o padrão dos módulos SUAP e GEAADS.
+    """
+    api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
+    if not api_base_url or not processo or not evento:
+        return False
+
+    try:
+        servidor_sessao = session.get("servidor") or {}
+        usuario_sessao = session.get("usuario") or {}
+        servidor_id = servidor_sessao.get("id")
+        usuario_id = usuario_sessao.get("id") or servidor_id
+    except RuntimeError:
+        servidor_id = None
+        usuario_id = None
+
+    unidade_str = str(unidade or SEI_UNIDADE_SUAP)
+    payload_log = {
+        "servidor_id": servidor_id,
+        "usuario_id": usuario_id,
+        "process_number": str(processo),
+        "processo": str(processo),
+        "evento": str(evento),
+        "idUnidade": unidade_str,
+        "unidade": unidade_str,
+        "documento_gerado": str(documento_gerado),
+        "conteudo_documento": conteudo_documento if conteudo_documento is not None else "",
+        "status": status,
+        "link_acesso": link_acesso or "",
+        "bloco_interno": str(bloco_interno or ""),
+        "bloco_assinatura": str(bloco_assinatura or ""),
+    }
+
+    url_log = f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_log_documento_suap"
+    try:
+        resp = requests_session.post(url_log, json=payload_log, timeout=15)
+        if resp.ok:
+            return True
+        logging.error(
+            f"Falha ao registrar log do documento '{documento_gerado}' ({evento}) em {url_log}: "
+            f"HTTP {resp.status_code} - {resp.text}"
+        )
+        return False
+    except Exception as e:
+        logging.error(f"Erro ao registrar log do documento '{documento_gerado}' ({evento}): {e}")
+        return False
 
 
 def _extrair_link_acesso_sei(payload) -> str:
@@ -1155,6 +1289,17 @@ def enviar_historico_funcional_sei_service(processo: str, nome_servidor: str, da
                     link_processo = res_proc.get("link") or ""
             except Exception as e:
                 logging.warning(f"Erro ao obter link do processo {processo}: {e}")
+
+        if documento_gerado:
+            registrar_log_documento_aposentadoria(
+                processo=processo,
+                evento=documento_gerado,
+                documento_gerado="Histórico Funcional",
+                conteudo_documento=html_preview,
+                link_acesso=link_documento,
+                unidade=SEI_UNIDADE_SUAP,
+                status=STATUS_LOG_APOSENTADORIA,
+            )
 
         msg = (
             f"Histórico Funcional ({documento_gerado}) gerado no SEI com sucesso!"

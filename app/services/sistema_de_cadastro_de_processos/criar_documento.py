@@ -38,8 +38,27 @@ from app.services.sistema_de_cadastro_de_processos.historico_funcional import (
     enviar_planilha_de_calculo_sei_service,
     enviar_termo_de_ciencia_sei_service,
     calcular_carga_horaria_service,
-    classe_mapping
+    classe_mapping,
+    registrar_log_documento_aposentadoria,
+    _extrair_documento_formatado_sei,
+    _extrair_link_acesso_sei,
+    SEI_UNIDADE_SUAP,
+    STATUS_LOG_APOSENTADORIA,
 )
+
+NOMES_DOCUMENTOS_LOG_APOSENTADORIA = {
+    "certidao_corset": "Certidão CORSET",
+    "despacho_corset": "Despacho CORSET",
+    "diligencia": "Diligência",
+    "oficio_compulsoria": "Ofício Compulsória",
+    "despacho_goiasprev": "Despacho GoiásPrev",
+    "tabela_carga_horaria": "Tabela de Carga Horária",
+    "planilha_carga_horaria": "Planilha de Carga Horária",
+    "retificacao_casa_civil": "Ofício Retificação Casa Civil",
+    "despacho_suplic": "Despacho SUPLIC",
+    "despacho_gevan": "Despacho GEVAN",
+    "notificacao_lp": "Notificação Licença-Prêmio",
+}
 
 def inserir_documento_service(
         id_unidade, 
@@ -1115,6 +1134,18 @@ def inserir_documento_service(
                     return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
 
                 data_resp = response.json()
+                evento_planilha = _extrair_documento_formatado_sei(data_resp)
+                link_planilha = _extrair_link_acesso_sei(data_resp)
+                if evento_planilha:
+                    registrar_log_documento_aposentadoria(
+                        processo=numero_processo,
+                        evento=evento_planilha,
+                        documento_gerado="Planilha de Carga Horária",
+                        conteudo_documento=corpo_texto,
+                        link_acesso=link_planilha,
+                        unidade=SEI_UNIDADE_SUAP,
+                        status=STATUS_LOG_APOSENTADORIA,
+                    )
 
                 # =====================================================================
                 # NOVO: VERIFICAÇÃO PARA PULAR O TERMO DE CIÊNCIA (ART. 3 E ART. 6)
@@ -1185,6 +1216,20 @@ def inserir_documento_service(
                     
                     if response_termo.status_code != 200:
                         return {"status": "error", "message": f"Planilha gerada, mas erro ao gerar Termo de Ciência: {response_termo.text}"}
+
+                    data_resp_termo = response_termo.json() if response_termo.content else {}
+                    evento_termo = _extrair_documento_formatado_sei(data_resp_termo)
+                    link_termo = _extrair_link_acesso_sei(data_resp_termo)
+                    if evento_termo:
+                        registrar_log_documento_aposentadoria(
+                            processo=numero_processo,
+                            evento=evento_termo,
+                            documento_gerado="Termo de Ciência",
+                            conteudo_documento=corpo_texto_termo,
+                            link_acesso=link_termo,
+                            unidade=SEI_UNIDADE_SUAP,
+                            status=STATUS_LOG_APOSENTADORIA,
+                        )
 
                 # Retorno de sucesso no final do bloco 'planilha_carga_horaria'
                 # Se pulou o IF acima, ele simplesmente retorna sucesso sem gerar o termo!
@@ -1427,6 +1472,28 @@ def inserir_documento_service(
                         "status_processo": status_processo,
                         "numero_vinculo": numero_vinculo
                     } 
+                )
+            elif documento_gerado:
+                nome_doc_log = NOMES_DOCUMENTOS_LOG_APOSENTADORIA.get(
+                    tipo_documento,
+                    str(tipo_documento or "Documento SEI").replace("_", " ").title(),
+                )
+                secoes_payload = (payload.get("Documento") or {}).get("ConteudoSecoes") or []
+                conteudo_log = "".join(
+                    str(sec.get("Conteudo") or "")
+                    for sec in secoes_payload
+                    if isinstance(sec, dict)
+                )
+                link_doc_log = _extrair_link_acesso_sei(data_resp)
+                registrar_log_documento_aposentadoria(
+                    processo=numero_processo,
+                    evento=documento_gerado,
+                    documento_gerado=nome_doc_log,
+                    conteudo_documento=conteudo_log,
+                    link_acesso=link_doc_log,
+                    bloco_assinatura=str(id_bloco or ""),
+                    unidade=SEI_UNIDADE_SUAP,
+                    status=STATUS_LOG_APOSENTADORIA,
                 )
 
             return {"status": "success", "message": f"Documento {documento_gerado} criado com sucesso{msg_bloco}!"}

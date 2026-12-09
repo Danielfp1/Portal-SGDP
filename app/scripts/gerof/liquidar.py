@@ -172,3 +172,5 @@ def liquidar_empenhos(driver, empenho):
     sleep(2)
     click(driver,(By.NAME, "botao8"))
     return fila
+
+

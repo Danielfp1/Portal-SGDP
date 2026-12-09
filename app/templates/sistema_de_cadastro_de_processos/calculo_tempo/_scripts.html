@@ -2240,6 +2240,21 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido, isRegraMag
     // Exclusões específicas de Magistério / nomeadas (ex.: Exclusão de Função Administrativa)
     const exclusoesEspAte2019 = new Map();
     const exclusoesEspPos2019 = new Map();
+    const exclusoesDocEspAte2019 = new Map();
+    const exclusoesDocEspPos2019 = new Map();
+
+    const formatarRotuloExclusaoDoc = (desc, ini, fim) => {
+        const dLower = (desc || '').toLowerCase();
+        const temDatas = ini && ini !== '--------' && fim && fim !== '--------';
+        const sufixoPer = temDatas ? ` DE ${ini} A ${fim}` : '';
+        if (dLower.includes('função administrativa') || dLower.includes('funcao administrativa')) {
+            return `EXCLUSÃO DE FUNÇÃO ADMINISTRATIVA${sufixoPer}`;
+        }
+        if (dLower.includes('readaptação') || dLower.includes('readaptacao')) {
+            return `EXCLUSÃO DE READAPTAÇÃO TEMPORÁRIA DE FUNÇÃO${sufixoPer}`;
+        }
+        return `${(desc || 'EXCLUSÃO').toUpperCase()}${sufixoPer}`;
+    };
 
     const acumularNoMapa = (mapa, label, dias) => {
         if (!dias) return;
@@ -2324,16 +2339,34 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido, isRegraMag
                 }
             }
         } else if (isExcluida && incluirNoDoc) {
+            const dLower = descTexto.toLowerCase();
             const isSoma = tr.dataset.tipo === 'soma' ||
-                           descTexto.toLowerCase().includes('averbação') ||
-                           descTexto.toLowerCase().includes('averbacao');
+                           dLower.includes('averbação') ||
+                           dLower.includes('averbacao');
             if (isSoma) {
                 totalDiasExclusaoAverbacao += totalDiasOc;
             } else {
                 const { ate, pos } = dividirDiasReforma(totalDiasOc, dtIniOc, dtFimOc);
-                totalDiasExclusaoAfastamento += totalDiasOc;
-                totalDiasExclusaoAfastamentoAte2019 += ate;
-                totalDiasExclusaoAfastamentoPos2019 += pos;
+                const categoriaHf = classificarCategoriaHistoricoFuncional(descTexto, tr.dataset.tipo);
+                const ehExclusaoNomeada = (
+                    categoriaHf === 'exclusao_magisterio' ||
+                    categoriaHf === 'disposicao' ||
+                    dLower.includes('função administrativa') ||
+                    dLower.includes('funcao administrativa') ||
+                    dLower.includes('readaptação') ||
+                    dLower.includes('readaptacao') ||
+                    dLower.includes('exclusão') ||
+                    dLower.includes('exclusao')
+                );
+                if (ehExclusaoNomeada) {
+                    const rotuloDoc = formatarRotuloExclusaoDoc(descTexto, inicioStr, fimStr);
+                    acumularNoMapa(exclusoesDocEspAte2019, rotuloDoc, ate);
+                    acumularNoMapa(exclusoesDocEspPos2019, rotuloDoc, pos);
+                } else {
+                    totalDiasExclusaoAfastamento += totalDiasOc;
+                    totalDiasExclusaoAfastamentoAte2019 += ate;
+                    totalDiasExclusaoAfastamentoPos2019 += pos;
+                }
             }
         }
     });
@@ -2371,6 +2404,9 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido, isRegraMag
     });
     criarLinhaConsolidada("EXCLUSÃO DE AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasExclusaoAverbacao, "text-secondary", "table-light opacity-75", targetAte2019);
     criarLinhaConsolidada("EXCLUSÃO DE AFASTAMENTO", totalDiasExclusaoAfastamentoAte2019, "text-secondary", "table-light opacity-75", targetAte2019);
+    exclusoesDocEspAte2019.forEach(item => {
+        criarLinhaConsolidada(item.label, item.dias, "text-secondary", "table-light opacity-75", targetAte2019);
+    });
 
     // 2. Bloco após 31/12/2019 (somente no Art. 20, se houver afastamentos/exclusões após 30/12/2019)
     if (isArt20Ativo && targetPos2019) {
@@ -2379,6 +2415,9 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido, isRegraMag
             criarLinhaConsolidada(item.label, -Math.abs(item.dias), "text-danger", "", targetPos2019);
         });
         criarLinhaConsolidada("EXCLUSÃO DE AFASTAMENTO", totalDiasExclusaoAfastamentoPos2019, "text-secondary", "table-light opacity-75", targetPos2019);
+        exclusoesDocEspPos2019.forEach(item => {
+            criarLinhaConsolidada(item.label, item.dias, "text-secondary", "table-light opacity-75", targetPos2019);
+        });
     }
 
     return {
@@ -2395,10 +2434,39 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido, isRegraMag
 // ============================================================================
 
 const DATA_NOMEACAO_ORIGINAL_RHNET = formatarParaDDMMYYYY("{{ servidor.data_inicio_vinculo|default('') }}");
-const REGEX_OBS_EDICAO_NOMEACAO = /Tendo em vista que não foram encontrados nos assentamentos funcionais[\s\S]*?do referido período\./g;
+const PATTERN_OBS_EDICAO_NOMEACAO = /Tendo em vista que não foram encontrados nos assentamentos funcionais[\s\S]*?do referido período\./gi;
+
+function capturarDataNomeacaoOriginal(input) {
+    if (!input) return;
+    if (!input.dataset.original) {
+        const atualBR = formatarParaDDMMYYYY((input.value || '').trim());
+        const dt = parseDataBR(atualBR);
+        if (dt && !isNaN(dt.getTime())) {
+            input.dataset.original = atualBR;
+        } else if (DATA_NOMEACAO_ORIGINAL_RHNET) {
+            input.dataset.original = DATA_NOMEACAO_ORIGINAL_RHNET;
+        }
+    }
+}
+
+function ajustarAlturaObservacoes(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    const novaAltura = Math.min(Math.max(el.scrollHeight, 76), 260);
+    el.style.height = `${novaAltura}px`;
+}
+
+function removerFraseAutoNomeacao(texto) {
+    if (!texto) return '';
+    return String(texto)
+        .replace(new RegExp(PATTERN_OBS_EDICAO_NOMEACAO.source, 'gi'), '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
 
 function mascararDataNomeacao(input) {
     if (!input) return;
+    capturarDataNomeacaoOriginal(input);
     let digits = input.value.replace(/\D/g, '').slice(0, 8);
     if (digits.length > 4) {
         input.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
@@ -2406,6 +2474,9 @@ function mascararDataNomeacao(input) {
         input.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
     } else {
         input.value = digits;
+    }
+    if (digits.length === 8) {
+        aoEditarDataNomeacao();
     }
 }
 
@@ -2415,6 +2486,9 @@ function aoEditarDataNomeacao() {
 
     const valorBruto = (input.value || '').trim();
     const novaDataBR = formatarParaDDMMYYYY(valorBruto);
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(novaDataBR)) {
+        return;
+    }
     const dtNova = parseDataBR(novaDataBR);
     if (!dtNova || isNaN(dtNova.getTime())) {
         return;
@@ -2425,21 +2499,19 @@ function aoEditarDataNomeacao() {
     const obsEl = document.getElementById('observacoes_finais');
 
     if (obsEl && originalBR) {
-        const textoAtual = obsEl.value || '';
+        const textoBasePreservado = removerFraseAutoNomeacao(obsEl.value || '');
         if (novaDataBR !== originalBR) {
             const sexoVal = (document.getElementById('sexo_servidor')?.value || '').trim().toUpperCase();
             const parteInteressado = sexoVal.startsWith('M') ? 'o interessado foi lotado' : 'a interessada foi lotada';
             const fraseAuto = `Tendo em vista que não foram encontrados nos assentamentos funcionais, bem como, junto à Unidade Escolar em que ${parteInteressado}, à época de sua nomeação, documentos que comprovassem o efetivo exercício do dia ${originalBR} a ${novaDataBR}, e conforme orientações do Egrégio Tribunal de Contas do Estado e da Gerência de Análise de Aposentadoria-GOIASPREV, em casos análogos, procedemos a exclusão, no Total de Tempo de Serviço Apurado, do referido período.`;
 
-            if (REGEX_OBS_EDICAO_NOMEACAO.test(textoAtual)) {
-                REGEX_OBS_EDICAO_NOMEACAO.lastIndex = 0;
-                obsEl.value = textoAtual.replace(REGEX_OBS_EDICAO_NOMEACAO, fraseAuto).trim();
-            } else {
-                obsEl.value = textoAtual.trim() ? `${textoAtual.trim()}\n\n${fraseAuto}` : fraseAuto;
-            }
-        } else if (REGEX_OBS_EDICAO_NOMEACAO.test(textoAtual)) {
-            REGEX_OBS_EDICAO_NOMEACAO.lastIndex = 0;
-            obsEl.value = textoAtual.replace(REGEX_OBS_EDICAO_NOMEACAO, '').replace(/\n{3,}/g, '\n\n').trim();
+            // Preserva integralmente o texto existente do analista e insere a ressalva automática ao final
+            obsEl.value = textoBasePreservado ? `${textoBasePreservado}\n\n${fraseAuto}` : fraseAuto;
+            ajustarAlturaObservacoes(obsEl);
+            obsEl.scrollTop = obsEl.scrollHeight;
+        } else {
+            obsEl.value = textoBasePreservado;
+            ajustarAlturaObservacoes(obsEl);
         }
     }
 
@@ -3762,6 +3834,7 @@ function carregarDadosSalvos(historicoSalvo) {
             el.value = valor;
         }
     });
+    ajustarAlturaObservacoes(document.getElementById('observacoes_finais'));
 
     // Campos financeiros readonly: só usa valor salvo como fallback se o backend não trouxe valor válido
     const camposFinanceirosFallback = {

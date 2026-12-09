@@ -135,25 +135,30 @@ def get_dados_calculo_tempo_portal():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 ELEMENTOS_ASSINATURA_HF = (
-    ("historicoFuncionalSupervisora", "Elisangela Silva Moreira", "Supervisora de Aposentadoria"),
-    ("historicoFuncionalGerente", "Jaqueline Batista Lago", "Gerente de Direitos e Vantagens"),
-    ("historicoFuncionalSuperintendente", "Hudson Amarau de Oliveira", "Superintendente de Gestão e Desenvolvimento de Pessoas"),
+    ("historicoFuncionalSupervisora", "historicoFuncionalSupervisoraCargo", "Elisangela Silva Moreira", "Supervisora de Aposentadoria"),
+    ("historicoFuncionalGerente", "cargoGEVAN", "Jaqueline Batista Lago", "Gerente de Direitos e Vantagens"),
+    ("historicoFuncionalSuperintendente", "cargoSGDP", "Hudson Amarau de Oliveira", "Superintendente de Gestão e Desenvolvimento de Pessoas"),
 )
 
 
 def _montar_lista_assinaturas_hf(valores_db: dict) -> list:
     resultado = []
-    for elemento, nome_padrao, cargo_padrao in ELEMENTOS_ASSINATURA_HF:
-        bruto = str((valores_db or {}).get(elemento) or "").strip()
-        if bruto:
-            linhas = [ln.strip() for ln in bruto.splitlines() if ln.strip()]
+    for elemento_nome, elemento_cargo, nome_padrao, cargo_padrao in ELEMENTOS_ASSINATURA_HF:
+        bruto_nome = str((valores_db or {}).get(elemento_nome) or "").strip()
+        bruto_cargo = str((valores_db or {}).get(elemento_cargo) or "").strip()
+
+        if bruto_nome:
+            linhas = [ln.strip() for ln in bruto_nome.splitlines() if ln.strip()]
             nome_val = linhas[0] if linhas else nome_padrao
-            cargo_val = linhas[1] if len(linhas) > 1 else cargo_padrao
+            cargo_linha2 = linhas[1] if len(linhas) > 1 else ""
         else:
             nome_val = nome_padrao
-            cargo_val = cargo_padrao
+            cargo_linha2 = ""
+
+        cargo_val = bruto_cargo or cargo_linha2 or cargo_padrao
         resultado.append({
-            "elemento": elemento,
+            "elemento": elemento_nome,
+            "elemento_cargo": elemento_cargo,
             "nome": nome_val,
             "cargo": cargo_val,
         })
@@ -161,14 +166,14 @@ def _montar_lista_assinaturas_hf(valores_db: dict) -> list:
 
 
 def _carregar_assinaturas_historico_funcional() -> list:
-    """Lê os nomes/cargos de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
+    """Lê os nomes e cargos de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
     api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
     valores_db = {}
     if api_base_url:
         headers_nocache = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
         rotas_get = (
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/historico_funcional/parametros_assinatura",
             f"{api_base_url}/api/sistema_de_documentos_sei/carregar_parametros",
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/historico_funcional/parametros_assinatura",
         )
         for url in rotas_get:
             try:
@@ -177,20 +182,24 @@ def _carregar_assinaturas_historico_funcional() -> list:
                     continue
                 if resp.ok:
                     data = resp.json() if resp.content else {}
-                    if isinstance(data.get("assinaturas"), list):
-                        return data["assinaturas"]
                     bruto = data.get("parametros") or data.get("data") or data
-                    if isinstance(bruto, dict):
-                        valores_db = bruto
+                    if isinstance(bruto, dict) and not isinstance(data.get("assinaturas"), list):
+                        valores_db.update(bruto)
                         break
+                    if isinstance(data.get("assinaturas"), list):
+                        for item in data["assinaturas"]:
+                            el = item.get("elemento")
+                            if el and item.get("nome") and not valores_db.get(el):
+                                valores_db[el] = item.get("nome")
             except Exception as e:
                 logging.error(f"Erro ao carregar assinaturas HF via API ({url}): {e}")
+
     return _montar_lista_assinaturas_hf(valores_db)
 
 
 def _salvar_assinaturas_historico_funcional(dados: dict, usuario_id=None) -> list:
-    """Salva/atualiza os 3 parâmetros de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
-    chaves_validas = {item[0] for item in ELEMENTOS_ASSINATURA_HF}
+    """Salva/atualiza os parâmetros de nome e cargo das assinaturas do Histórico Funcional via API SGDP."""
+    chaves_validas = {k for item in ELEMENTOS_ASSINATURA_HF for k in (item[0], item[1])}
     parametros_limpos = {
         elemento: str(dados[elemento]).strip()
         for elemento in chaves_validas
@@ -206,8 +215,8 @@ def _salvar_assinaturas_historico_funcional(dados: dict, usuario_id=None) -> lis
         "usuario_id": usuario_id,
     }
     rotas_post = (
-        f"{api_base_url}/api/sistema_de_cadastro_de_processos/historico_funcional/parametros_assinatura",
         f"{api_base_url}/api/sistema_de_documentos_sei/salvar_parametros",
+        f"{api_base_url}/api/sistema_de_cadastro_de_processos/historico_funcional/parametros_assinatura",
     )
 
     ultimo_erro = "Erro ao salvar assinaturas do Histórico Funcional na API."
@@ -218,8 +227,6 @@ def _salvar_assinaturas_historico_funcional(dados: dict, usuario_id=None) -> lis
                 continue
             data = resp.json() if resp.content else {}
             if resp.ok:
-                if isinstance(data.get("assinaturas"), list):
-                    return data["assinaturas"]
                 return _carregar_assinaturas_historico_funcional()
             ultimo_erro = data.get("message") or data.get("error") or f"HTTP {resp.status_code}"
         except Exception as e:
@@ -331,6 +338,37 @@ def _salvar_cache_preview_hf(token: str, processo: str, nome_servidor: str, dado
                 _PREVIEW_HF_CACHE.pop(k, None)
 
 
+def _proteger_cookies_webview_janela_filha() -> None:
+    """
+    Evita que o PyWebView (EdgeChromium/WebView2) chame CookieManager.DeleteAllCookies()
+    ao abrir uma janela secundária em private_mode=True, o que apagava o cookie de sessão
+    Flask da janela principal (deslogando o usuário e quebrando a 2ª pré-visualização).
+    """
+    try:
+        from webview.platforms import edgechromium as _ec
+
+        if getattr(_ec.EdgeChrome, "_hf_cookie_guard", False):
+            return
+
+        _orig_on_webview_ready = _ec.EdgeChrome.on_webview_ready
+
+        def _on_webview_ready_sem_limpar_cookies(self, sender, args):
+            is_child = getattr(getattr(self, "pywebview_window", None), "uid", "master") != "master"
+            if is_child:
+                prev = _ec._settings.get("private_mode", True)
+                _ec._settings["private_mode"] = False
+                try:
+                    return _orig_on_webview_ready(self, sender, args)
+                finally:
+                    _ec._settings["private_mode"] = prev
+            return _orig_on_webview_ready(self, sender, args)
+
+        _ec.EdgeChrome.on_webview_ready = _on_webview_ready_sem_limpar_cookies
+        _ec.EdgeChrome._hf_cookie_guard = True
+    except Exception as e_guard:
+        logging.warning(f"Não foi possível aplicar proteção de cookies PyWebView: {e_guard}")
+
+
 def _abrir_ou_atualizar_janela_preview_webview(url_completa: str, titulo: str) -> bool:
     """
     Abre (maximizada) ou recarrega a janela nativa de pré-visualização no PyWebView.
@@ -341,6 +379,8 @@ def _abrir_ou_atualizar_janela_preview_webview(url_completa: str, titulo: str) -
         import webview
         if not getattr(webview, "windows", None):
             return False
+
+        _proteger_cookies_webview_janela_filha()
 
         janela_ativa = _JANELA_PREVIEW_HF
         if janela_ativa is not None and janela_ativa in webview.windows:

@@ -1635,8 +1635,11 @@ async function salvarAssinaturasPadraoDB() {
     try {
         const payload = {
             historicoFuncionalSupervisora: document.getElementById('ass_1_nome')?.value?.trim() || '',
+            historicoFuncionalSupervisoraCargo: document.getElementById('ass_1_cargo')?.value?.trim() || '',
             historicoFuncionalGerente: document.getElementById('ass_2_nome')?.value?.trim() || '',
-            historicoFuncionalSuperintendente: document.getElementById('ass_3_nome')?.value?.trim() || ''
+            cargoGEVAN: document.getElementById('ass_2_cargo')?.value?.trim() || '',
+            historicoFuncionalSuperintendente: document.getElementById('ass_3_nome')?.value?.trim() || '',
+            cargoSGDP: document.getElementById('ass_3_cargo')?.value?.trim() || ''
         };
         const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.parametros_assinatura_historico_funcional') }}", {
             method: 'POST',
@@ -2177,6 +2180,748 @@ function inicializarPaginaHistoricoFuncional() {
         raizHf.addEventListener('input', agendarSincronizacaoPreviewHF);
         raizHf.addEventListener('change', agendarSincronizacaoPreviewHF);
     }
+
+    // Ativa emulação do Editor SEI (vermelho, destaque, caixa alta/baixa, colagem múltipla nas tabelas)
+    inicializarEditorSEIHistoricoFuncional();
+}
+
+// ============================================================================
+// 16. EMULAÇÃO DO EDITOR SEI (COR VERMELHA, CAIXA ALTA/BAIXA, COLAR MÚLTIPLAS LINHAS)
+// ============================================================================
+
+let HF_EDITOR_ATIVO = null;
+let HF_EDITOR_STATUS_TIMER = null;
+const HF_NATIVE_INPUT_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+const HF_NATIVE_TEXTAREA_VALUE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+
+const HF_PREPOSICOES_TITULO = new Set([
+    'a', 'as', 'o', 'os', 'e', 'em', 'de', 'da', 'das', 'do', 'dos',
+    'na', 'nas', 'no', 'nos', 'para', 'por', 'pela', 'pelas', 'pelo', 'pelos',
+    'com', 'sem', 'sob', 'sobre', 'ao', 'aos', 'à', 'às', 'ou', 'que'
+]);
+const HF_ROMANOS_REGEX = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV)$/i;
+
+function hfAtualizarStatusEditor(msg, tipo = 'info') {
+    const el = document.getElementById('hf_editor_status');
+    if (!el) return;
+    const icone = tipo === 'success'
+        ? '<i class="bi bi-check-circle-fill text-success"></i>'
+        : (tipo === 'warn'
+            ? '<i class="bi bi-exclamation-triangle-fill text-warning"></i>'
+            : '<i class="bi bi-clipboard-check text-primary"></i>');
+    el.innerHTML = `${icone}<span>${escAttr(msg)}</span>`;
+    if (HF_EDITOR_STATUS_TIMER) clearTimeout(HF_EDITOR_STATUS_TIMER);
+    if (tipo !== 'default') {
+        HF_EDITOR_STATUS_TIMER = setTimeout(() => {
+            el.innerHTML = '<i class="bi bi-clipboard-check text-primary"></i><span>Selecione texto para formatar ou cole várias linhas (Ctrl+V) nas tabelas</span>';
+        }, 4500);
+    }
+}
+
+function hfEhCorVermelha(corStr) {
+    if (!corStr) return false;
+    const c = corStr.trim().toLowerCase();
+    if (c === 'red' || c === '#cc0000' || c === '#c00' || c === '#ff0000' || c === '#f00' || c === '#dc3545' || c === '#d90429' || c === '#b00020') {
+        return true;
+    }
+    const m = c.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+    if (m) {
+        const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+        return r >= 160 && g <= 90 && b <= 90;
+    }
+    return false;
+}
+
+function hfEhCorAmarela(corStr) {
+    if (!corStr) return false;
+    const c = corStr.trim().toLowerCase();
+    if (c === 'yellow' || c === '#fff3cd' || c === '#ffff00' || c === '#ff0' || c === '#fff9db' || c === '#ffe066') {
+        return true;
+    }
+    const m = c.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+    if (m) {
+        const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+        return r >= 220 && g >= 200 && b <= 220 && !(r > 248 && g > 248 && b > 248);
+    }
+    return false;
+}
+
+function hfSerializarNoParaValor(node, isMultiline) {
+    if (!node) return '';
+    if (node.nodeType === Node.TEXT_NODE) {
+        return (node.nodeValue || '').replace(/\u00a0/g, ' ');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'BR') return isMultiline ? '\n' : ' ';
+    if (tag === 'SCRIPT' || tag === 'STYLE') return '';
+
+    let inner = '';
+    node.childNodes.forEach((child, idx) => {
+        const parte = hfSerializarNoParaValor(child, isMultiline);
+        if (idx > 0 && child.nodeType === Node.ELEMENT_NODE) {
+            const cTag = child.tagName.toUpperCase();
+            if ((cTag === 'DIV' || cTag === 'P' || cTag === 'LI') && inner && !inner.endsWith('\n')) {
+                inner += isMultiline ? '\n' : ' ';
+            }
+        }
+        inner += parte;
+    });
+
+    if (!inner) return '';
+
+    let res = inner;
+    if (tag === 'B' || tag === 'STRONG') {
+        res = `<strong>${res}</strong>`;
+    } else if (tag === 'I' || tag === 'EM') {
+        res = `<em>${res}</em>`;
+    } else if (tag === 'U') {
+        res = `<u>${res}</u>`;
+    } else if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') {
+        res = `<s>${res}</s>`;
+    } else if (tag === 'MARK') {
+        res = `<span style="background-color:#fff3cd;">${res}</span>`;
+    } else if (tag === 'FONT') {
+        const cor = node.getAttribute('color') || node.style?.color || '';
+        if (hfEhCorVermelha(cor)) {
+            res = `<span style="color:#cc0000;">${res}</span>`;
+        }
+    } else if (tag === 'SPAN') {
+        const st = node.style || {};
+        const styles = [];
+        if (hfEhCorVermelha(st.color)) styles.push('color:#cc0000');
+        if (hfEhCorAmarela(st.backgroundColor)) styles.push('background-color:#fff3cd');
+        if (st.fontWeight === 'bold' || Number(st.fontWeight) >= 600) res = `<strong>${res}</strong>`;
+        if (st.fontStyle === 'italic') res = `<em>${res}</em>`;
+        if ((st.textDecoration || st.textDecorationLine || '').includes('underline')) res = `<u>${res}</u>`;
+        if ((st.textDecoration || st.textDecorationLine || '').includes('line-through')) res = `<s>${res}</s>`;
+        if (styles.length > 0) {
+            res = `<span style="${styles.join('; ')};">${res}</span>`;
+        }
+    }
+    return res;
+}
+
+function hfFecharTagsPorLinha(str) {
+    // Evita <span>/<strong> aberto cruzando '\n' (mantém split('\n') íntegro nas seções X e XI)
+    if (!str.includes('\n') || !str.includes('<')) return str;
+    const linhas = str.split('\n');
+    const pilha = [];
+    return linhas.map(linha => {
+        const prefixo = pilha.map(t => t.open).join('');
+        const reTag = /<(\/?)(span|strong|em|u|s)(\s+style="[^"]*")?>/gi;
+        let m;
+        while ((m = reTag.exec(linha)) !== null) {
+            const fechando = m[1] === '/';
+            const nome = m[2].toLowerCase();
+            if (!fechando) {
+                pilha.push({ nome, open: m[0] });
+            } else {
+                for (let i = pilha.length - 1; i >= 0; i--) {
+                    if (pilha[i].nome === nome) {
+                        pilha.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+        }
+        const sufixo = pilha.slice().reverse().map(t => `</${t.nome}>`).join('');
+        return prefixo + linha + sufixo;
+    }).join('\n');
+}
+
+function hfSanitizarElementoParaValor(el, isMultiline) {
+    let val = hfSerializarNoParaValor(el, isMultiline);
+    if (!isMultiline) {
+        val = val.replace(/\r?\n/g, ' ');
+    } else {
+        val = val.replace(/\r\n/g, '\n').replace(/\n+$/, '');
+        val = hfFecharTagsPorLinha(val);
+    }
+    return val;
+}
+
+function hfValorParaHtmlEditor(val, isMultiline) {
+    if (val === null || val === undefined) return '';
+    let s = String(val);
+    if (!s) return '';
+    let esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    esc = esc.replace(/&lt;(\/?)(b|strong|i|em|u|s)&gt;/gi, (_, sl, tg) => `<${sl}${tg.toLowerCase()}>`);
+    esc = esc.replace(/&lt;br\s*\/?&gt;/gi, isMultiline ? '<br>' : ' ');
+    esc = esc.replace(/&lt;\/span&gt;/gi, '</span>');
+    esc = esc.replace(/&lt;span\s+style="([^"]{1,160})"&gt;/gi, (full, st) => {
+        const decls = st.split(';').map(x => x.trim()).filter(Boolean);
+        const validas = [];
+        for (const d of decls) {
+            if (/^color\s*:\s*#cc0000$/i.test(d) || /^background-color\s*:\s*#fff3cd$/i.test(d)) {
+                validas.push(d);
+            }
+        }
+        return validas.length ? `<span style="${validas.join('; ')};">` : '';
+    });
+    if (isMultiline) {
+        esc = esc.replace(/\r?\n/g, '<br>');
+    }
+    return esc;
+}
+
+function hfSincronizarEditorParaInput(editorDiv) {
+    const inp = editorDiv?._hfInput;
+    if (!inp) return;
+    const isMultiline = editorDiv.dataset.hfMultiline === '1';
+    const valorSerializado = hfSanitizarElementoParaValor(editorDiv, isMultiline);
+    const desc = inp.tagName === 'TEXTAREA' ? HF_NATIVE_TEXTAREA_VALUE : HF_NATIVE_INPUT_VALUE;
+    inp._hfSyncing = true;
+    try {
+        if (desc && desc.set) desc.set.call(inp, valorSerializado);
+    } finally {
+        inp._hfSyncing = false;
+    }
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function hfAtivarEditorNoCampo(el) {
+    if (!el || el._hfEditor || el.classList.contains('hf-no-rich')) return;
+    const tag = el.tagName;
+    if (tag !== 'TEXTAREA' && !(tag === 'INPUT' && (!el.type || el.type === 'text'))) return;
+    if (el.disabled || el.readOnly) return;
+
+    const isMultiline = tag === 'TEXTAREA';
+    const editorDiv = document.createElement('div');
+    editorDiv.contentEditable = 'true';
+    editorDiv.spellcheck = true;
+    editorDiv.dataset.hfMultiline = isMultiline ? '1' : '0';
+    editorDiv.dataset.placeholder = el.getAttribute('placeholder') || '';
+
+    const classesCopiar = ['form-control', 'form-control-sm', 'fw-bold', 'fw-semibold', 'text-center', 'mb-1', 'mb-2'];
+    editorDiv.className = 'hf-sei-editable' + (isMultiline ? ' hf-sei-multiline' : '');
+    classesCopiar.forEach(cls => {
+        if (el.classList.contains(cls)) editorDiv.classList.add(cls);
+    });
+    if (isMultiline) {
+        const rows = parseInt(el.getAttribute('rows'), 10) || 3;
+        editorDiv.style.minHeight = `${Math.max(54, rows * 22 + 12)}px`;
+    }
+
+    const desc = isMultiline ? HF_NATIVE_TEXTAREA_VALUE : HF_NATIVE_INPUT_VALUE;
+    const valorInicial = desc && desc.get ? desc.get.call(el) : (el.value || '');
+    editorDiv.innerHTML = hfValorParaHtmlEditor(valorInicial, isMultiline);
+
+    el._hfEditor = editorDiv;
+    editorDiv._hfInput = el;
+
+    el.insertAdjacentElement('afterend', editorDiv);
+    el.classList.add('d-none');
+
+    // Intercepta .value no input/textarea oculto para manter total compatibilidade com o código existente
+    if (desc && desc.get && desc.set) {
+        Object.defineProperty(el, 'value', {
+            configurable: true,
+            get() {
+                return desc.get.call(this);
+            },
+            set(novoVal) {
+                desc.set.call(this, novoVal);
+                if (!this._hfSyncing && this._hfEditor) {
+                    this._hfEditor.innerHTML = hfValorParaHtmlEditor(novoVal, isMultiline);
+                }
+            }
+        });
+    }
+
+    // Sincroniza toggles de classe visual (ex.: checkbox Negrito na Seção VIII)
+    const obsCls = new MutationObserver(() => {
+        editorDiv.classList.toggle('fw-bold', el.classList.contains('fw-bold'));
+    });
+    obsCls.observe(el, { attributes: true, attributeFilter: ['class'] });
+
+    // Redireciona focus() programático para o editor visível
+    el.focus = () => editorDiv.focus();
+
+    editorDiv.addEventListener('focus', () => {
+        HF_EDITOR_ATIVO = editorDiv;
+    });
+
+    editorDiv.addEventListener('input', () => {
+        hfSincronizarEditorParaInput(editorDiv);
+    });
+
+    editorDiv.addEventListener('keydown', (e) => {
+        if (!isMultiline && e.key === 'Enter') {
+            e.preventDefault();
+        }
+    });
+
+    editorDiv.addEventListener('paste', (e) => {
+        if (hfTentarColarMultiplasLinhas(e, editorDiv)) {
+            return;
+        }
+        // Colagem limpa em célula única ou textarea (mantém vermelho/negrito/itálico/sublinhado se vier do SEI)
+        e.preventDefault();
+        const htmlClip = e.clipboardData?.getData('text/html') || '';
+        const textClip = e.clipboardData?.getData('text/plain') || '';
+        let htmlLimpo = '';
+        if (htmlClip && /<(span|font|b|strong|i|em|u|s|mark)\b/i.test(htmlClip)) {
+            const doc = new DOMParser().parseFromString(htmlClip, 'text/html');
+            const valSanitizado = hfSanitizarElementoParaValor(doc.body, isMultiline);
+            htmlLimpo = hfValorParaHtmlEditor(valSanitizado, isMultiline);
+        } else {
+            htmlLimpo = hfValorParaHtmlEditor(isMultiline ? textClip : textClip.replace(/\r?\n/g, ' '), isMultiline);
+        }
+        document.execCommand('insertHTML', false, htmlLimpo);
+        hfSincronizarEditorParaInput(editorDiv);
+    });
+}
+
+function hfUpgradeCamposContainer(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('input[type="text"], input:not([type]), textarea').forEach(hfAtivarEditorNoCampo);
+}
+
+function hfObterEditorAlvo() {
+    const ativo = document.activeElement;
+    if (ativo && ativo.classList && ativo.classList.contains('hf-sei-editable')) {
+        HF_EDITOR_ATIVO = ativo;
+        return ativo;
+    }
+    if (HF_EDITOR_ATIVO && document.body.contains(HF_EDITOR_ATIVO)) {
+        HF_EDITOR_ATIVO.focus();
+        return HF_EDITOR_ATIVO;
+    }
+    hfAtualizarStatusEditor('Clique em um campo de texto antes de formatar.', 'warn');
+    return null;
+}
+
+function hfGarantirSelecaoNoEditor(editorDiv) {
+    const sel = window.getSelection();
+    if (!sel) return false;
+    const dentro = sel.rangeCount > 0 && editorDiv.contains(sel.getRangeAt(0).commonAncestorContainer);
+    if (!dentro || sel.isCollapsed) {
+        if (!editorDiv.textContent.trim()) return false;
+        const range = document.createRange();
+        range.selectNodeContents(editorDiv);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        return true;
+    }
+    return true;
+}
+
+function hfEditorAplicarComando(cmd, valor = null) {
+    const editorDiv = hfObterEditorAlvo();
+    if (!editorDiv) return;
+    hfGarantirSelecaoNoEditor(editorDiv);
+    try {
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand(cmd, false, valor);
+    } catch (_) {}
+    hfSincronizarEditorParaInput(editorDiv);
+}
+
+function hfEditorMarcarVermelho() {
+    const editorDiv = hfObterEditorAlvo();
+    if (!editorDiv) return;
+    hfGarantirSelecaoNoEditor(editorDiv);
+    try {
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand('foreColor', false, '#cc0000');
+    } catch (_) {}
+    hfSincronizarEditorParaInput(editorDiv);
+    hfAtualizarStatusEditor('Trecho marcado em vermelho (dúvida).', 'success');
+}
+
+function hfEditorDestacarAmarelo() {
+    const editorDiv = hfObterEditorAlvo();
+    if (!editorDiv) return;
+    hfGarantirSelecaoNoEditor(editorDiv);
+    try {
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand('hiliteColor', false, '#fff3cd');
+    } catch (_) {
+        try { document.execCommand('backColor', false, '#fff3cd'); } catch (__) {}
+    }
+    hfSincronizarEditorParaInput(editorDiv);
+    hfAtualizarStatusEditor('Trecho destacado em amarelo.', 'success');
+}
+
+function hfEditorRemoverCor() {
+    const editorDiv = hfObterEditorAlvo();
+    if (!editorDiv) return;
+    hfGarantirSelecaoNoEditor(editorDiv);
+    try {
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand('foreColor', false, '#212529');
+        document.execCommand('hiliteColor', false, 'transparent');
+    } catch (_) {}
+    hfSincronizarEditorParaInput(editorDiv);
+    hfAtualizarStatusEditor('Cor padrão restaurada.', 'success');
+}
+
+function hfConverterTituloPTBR(texto) {
+    let idxPalavra = 0;
+    return texto.replace(/([A-Za-zÀ-ÖØ-öø-ÿ0-9]+)/g, (palavra) => {
+        const atualIdx = idxPalavra++;
+        if (HF_ROMANOS_REGEX.test(palavra) && palavra === palavra.toUpperCase() && palavra.length <= 4) {
+            return palavra.toUpperCase();
+        }
+        const lower = palavra.toLocaleLowerCase('pt-BR');
+        if (atualIdx > 0 && HF_PREPOSICOES_TITULO.has(lower)) {
+            return lower;
+        }
+        return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    });
+}
+
+function hfAplicarCasoString(str, modo) {
+    if (modo === 'upper') return str.toLocaleUpperCase('pt-BR');
+    if (modo === 'lower') return str.toLocaleLowerCase('pt-BR');
+    return hfConverterTituloPTBR(str);
+}
+
+function hfEditorTransformarCaixa(modo) {
+    const editorDiv = hfObterEditorAlvo();
+    if (!editorDiv) return;
+    hfGarantirSelecaoNoEditor(editorDiv);
+
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (!editorDiv.contains(range.commonAncestorContainer)) return;
+
+    // Transforma apenas os nós de texto dentro da seleção (preservando cor vermelha/negrito/etc.)
+    const walker = document.createTreeWalker(editorDiv, NodeFilter.SHOW_TEXT, null);
+    const nosTexto = [];
+    let noAtual;
+    while ((noAtual = walker.nextNode())) {
+        if (range.intersectsNode(noAtual)) {
+            nosTexto.push(noAtual);
+        }
+    }
+
+    nosTexto.forEach((tn) => {
+        const texto = tn.nodeValue || '';
+        const ini = tn === range.startContainer ? range.startOffset : 0;
+        const fim = tn === range.endContainer ? range.endOffset : texto.length;
+        if (ini >= fim) return;
+        const antes = texto.slice(0, ini);
+        const meio = texto.slice(ini, fim);
+        const depois = texto.slice(fim);
+        tn.nodeValue = antes + hfAplicarCasoString(meio, modo) + depois;
+    });
+
+    hfSincronizarEditorParaInput(editorDiv);
+    const rotulo = modo === 'upper' ? 'MAIÚSCULAS' : (modo === 'lower' ? 'minúsculas' : 'Iniciais Maiúsculas');
+    hfAtualizarStatusEditor(`Texto convertido para ${rotulo}.`, 'success');
+}
+
+function hfEditorLimparFormatacao() {
+    const editorDiv = hfObterEditorAlvo();
+    if (!editorDiv) return;
+    const isMultiline = editorDiv.dataset.hfMultiline === '1';
+    const sel = window.getSelection();
+    const temSelParcial = sel && sel.rangeCount > 0 && !sel.isCollapsed && editorDiv.contains(sel.getRangeAt(0).commonAncestorContainer);
+
+    if (temSelParcial) {
+        const textoPuro = sel.toString();
+        document.execCommand('insertText', false, isMultiline ? textoPuro : textoPuro.replace(/\r?\n/g, ' '));
+    } else {
+        const textoPuro = editorDiv.innerText || editorDiv.textContent || '';
+        editorDiv.innerHTML = hfValorParaHtmlEditor(
+            isMultiline ? textoPuro.replace(/\r\n/g, '\n') : textoPuro.replace(/\r?\n/g, ' '),
+            isMultiline
+        );
+    }
+    hfSincronizarEditorParaInput(editorDiv);
+    hfAtualizarStatusEditor('Formatação removida.', 'success');
+}
+
+// ---------- COLAR MÚLTIPLAS LINHAS / COLUNAS (SEI, EXCEL, WORD, PLANILHAS) ----------
+
+const HF_TABELAS_PASTE_CONFIG = [
+    {
+        nome: 'Evolução Funcional',
+        tbodySelector: '#tbody_evolucao_funcional',
+        rowSelector: '.linha-evolucao',
+        cols: ['.ev-cargo', '.ev-ato', '.ev-regime', '.ev-data'],
+        criarLinha: (ref) => adicionarLinhaEvolucao({}, ref),
+        recalcular: null
+    },
+    {
+        nome: 'Períodos Celetistas',
+        tbodySelector: '#tbody_periodos_celetistas',
+        rowSelector: '.linha-celetista',
+        cols: ['.cl-orgao', '.cl-cargo', '.cl-admissao', '.cl-demissao', '.cl-ctc'],
+        criarLinha: (ref) => adicionarLinhaCeletista({}, ref),
+        recalcular: null
+    },
+    {
+        nome: 'Averbação de Tempo de Serviço',
+        tbodySelector: '.tbody-av-itens',
+        rowSelector: '.linha-averbacao-item',
+        cols: ['.av-orgao', '.av-funcao', '.av-periodo', '.av-dias-totais', '.av-anos', '.av-meses', '.av-dias'],
+        criarLinha: (ref, tbody) => adicionarItemAverbacao(tbody.closest('.averb-grupo-card'), {}, ref),
+        recalcular: () => recalcularTotaisAverbacao(),
+        diasCol: { total: '.av-dias-totais', anos: '.av-anos', meses: '.av-meses', dias: '.av-dias' }
+    },
+    {
+        nome: 'Licença-Prêmio',
+        tbodySelector: '#tbody_licenca_premio',
+        rowSelector: '.linha-licenca-premio',
+        cols: ['.lp-ato', '.lp-dias-totais', '.lp-anos', '.lp-meses', '.lp-dias'],
+        criarLinha: (ref) => adicionarLinhaLicencaPremio({ ato: '' }, ref),
+        recalcular: () => recalcularTotaisLP(),
+        diasCol: { total: '.lp-dias-totais', anos: '.lp-anos', meses: '.lp-meses', dias: '.lp-dias' }
+    },
+    {
+        nome: 'Afastamentos',
+        tbodySelector: '#tbody_afastamentos',
+        rowSelector: '.linha-afastamento',
+        cols: ['.af-ato', '.af-dias-totais', '.af-anos', '.af-meses', '.af-dias'],
+        criarLinha: (ref) => adicionarLinhaAfastamento({}, ref),
+        recalcular: () => recalcularTotaisAfastamento(),
+        diasCol: { total: '.af-dias-totais', anos: '.af-anos', meses: '.af-meses', dias: '.af-dias' }
+    },
+    {
+        nome: 'Disposição',
+        tbodySelector: '#tbody_disposicoes',
+        rowSelector: '.linha-disposicao',
+        cols: ['.dp-ato', '.dp-orgao', '.dp-onus', '.dp-periodo', '.dp-dias'],
+        criarLinha: (ref) => adicionarLinhaDisposicao({}, ref),
+        recalcular: null
+    },
+    {
+        nome: 'Tempo de Serviço Apurado',
+        tbodySelector: '#tbody_tempo_apurado',
+        rowSelector: '.linha-tempo-apurado',
+        cols: ['.tp-desc', '.tp-dias-totais', '.tp-anos', '.tp-meses', '.tp-dias'],
+        criarLinha: (ref) => adicionarLinhaTempoApurado({}, ref),
+        recalcular: null,
+        diasCol: { total: '.tp-dias-totais', anos: '.tp-anos', meses: '.tp-meses', dias: '.tp-dias' }
+    },
+    {
+        nome: 'Quinquênios',
+        tbodySelector: '#tbody_quinquenios',
+        rowSelector: '.linha-quinquenio',
+        cols: ['.qn-label', '.qn-data', '.qn-percentual'],
+        criarLinha: (ref) => adicionarLinhaQuinquenio({}, ref),
+        recalcular: () => recalcularTotaisQuinquenios()
+    }
+];
+
+function hfParseTSVClipboard(texto) {
+    // Parser TSV compatível com células entre aspas do Excel/Calc contendo quebras de linha
+    const linhas = [];
+    let linhaAtual = [];
+    let celula = '';
+    let emAspas = false;
+    const s = texto.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+    for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (emAspas) {
+            if (ch === '"' && s[i + 1] === '"') {
+                celula += '"';
+                i++;
+            } else if (ch === '"') {
+                emAspas = false;
+            } else {
+                celula += ch;
+            }
+        } else {
+            if (ch === '"' && celula === '') {
+                emAspas = true;
+            } else if (ch === '\t') {
+                linhaAtual.push(celula.replace(/\n+/g, ' ').trim());
+                celula = '';
+            } else if (ch === '\n') {
+                linhaAtual.push(celula.replace(/\n+/g, ' ').trim());
+                linhas.push(linhaAtual);
+                linhaAtual = [];
+                celula = '';
+            } else {
+                celula += ch;
+            }
+        }
+    }
+    if (celula !== '' || linhaAtual.length > 0) {
+        linhaAtual.push(celula.replace(/\n+/g, ' ').trim());
+        linhas.push(linhaAtual);
+    }
+
+    return linhas
+        .filter(r => r.some(c => c !== ''))
+        .map(r => r.map(c => ({ text: c, html: c })));
+}
+
+function hfExtrairMatrizClipboard(clipboardData) {
+    const htmlClip = clipboardData?.getData('text/html') || '';
+    const textClip = clipboardData?.getData('text/plain') || '';
+
+    // 1) Se veio tabela HTML (ex.: copiada direto do Editor SEI, Excel ou Word), preserva formatação (ex.: vermelho)
+    if (htmlClip && /<tr\b/i.test(htmlClip) && /<td\b/i.test(htmlClip)) {
+        const doc = new DOMParser().parseFromString(htmlClip, 'text/html');
+        const trs = Array.from(doc.querySelectorAll('tr'));
+        const matriz = [];
+        trs.forEach(tr => {
+            if (tr.closest('thead')) return;
+            const tds = Array.from(tr.querySelectorAll(':scope > td, :scope > th'));
+            if (tds.length === 0) return;
+            // Ignora linha puramente de cabeçalho (<th>) se houver linhas de dados depois
+            if (tds.every(c => c.tagName === 'TH') && trs.some(r => r.querySelector('td'))) return;
+            const row = tds.map(td => ({
+                text: (td.textContent || '').replace(/\s+/g, ' ').trim(),
+                html: hfSanitizarElementoParaValor(td, false).trim()
+            }));
+            if (row.some(c => c.text !== '')) matriz.push(row);
+        });
+        if (matriz.length > 1 || (matriz[0] && matriz[0].length > 1)) {
+            return matriz;
+        }
+    }
+
+    // 2) Texto puro com múltiplas linhas ou tabulações
+    if (textClip && (textClip.includes('\t') || textClip.includes('\n'))) {
+        const matriz = hfParseTSVClipboard(textClip);
+        if (matriz.length > 1 || (matriz[0] && matriz[0].length > 1)) {
+            return matriz;
+        }
+    }
+    return null;
+}
+
+function hfPreencherCelulaColada(campoEl, celula) {
+    if (!campoEl || !celula) return;
+    const txt = (celula.text || '').trim();
+    const htmlVal = (celula.html || txt).trim();
+
+    if (campoEl.tagName === 'SELECT') {
+        const norm = txt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const opcoes = Array.from(campoEl.options);
+        const match = opcoes.find(o => {
+            const v = o.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const t = o.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return v === norm || t === norm || (norm && (v.startsWith(norm) || t.startsWith(norm) || norm.includes(v)));
+        });
+        if (match) {
+            campoEl.value = match.value;
+            campoEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    } else if (campoEl.type === 'number') {
+        const num = txt.replace(/\./g, '').replace(/[^\d]/g, '');
+        campoEl.value = num;
+        campoEl.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
+        campoEl.value = htmlVal;
+        campoEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+}
+
+function hfLinhaEstaVazia(tr, cols) {
+    return cols.every(sel => {
+        const el = tr.querySelector(sel);
+        if (!el || el.tagName === 'SELECT') return true;
+        return !(el.value || '').trim();
+    });
+}
+
+function hfTentarColarMultiplasLinhas(e, targetEl) {
+    const trAtual = targetEl.closest('tr');
+    const tbody = trAtual?.parentElement;
+    if (!trAtual || !tbody) return false;
+
+    const cfg = HF_TABELAS_PASTE_CONFIG.find(c => tbody.matches(c.tbodySelector));
+    if (!cfg) return false;
+
+    const matriz = hfExtrairMatrizClipboard(e.clipboardData);
+    if (!matriz || matriz.length === 0) return false;
+
+    // Descobre em qual coluna o cursor está
+    const campoOrigem = targetEl._hfInput || targetEl;
+    let colInicio = cfg.cols.findIndex(sel => campoOrigem.matches(sel));
+    if (colInicio < 0) colInicio = 0;
+
+    e.preventDefault();
+
+    let trLoop = trAtual;
+    for (let r = 0; r < matriz.length; r++) {
+        if (r > 0) {
+            const prox = trLoop.nextElementSibling;
+            if (prox && prox.matches(cfg.rowSelector) && hfLinhaEstaVazia(prox, cfg.cols)) {
+                trLoop = prox;
+            } else {
+                cfg.criarLinha({ refEl: trLoop, posicao: 'abaixo' }, tbody);
+                trLoop = trLoop.nextElementSibling;
+                if (trLoop) hfUpgradeCamposContainer(trLoop);
+            }
+        }
+        if (!trLoop) break;
+
+        const rowCells = matriz[r];
+        let preencheuTotalDias = false;
+        let preencheuDecomp = false;
+
+        for (let c = 0; c < rowCells.length; c++) {
+            const colIdx = colInicio + c;
+            if (colIdx >= cfg.cols.length) break;
+            const colSel = cfg.cols[colIdx];
+            const campo = trLoop.querySelector(colSel);
+            if (!campo) continue;
+
+            hfPreencherCelulaColada(campo, rowCells[c]);
+            if (cfg.diasCol) {
+                if (colSel === cfg.diasCol.total && rowCells[c].text) preencheuTotalDias = true;
+                if ((colSel === cfg.diasCol.anos || colSel === cfg.diasCol.meses || colSel === cfg.diasCol.dias) && rowCells[c].text) {
+                    preencheuDecomp = true;
+                }
+            }
+        }
+
+        // Se colou apenas Total de Dias (sem Anos/Meses/Dias), decompõe automaticamente
+        if (cfg.diasCol && preencheuTotalDias && !preencheuDecomp) {
+            const inpDias = trLoop.querySelector(cfg.diasCol.total);
+            if (inpDias) {
+                aoEditarDiasLinha(inpDias, cfg.diasCol.anos, cfg.diasCol.meses, cfg.diasCol.dias);
+            }
+        }
+    }
+
+    if (typeof cfg.recalcular === 'function') cfg.recalcular();
+    agendarSincronizacaoPreviewHF();
+    hfAtualizarStatusEditor(`${matriz.length} linha(s) colada(s) em ${cfg.nome}!`, 'success');
+    return true;
+}
+
+function inicializarEditorSEIHistoricoFuncional() {
+    const raiz = document.getElementById('pagina_historico_funcional');
+    if (!raiz || raiz._hfEditorInicializado) return;
+    raiz._hfEditorInicializado = true;
+
+    hfUpgradeCamposContainer(raiz);
+
+    // Observa novas linhas/cards adicionados dinamicamente nas seções II a X
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach(m => {
+            m.addedNodes.forEach(node => {
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (node.matches && node.matches('input[type="text"], input:not([type]), textarea')) {
+                        hfAtivarEditorNoCampo(node);
+                    } else {
+                        hfUpgradeCamposContainer(node);
+                    }
+                }
+            });
+        });
+    });
+    observer.observe(raiz, { childList: true, subtree: true });
+
+    // Permite colar múltiplas linhas também ao focar inputs numéricos dentro das tabelas (ex.: coluna Total Dias)
+    raiz.addEventListener('paste', (e) => {
+        const tgt = e.target;
+        if (tgt && tgt.tagName === 'INPUT' && tgt.type === 'number') {
+            hfTentarColarMultiplasLinhas(e, tgt);
+        }
+    });
 }
 
 document.addEventListener('DOMContentLoaded', inicializarPaginaHistoricoFuncional);
