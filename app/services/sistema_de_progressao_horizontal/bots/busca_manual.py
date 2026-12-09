@@ -147,7 +147,8 @@ def _processar_dados():
         }
         
         # STEP 3: Setup Access database
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+        # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
         
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()

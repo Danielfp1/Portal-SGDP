@@ -8,7 +8,8 @@ import sqlalchemy_access
 from dateutil.relativedelta import relativedelta
 
 def calculo_tempo_afastamento():
-    db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    # db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    db_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb"
     prog_horizontal_path = r"C:\Users\70462036103\Desktop\ProgHorizontal.xlsx"
     dados_progressao_path = r"C:\Users\70462036103\Desktop\RelatorioEstendidoPH.xlsx"
     output_path = r"C:\Users\70462036103\Desktop\ContagemTempoAfastamento.xlsx"
@@ -137,8 +138,10 @@ def calculo_tempo_afastamento():
             if vinculo_valor == "251118":
                 print(f"⚠️ Tem ocorrência especial: {[o for o in todas_ocorrencias_lista if o in ocorrencias_especiais]}")
             
+            # Decide what happens here. If they are exonerated, they shouldn't progress.
+            # Setting total_dias = 0 and prox_date = NaT (Not a Time) or some flag date.
             total_dias = 0
-            prox_date = data_inicio + relativedelta(years=2)
+            prox_date = pd.NaT # Or keep your logic: data_inicio + relativedelta(years=2)
             ocorrencias_finais = todas_ocorrencias_str
             
             df_afastamentos.loc[len(df_afastamentos)] = [
@@ -147,11 +150,7 @@ def calculo_tempo_afastamento():
                 prox_date, 
                 ocorrencias_finais
             ]
-            
-            if vinculo_valor == "251118":
-                print(f"📊 Resultado final (especial): {total_dias} dias")
-                print(f"📋 Ocorrências finais: {ocorrencias_finais}")
-            continue
+            continue # Skip the rest of the calculation loop
 
         # 🔧 PROCESSAR CÁLCULO DE DIAS COM FILTRO MAIS INCLUSIVO
         query_calculo = f"""
