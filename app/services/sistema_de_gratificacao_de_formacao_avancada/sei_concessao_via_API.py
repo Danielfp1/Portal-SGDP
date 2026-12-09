@@ -29,7 +29,7 @@ def gerar_concessao(data):
     
     # Se dia for maior que 24 leva em consideração a referência do prox mês
     # if dia >= 20:
-    if dia >= 12:
+    if dia >= 8:
         
         if mes == 12:
             # Tratativa para aumentar o ano
