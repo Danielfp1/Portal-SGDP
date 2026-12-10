@@ -59,6 +59,10 @@ class CargaHorariaReferencia(db.Model):
     rub_100289:                         Mapped[Optional[float]] = mapped_column(default=0.0) # GRATIFICAÇÃO
     # Abono Permanência (RUBRICA_ABONO_PERMANENCIA)
     rub_100085:                         Mapped[Optional[float]] = mapped_column(default=0.0) # ABONO PERMANÊNCIA
+    # Rubricas DIF. (Diferenças retroativas realmente pagas em folha, correspondentes às 18 rubricas de impacto)
+    rub_dif_ef_enc:                     Mapped[Optional[float]] = mapped_column(default=0.0) # DIF. Efetivo c/ encargos (1000046, 1000313, 1001440, 1000049, 1000053, 1000021, 1000740, 1000022, 1000675, 1001340, 1001121, 1000325)
+    rub_dif_ef_sem_enc:                 Mapped[Optional[float]] = mapped_column(default=0.0) # DIF. Efetivo s/ encargos - Subtotal 2.2 (1000933, 1000044, 1000250, 1000048, 1001049)
+    rub_dif_ct:                         Mapped[Optional[float]] = mapped_column(default=0.0) # DIF. Contrato c/ encargos (1000313, 1000250, 1000334, 1000933, 1000044)
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now)
 
