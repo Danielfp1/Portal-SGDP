@@ -56,12 +56,8 @@ A escolha fica na URL (`atribuicao`, `status`, `cre`, `unidade`, `busca`). Recar
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Posição**, **Servidor**, **Cargo**, CPF, **Vínculo**, Observação, Atribuição. O nome e o cargo ficam à esquerda; os cabeçalhos continuam no centro. Atribuir Processo mantém a coluna Assunto e uma linha por número. O botão **Editar** fica só em Despachos Concessórios.
+Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Servidor**, **Cargo**, CPF, **Vínculo**, Observação, Atribuição. Esta tela não mostra Posição. CPF fica em 11rem e Vínculo em 8rem, para os números não ficarem colados. O relógio do histórico fica na célula do processo, depois do número. O nome e o cargo ficam à esquerda; os cabeçalhos continuam no centro. Atribuir Processo também fica sem a coluna Assunto, com uma linha por número. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. O botão **Editar** fica só em Despachos Concessórios.
 
-**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, busca, coordenação ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
-**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, busca, coordenação ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
-
-Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 
 **Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. **Cargo** é `Cargo.descricao` desse mesmo vínculo. Sem vínculo ou sem cargo, a célula mostra **—**. Nome e cargo longos ficam em duas linhas, com **ver mais** e **ver menos**. A linha não cresce até abrir.
 
@@ -90,7 +86,7 @@ O número do processo, no topo do modal, abre o SEI (`get_link_processo` + `wind
 
 ## Histórico
 
-Modal Bootstrap só nesta tela. O ícone na coluna Posição chama `POST /sistema_de_licenca_premio/historico_processo_lp` com `{ "processo": "<número SEI>" }`. O BFF encaminha para `POST /api/sistema_de_licenca_premio/historico_processo_lp`.
+Modal Bootstrap só nesta tela. O ícone na célula do processo chama `POST /sistema_de_licenca_premio/historico_processo_lp` com `{ "processo": "<número SEI>" }`. O BFF encaminha para `POST /api/sistema_de_licenca_premio/historico_processo_lp`.
 
 Sem `ProcessoLP` vigente (`entrou_no_fluxo: false`): *Ainda não entrou no fluxo de licença prêmio.* Com processo e `historico` vazio: *Nenhum registro.* Falha de carga fica no corpo do modal. A listagem não recarrega.
 

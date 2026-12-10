@@ -107,11 +107,7 @@
     }
 
     #lp-processo-tabela col.lp-col-status {
-        width: 8rem;
-    }
-
-    #lp-processo-tabela col.lp-col-posicao {
-        width: 6.5rem;
+        width: 6%;
     }
 
     #lp-processo-tabela col.lp-col-interessados {
@@ -123,7 +119,11 @@
     }
 
     #lp-processo-tabela col.lp-col-cpf {
-        width: 8.75rem;
+        width: 11rem;
+    }
+
+    #lp-processo-tabela col.lp-col-vinculo {
+        width: 8rem;
     }
 
     #lp-processo-tabela th,
@@ -137,35 +137,16 @@
         white-space: nowrap;
     }
 
-    #lp-processo-tabela .lp-ordenar-posicao {
-        appearance: none;
-        border: none;
-        background: none;
-        padding: 0;
-        font: inherit;
-        font-weight: inherit;
-        color: inherit;
-        cursor: pointer;
-    }
-
-    #lp-processo-tabela .lp-ordenar-posicao:hover {
-        text-decoration: underline;
-    }
-
     #lp-processo-tabela .lp-cell-data,
     #lp-processo-tabela .lp-cell-cpf,
-    #lp-processo-tabela .lp-cell-posicao {
+    #lp-processo-tabela .lp-cell-vinculo {
         white-space: nowrap;
     }
 
-    #lp-processo-tabela .lp-cell-posicao {
-        font-variant-numeric: tabular-nums;
-    }
-
-    #lp-processo-tabela .lp-posicao-dica {
-        text-decoration: underline dotted;
-        text-underline-offset: 0.2em;
-        cursor: help;
+    #lp-processo-tabela .lp-cell-cpf,
+    #lp-processo-tabela .lp-cell-vinculo {
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
     }
 
     #lp-processo-tabela .lp-abrir-historico {
@@ -566,13 +547,12 @@
                         <colgroup>
                             <col class="lp-col-data" style="width: 6% !important;">
                             <col class="lp-col-data-envio" style="width: 6% !important;">
-                            <col class="lp-col-processo" style="width: 9% !important;">
-                            <col class="lp-col-status" style="width: 9% !important;">
-                            <col class="lp-col-posicao" style="width: 4% !important;">
+                            <col class="lp-col-processo" style="width: 12% !important;">
+                            <col class="lp-col-status" style="width: 6% !important;">
                             <col class="lp-col-interessados" style="width: 15% !important;">
                             <col class="lp-col-cargo" style="width: 10% !important;">
-                            <col class="lp-col-cpf" style="width: 6% !important;">
-                            <col class="lp-col-marcadores" style="width: 4% !important;">
+                            <col class="lp-col-cpf" style="width: 11rem !important;">
+                            <col class="lp-col-vinculo" style="width: 8rem !important;">
                             <col class="lp-col-observacao" style="width: 10% !important;">
                             <col class="lp-col-atribuir" style="width: 15% !important;">
                             <col class="lp-col-acoes" style="width: 6% !important;">
@@ -584,9 +564,6 @@
                                 <th class="text-center" scope="col">Dt. Envio</th>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th scope="col">Status</th>
-                                <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
-                                    <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
-                                </th>
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">Cargo</th>
                                 <th class="text-center" scope="col">CPF</th>
@@ -650,11 +627,10 @@
         <td class="text-center lp-cell-data"></td>
         <td class="text-center lp-cell-processo"></td>
         <td class="lp-cell-status"></td>
-        <td class="text-center lp-cell-posicao"></td>
         <td class="lp-cell-interessados"></td>
         <td class="lp-cell-cargo"></td>
         <td class="text-center lp-cell-cpf"></td>
-        <td class="text-centerlp-cell-marcadores small"></td>
+        <td class="text-center lp-cell-vinculo small"></td>
         <td class="lp-cell-observacao small"></td>
         <td class="lp-cell-atribuir"></td>
         <td class="text-center">
@@ -968,8 +944,6 @@
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
         var btnNext = document.getElementById('lp-processo-btn-proximo');
-        var btnOrdenarPosicao = document.getElementById('lp-ordenar-posicao');
-        var thPosicao = document.getElementById('lp-th-posicao');
 
         var alerta = document.getElementById('lp-processo-alerta-erro');
         var resumo = document.getElementById('lp-processo-resumo');
@@ -1053,7 +1027,6 @@
             carregouAlgumaVez: false,
             rowsBase: [],
             rowsAll: [],
-            ordemPosicao: null,
             usuariosAtribuicao: [],
             niveisElegiveisAtribuicao: []
         };
@@ -1608,7 +1581,6 @@
 
         function renderSkeleton() {
 
-            destruirDicasPosicao();
             tbody.replaceChildren();
 
             for (var r = 0; r < 10; r++) {
@@ -2226,11 +2198,9 @@
         }
 
         {% include 'sistema_de_licenca_premio/home/_marcas_numero_processo.html' %}
-        {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
 
         function preencherLinhas(rows) {
 
-            destruirDicasPosicao();
             tbody.replaceChildren();
 
             if (!rows || !rows.length) {
@@ -2255,10 +2225,10 @@
                 var tds = tr.querySelectorAll('td');
 
                 // Status id
-                tds[13].textContent = parseInt(r.status_id);
+                tds[12].textContent = parseInt(r.status_id);
 
                 // Id
-                tds[12].textContent = parseInt(r.processo_lp_id);
+                tds[11].textContent = parseInt(r.processo_lp_id);
 
                 // Data Autuação
                 tds[0].textContent = formatarDataIsoParaBr(r.data_autuacao != null ? String(r.data_autuacao) : '');
@@ -2282,6 +2252,21 @@
                     btnProc.appendChild(ico);
                     tds[2].appendChild(btnProc);
                     anexarMarcasNumeroProcesso(tds[2], r);
+                    var btnHist = document.createElement('button');
+                    btnHist.type = 'button';
+                    btnHist.className = 'lp-abrir-historico';
+                    btnHist.title = 'Ver histórico do processo';
+                    btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
+                    btnHist.dataset.processo = procRaw;
+                    if (r.processo_lp_id != null) btnHist.dataset.processoLpId = String(r.processo_lp_id);
+                    var icoHist = document.createElement('i');
+                    icoHist.className = 'bi bi-clock-history';
+                    icoHist.setAttribute('aria-hidden', 'true');
+                    btnHist.appendChild(icoHist);
+                    btnHist.addEventListener('click', function() {
+                        abrirHistorico(btnHist.dataset.processo, btnHist.dataset.processoLpId);
+                    });
+                    tds[2].appendChild(btnHist);
                 } else {
                     var dash = document.createElement('span');
                     dash.className = 'text-muted';
@@ -2300,43 +2285,22 @@
                     tds[3].appendChild(dashStatus);
                 }
 
-                // Posição no ranking do painel (sem filtro de tela)
-                var tdPosicao = tds[4];
-                pintarNumeroPosicao(tdPosicao, r.posicao_rank, r.criterios_posicao);
-                if (procRaw) {
-                    var btnHist = document.createElement('button');
-                    btnHist.type = 'button';
-                    btnHist.className = 'lp-abrir-historico';
-                    btnHist.title = 'Ver histórico do processo';
-                    btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
-                    btnHist.dataset.processo = procRaw;
-                    if (r.processo_lp_id != null) btnHist.dataset.processoLpId = String(r.processo_lp_id);
-                    var icoHist = document.createElement('i');
-                    icoHist.className = 'bi bi-clock-history';
-                    icoHist.setAttribute('aria-hidden', 'true');
-                    btnHist.appendChild(icoHist);
-                    btnHist.addEventListener('click', function() {
-                        abrirHistorico(btnHist.dataset.processo, btnHist.dataset.processoLpId);
-                    });
-                    tdPosicao.appendChild(btnHist);
-                }
-
                 // Servidor
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
-                preencherTextoDuasLinhas(tds[5], textoInt);
-                preencherCargo(tds[6], r.cargo);
+                preencherTextoDuasLinhas(tds[4], textoInt);
+                preencherCargo(tds[5], r.cargo);
 
                 // CPF
-                tds[7].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
 
                 // Vínculo da linha (Vinculo.vinculo). Sem vinculo_id, fica vazio.
-                tds[8].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
+                tds[7].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
                 // Observação
-                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 // Atribuição
-                var tdAtrib = tds[10];
+                var tdAtrib = tds[9];
                 var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
                     ? String(r.atribuicao_nome).trim()
                     : '';
@@ -2351,70 +2315,13 @@
                 }
 
                 if (parseInt(r.status_id) === 11) {
-                    const btn_detalhes = tds[11].children[0]
+                    const btn_detalhes = tds[10].children[0]
                     btn_detalhes.hidden = true;
                     btn_detalhes.disabled = true;
                 }
 
                 tbody.appendChild(tr);
             });
-            iniciarDicasPosicao();
-        }
-
-        function valorPosicao(row) {
-
-            var bruto = row ? row.posicao_rank : null;
-            if (bruto == null || bruto === '') {
-                return null;
-            }
-
-            var numero = Number(bruto);
-            return isNaN(numero) ? null : numero;
-        }
-
-        function ordenarPorPosicao(rows, direcao) {
-
-            return rows.slice().sort(function(a, b) {
-
-                var posicaoA = valorPosicao(a);
-                var posicaoB = valorPosicao(b);
-
-                if (posicaoA == null && posicaoB == null) {
-                    return 0;
-                }
-
-                if (posicaoA == null) {
-                    return 1;
-                }
-
-                if (posicaoB == null) {
-                    return -1;
-                }
-
-                return direcao === 'desc' ? posicaoB - posicaoA : posicaoA - posicaoB;
-            });
-        }
-
-        function atualizarRotuloPosicao() {
-
-            if (!btnOrdenarPosicao || !thPosicao) {
-                return;
-            }
-
-            if (state.ordemPosicao === 'asc') {
-                btnOrdenarPosicao.textContent = 'Posição ↑';
-                thPosicao.setAttribute('aria-sort', 'ascending');
-                return;
-            }
-
-            if (state.ordemPosicao === 'desc') {
-                btnOrdenarPosicao.textContent = 'Posição ↓';
-                thPosicao.setAttribute('aria-sort', 'descending');
-                return;
-            }
-
-            btnOrdenarPosicao.textContent = 'Posição';
-            thPosicao.setAttribute('aria-sort', 'none');
         }
 
         function aplicarOrdemPosicao() {
@@ -2423,11 +2330,8 @@
             var base = (state.rowsBase || []).filter(function(row) {
                 return linhaCasaBusca(row || {}, termo);
             });
-            state.rowsAll = state.ordemPosicao ?
-                ordenarPorPosicao(base, state.ordemPosicao) :
-                base.slice();
+            state.rowsAll = base.slice();
             state.total = state.rowsAll.length;
-            atualizarRotuloPosicao();
         }
 
         function mostrarPagina(desiredPage) {
@@ -2571,7 +2475,6 @@
                     tdErr.className = 'text-center text-danger py-4';
                     tdErr.textContent = 'Erro ao carregar dados.';
                     trErr.appendChild(tdErr);
-                    destruirDicasPosicao();
                     tbody.replaceChildren(trErr);
                 })
 
@@ -2606,16 +2509,6 @@
                 'todos'
             );
             recarregarDoServidor();
-        }
-
-        if (btnOrdenarPosicao) {
-
-            btnOrdenarPosicao.addEventListener('click', function() {
-
-                state.ordemPosicao = state.ordemPosicao === 'asc' ? 'desc' : 'asc';
-                aplicarOrdemPosicao();
-                mostrarPagina(1);
-            });
         }
 
         if (btnPrev) {
@@ -2715,8 +2608,8 @@
     async function detalhes_requerimento(event) {
         const clicked_row = event.target.parentElement.parentElement;
         const nro_processo_servidor = clicked_row.children[2].textContent;
-        const vinculo_servidor = clicked_row.children[8].textContent;
-        const id_requerimento_processo = clicked_row.children[12].textContent;
+        const vinculo_servidor = clicked_row.children[7].textContent;
+        const id_requerimento_processo = clicked_row.children[11].textContent;
 
         const params = new URLSearchParams({vinculo_servidor: vinculo_servidor, nro_processo_servidor: nro_processo_servidor})
         const response = await fetch(`/sistema_de_licenca_premio/read_analise_sgdp_detalhes?${params}`, {

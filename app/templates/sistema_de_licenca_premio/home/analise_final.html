@@ -56,6 +56,8 @@
     }
 
     #lp-final-tabela { table-layout: fixed; width: 100%; margin-bottom: 0; }
+    #lp-final-tabela col.lp-col-processo { width: 12%; }
+    #lp-final-tabela col.lp-col-status { width: 6%; }
     #lp-final-tabela th, #lp-final-tabela td {
         vertical-align: middle;
         padding-top: 0.5rem;
@@ -212,6 +214,19 @@
             <div class="lp-meus-table-scroll">
                 <div class="table-responsive lp-meus-table-card">
                     <table class="table table-striped align-middle lh-base" id="lp-final-tabela">
+                        <colgroup>
+                            <col class="lp-col-processo" />
+                            <col class="lp-col-status" />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                        </colgroup>
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center" scope="col">Processo</th>

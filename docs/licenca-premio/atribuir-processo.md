@@ -65,7 +65,9 @@ O corte de atribuição e lotação acontece depois de montar as linhas e depois
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
+Colunas, nesta ordem: Data Autuação, Data Envio, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição. O número do processo fica numa linha, com o ícone de abrir no SEI. Servidor e Observação recebem o espaço da antiga coluna Assunto, na proporção 18 para 14.
+
+Com o menu lateral fixo, esta listagem e as de Consulta de Processo, Processos Atribuídos a Mim, Análise Final, Despachos Concessórios, Análise SGDP e Automações ocupam a área ao lado da barra. Com o menu oculto, ou abaixo de 992px, ocupam a largura da janela. O miolo continua limitado a 2000px.
 
 **Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, CRE ou unidade não altera o número de quem permanece na tabela. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 

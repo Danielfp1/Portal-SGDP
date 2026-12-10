@@ -17,6 +17,12 @@
 ========================================== */
 @media (min-width: 992px) {
 
+  /* Mesma medida da barra e da margem do miolo. As listagens LP que estouram
+     a janela (100vw) usam isso para alinhar à área livre, não à borda da tela. */
+  body.has-sidebar {
+    --sidebar-largura: 260px;
+  }
+
   /* ==========================================
      SIDEBAR FIXA
   ========================================== */
@@ -24,7 +30,7 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 260px;
+    width: var(--sidebar-largura, 260px);
     height: 100vh;
     z-index: 1050;
     
@@ -46,8 +52,21 @@
   body.has-sidebar > main {
     flex-grow: 1;
     min-width: 0; /* deixa o conteúdo encolher ao lado da barra fixa, em vez de passar da largura da tela */
-    margin-left: 260px !important;
+    margin-left: var(--sidebar-largura, 260px) !important;
     transition: margin-left 0.3s ease-in-out;
+  }
+
+  /* O estouro 100vw dessas cascas alinha na borda da janela e entra debaixo da barra.
+     Com o menu fixo, a casca fica só na área livre. No menu oculto o miolo segue 100vw
+     e a barra passa por cima, sem empurrar a página. */
+  :is(.lp-processo-outer, .lp-meus-outer, .lp-auto-outer) {
+    transition: width 0.3s ease-in-out, margin-left 0.3s ease-in-out, margin-right 0.3s ease-in-out;
+  }
+
+  body.has-sidebar:not(.hover-mode) :is(.lp-processo-outer, .lp-meus-outer, .lp-auto-outer) {
+    width: calc(100vw - var(--sidebar-largura, 260px));
+    margin-left: calc(50% - 50vw + (var(--sidebar-largura, 260px) / 2));
+    margin-right: calc(50% - 50vw + (var(--sidebar-largura, 260px) / 2));
   }
 
   /* ==========================================
