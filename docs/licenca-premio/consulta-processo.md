@@ -56,7 +56,7 @@ A escolha fica na URL (`atribuicao`, `status`, `cre`, `unidade`, `busca`). Recar
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Servidor**, **Cargo**, CPF, **Vínculo**, Observação, Atribuição. Esta tela não mostra Posição. CPF fica em 11rem e Vínculo em 8rem, para os números não ficarem colados. O relógio do histórico fica na célula do processo, depois do número. O nome e o cargo ficam à esquerda; os cabeçalhos continuam no centro. Atribuir Processo também fica sem a coluna Assunto, com uma linha por número. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. O botão **Editar** fica só em Despachos Concessórios.
+Colunas, nesta ordem: Data Autuação, Data Envio, Processo, Status, **Servidor**, **Cargo**, CPF, **Vínculo**, Observação, Atribuição. Esta tela não mostra Posição. CPF fica em 11rem e Vínculo em 8rem, para os números não ficarem colados. O relógio do histórico fica na célula do processo, depois do número. Datas, processo, CPF e vínculo ficam centralizados. O restante da linha e do cabeçalho fica à esquerda. Atribuir Processo também fica sem a coluna Assunto, com uma linha por número. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. O botão **Editar** fica só em Despachos Concessórios.
 
 
 **Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. **Cargo** é `Cargo.descricao` desse mesmo vínculo. Sem vínculo ou sem cargo, a célula mostra **—**. Nome e cargo longos ficam em duas linhas, com **ver mais** e **ver menos**. A linha não cresce até abrir.

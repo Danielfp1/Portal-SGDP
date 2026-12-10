@@ -65,7 +65,7 @@ O corte de atribuição e lotação acontece depois de montar as linhas e depois
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição. O número do processo fica numa linha, com o ícone de abrir no SEI. Servidor e Observação recebem o espaço da antiga coluna Assunto, na proporção 18 para 14.
+Colunas, nesta ordem: Data Autuação, Data Envio, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição. Datas, processo, CPF e posição ficam centralizados. O restante da linha e do cabeçalho fica à esquerda. O mesmo alinhamento vale para Consulta de Processo, Processos Atribuídos a Mim, Análise Final, Despachos Concessórios e Análise SGDP. O número do processo fica numa linha, com o ícone de abrir no SEI. Servidor e Observação recebem o espaço da antiga coluna Assunto, na proporção 18 para 14.
 
 Com o menu lateral fixo, esta listagem e as de Consulta de Processo, Processos Atribuídos a Mim, Análise Final, Despachos Concessórios, Análise SGDP e Automações ocupam a área ao lado da barra. Com o menu oculto, ou abaixo de 992px, ocupam a largura da janela. O miolo continua limitado a 2000px.
 
