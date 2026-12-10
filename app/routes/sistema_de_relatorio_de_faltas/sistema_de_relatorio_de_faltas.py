@@ -5,23 +5,19 @@
 # Imports padrões
 import os
 import tempfile
-import threading
 
 # Imports de terceiros
 from datetime import date, datetime
 from email.utils import parsedate_to_datetime
-from flask import Blueprint, flash, redirect, request, url_for, render_template, jsonify, current_app, session, send_file
+from flask import Blueprint, flash, redirect, request, url_for, render_template, jsonify, session, send_file
 from werkzeug.utils import secure_filename
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import (
-    executar_atualizacao_background,
+    atualizar_tabela_service,
     obter_dados_dashboard_faltas_service,
-    obter_status_job,
-    registrar_job_atualizacao,
-    solicitar_cancelamento_job,
-    gerar_excel_dashboard_faltas_service
+    gerar_excel_dashboard_faltas_service,
 )
 
 ################################################################################################################################################################################################
@@ -88,14 +84,16 @@ def dashboard_faltas():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
 def atualizar_faltas():
-
     if request.method == "GET":
         return redirect(url_for(".dashboard_faltas"))
 
     arquivo = request.files.get("arquivo_faltas")
 
     if not arquivo or arquivo.filename == "":
-        return jsonify({"status": "erro", "mensagem": "Nenhum arquivo foi selecionado para atualização."}), 400
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Nenhum arquivo foi selecionado para atualização.",
+        }), 400
 
     nome_seguro = secure_filename(arquivo.filename)
     if not nome_seguro.lower().endswith(".xls"):
@@ -106,73 +104,40 @@ def atualizar_faltas():
 
     caminho_temporario = None
     try:
-        # Salva em arquivo temporário para o pandas/xlrd ler com segurança
         with tempfile.NamedTemporaryFile(delete=False, suffix=".xls") as temp_file:
-          arquivo.save(temp_file.name)
-          caminho_temporario = temp_file.name
+            arquivo.save(temp_file.name)
+            caminho_temporario = temp_file.name
 
-        job_id = registrar_job_atualizacao(session["servidor"]["id"])
-        app_real = current_app._get_current_object()
+        resultado = atualizar_tabela_service(caminho_temporario)
 
-        thread = threading.Thread(
-            target=executar_atualizacao_background,
-            args=(app_real, job_id, caminho_temporario),
-            daemon=True,
-        )
-        thread.start()
+        if resultado.get("status") != "sucesso":
+            return jsonify({
+                "status": "erro",
+                "mensagem": resultado.get("mensagem") or "Falha ao atualizar a planilha de faltas.",
+            }), 400
 
-        return jsonify({
-            "status": "iniciado",
-            "job_id": job_id,
-            "status_url": url_for(".status_atualizacao", job_id=job_id),
-            "cancelar_url": url_for(".cancelar_atualizacao", job_id=job_id),
-        }), 202
-
-    except Exception as e:
-        if caminho_temporario and os.path.exists(caminho_temporario):
-            os.remove(caminho_temporario)
-        return jsonify({
-            "status": "erro",
-            "mensagem": f"Falha ao iniciar atualização da planilha: {str(e)}",
-        }), 500
-
-@sistema_de_relatorio_de_faltas_blueprint.route("/status_atualizacao/<job_id>", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
-def status_atualizacao(job_id: str):
-    job = obter_status_job(job_id)
-    if not job:
-        return jsonify({"status": "nao_encontrado", "mensagem": "Tarefa de atualização não encontrada."}), 404
-
-    if job["status"] == "concluido" and job.get("resultado"):
-        res = job["resultado"]
         flash(
-            f"Planilha atualizada com sucesso (Ref: {res['mes_referencia']})! "
-            f"Inseridos: {res['registros_inseridos']} | "
-            f"Atualizados: {res['registros_atualizados']} | "
-            f"Abonados/Removidos: {res['registros_removidos_abono']}.",
+            f"Planilha atualizada com sucesso (Ref: {resultado['mes_referencia']})! "
+            f"Inseridos: {resultado['registros_inseridos']} | "
+            f"Atualizados: {resultado['registros_atualizados']} | "
+            f"Abonados/Removidos: {resultado['registros_removidos_abono']}.",
             "success",
         )
 
-    return jsonify({
-        "status": job["status"],
-        "progresso": job["progresso"],
-        "mensagem": job["mensagem"],
-        "erro": job["erro"],
-    })
+        return jsonify(resultado), 200
 
-@sistema_de_relatorio_de_faltas_blueprint.route("/cancelar_atualizacao/<job_id>", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
-def cancelar_atualizacao(job_id: str):
-    encontrado = solicitar_cancelamento_job(job_id)
-    if not encontrado:
-        return jsonify({"status": "nao_encontrado", "mensagem": "Tarefa não encontrada ou já encerrada."}), 404
+    except Exception as e:
+        return jsonify({
+            "status": "erro",
+            "mensagem": f"Falha ao atualizar a planilha: {str(e)}",
+        }), 500
 
-    return jsonify({
-        "status": "cancelamento_solicitado",
-        "mensagem": "Interrupção solicitada. Aguardando reversão segura...",
-    })
+    finally:
+        if caminho_temporario and os.path.exists(caminho_temporario):
+            try:
+                os.remove(caminho_temporario)
+            except OSError:
+                pass
 
 @sistema_de_relatorio_de_faltas_blueprint.route("/exportar_excel", methods=["POST"])
 @login_requerido()

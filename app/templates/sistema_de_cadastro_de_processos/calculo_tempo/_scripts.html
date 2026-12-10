@@ -10,97 +10,140 @@
 // 1. CONSTANTES, TABELAS DE DOMÍNIO E REGRAS DE APOSENTADORIA
 // ============================================================================
 
+const DATA_LIMITE_1998_STR = "1998-12-16";
+const DATA_LIMITE_2003_STR = "2003-12-31";
+const DATA_LIMITE_2019_STR = "2019-12-30";
+
 const REQUISITOS_DETALHADOS = {
     "Art. 10, § 1º, inciso I da EC nº 103/2019 (voluntária - benefício médio)": {
-        F: { idade: 62, cont: 25 }, M: { idade: 65, cont: 25 }
+        F: { idade: 62, cont: 25 }, M: { idade: 65, cont: 25 },
+        ingressoLimite: null, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 10, § 1º, inciso II da EC nº 103/2019 (incapacidade permanente)": {
-        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 },
+        ingressoLimite: null, minServPub: 0, minCargo: 0, minCarreira: 0, isMagisterio: false, escopoCargo: "geral"
     },
     "Art. 10, § 1º, inciso III da EC nº 103/2019 (compulsória)": {
-        F: { idade: 75, cont: 0 }, M: { idade: 75, cont: 0 }
+        F: { idade: 75, cont: 0 }, M: { idade: 75, cont: 0 },
+        ingressoLimite: null, minServPub: 0, minCargo: 0, minCarreira: 0, isMagisterio: false, escopoCargo: "geral"
     },
     "Art. 10, § 2º, inciso III da EC nº 103/2019 (voluntária - benefício médio - magistério)": {
-        F: { idade: 57, cont: 25 }, M: { idade: 60, cont: 25 }
+        F: { idade: 57, cont: 25 }, M: { idade: 60, cont: 25 },
+        ingressoLimite: null, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 4º, § 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos - integralidade e paridade)": {
         F: { idade: 62, cont: 30, pontosBase: 86, pontosMax: 100 },
-        M: { idade: 65, cont: 35, pontosBase: 96, pontosMax: 105 }
+        M: { idade: 65, cont: 35, pontosBase: 96, pontosMax: 105 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 4º, §§ 4º, 5º e 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos - integralidade e paridade - magistério)": {
         F: { idade: 57, cont: 25, pontosBase: 81, pontosMax: 92 },
-        M: { idade: 60, cont: 30, pontosBase: 91, pontosMax: 100 }
+        M: { idade: 60, cont: 30, pontosBase: 91, pontosMax: 100 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 4º, § 6º, inciso II e § 7º, inciso II da EC nº 103/2019 (pontos - benefício médio)": {
         F: { idade: 57, cont: 30, pontosBase: 86, pontosMax: 100 },
-        M: { idade: 62, cont: 35, pontosBase: 96, pontosMax: 105 }
+        M: { idade: 62, cont: 35, pontosBase: 96, pontosMax: 105 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 4º, §§ 4º, 5º e 6º, inciso II e § 7º, inciso II da EC nº 103/2019 (pontos - benefício médio - magistério)": {
         F: { idade: 52, cont: 25, pontosBase: 81, pontosMax: 92 },
-        M: { idade: 57, cont: 30, pontosBase: 91, pontosMax: 100 }
+        M: { idade: 57, cont: 30, pontosBase: 91, pontosMax: 100 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 20, § 2º, inciso I, § 3º, inciso I da EC nº 103/2019 (pedágio - integralidade e paridade)": {
-        F: { idade: 57, cont: 30, pedagio: 1.0 }, M: { idade: 60, cont: 35, pedagio: 1.0 }
+        F: { idade: 57, cont: 30, pedagio: 1.0 }, M: { idade: 60, cont: 35, pedagio: 1.0 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 20, §§ 1º e 2º, inciso I, e § 3º, inciso I da EC nº 103/2019 (pedágio - integralidade e paridade - magistério)": {
-        F: { idade: 52, cont: 25, pedagio: 1.0 }, M: { idade: 55, cont: 30, pedagio: 1.0 }
+        F: { idade: 52, cont: 25, pedagio: 1.0 }, M: { idade: 55, cont: 30, pedagio: 1.0 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 20, § 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio - benefício médio)": {
-        F: { idade: 57, cont: 30, pedagio: 1.0 }, M: { idade: 60, cont: 35, pedagio: 1.0 }
+        F: { idade: 57, cont: 30, pedagio: 1.0 }, M: { idade: 60, cont: 35, pedagio: 1.0 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 20, §§ 1º e 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio - benefício médio - magistério)": {
-        F: { idade: 52, cont: 25, pedagio: 1.0 }, M: { idade: 55, cont: 30, pedagio: 1.0 }
+        F: { idade: 52, cont: 25, pedagio: 1.0 }, M: { idade: 55, cont: 30, pedagio: 1.0 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 20, minCargo: 5, minCarreira: 0, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 40, § 1º, inciso I da CF/1988, com redação dada pela EC nº 41/2003 (invalidez permanente)": {
-        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 0, minCargo: 0, minCarreira: 0, isMagisterio: false, escopoCargo: "geral"
     },
     "Art. 40, § 1º, inciso II da CF/1988, com redação dada pela EC nº 20/1998 (compulsória)": {
-        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+        F: { idade: 75, cont: 0 }, M: { idade: 75, cont: 0 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 0, minCargo: 0, minCarreira: 0, isMagisterio: false, escopoCargo: "geral"
     },
     "Art. 40, § 1º, inciso III, alínea \"a\" da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição - benefício médio)": {
-        F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 }
+        F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 40, § 1º, inciso III, alínea \"a\" e § 5º da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição - benefício médio - magistério)": {
-        F: { idade: 50, cont: 25 }, M: { idade: 55, cont: 30 }
+        F: { idade: 50, cont: 25 }, M: { idade: 55, cont: 30 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 40, § 1º, inciso III, alínea \"b\" da CF/1988, com redação dada pela EC nº 20/1998 (proporcional por idade)": {
-        F: { idade: 60, cont: 0 }, M: { idade: 65, cont: 0 }
+        F: { idade: 60, cont: 0 }, M: { idade: 65, cont: 0 },
+        ingressoLimite: DATA_LIMITE_2019_STR, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, escopoCargo: "geral"
     },
     "Art. 2º da EC nº 41/2003 (pedágio de 20% - benefício médio)": {
-        F: { idade: 48, cont: 30, pedagio: 0.2 }, M: { idade: 53, cont: 35, pedagio: 0.2 }
+        F: { idade: 48, cont: 30, pedagio: 0.2 }, M: { idade: 53, cont: 35, pedagio: 0.2 },
+        ingressoLimite: DATA_LIMITE_1998_STR, minServPub: 0, minCargo: 5, minCarreira: 0, isMagisterio: false, isArt2: true, escopoCargo: "administrativo"
     },
     "Art. 2º, incisos e § 4º da EC nº 41/2003 (pedágio de 20% - benefício médio - magistério)": {
-        F: { idade: 48, cont: 30, pedagio: 0.2 }, M: { idade: 53, cont: 35, pedagio: 0.2 }
+        F: { idade: 48, cont: 30, pedagio: 0.2, bonus1998: 0.20 }, M: { idade: 53, cont: 35, pedagio: 0.2, bonus1998: 0.17 },
+        ingressoLimite: DATA_LIMITE_1998_STR, minServPub: 0, minCargo: 5, minCarreira: 0, isMagisterio: true, isArt2: true, escopoCargo: "magisterio"
     },
     "Art. 6º da EC nº 41/2003 (integralidade e paridade)": {
-        F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 }
+        F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 20, minCargo: 5, minCarreira: 10, isMagisterio: false, escopoCargo: "administrativo"
     },
     "Art. 6º da EC nº 41/2003 e § 5º do art. 40 da CF/1988, com redação dada pela EC nº 20/1998 (integralidade e paridade - magistério)": {
-        F: { idade: 50, cont: 25 }, M: { idade: 55, cont: 30 }
+        F: { idade: 50, cont: 25 }, M: { idade: 55, cont: 30 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 20, minCargo: 5, minCarreira: 10, isMagisterio: true, escopoCargo: "magisterio"
     },
     "Art. 3º da EC nº 47/2005 (integralidade e paridade)": {
-        F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 }
+        F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 },
+        ingressoLimite: DATA_LIMITE_1998_STR, minServPub: 25, minCargo: 5, minCarreira: 15, isMagisterio: false, escopoCargo: "geral"
     },
     "Art. 97 da EC nº 85/2024 (PCD - com paridade)": {
-        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, isPcd: true, escopoCargo: "geral"
     },
     "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013 (PCD - sem paridade)": {
-        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 },
+        ingressoLimite: null, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, isPcd: true, escopoCargo: "geral"
+    },
+    "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013, art. 3º, inciso IV (PCD por idade - com paridade)": {
+        F: { idade: 55, cont: 15 }, M: { idade: 60, cont: 15 },
+        ingressoLimite: DATA_LIMITE_2003_STR, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, isPcd: true, isPcdIdade: true, escopoCargo: "geral"
+    },
+    "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013, art. 3º, inciso IV (PCD por idade - sem paridade)": {
+        F: { idade: 55, cont: 15 }, M: { idade: 60, cont: 15 },
+        ingressoLimite: null, minServPub: 10, minCargo: 5, minCarreira: 0, isMagisterio: false, isPcd: true, isPcdIdade: true, escopoCargo: "geral"
     }
 };
 
+// Compatibilidade com histórico salvo contendo nomenclatura legada do Art. 97
+const ALIAS_REGRAS_LEGADAS = {
+    "Art. 97 da Lei Complementar nº 142/2013 da EC nº 85/2024 (PCD - sem paridade)":
+        "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013 (PCD - sem paridade)"
+};
+
+// Fatores exatos da aba PCD_BG do Excel (LC nº 142/2013 / EC nº 85/2024)
 const FATORES_CONVERSAO_PCD = {
     F: {
-        grave:    { grave: 1,    moderada: 1.2,  leve: 1.4,  ausente: 1.49, requisito: 20},
-        moderada: { grave: 0.83, moderada: 1,    leve: 1.17, ausente: 1.25, requisito: 24},
-        leve:     { grave: 0.71, moderada: 0.86, leve: 1,    ausente: 1.08, requisito: 28},
-        ausente:  { grave: 0.67, moderada: 0.8,  leve: 0.93, ausente: 1, requisito: 30}
+        grave:    { grave: 1,    moderada: 1.2,  leve: 1.4,  ausente: 1 / 0.67, requisito: 20 },
+        moderada: { grave: 0.83, moderada: 1,    leve: 1.17, ausente: 1 / 0.8,  requisito: 24 },
+        leve:     { grave: 0.71, moderada: 0.86, leve: 1,    ausente: 1 / 0.93, requisito: 28 },
+        ausente:  { grave: 0.67, moderada: 0.8,  leve: 0.93, ausente: 1,        requisito: 30 }
     },
     M: {
-        grave:    { grave: 1,    moderada: 1.16, leve: 1.32, ausente: 1.41, requisito: 25},
-        moderada: { grave: 0.86, moderada: 1,    leve: 1.14, ausente: 1.20, requisito: 29},
-        leve:     { grave: 0.76, moderada: 0.88, leve: 1,    ausente: 1.06, requisito: 33},
-        ausente:  { grave: 0.71, moderada: 0.83, leve: 0.94, ausente: 1, requisito: 35}
+        grave:    { grave: 1,    moderada: 1.16, leve: 1.32, ausente: 1 / 0.71, requisito: 25 },
+        moderada: { grave: 0.86, moderada: 1,    leve: 1.14, ausente: 1 / 0.83, requisito: 29 },
+        leve:     { grave: 0.76, moderada: 0.88, leve: 1,    ausente: 1 / 0.94, requisito: 33 },
+        ausente:  { grave: 0.71, moderada: 0.83, leve: 0.94, ausente: 1,        requisito: 35 }
     }
 };
 
@@ -143,17 +186,104 @@ const MAPA_REGRAS_DETALHADAS = {
     ],
     "97": [
         "Art. 97 da EC nº 85/2024 (PCD - com paridade)",
-        "Art. 97 da Lei Complementar nº 142/2013 da EC nº 85/2024 (PCD - sem paridade)"
+        "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013 (PCD - sem paridade)",
+        "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013, art. 3º, inciso IV (PCD por idade - com paridade)",
+        "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013, art. 3º, inciso IV (PCD por idade - sem paridade)"
     ]
 };
 
 // ============================================================================
-// 2. FUNÇÕES AUXILIARES DE FORMATAÇÃO E MANIPULAÇÃO DE DATAS
+// 2. FUNÇÕES AUXILIARES DE FORMATAÇÃO, PERFIL DO VÍNCULO E MANIPULAÇÃO DE DATAS
 // ============================================================================
 
 const fmtDecimal = (val) => parseFloat(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtValorDecimal = (val) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(parseFloat(val) || 0);
+const fmtValorDecimal = (val) => {
+    if (typeof val === 'string') {
+        const cleaned = val.trim().replace(/[^\d,.-]/g, '');
+        if (cleaned.includes(',') && cleaned.includes('.')) {
+            val = cleaned.replace(/\./g, '').replace(',', '.');
+        } else if (cleaned.includes(',')) {
+            val = cleaned.replace(',', '.');
+        }
+    }
+    return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(parseFloat(val) || 0);
+};
 const fmtInt = (val) => new Intl.NumberFormat('pt-BR').format(parseInt(val) || 0);
+
+function normalizarNomeRegra(nomeRegra) {
+    if (!nomeRegra) return "";
+    return ALIAS_REGRAS_LEGADAS[nomeRegra] || nomeRegra;
+}
+
+/**
+ * Identifica o perfil do vínculo atual (Cargo: Magistério vs Administrativo; Sexo: F vs M)
+ * a partir dos campos carregados do servidor/vínculo.
+ */
+function obterPerfilVinculo() {
+    const sexoEl = document.getElementById('sexo_servidor');
+    const sexoRaw = ((sexoEl && sexoEl.value && sexoEl.value !== '-') ? sexoEl.value : ("{{ servidor.sexo|default('M') }}")).trim().toUpperCase();
+    const sexoKey = sexoRaw.startsWith('F') ? 'F' : 'M';
+    const sexoLabel = sexoKey === 'F' ? 'Feminino' : 'Masculino';
+
+    const cargoRaw = (document.getElementById('cargo_servidor')?.value || "{{ servidor.cargo_raw|default('') }}").trim();
+    const cargoFinal = (document.getElementById('cargo_final')?.value || "{{ servidor.cargo_oficial_display|default('') }}").trim();
+    const cargoCombinado = `${cargoRaw} ${cargoFinal}`.toUpperCase();
+    const isProf = cargoCombinado.includes("PROFESSOR") ||
+                   cargoCombinado.includes("PROF.") ||
+                   cargoCombinado.includes("MAGISTERIO") ||
+                   cargoCombinado.includes("MAGISTÉRIO") ||
+                   cargoCombinado.includes("DOCENTE") ||
+                   cargoRaw.toUpperCase() === "P";
+    const cargoTipoLabel = isProf ? 'Magistério' : 'Administrativo';
+
+    const badgePerfil = document.getElementById('badge_perfil_vinculo');
+    if (badgePerfil) {
+        badgePerfil.className = isProf
+            ? 'badge bg-primary text-white shadow-sm'
+            : 'badge bg-secondary text-white shadow-sm';
+        badgePerfil.innerHTML = `<i class="bi bi-person-badge me-1"></i>${cargoTipoLabel} • ${sexoLabel}`;
+    }
+
+    return { sexoKey, sexoLabel, isProf, cargoTipoLabel, cargoRaw, cargoFinal };
+}
+
+function obterDataNomeacaoVinculo() {
+    const dataNomStr = (document.getElementById('data_nomeacao')?.value || "{{ servidor.data_inicio_vinculo|default('') }}").trim();
+    if (!dataNomStr) return null;
+    const dt = dataNomStr.includes('-') ? new Date(dataNomStr + 'T12:00:00') : parseDataBR(dataNomStr);
+    return (!isNaN(dt.getTime())) ? dt : null;
+}
+
+/**
+ * Padronização única de decomposição de dias em Anos / Meses / Dias (365 dias/ano, 30 dias/mês)
+ * alinhada ao Excel (aba Espelho: se resto >= 360, converte em +1 ano, 0 meses, resto - 360 dias).
+ */
+function decomporDias365(totalDias) {
+    const absDias = Math.abs(Math.trunc(totalDias || 0));
+    let anos = Math.floor(absDias / 365);
+    const restoAnos = absDias % 365;
+    let meses = 0;
+    let dias = 0;
+
+    if (restoAnos >= 360) {
+        anos += 1;
+        meses = 0;
+        dias = restoAnos - 360;
+    } else {
+        meses = Math.floor(restoAnos / 30);
+        dias = restoAnos % 30;
+    }
+
+    return { anos, meses, dias, absDias, negativo: (totalDias || 0) < 0 };
+}
+
+function formatarDateParaBR(dataObj) {
+    if (!dataObj || isNaN(dataObj.getTime())) return "-----------";
+    const dd = String(dataObj.getDate()).padStart(2, '0');
+    const mm = String(dataObj.getMonth() + 1).padStart(2, '0');
+    const yyyy = dataObj.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+}
 
 const parseDataBR = (valor) => {
     if (!valor || typeof valor !== 'string') return new Date(NaN);
@@ -217,15 +347,18 @@ const formatarDataBRparaISO = (str) => {
 };
 
 const setTextIfPresent = (elementId, value) => { const el = document.getElementById(elementId); if (el) el.textContent = value; };
+const setHtmlIfPresent = (elementId, html) => { const el = document.getElementById(elementId); if (el) el.innerHTML = html; };
 const setClassIfPresent = (elementId, className) => { const el = document.getElementById(elementId); if (el) el.className = className; };
 
 function converterDiasParaAnosMesesDias(totalDias) {
-    const absDias = Math.abs(totalDias);
-    const anos = Math.floor(absDias / 365);
-    const meses = Math.floor((absDias % 365) / 30);
-    const dias = (absDias % 365) % 30;
-    const prefix = totalDias < 0 ? "-" : "";
+    const { anos, meses, dias, negativo } = decomporDias365(totalDias);
+    const prefix = negativo ? "-" : "";
     return `${prefix}${anos} anos, ${meses} meses e ${dias} dias`;
+}
+
+function decomporDiasOcorrencia(totalDias) {
+    const { anos, meses, dias } = decomporDias365(totalDias);
+    return { anos, meses, dias };
 }
 
 function calcularDiferencaAnos(inicio, fim) {
@@ -235,24 +368,260 @@ function calcularDiferencaAnos(inicio, fim) {
     return anos;
 }
 
+/**
+ * Retorna a lista de regras específicas disponíveis para o artigo base sem filtrar
+ * por cargo (pois um professor pode se aposentar por regra administrativa),
+ * respeitando apenas o Status de Ingresso (data_nomeacao).
+ */
+function obterRegrasDisponiveisParaPerfil(artigoBase, perfil = null, dataNomParam = undefined) {
+    const dataNom = dataNomParam === undefined ? obterDataNomeacaoVinculo() : dataNomParam;
+    const regrasBase = MAPA_REGRAS_DETALHADAS[artigoBase] || [];
+
+    return regrasBase.filter(nomeRegra => {
+        const meta = REQUISITOS_DETALHADOS[nomeRegra];
+        if (dataNom && meta?.ingressoLimite) {
+            const trava = verificarTravaIngresso(dataNom, meta.ingressoLimite);
+            if (!trava.ok) return false;
+        }
+        return true;
+    });
+}
+
+/**
+ * Define cores e identificação visual de cada regra para facilitar a leitura no dropdown.
+ */
+function obterEstiloRegra(nomeRegra) {
+    const lower = (nomeRegra || "").toLowerCase();
+    const meta = REQUISITOS_DETALHADOS[normalizarNomeRegra(nomeRegra)] || {};
+
+    if (lower.includes("compulsória") || lower.includes("compulsoria")) {
+        return {
+            corTexto: "#b02a37",
+            corFundo: "#fdecee",
+            borda: "#dc3545",
+            badgeClass: "badge bg-danger text-white",
+            tag: "Compulsória",
+            bullet: "🔴"
+        };
+    }
+    if (lower.includes("incapacidade") || lower.includes("invalidez")) {
+        return {
+            corTexto: "#994c00",
+            corFundo: "#fff4e5",
+            borda: "#fd7e14",
+            badgeClass: "badge bg-warning text-dark",
+            tag: "Incapacidade",
+            bullet: "🟠"
+        };
+    }
+    if (meta.isPcd && lower.includes("com paridade")) {
+        return {
+            corTexto: "#0f5132",
+            corFundo: "#e6f4ea",
+            borda: "#198754",
+            badgeClass: "badge bg-success text-white",
+            tag: "PCD • Paridade",
+            bullet: "🟢"
+        };
+    }
+    if (meta.isPcd) {
+        return {
+            corTexto: "#59359a",
+            corFundo: "#f3ecff",
+            borda: "#6f42c1",
+            badgeClass: "badge text-white",
+            badgeBg: "#6f42c1",
+            tag: "PCD • Sem Paridade",
+            bullet: "🟣"
+        };
+    }
+    if (lower.includes("integralidade e paridade")) {
+        return {
+            corTexto: "#146c43",
+            corFundo: "#e8f5e9",
+            borda: "#198754",
+            badgeClass: "badge bg-success text-white",
+            tag: "Integralidade e Paridade",
+            bullet: "🟢"
+        };
+    }
+    return {
+        corTexto: "#0a58ca",
+        corFundo: "#e7f1ff",
+        borda: "#0d6efd",
+        badgeClass: "badge bg-primary text-white",
+        tag: "Benefício Médio",
+        bullet: "🔵"
+    };
+}
+
+const ROTULOS_ARTIGO_BASE = {
+    "4":  "Art. 4 — Pontos",
+    "20": "Art. 20 — Pedágio 100%",
+    "3":  "Art. 3 — EC 47/2005",
+    "6":  "Art. 6 — EC 41/2003",
+    "97": "Art. 97 — PCD",
+    "40": "Art. 40 — CF/1988",
+    "10": "Art. 10 — Regra Geral",
+    "2":  "Art. 2 — Pedágio 20%"
+};
+
+function obterEstiloArtigoBase(art, regrasDisponiveis) {
+    const temIntPar = regrasDisponiveis.some(r => {
+        const l = r.toLowerCase();
+        return l.includes("integralidade e paridade") || l.includes("com paridade");
+    });
+    if (art === "97") {
+        return temIntPar
+            ? { corTexto: "#0f5132", corFundo: "#e6f4ea", borda: "#198754", bullet: "🟢" }
+            : { corTexto: "#59359a", corFundo: "#f3ecff", borda: "#6f42c1", bullet: "🟣" };
+    }
+    if (temIntPar) {
+        return { corTexto: "#146c43", corFundo: "#e8f5e9", borda: "#198754", bullet: "🟢" };
+    }
+    return { corTexto: "#0a58ca", corFundo: "#e7f1ff", borda: "#0d6efd", bullet: "🔵" };
+}
+
+/**
+ * Aplica cor visual ao select de Artigo Base, Regra Específica e ao badge de categoria.
+ */
+function aplicarEstiloSelectRegra() {
+    const selectBase = document.getElementById('artigo_base');
+    const selectEsp = document.getElementById('artigo_especifico');
+    const badgeTipo = document.getElementById('badge_tipo_regra_selecionada');
+
+    if (selectBase) {
+        const optBaseSel = selectBase.options[selectBase.selectedIndex];
+        if (selectBase.value && optBaseSel && optBaseSel.dataset.corTexto) {
+            selectBase.style.color = optBaseSel.dataset.corTexto;
+            selectBase.style.borderLeft = `4px solid ${optBaseSel.dataset.borda || optBaseSel.dataset.corTexto}`;
+        } else {
+            selectBase.style.color = '';
+            selectBase.style.borderLeft = '';
+        }
+    }
+
+    if (selectEsp) {
+        const regraVal = selectEsp.value || "";
+        if (regraVal) {
+            const estilo = obterEstiloRegra(regraVal);
+            selectEsp.style.color = estilo.corTexto;
+            selectEsp.style.borderLeft = `4px solid ${estilo.borda}`;
+            if (badgeTipo) {
+                const bgInline = estilo.badgeBg ? `background-color: ${estilo.badgeBg};` : '';
+                badgeTipo.innerHTML = `<span class="${estilo.badgeClass} py-0 px-2" style="font-size: 0.58rem; ${bgInline}">${estilo.tag}</span>`;
+            }
+        } else {
+            selectEsp.style.color = '';
+            selectEsp.style.borderLeft = '';
+            if (badgeTipo) badgeTipo.innerHTML = '';
+        }
+    }
+}
+
+/**
+ * Monta o texto exibido no select de Regra Específica indicando cor/tipo e os requisitos
+ * correspondentes ao sexo (M ou F) do vínculo, mantendo opt.value limpo.
+ */
+function formatarRotuloRegraParaSexo(nomeRegra, sexoKey) {
+    const meta = REQUISITOS_DETALHADOS[nomeRegra];
+    const estilo = obterEstiloRegra(nomeRegra);
+    if (!meta || !meta[sexoKey]) return `${estilo.bullet} ${nomeRegra}`;
+
+    const cfg = meta[sexoKey];
+    const partes = [];
+    if (cfg.idade > 0) partes.push(`${cfg.idade}a idade`);
+    if (cfg.cont > 0) partes.push(`${cfg.cont}a cont.`);
+    if (meta.minServPub > 0) partes.push(`${meta.minServPub}a serv.púb.`);
+    if (meta.ingressoLimite) partes.push(`ingr. ≤ ${formatarDataISOparaBR(meta.ingressoLimite)}`);
+
+    if (partes.length === 0) return `${estilo.bullet} ${nomeRegra} [${sexoKey}]`;
+    return `${estilo.bullet} ${nomeRegra} [${sexoKey}: ${partes.join(' | ')}]`;
+}
+
+/**
+ * Filtra as opções de "Artigo Base" para exibir apenas artigos com regras aplicáveis
+ * ao cargo e status de ingresso do vínculo atual, aplicando cores de identificação.
+ */
+function atualizarOpcoesArtigoBase() {
+    const selectBase = document.getElementById('artigo_base');
+    if (!selectBase) return;
+
+    const perfil = obterPerfilVinculo();
+    const dataNom = obterDataNomeacaoVinculo();
+    const valorAtual = selectBase.value;
+    const ordemArtigos = ["4", "20", "3", "6", "97", "40", "10", "2"];
+
+    selectBase.innerHTML = '<option value="" disabled selected>Selecione...</option>';
+    ordemArtigos.forEach(art => {
+        const regras = obterRegrasDisponiveisParaPerfil(art, perfil, dataNom);
+        if (regras.length > 0) {
+            const estiloArt = obterEstiloArtigoBase(art, regras);
+            const opt = document.createElement('option');
+            opt.value = art;
+            opt.textContent = `${estiloArt.bullet} ${ROTULOS_ARTIGO_BASE[art] || ('Art. ' + art)}`;
+            opt.style.color = estiloArt.corTexto;
+            opt.style.backgroundColor = estiloArt.corFundo;
+            opt.style.fontWeight = '600';
+            opt.dataset.corTexto = estiloArt.corTexto;
+            opt.dataset.borda = estiloArt.borda;
+            selectBase.appendChild(opt);
+        }
+    });
+
+    if (valorAtual && Array.from(selectBase.options).some(o => o.value === valorAtual)) {
+        selectBase.value = valorAtual;
+    }
+    aplicarEstiloSelectRegra();
+}
+
 function atualizarOpcoesArtigo() {
-    const base = document.getElementById('artigo_base').value;
+    const base = document.getElementById('artigo_base')?.value || "";
     const especifico = document.getElementById('artigo_especifico');
-    
+    if (!especifico) return;
+
+    const perfil = obterPerfilVinculo();
+    const dataNom = obterDataNomeacaoVinculo();
+    const valorAnterior = normalizarNomeRegra(especifico.value);
+    const regrasDisponiveis = obterRegrasDisponiveisParaPerfil(base, perfil, dataNom);
+
     especifico.innerHTML = '<option value="" disabled selected>Selecione a regra...</option>';
-    
-    if (MAPA_REGRAS_DETALHADAS[base]) {
-        MAPA_REGRAS_DETALHADAS[base].forEach(regra => {
+
+    if (regrasDisponiveis.length > 0) {
+        regrasDisponiveis.forEach(regra => {
+            const estilo = obterEstiloRegra(regra);
             const opt = document.createElement('option');
             opt.value = regra;
-            opt.textContent = regra;
+            opt.textContent = formatarRotuloRegraParaSexo(regra, perfil.sexoKey);
+            opt.style.color = estilo.corTexto;
+            opt.style.backgroundColor = estilo.corFundo;
+            opt.style.fontWeight = '600';
             especifico.appendChild(opt);
         });
         especifico.disabled = false;
+        if (valorAnterior && regrasDisponiveis.includes(valorAnterior)) {
+            especifico.value = valorAnterior;
+        }
     } else {
         especifico.disabled = true;
     }
+    aplicarEstiloSelectRegra();
+    atualizarVisibilidadePCD();
     requestAnimationFrame(() => recalcularTudo());
+}
+
+function atualizarVisibilidadePCD() {
+    const secaoPCD = document.getElementById('secao_pcd');
+    if (!secaoPCD) return;
+
+    const artigoBase = document.getElementById('artigo_base')?.value;
+    secaoPCD.classList.toggle('d-none', artigoBase !== '97');
+
+    const { sexoKey } = obterPerfilVinculo();
+    const sexoDisplay = document.getElementById('pcd_sexo_display');
+    if (sexoDisplay) {
+        sexoDisplay.textContent = sexoKey === 'M' ? 'Homem' : 'Mulher';
+    }
 }
 
 // ============================================================================
@@ -347,33 +716,106 @@ function obterMovimentacoesPCD(sexoKey) {
     return lista;
 }
 
-function obterFatorEfetivoOcorrencia(dtFimOc, listaMovimentacoesPCD, isConvertida, artigoBase) {
+/**
+ * Calcula o fator de conversão aplicável a uma ocorrência com base na categoria final
+ * de deficiência (multiplica somente o período anterior à Data da Mudança, sem dupla
+ * conversão, alinhado à aba PCD/PCD_BG do Excel).
+ */
+function obterFatorEfetivoOcorrencia(dtFimOc, listaMovimentacoesPCD, isConvertida, artigoBase, sexoKey) {
     if (!isConvertida && artigoBase !== "97") {
         return { deveConverter: false, fator: 1 };
     }
     if (!listaMovimentacoesPCD || listaMovimentacoesPCD.length === 0) {
         return { deveConverter: isConvertida, fator: 1 };
     }
-    if (isNaN(dtFimOc.getTime())) {
-        return { deveConverter: isConvertida, fator: listaMovimentacoesPCD[0].fator };
+
+    const posFinal = listaMovimentacoesPCD[listaMovimentacoesPCD.length - 1].pos || 'ausente';
+    const movsComData = listaMovimentacoesPCD.filter(m => !isNaN(m.dtMudanca.getTime()));
+
+    if (movsComData.length === 0) {
+        return { deveConverter: isConvertida, fator: isConvertida ? listaMovimentacoesPCD[0].fator : 1 };
     }
 
-    for (let mov of listaMovimentacoesPCD) {
-        if (!isNaN(mov.dtMudanca.getTime()) && dtFimOc <= mov.dtMudanca) {
-            return { deveConverter: true, fator: mov.fator };
+    if (isNaN(dtFimOc.getTime())) {
+        return { deveConverter: isConvertida, fator: isConvertida ? movsComData[0].fator : 1 };
+    }
+
+    for (let i = 0; i < movsComData.length; i++) {
+        const mov = movsComData[i];
+        if (dtFimOc <= mov.dtMudanca) {
+            const fator = (FATORES_CONVERSAO_PCD[sexoKey]?.[mov.ant]?.[posFinal]) || mov.fator || 1;
+            return { deveConverter: true, fator };
         }
     }
+
     return { deveConverter: false, fator: 1 };
 }
 
+/**
+ * Converte o tempo base (de dataNom até dataFim) no Art. 97 PCD multiplicando
+ * SOMENTE os períodos anteriores a cada Data da Mudança (sem multiplicar o período
+ * posterior e sem reconverter ocorrências).
+ */
+function calcularTempoBaseConvertidoPCD(dataNom, dataFim, listaMovPCD, sexoKey) {
+    const diasBrutosTotal = Math.max(0, Math.floor((dataFim - dataNom) / (1000 * 60 * 60 * 24)) + 1);
+    if (!listaMovPCD || listaMovPCD.length === 0) {
+        return { diasBaseConvertido: diasBrutosTotal, diasComDeficiencia: diasBrutosTotal };
+    }
+
+    const movsComData = listaMovPCD.filter(m => !isNaN(m.dtMudanca.getTime()));
+    if (movsComData.length === 0) {
+        const posFinal = listaMovPCD[listaMovPCD.length - 1].pos || 'ausente';
+        return {
+            diasBaseConvertido: diasBrutosTotal,
+            diasComDeficiencia: posFinal !== 'ausente' ? diasBrutosTotal : 0
+        };
+    }
+
+    const posFinal = movsComData[movsComData.length - 1].pos || 'ausente';
+    let cursor = new Date(dataNom.getTime());
+    let totalConvertido = 0;
+    let totalComDeficiencia = 0;
+
+    for (let i = 0; i < movsComData.length; i++) {
+        const mov = movsComData[i];
+        if (cursor > dataFim) break;
+        if (mov.dtMudanca < cursor) continue;
+
+        const fimFaixa = mov.dtMudanca < dataFim ? mov.dtMudanca : dataFim;
+        const diasFaixa = Math.max(0, Math.floor((fimFaixa - cursor) / (1000 * 60 * 60 * 24)) + 1);
+        const fatorFaixa = (FATORES_CONVERSAO_PCD[sexoKey]?.[mov.ant]?.[posFinal]) || mov.fator || 1;
+
+        totalConvertido += Math.round(diasFaixa * fatorFaixa);
+        if (mov.ant !== 'ausente') {
+            totalComDeficiencia += diasFaixa;
+        }
+
+        cursor = new Date(fimFaixa.getTime());
+        cursor.setDate(cursor.getDate() + 1);
+    }
+
+    if (cursor <= dataFim) {
+        const diasPos = Math.max(0, Math.floor((dataFim - cursor) / (1000 * 60 * 60 * 24)) + 1);
+        totalConvertido += diasPos;
+        if (posFinal !== 'ausente') {
+            totalComDeficiencia += diasPos;
+        }
+    }
+
+    return { diasBaseConvertido: totalConvertido, diasComDeficiencia: totalComDeficiencia };
+}
+
+/**
+ * Art. 4º (EC 103/2019): acréscimo de 1 ponto a cada ano a partir de 01/01/2020.
+ */
 function calcularPontosParaData(dataRef, pontosBase, pontosMax) {
-    if (!pontosBase) return 0;
+    if (!pontosBase || !dataRef || isNaN(dataRef.getTime())) return 0;
     const ano = dataRef.getFullYear();
-    const dataVirada = new Date(ano, 0, 7, 12, 0, 0);
-    
+    const dataVirada = new Date(ano, 0, 1, 12, 0, 0); // 1º de janeiro (EC 103/2019 e Excel)
+
     let adicionais = ano - 2019;
     if (dataRef < dataVirada) adicionais -= 1;
-    
+
     const calculado = pontosBase + Math.max(0, adicionais);
     return Math.min(pontosMax || 105, calculado);
 }
@@ -383,6 +825,33 @@ function calcularPontosParaData(dataRef, pontosBase, pontosMax) {
 // ============================================================================
 
 let listQuinquenios = [];
+let restaurandoDadosSalvos = false;
+
+/**
+ * Verifica se um afastamento afeta gratificação (posterga quinquênio),
+ * alinhado à coluna "Gratificação (1)" da aba Listas do Excel.
+ */
+function afastamentoAfetaGratificacao(descTexto) {
+    const t = (descTexto || "").toLowerCase();
+
+    const termosNaoPostergam = [
+        "exclusão de função administrativa", "exclusao de funcao administrativa",
+        "exclusão que não afeta", "exclusao que nao afeta",
+        "readaptação", "readaptacao",
+        "disposição", "disposicao",
+        "aprimoramento",
+        "cargo eletivo",
+        "não contam informações", "nao contam informacoes",
+        "não conta", "nao conta",
+        "anotação", "anotacao"
+    ];
+
+    if (termosNaoPostergam.some(termo => t.includes(termo))) {
+        return false;
+    }
+
+    return true;
+}
 
 function autoGerarQuinquenios(dataNomBase, listAfastamentos = [], dataNomEfetiva = null) {
     if (!dataNomBase || isNaN(dataNomBase.getTime())) {
@@ -391,12 +860,13 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = [], dataNomEfetiva
         return;
     }
 
-    const cargoElement = document.getElementById('cargo_servidor');
-    const cargoNome = (cargoElement && cargoElement.value) ? cargoElement.value.toUpperCase() : "";
-    const isProfessor = cargoNome.includes("PROFESSOR") || cargoNome.includes("PROF.") || cargoNome.includes("MAGISTERIO") || cargoNome.includes("MAGISTÉRIO") || cargoNome.trim() === "P";
+    const { isProf: isProfessor } = obterPerfilVinculo();
 
-    const limite10 = isProfessor ? new Date(1997, 1, 16, 12, 0, 0) : new Date(1996, 0, 25, 12, 0, 0); 
-    const limite5  = isProfessor ? new Date(2020, 3, 28, 12, 0, 0) : new Date(2020, 6, 26, 12, 0, 0);
+    // Datas-limite exatas alinhadas ao Excel:
+    // Professor: 17/02/1997 (10%) e 28/04/2020 (5%)
+    // Administrativo: 26/01/1996 (10%) e 27/07/2020 (5%)
+    const limite10 = isProfessor ? new Date(1997, 1, 17, 12, 0, 0) : new Date(1996, 0, 26, 12, 0, 0);
+    const limite5  = isProfessor ? new Date(2020, 3, 28, 12, 0, 0) : new Date(2020, 6, 27, 12, 0, 0);
     const dataCorteNomeacao10 = new Date(1999, 0, 1, 12, 0, 0); // 01/01/1999
 
     let afastamentos = [];
@@ -411,8 +881,8 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = [], dataNomEfetiva
 
     listQuinquenios = [];
     let contador = 1;
-    let dtStart = new Date(dataNomBase.getTime()); 
-    
+    let dtStart = new Date(dataNomBase.getTime());
+
     // Usa a data de NOMEAÇÃO EFETIVA DO SERVIDOR para checar o direito a 10%
     const dtReferenciaCorte = dataNomEfetiva || dataNomBase;
 
@@ -426,7 +896,7 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = [], dataNomEfetiva
             for (let af of afastamentos) {
                 if (af.usado) continue;
 
-                if (af.inicio) {
+                if (af.inicio && !isNaN(af.inicio.getTime())) {
                     if (af.inicio < dtEnd) {
                         dtEnd.setDate(dtEnd.getDate() + af.dias);
                         af.usado = true;
@@ -462,7 +932,7 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = [], dataNomEfetiva
 
         dtStart = new Date(dtEnd.getTime());
         contador++;
-        if (contador > 15) break; 
+        if (contador > 15) break;
     }
 
     renderizarTabelaQuinquenios();
@@ -517,24 +987,281 @@ function renderizarTabelaQuinquenios() {
 // 5. NÚCLEO DE CÁLCULO E SIMULAÇÃO PREVIDENCIÁRIA (recalcularTudo)
 // ============================================================================
 
-function recalcularTudo() {
-    const regraTexto = document.getElementById('artigo_especifico')?.value || "";
-    const artigoBase = document.getElementById('artigo_base')?.value || ""; 
-    const sexoRaw = ("{{ servidor.sexo }}" || "M").trim().toUpperCase(); 
-    const sexoKey = (sexoRaw === 'F' || sexoRaw === 'FEMININO') ? 'F' : 'M'; 
+/**
+ * Classifica o impacto de uma ocorrência conforme o contexto da regra avaliada
+ * (Magistério vs Administrativo), espelhando a aba Listas/Espelho do Excel:
+ * - Averbação Fora da Regra: neutra em Magistério, soma em Administrativo.
+ * - Ocorrências exclusivas de Magistério (Exclusão de Função Administrativa,
+ *   Readaptação de Função, Disposição, Licença Aprimoramento, Licença Disp. Cargo Eletivo,
+ *   Não Contam Informações): subtraem em Magistério, neutras em Administrativo.
+ * - Averbações gerais: somam em ambos.
+ * - Afastamentos gerais: subtraem em ambos.
+ */
+function classificarOcorrenciaNoContexto(descTexto, tipoDataset, isRegraMagisterio) {
+    const t = (descTexto || "").toLowerCase();
 
-    const cargoTexto = ((document.getElementById('cargo_servidor')?.value || '') + ' ' + (document.getElementById('cargo_final')?.value || '')).toUpperCase();
-    const isProf = cargoTexto.includes("PROFESSOR") || cargoTexto.includes("PROF.") || cargoTexto.includes("MAGISTERIO") || cargoTexto.includes("MAGISTÉRIO") || cargoTexto.trim() === "P";
+    if (t.includes("fora da regra")) {
+        return isRegraMagisterio ? "neutro" : "soma";
+    }
+
+    if (t.includes("averbação") || t.includes("averbacao")) {
+        return "soma";
+    }
+
+    const termosExclusivosMagisterio = [
+        "exclusão de função administrativa", "exclusao de funcao administrativa",
+        "readaptação", "readaptacao",
+        "disposição", "disposicao",
+        "aprimoramento",
+        "cargo eletivo",
+        "não contam informações", "nao contam informacoes"
+    ];
+
+    if (termosExclusivosMagisterio.some(termo => t.includes(termo))) {
+        return isRegraMagisterio ? "subtrai" : "neutro";
+    }
+
+    const termosNeutros = [
+        "gratificação judicial", "gratificacao judicial",
+        "não conta", "nao conta",
+        "anotação", "anotacao"
+    ];
+    if (termosNeutros.some(termo => t.includes(termo))) {
+        return "neutro";
+    }
+
+    const termosAfastamentoGeral = [
+        "afastamento", "sem remuneração", "sem remuneracao",
+        "interesses particulares", "exclusão que não afeta", "exclusao que nao afeta",
+        "licença sem", "licenca sem", "falta"
+    ];
+    if (termosAfastamentoGeral.some(termo => t.includes(termo))) {
+        return "subtrai";
+    }
+
+    if (tipoDataset === "soma" || tipoDataset === "subtrai") {
+        return tipoDataset;
+    }
+
+    return "neutro";
+}
+
+function verificarTravaIngresso(dataNom, ingressoLimiteStr) {
+    if (!ingressoLimiteStr || !dataNom || isNaN(dataNom.getTime())) {
+        return { ok: true, limiteBR: "" };
+    }
+    const [ano, mes, dia] = ingressoLimiteStr.split('-').map(n => parseInt(n, 10));
+    const dtLimite = new Date(ano, mes - 1, dia, 23, 59, 59);
+    return {
+        ok: dataNom <= dtLimite,
+        limiteBR: `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`
+    };
+}
+
+/**
+ * Calcula previsão de data para atingir a pontuação do Art. 4º (virada em 01/01).
+ */
+function calcularPrevisaoPontosArt4(dataSim, diasIdadeSim, diasContSim, pontosBase, pontosMax) {
+    if (!pontosBase || !dataSim || isNaN(dataSim.getTime())) return null;
+
+    const ptsHoje = Math.floor((diasIdadeSim + diasContSim) / 365);
+    const reqHoje = calcularPontosParaData(dataSim, pontosBase, pontosMax);
+    if (ptsHoje >= reqHoje) {
+        return new Date(dataSim.getTime());
+    }
+
+    const maxDias = 45 * 365;
+    for (let d = 1; d <= maxDias; d++) {
+        const dtTeste = new Date(dataSim.getTime());
+        dtTeste.setDate(dtTeste.getDate() + d);
+        const ptsFut = Math.floor((diasIdadeSim + d + diasContSim + d) / 365);
+        const reqFut = calcularPontosParaData(dtTeste, pontosBase, pontosMax);
+        if (ptsFut >= reqFut) {
+            return dtTeste;
+        }
+    }
+    return null;
+}
+
+/**
+ * Preenche a coluna "Status / Resultado" (#f_idade_res, #f_cont_res, #f_ponto_res) da Tabela 3.
+ */
+function atualizarBadges(evalInfo) {
+    const DASHES = "-----------------";
+    const mkBadge = (cls, icon, texto) =>
+        `<span class="badge ${cls} py-1 px-2" style="font-size: 0.64rem;"><i class="bi ${icon} me-1"></i>${texto}</span>`;
+
+    if (!evalInfo) return;
+
+    // 1. Idade
+    if (evalInfo.reqIdade <= 0) {
+        setTextIfPresent('f_idade_res', DASHES);
+    } else if (!evalInfo.travaIngresso.ok) {
+        setHtmlIfPresent('f_idade_res', mkBadge('bg-danger', 'bi-x-octagon-fill', `Ingresso > ${evalInfo.travaIngresso.limiteBR}`));
+    } else if (evalInfo.idadeOk) {
+        setHtmlIfPresent('f_idade_res', mkBadge('bg-success', 'bi-check-circle-fill', 'Okay'));
+    } else {
+        setHtmlIfPresent('f_idade_res', mkBadge('bg-danger', 'bi-x-circle-fill', 'Insuficiente'));
+    }
+
+    // 2. Tempo de Contribuição / Serviço Público / Cargo
+    if (evalInfo.reqCont <= 0 && evalInfo.minServPub <= 0 && !evalInfo.isArt20 && !evalInfo.isArt2) {
+        setTextIfPresent('f_cont_res', DASHES);
+    } else if (!evalInfo.travaIngresso.ok) {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-danger', 'bi-x-octagon-fill', `Ingresso > ${evalInfo.travaIngresso.limiteBR}`));
+    } else if (evalInfo.faltaServPubAbsoluto) {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-danger', 'bi-x-circle-fill', `Insuficiente (mín. ${evalInfo.minServPub}a Serv. Púb.)`));
+    } else if (evalInfo.faltaCargo) {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-danger', 'bi-exclamation-triangle-fill', `Insuficiente (mín. ${evalInfo.minCargo}a no Cargo)`));
+    } else if (!evalInfo.contOk) {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-danger', 'bi-x-circle-fill', 'Insuficiente'));
+    } else if (evalInfo.observarServPub) {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-warning text-dark', 'bi-exclamation-triangle-fill', 'Observar Tempo Serviço Público'));
+    } else if (evalInfo.observarCarreira) {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-warning text-dark', 'bi-exclamation-triangle-fill', `Observar Carreira (${evalInfo.minCarreira}a)`));
+    } else {
+        setHtmlIfPresent('f_cont_res', mkBadge('bg-success', 'bi-check-circle-fill', 'Okay'));
+    }
+
+    // 3. Pontos / Pedágio / Regra
+    if (evalInfo.isArt4) {
+        if (!evalInfo.travaIngresso.ok) {
+            setHtmlIfPresent('f_ponto_res', mkBadge('bg-danger', 'bi-x-octagon-fill', `Ingresso > ${evalInfo.travaIngresso.limiteBR}`));
+        } else if (evalInfo.pontosOk) {
+            setHtmlIfPresent('f_ponto_res', mkBadge('bg-success', 'bi-check-circle-fill', 'Okay'));
+        } else {
+            setHtmlIfPresent('f_ponto_res', mkBadge('bg-danger', 'bi-x-circle-fill', 'Insuficiente'));
+        }
+    } else if (evalInfo.isArt20 || evalInfo.isArt2) {
+        if (!evalInfo.travaIngresso.ok) {
+            setHtmlIfPresent('f_ponto_res', mkBadge('bg-danger', 'bi-x-octagon-fill', `Ingresso > ${evalInfo.travaIngresso.limiteBR}`));
+        } else if (evalInfo.pedagioOk) {
+            setHtmlIfPresent('f_ponto_res', mkBadge('bg-success', 'bi-check-circle-fill', 'Okay'));
+        } else {
+            setHtmlIfPresent('f_ponto_res', mkBadge('bg-danger', 'bi-x-circle-fill', 'Insuficiente'));
+        }
+    } else {
+        setTextIfPresent('f_ponto_res', DASHES);
+    }
+}
+
+let ultimoCalculoSnapshot = null;
+
+function criarResumoTempo(totalDias) {
+    const diasNum = Number(totalDias) || 0;
+    const { anos, meses, dias, absDias, negativo } = decomporDias365(diasNum);
+    return {
+        total_dias: diasNum,
+        anos: negativo ? -anos : anos,
+        meses,
+        dias,
+        texto: `${negativo ? '-' : ''}${converterDiasParaAnosMesesDias(absDias)}`
+    };
+}
+
+function classificarCategoriaHistoricoFuncional(descTexto, tipoOperacao) {
+    const d = (descTexto || '').toLowerCase();
+    if (tipoOperacao === 'soma' || d.includes('averbação') || d.includes('averbacao')) {
+        return 'averbacao';
+    }
+    if ((d.includes('disposição') || d.includes('disposicao')) && !d.includes('cargo eletivo')) {
+        return 'disposicao';
+    }
+    const subtraiNoMag = classificarOcorrenciaNoContexto(descTexto, tipoOperacao, true) === 'subtrai';
+    const neutroNoAdm = classificarOcorrenciaNoContexto(descTexto, tipoOperacao, false) === 'neutro';
+    if (subtraiNoMag && neutroNoAdm) {
+        return 'exclusao_magisterio';
+    }
+    return 'afastamento';
+}
+
+function obterResumoSubgrupos() {
+    const gruposMap = {};
+    document.querySelectorAll('#tbody_ocorrencias_calculo tr.row-incluida').forEach(tr => {
+        const grupo = (tr.dataset.subgrupo || '').trim();
+        if (!grupo) return;
+
+        const cols = tr.querySelectorAll('td');
+        const temColunaSubgrupo = cols.length >= 9;
+        const offsetTipo = temColunaSubgrupo ? 1 : 0;
+        const offsetTotalDias = temColunaSubgrupo ? 7 : 6;
+
+        let descTexto = '';
+        if (cols[offsetTipo]) {
+            const cellClone = cols[offsetTipo].cloneNode(true);
+            cellClone.querySelectorAll('.badge, input').forEach(el => el.remove());
+            descTexto = cellClone.innerText.replace(/\n/g, ' ').trim();
+        }
+
+        const diasNum = parseInt(tr.dataset.dias, 10)
+            || parseInt((cols[offsetTotalDias]?.innerText || '').replace(/\D/g, ''), 10)
+            || 0;
+        const eSubtracao = (tr.dataset.tipo || 'soma') === 'subtrai';
+        const diasEfetivos = eSubtracao ? -Math.abs(diasNum) : Math.abs(diasNum);
+
+        if (!gruposMap[grupo]) {
+            gruposMap[grupo] = {
+                nome: grupo,
+                total_dias: 0,
+                descricoes: [],
+                count: 0
+            };
+        }
+        gruposMap[grupo].total_dias += diasEfetivos;
+        gruposMap[grupo].count += 1;
+        if (descTexto && !gruposMap[grupo].descricoes.includes(descTexto)) {
+            gruposMap[grupo].descricoes.push(descTexto);
+        }
+    });
+
+    return Object.values(gruposMap).map(g => {
+        const absDias = Math.abs(g.total_dias);
+        const { anos, meses, dias } = decomporDiasOcorrencia(absDias);
+        return {
+            nome: g.nome,
+            descricoes: g.descricoes,
+            count: g.count,
+            total_dias: g.total_dias,
+            anos: g.total_dias < 0 ? -anos : anos,
+            meses,
+            dias
+        };
+    });
+}
+
+function atualizarCampoIdade(dataNasc, dataRef) {
+    const elIdade = document.getElementById('idade_servidor');
+    if (!elIdade) return;
+    if (!dataNasc || isNaN(dataNasc.getTime()) || !dataRef || isNaN(dataRef.getTime())) {
+        elIdade.value = '-';
+        elIdade.title = '';
+        return;
+    }
+    const anos = Math.max(0, calcularDiferencaAnos(dataNasc, dataRef));
+    elIdade.value = `${anos} anos`;
+
+    const diasTotais = Math.max(0, Math.floor((dataRef - dataNasc) / (1000 * 60 * 60 * 24)) + 1);
+    elIdade.title = `${converterDiasParaAnosMesesDias(diasTotais)} (em ${formatarDateParaBR(dataRef)})`;
+}
+
+function recalcularTudo() {
+    const perfil = obterPerfilVinculo();
+    const { sexoKey, isProf } = perfil;
+
+    const regraTexto = normalizarNomeRegra(document.getElementById('artigo_especifico')?.value || "");
+    const artigoBase = document.getElementById('artigo_base')?.value || "";
 
     // 1. Extração e validação de datas
     const dataNomStr = document.getElementById('data_nomeacao')?.value || "{{ servidor.data_inicio_vinculo|default('') }}";
     const dataSimStr = document.getElementById('data_simulacao')?.value || "";
     const dataNascStr = document.getElementById('nasc_servidor')?.value || "{{ servidor.data_nascimento_br|default(servidor.data_nascimento|default('')) }}";
-    
+
     let dataNom = dataNomStr ? (dataNomStr.includes('-') ? new Date(dataNomStr + 'T12:00:00') : parseDataBR(dataNomStr)) : null;
     let dataSim = !dataSimStr ? new Date() : (dataSimStr.includes('-') ? new Date(dataSimStr + 'T12:00:00') : parseDataBR(dataSimStr));
     let dataNasc = dataNascStr ? (dataNascStr.includes('-') ? new Date(dataNascStr + 'T12:00:00') : parseDataBR(dataNascStr)) : null;
-    const dataReforma = new Date('2019-12-30T12:00:00');
+    atualizarCampoIdade(dataNasc, dataSim);
+    const dataReforma = new Date(2019, 11, 30, 12, 0, 0);   // 30/12/2019
+    const dataEmenda20 = new Date(1998, 11, 16, 12, 0, 0);  // 16/12/1998
 
     // Configuração visual PCD
     const listaMovPCD = obterMovimentacoesPCD(sexoKey);
@@ -553,58 +1280,71 @@ function recalcularTudo() {
      */
     function calcularDiasEfetivosOcorrencia(tr) {
         const cols = tr.querySelectorAll('td');
-        const offset = cols.length >= 9 ? 1 : 0;
-        
-        const tdTipo = cols[0 + offset];
-        const descTexto = tdTipo ? tdTipo.innerText.trim() : "";
+
+        // Mapeamento direto dos índices das colunas da tabela:
+        // [0] Subgrupo, [1] Tipo, [2] Início, [3] Término, [4] Anos, [5] Meses, [6] Dias, [7] Total Dias, [8] Ações
+        const tdTipo = cols[1];
+        let descTexto = "";
+        if (tdTipo) {
+            const clone = tdTipo.cloneNode(true);
+            clone.querySelectorAll('.badge, input').forEach(el => el.remove());
+            descTexto = clone.innerText.replace(/\n/g, ' ').trim();
+        }
         const textoLower = descTexto.toLowerCase();
         const diasBrutosOc = parseInt(tr.dataset.dias) || 0;
-        
-        const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
+
+        const inicioStr = cols[2] ? cols[2].innerText.trim() : "";
+        const fimStr = cols[3] ? cols[3].innerText.trim() : "";
+        const dtIniOc = parseDataBR(inicioStr);
         const dtFimOc = parseDataBR(fimStr);
 
         const isConvertida = textoLower.includes("convertida") || textoLower.includes("convertido") || artigoBase === "97";
-        const { deveConverter, fator } = obterFatorEfetivoOcorrencia(dtFimOc, listaMovPCD, isConvertida, artigoBase);
-        const diasEfetivos = deveConverter ? Math.round(diasBrutosOc * fator) : diasBrutosOc;
+        const { deveConverter, fator } = obterFatorEfetivoOcorrencia(dtFimOc, listaMovPCD, isConvertida, artigoBase, sexoKey);
+        const diasEfetivosPcd = deveConverter ? Math.round(diasBrutosOc * fator) : diasBrutosOc;
+        const diasExibidos = artigoBase === "97" ? diasEfetivosPcd : diasBrutosOc;
 
-        if (cols[6 + offset] && tr.dataset.editing !== "true") {
-            cols[6 + offset].textContent = diasEfetivos;
+        const { anos: anosCalc, meses: mesesCalc, dias: diasRestantes } = decomporDias365(diasExibidos);
+
+        if (tr.dataset.editing !== "true") {
+            if (cols[4]) cols[4].textContent = anosCalc;       // Anos
+            if (cols[5]) cols[5].textContent = mesesCalc;      // Meses
+            if (cols[6]) cols[6].textContent = diasRestantes;  // Dias (restantes)
+            if (cols[7]) cols[7].textContent = diasExibidos;   // Total Dias
         }
 
-        return { descTexto, textoLower, diasBrutosOc, diasEfetivos, dtFimOc, cols, offset };
+        return { descTexto, textoLower, diasBrutosOc, diasEfetivosPcd, dtIniOc, dtFimOc, cols, offset: 1 };
     }
 
-    // 2. Apuração de afastamentos e averbações para quinquênios
+    // 2. Apuração de afastamentos e averbações para quinquênios (Item 9)
     let dataBaseQuinquenio = (dataNom && !isNaN(dataNom.getTime())) ? new Date(dataNom.getTime()) : null;
     let diasAverbacaoQuinquenio = 0;
     let listAfastamentosQuinquenio = [];
 
     document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia').forEach(tr => {
-        if (tr.dataset.status !== 'incluido' && !tr.classList.contains('row-incluida')) return;
+        const status = tr.dataset.status || "neutro";
+        const isIncluida = (status === 'incluido' || tr.classList.contains('row-incluida'));
+        if (!isIncluida) return;
 
-        const { descTexto, textoLower, diasEfetivos, cols, offset } = calcularDiasEfetivosOcorrencia(tr);
-
+        const { descTexto, textoLower, diasBrutosOc, dtIniOc, dtFimOc } = calcularDiasEfetivosOcorrencia(tr);
         const isAverb = textoLower.includes("averbação") || textoLower.includes("averbacao") || tr.dataset.tipo === 'soma';
 
         if (isAverb) {
-            const comGratificacao = tr.dataset.comGratificacao === "true" || 
-                                   (tr.dataset.comGratificacao === undefined && 
+            const comGratificacao = tr.dataset.comGratificacao === "true" ||
+                                   (tr.dataset.comGratificacao === undefined &&
                                     (textoLower.includes("gratificação") || textoLower.includes("gratificacao") || textoLower.includes("convertida") || textoLower.includes("convertido")));
 
             if (comGratificacao) {
-                diasAverbacaoQuinquenio += diasEfetivos;
+                diasAverbacaoQuinquenio += diasBrutosOc;
             }
         }
 
-        const tipoCalculado = tr.dataset.tipo || determinarTipoOcorrencia(descTexto, isProf);
-        if (tipoCalculado === 'subtrai') {
-            const inicioStr = cols[1 + offset] ? cols[1 + offset].innerText.trim() : "";
-            const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
-
+        // Apenas afastamentos que efetivamente afetam gratificação postergam quinquênios
+        const tipoAdm = classificarOcorrenciaNoContexto(descTexto, tr.dataset.tipo, false);
+        if (tipoAdm === 'subtrai' && afastamentoAfetaGratificacao(descTexto)) {
             listAfastamentosQuinquenio.push({
-                dtIni: parseDataBR(inicioStr),
-                dtFim: parseDataBR(fimStr),
-                totalDias: diasEfetivos
+                dtIni: dtIniOc,
+                dtFim: dtFimOc,
+                totalDias: diasBrutosOc
             });
         }
     });
@@ -613,7 +1353,6 @@ function recalcularTudo() {
         if (diasAverbacaoQuinquenio > 0) {
             dataBaseQuinquenio.setDate(dataBaseQuinquenio.getDate() - diasAverbacaoQuinquenio);
         }
-        // Passa a dataNom original para avaliar o direito aos 10%
         autoGerarQuinquenios(dataBaseQuinquenio, listAfastamentosQuinquenio, dataNom);
     }
 
@@ -622,119 +1361,269 @@ function recalcularTudo() {
         return;
     }
 
+    // ========================================================================
+    // 3. Saldos paralelos Magistério vs Administrativo (Item 8) + Ajustes Históricos
+    // ========================================================================
+    const criarAcumulador = () => ({
+        saldoTotal: 0,
+        saldoAte2019: 0,
+        saldoPos2019: 0,
+        saldoPcdConvertido: 0,
+        saldoComDeficienciaPcd: 0,
+        ajustes: [],
+        ajustesAfast: [],
+        ajustesPcd: [],
+        ajustesPcdDef: []
+    });
+
+    const accMag = criarAcumulador();
+    const accAdm = criarAcumulador();
+
+    const acumularNoContexto = (acc, tipoOp, diasBrutosOc, diasEfetivosPcd, inicioValido, fimValido, isComDefPcd) => {
+        if (tipoOp !== 'soma' && tipoOp !== 'subtrai') return;
+        const impactoDias = tipoOp === 'soma' ? diasBrutosOc : -diasBrutosOc;
+        const impactoPcd = tipoOp === 'soma' ? diasEfetivosPcd : -diasEfetivosPcd;
+
+        acc.saldoTotal += impactoDias;
+        acc.saldoPcdConvertido += impactoPcd;
+        if (isComDefPcd) acc.saldoComDeficienciaPcd += impactoDias;
+
+        if (impactoDias !== 0) {
+            acc.ajustes.push({ inicio: inicioValido, fim: fimValido, tipo: tipoOp, dias: Math.abs(impactoDias) });
+            if (tipoOp === 'subtrai') {
+                acc.ajustesAfast.push({ inicio: inicioValido, fim: fimValido, tipo: 'subtrai', dias: Math.abs(impactoDias) });
+            }
+            if (impactoPcd !== 0) {
+                acc.ajustesPcd.push({ inicio: inicioValido, fim: fimValido, tipo: tipoOp, dias: Math.abs(impactoPcd) });
+            }
+            if (isComDefPcd) {
+                acc.ajustesPcdDef.push({ inicio: inicioValido, fim: fimValido, tipo: tipoOp, dias: Math.abs(impactoDias) });
+            }
+        }
+
+        if (fimValido <= dataReforma) {
+            acc.saldoAte2019 += impactoDias;
+        } else if (inicioValido > dataReforma) {
+            acc.saldoPos2019 += impactoDias;
+        } else {
+            const totalDiasOc = Math.max(1, Math.floor((fimValido - inicioValido) / (1000 * 60 * 60 * 24)) + 1);
+            const diasAte = Math.max(0, Math.floor((dataReforma - inicioValido) / (1000 * 60 * 60 * 24)) + 1);
+            const proporcaoAte = Math.min(1, diasAte / totalDiasOc);
+
+            const impactoAte = Math.round(impactoDias * proporcaoAte);
+            const impactoPos = impactoDias - impactoAte;
+
+            acc.saldoAte2019 += impactoAte;
+            acc.saldoPos2019 += impactoPos;
+        }
+    };
+
+    const movsPcdComData = listaMovPCD.filter(m => !isNaN(m.dtMudanca.getTime()));
+    const posFinalPcd = listaMovPCD.length > 0 ? (listaMovPCD[listaMovPCD.length - 1].pos || 'ausente') : 'ausente';
+
+    document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia').forEach(tr => {
+        const status = tr.dataset.status || "neutro";
+        const isIncluida = (status === 'incluido' || tr.classList.contains('row-incluida'));
+        const { descTexto, diasBrutosOc, diasEfetivosPcd, dtIniOc, dtFimOc } = calcularDiasEfetivosOcorrencia(tr);
+
+        if (!isIncluida) return;
+
+        const tipoMag = classificarOcorrenciaNoContexto(descTexto, tr.dataset.tipo, true);
+        const tipoAdm = classificarOcorrenciaNoContexto(descTexto, tr.dataset.tipo, false);
+
+        const fimValido = !isNaN(dtFimOc.getTime()) ? dtFimOc : dataReforma;
+        const inicioValido = !isNaN(dtIniOc.getTime()) ? dtIniOc : dataNom;
+
+        let isComDefPcd = posFinalPcd !== 'ausente';
+        if (movsPcdComData.length > 0 && !isNaN(dtFimOc.getTime())) {
+            for (let mov of movsPcdComData) {
+                if (dtFimOc <= mov.dtMudanca) {
+                    isComDefPcd = mov.ant !== 'ausente';
+                    break;
+                }
+            }
+        }
+
+        acumularNoContexto(accMag, tipoMag, diasBrutosOc, diasEfetivosPcd, inicioValido, fimValido, isComDefPcd);
+        acumularNoContexto(accAdm, tipoAdm, diasBrutosOc, diasEfetivosPcd, inicioValido, fimValido, isComDefPcd);
+    });
+
+    function calcularDiasComAjustesNaData(dataReferencia, listaAjustes) {
+        const diasBase = dataReferencia >= dataNom
+            ? Math.floor((dataReferencia - dataNom) / (1000 * 60 * 60 * 24)) + 1
+            : 0;
+        let totalDias = Math.max(0, diasBase);
+
+        listaAjustes.forEach(ajuste => {
+            const inicioAjuste = ajuste.tipo === 'subtrai' && ajuste.inicio < dataNom
+                ? dataNom
+                : ajuste.inicio;
+            const fimAjuste = ajuste.fim < dataReferencia ? ajuste.fim : dataReferencia;
+            if (fimAjuste < inicioAjuste) return;
+
+            const diasPeriodo = Math.max(1, Math.floor((ajuste.fim - ajuste.inicio) / (1000 * 60 * 60 * 24)) + 1);
+            const diasAjuste = Math.floor((fimAjuste - inicioAjuste) / (1000 * 60 * 60 * 24)) + 1;
+            const impacto = Math.round(ajuste.dias * diasAjuste / diasPeriodo);
+            totalDias += ajuste.tipo === 'soma' ? impacto : -impacto;
+        });
+
+        return Math.max(0, totalDias);
+    }
+
+    function calcularDiasContribuicaoNaDataPorContexto(dataReferencia, isMag) {
+        const acc = isMag ? accMag : accAdm;
+        return calcularDiasComAjustesNaData(dataReferencia, acc.ajustes);
+    }
+
+    function calcularDiasVinculoNaDataPorContexto(dataReferencia, isMag) {
+        const acc = isMag ? accMag : accAdm;
+        return calcularDiasComAjustesNaData(dataReferencia, acc.ajustesAfast);
+    }
+
+    function calcularDiasPcdNaData(dataReferencia, isPcdIdade) {
+        const pcdBase = calcularTempoBaseConvertidoPCD(dataNom, dataReferencia, listaMovPCD, sexoKey);
+        if (isPcdIdade) {
+            let total = pcdBase.diasComDeficiencia;
+            accAdm.ajustesPcdDef.forEach(ajuste => {
+                const inicioAjuste = ajuste.tipo === 'subtrai' && ajuste.inicio < dataNom ? dataNom : ajuste.inicio;
+                const fimAjuste = ajuste.fim < dataReferencia ? ajuste.fim : dataReferencia;
+                if (fimAjuste < inicioAjuste) return;
+                const diasPeriodo = Math.max(1, Math.floor((ajuste.fim - ajuste.inicio) / (1000 * 60 * 60 * 24)) + 1);
+                const diasAjuste = Math.floor((fimAjuste - inicioAjuste) / (1000 * 60 * 60 * 24)) + 1;
+                const impacto = Math.round(ajuste.dias * diasAjuste / diasPeriodo);
+                total += ajuste.tipo === 'soma' ? impacto : -impacto;
+            });
+            return Math.max(0, total);
+        }
+
+        let total = pcdBase.diasBaseConvertido;
+        accAdm.ajustesPcd.forEach(ajuste => {
+            const inicioAjuste = ajuste.tipo === 'subtrai' && ajuste.inicio < dataNom ? dataNom : ajuste.inicio;
+            const fimAjuste = ajuste.fim < dataReferencia ? ajuste.fim : dataReferencia;
+            if (fimAjuste < inicioAjuste) return;
+            const diasPeriodo = Math.max(1, Math.floor((ajuste.fim - ajuste.inicio) / (1000 * 60 * 60 * 24)) + 1);
+            const diasAjuste = Math.floor((fimAjuste - inicioAjuste) / (1000 * 60 * 60 * 24)) + 1;
+            const impacto = Math.round(ajuste.dias * diasAjuste / diasPeriodo);
+            total += ajuste.tipo === 'soma' ? impacto : -impacto;
+        });
+        return Math.max(0, total);
+    }
+
+    const metaSelecionada = REQUISITOS_DETALHADOS[regraTexto] || null;
+    const isRegraSelecionadaMag = metaSelecionada ? !!metaSelecionada.isMagisterio : isProf;
+    const accAtivo = isRegraSelecionadaMag ? accMag : accAdm;
+
     const isArt3 = artigoBase === "3";
-    const isDireitoAdquirido = ["3", "6", "2", "40"].includes(artigoBase); 
+    const isArt2 = artigoBase === "2" || !!(metaSelecionada && metaSelecionada.isArt2);
+    const isArt4 = artigoBase === "4";
+    const isArt97 = artigoBase === "97" || !!(metaSelecionada && metaSelecionada.isPcd);
+    const isPcdIdadeSelecionada = !!(metaSelecionada && metaSelecionada.isPcdIdade);
+    const isDireitoAdquirido = ["3", "6", "2", "40"].includes(artigoBase);
     const dataFimTempo = isDireitoAdquirido ? dataReforma : dataSim;
 
     let diasIdadeSim = Math.floor((dataSim - dataNasc) / (1000 * 60 * 60 * 24)) + 1;
     let idadeAnosSim = Math.floor(diasIdadeSim / 365);
     let idadeNaReforma = calcularDiferencaAnos(dataNasc, dataReforma);
 
-    let diasBrutos = Math.floor((dataFimTempo - dataNom) / (1000 * 60 * 60 * 24)) + 1;
-    if (diasBrutos < 0) diasBrutos = 0;
-
-    // ========================================================================
-    // 3. Saldo líquido e montagem da Seção 4 (Detalhamento do Tempo)
-    // ========================================================================
-    let saldoOcorrencias = 0;
-    let saldoAte2019 = 0;
-    let saldoPos2019 = 0;
-
-    document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia').forEach(tr => {
-        const { descTexto, diasEfetivos, dtFimOc, cols, offset } = calcularDiasEfetivosOcorrencia(tr);
-        const tipoCalculado = tr.dataset.tipo || determinarTipoOcorrencia(descTexto, isProf);
-        tr.dataset.tipo = tipoCalculado;
-
-        const isIncluida = tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida');
-
-        if (isIncluida) {
-            // Identifica se a ocorrência ocorreu após a reforma (30/12/2019)
-            const inicioStr = cols[1 + offset] ? cols[1 + offset].innerText.trim() : "";
-            const dtIniOc = parseDataBR(inicioStr);
-            const isPosReforma = (!isNaN(dtIniOc.getTime()) && dtIniOc > dataReforma) || (!isNaN(dtFimOc.getTime()) && dtFimOc > dataReforma);
-
-            let impactoDias = 0;
-            if (tipoCalculado === 'soma') {
-                impactoDias = diasEfetivos;
-            } else if (tipoCalculado === 'subtrai') {
-                impactoDias = -diasEfetivos;
-            }
-
-            saldoOcorrencias += impactoDias;
-
-            if (isPosReforma) {
-                saldoPos2019 += impactoDias;
-            } else {
-                saldoAte2019 += impactoDias;
-            }
-        }
-    });
-
-    const totalDiasLiquido = diasBrutos + saldoOcorrencias;
-
-    atualizarTabelaDetalhamentoTempo(diasBrutos, totalDiasLiquido);
+    let diasBrutos = Math.max(0, Math.floor((dataFimTempo - dataNom) / (1000 * 60 * 60 * 24)) + 1);
+    const saldoOcorrenciasAtivo = isDireitoAdquirido ? accAtivo.saldoAte2019 : accAtivo.saldoTotal;
+    const totalDiasLiquido = isDireitoAdquirido
+        ? calcularDiasContribuicaoNaDataPorContexto(dataReforma, isRegraSelecionadaMag)
+        : (diasBrutos + saldoOcorrenciasAtivo);
 
     setTextIfPresent('res_dias_totais', `${fmtInt(totalDiasLiquido)} dias`);
-    setTextIfPresent('res_abatimentos', `${fmtInt(Math.abs(saldoOcorrencias))} dias`);
-    if (typeof converterDiasParaAnosMesesDias === 'function') {
-        setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(totalDiasLiquido));
-    }
+    setTextIfPresent('res_abatimentos', `${fmtInt(Math.abs(saldoOcorrenciasAtivo))} dias`);
+    setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(totalDiasLiquido));
 
-    // 4. Painel de avaliação de regras elegíveis
+    // ========================================================================
+    // 4. Painel de avaliação de regras elegíveis (Regras Atingidas e Recomendação)
+    // ========================================================================
     const divSugestao = document.getElementById('painel_sugestao');
     const ulRegras = document.getElementById('lista_regras_atingidas');
     const divMelhor = document.getElementById('melhor_regra_destaque');
     const tituloSugestao = document.getElementById('painel_sugestao_titulo');
-    
+
+    let regrasAtingidasResumo = [];
+    let regrasNaoAtingidasResumo = [];
+    let melhorRegraResumo = null;
+
     if (divSugestao && ulRegras && divMelhor) {
         let regrasAtingidas = [];
-        let diasAteReformaSug = Math.floor((dataReforma - dataNom) / (1000 * 60 * 60 * 24)) + 1;
-        let tempoTotalAte2019Sug = diasAteReformaSug + saldoOcorrencias; 
-        let anosCongeladoSug = Math.floor(tempoTotalAte2019Sug / 365);
-        const dataLimiteArt3 = new Date(1998, 11, 16, 23, 59, 59);
+        let regrasNaoAtingidas = [];
+        const tempoTotalAte2019Mag = calcularDiasContribuicaoNaDataPorContexto(dataReforma, true);
+        const tempoTotalAte2019Adm = calcularDiasContribuicaoNaDataPorContexto(dataReforma, false);
+        const incluirPcdPainel = artigoBase === "97" || document.querySelectorAll('.row-pcd-movimentacao').length > 0;
 
-        if (typeof REQUISITOS_DETALHADOS !== 'undefined') {
-            Object.keys(REQUISITOS_DETALHADOS).forEach(nomeRegra => {
-                let cfg = REQUISITOS_DETALHADOS[nomeRegra][sexoKey];
-                if (!cfg || (cfg.idade === 0 && cfg.cont === 0)) return; 
-                
-                let isRegraMagisterio = nomeRegra.toLowerCase().includes("magistério");
-                if (isRegraMagisterio && !isProf) return;
+        Object.keys(REQUISITOS_DETALHADOS).forEach(nomeRegra => {
+            const meta = REQUISITOS_DETALHADOS[nomeRegra];
+            const cfgBase = meta[sexoKey];
+            if (!cfgBase) return;
+            if (meta.isPcd && !incluirPcdPainel) return;
+            if (!meta.isPcd && cfgBase.idade === 0 && cfgBase.cont === 0) return;
+            if (nomeRegra.toLowerCase().includes("compulsória")) return;
 
-                let isDireitoAdq = nomeRegra.includes("CF/1988") || nomeRegra.includes("EC nº 41/2003") || nomeRegra.includes("EC nº 47/2005");
-                let isIntPar = nomeRegra.toLowerCase().includes("integralidade e paridade");
-                let atingiu = false;
+            const isRegraMagisterio = !!meta.isMagisterio;
+            if (isRegraMagisterio && !isProf) return;
 
-                if (isDireitoAdq) {
-                    let idadeAval = idadeNaReforma;
-                    if (nomeRegra.includes("Art. 3º")) {
-                        if (dataNom > dataLimiteArt3) return;
-                        let bonus = Math.max(0, anosCongeladoSug - cfg.cont);
-                        idadeAval += bonus;
-                    }
-                    if (anosCongeladoSug >= cfg.cont && idadeAval >= cfg.idade) atingiu = true;
-                } else {
-                    let anosAtual = Math.floor(totalDiasLiquido / 365);
-                    if (nomeRegra.includes("pedágio")) {
-                        let faltava2019 = (cfg.cont * 365) - tempoTotalAte2019Sug;
-                        let pedagioDias = Math.max(0, faltava2019 * (cfg.pedagio || 1));
-                        let diasNecessarios = (cfg.cont * 365) + pedagioDias;
+            const isDireitoAdq = nomeRegra.includes("CF/1988") || nomeRegra.includes("EC nº 41/2003") || nomeRegra.includes("EC nº 47/2005");
+            const isIntPar = nomeRegra.toLowerCase().includes("integralidade e paridade") || nomeRegra.toLowerCase().includes("com paridade");
+            const isArt20Regra = nomeRegra.startsWith("Art. 20");
+            const isArt4Regra = nomeRegra.startsWith("Art. 4º");
+            const tempoAte2019Ctx = isRegraMagisterio ? tempoTotalAte2019Mag : tempoTotalAte2019Adm;
 
-                        if (totalDiasLiquido >= diasNecessarios && idadeAnosSim >= cfg.idade) atingiu = true;
-                    } else if (nomeRegra.includes("pontos")) {
-                        if (anosAtual >= cfg.cont && idadeAnosSim >= cfg.idade) {
-                            let ptsAtuais = Math.floor((diasIdadeSim + totalDiasLiquido) / 365);
-                            let reqPontosHoje = calcularPontosParaData(dataSim, cfg.pontosBase, cfg.pontosMax);
-                            if (ptsAtuais >= reqPontosHoje) atingiu = true;
-                        }
-                    } else if (nomeRegra.includes("Art. 10")) {
-                        if (anosAtual >= cfg.cont && idadeAnosSim >= cfg.idade) atingiu = true;
+            const cfgEfetiva = { ...cfgBase };
+            if (meta.isPcd && !meta.isPcdIdade) {
+                let reqContPcd = sexoKey === 'M' ? 35 : 30;
+                if (listaMovPCD.length > 0) {
+                    const posSit = listaMovPCD[listaMovPCD.length - 1].pos || 'ausente';
+                    if (FATORES_CONVERSAO_PCD[sexoKey]?.[posSit]) {
+                        reqContPcd = FATORES_CONVERSAO_PCD[sexoKey][posSit].requisito || reqContPcd;
                     }
                 }
+                cfgEfetiva.cont = reqContPcd;
+            }
 
-                if (atingiu) regrasAtingidas.push({ nome: nomeRegra, isIntPar, isDireitoAdq });
-            });
-        }
+            const fnContRegra = meta.isPcd
+                ? (dt) => calcularDiasPcdNaData(dt, !!meta.isPcdIdade)
+                : (dt) => calcularDiasContribuicaoNaDataPorContexto(dt, isRegraMagisterio);
+            const fnVincRegra = (dt) => calcularDiasVinculoNaDataPorContexto(dt, isRegraMagisterio);
+
+            const elegibilidade = calcularDataElegibilidadeRegra(
+                cfgEfetiva,
+                dataNasc,
+                dataNom,
+                dataSim,
+                tempoAte2019Ctx,
+                isArt20Regra,
+                isArt4Regra,
+                isDireitoAdq,
+                nomeRegra,
+                fnContRegra,
+                dataReforma,
+                {
+                    meta,
+                    fnVinculoNaData: fnVincRegra,
+                    dataEmenda20
+                }
+            );
+
+            if (elegibilidade.atingiu) {
+                regrasAtingidas.push({
+                    nome: nomeRegra,
+                    isIntPar,
+                    isDireitoAdq,
+                    dtElegibilidade: elegibilidade.texto,
+                    observarServPub: elegibilidade.observarServPub,
+                    observarCarreira: elegibilidade.observarCarreira,
+                    minCarreira: meta.minCarreira || 0
+                });
+            } else if (!elegibilidade.ocultarNaLista) {
+                regrasNaoAtingidas.push({
+                    nome: nomeRegra,
+                    dtElegibilidade: elegibilidade.texto
+                });
+            }
+        });
 
         if (regrasAtingidas.length > 0) {
             divSugestao.className = "alert alert-success mb-2 p-2 shadow-sm border-success rounded-2";
@@ -748,7 +1637,14 @@ function recalcularTudo() {
 
             regrasAtingidas.forEach(r => {
                 let li = document.createElement('li');
-                li.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i> ${r.nome}`;
+                li.className = "text-dark mb-1";
+                const badgeServPub = r.observarServPub
+                    ? ' <span class="badge bg-warning text-dark ms-1" style="font-size: 0.62rem;">Observar Tempo Serviço Público</span>'
+                    : '';
+                const badgeCarreira = r.observarCarreira
+                    ? ` <span class="badge bg-warning text-dark ms-1" style="font-size: 0.62rem;">Observar Carreira (${r.minCarreira}a)</span>`
+                    : '';
+                li.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i> ${r.nome} <span class="badge bg-success ms-2 text-white" style="font-size: 0.7rem;">${r.dtElegibilidade}</span>${badgeServPub}${badgeCarreira}`;
                 ulRegras.appendChild(li);
 
                 if (!melhorRegra) {
@@ -756,16 +1652,38 @@ function recalcularTudo() {
                 } else {
                     if (r.isIntPar && !melhorRegra.isIntPar) {
                         melhorRegra = r;
-                    } else if (r.isIntPar && melhorRegra.isIntPar && r.isDireitoAdq && !melhorRegra.isDireitoAdq) {
+                    } else if (r.isIntPar === melhorRegra.isIntPar && r.isDireitoAdq && !melhorRegra.isDireitoAdq) {
                         melhorRegra = r;
                     }
                 }
             });
 
+            regrasNaoAtingidas.forEach(r => {
+                let li = document.createElement('li');
+                li.className = "text-dark small mt-1";
+                li.innerHTML = `<i class="bi bi-clock-history me-1 text-secondary"></i> ${r.nome} — Previsão para Atingir: <strong class="text-dark">${r.dtElegibilidade}</strong>`;
+                ulRegras.appendChild(li);
+            });
+
             divMelhor.classList.remove('d-none');
             divMelhor.className = "p-2 bg-white rounded-2 border border-success text-success fw-bold shadow-sm";
-            divMelhor.innerHTML = `<i class="bi bi-trophy-fill text-warning me-1"></i> <strong>Recomendação:</strong> O servidor possui os requisitos para a regra <u>${melhorRegra.nome}</u>, que oferece o cenário financeiro mais vantajoso.`;
+
+            let dataMelhorStr = melhorRegra.dtElegibilidade.replace("Disponível desde ", "").replace("Apto(a) desde ", "");
+            const notaServPub = melhorRegra.observarServPub
+                ? ' <span class="text-warning-emphasis">(Atenção: confirmar tempo mínimo de serviço público)</span>'
+                : '';
+            divMelhor.innerHTML = `<i class="bi bi-trophy-fill text-warning me-1"></i> <strong>Recomendação:</strong> O servidor possui os requisitos para a regra <u>${melhorRegra.nome}</u> (Apto(a) desde <strong>${dataMelhorStr}</strong>).${notaServPub} O simulador não compara os valores financeiros dos benefícios.`;
             divSugestao.classList.remove('d-none');
+
+            melhorRegraResumo = {
+                nome: melhorRegra.nome,
+                dt_elegibilidade: melhorRegra.dtElegibilidade,
+                data_apto_desde: dataMelhorStr,
+                is_int_par: !!melhorRegra.isIntPar,
+                is_direito_adq: !!melhorRegra.isDireitoAdq,
+                observar_serv_pub: !!melhorRegra.observarServPub,
+                observar_carreira: !!melhorRegra.observarCarreira
+            };
         } else {
             divSugestao.className = "alert alert-danger mb-2 p-2 shadow-sm border-danger rounded-2";
             if (tituloSugestao) {
@@ -773,215 +1691,361 @@ function recalcularTudo() {
                 tituloSugestao.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Nenhuma Regra Atingida';
             }
 
-            ulRegras.innerHTML = '<li class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i> O servidor não atinge os requisitos mínimos para nenhuma das regras de aposentadoria na data de simulação selecionada.</li>';
+            ulRegras.innerHTML = '';
+            if (regrasNaoAtingidas.length === 0) {
+                ulRegras.innerHTML = '<li class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i> O servidor não atinge os requisitos mínimos para nenhuma das regras de aposentadoria na data de simulação selecionada.</li>';
+            } else {
+                regrasNaoAtingidas.forEach(r => {
+                    let li = document.createElement('li');
+                    li.className = "text-dark mb-1";
+                    li.innerHTML = `<i class="bi bi-x-circle text-danger me-1"></i> ${r.nome} — Previsão para Atingir: <strong class="text-dark">${r.dtElegibilidade}</strong>`;
+                    ulRegras.appendChild(li);
+                });
+            }
+
             divMelhor.innerHTML = '';
             divMelhor.classList.add('d-none');
             divSugestao.classList.remove('d-none');
         }
+
+        regrasAtingidasResumo = regrasAtingidas.map(r => ({
+            nome: r.nome,
+            dt_elegibilidade: r.dtElegibilidade,
+            is_int_par: !!r.isIntPar,
+            is_direito_adq: !!r.isDireitoAdq,
+            observar_serv_pub: !!r.observarServPub,
+            observar_carreira: !!r.observarCarreira
+        }));
+        regrasNaoAtingidasResumo = regrasNaoAtingidas.map(r => ({
+            nome: r.nome,
+            dt_elegibilidade: r.dtElegibilidade
+        }));
     }
 
-    // 5. Exibição da tabela de fatores
-    const temRegraValida = (artigoBase && regraTexto);
+    const perfilSnapshotBase = {
+        nome_servidor: document.getElementById('nome_servidor')?.value?.trim() || "",
+        cpf: document.getElementById('cpf_servidor')?.value?.trim() || "",
+        sexo: document.getElementById('sexo_servidor')?.value?.trim() || "",
+        sexo_key: sexoKey,
+        data_nascimento: document.getElementById('nasc_servidor')?.value?.trim() || formatarDateParaBR(dataNasc),
+        cargo_origem: document.getElementById('cargo_servidor')?.value?.trim() || "",
+        cargo_final: document.getElementById('cargo_final')?.value?.trim() || "",
+        classe_final: document.getElementById('classe_final')?.value?.trim() || "",
+        nivel_final: document.getElementById('nivel_final')?.value?.trim() || "",
+        is_magisterio: !!isProf,
+        modelo_hf_sugerido: `${isProf ? 'prof' : 'adm'}_${sexoKey === 'F' ? 'mulher' : 'homem'}`,
+        ingresso_pos_2003: dataNom > new Date(2003, 11, 31, 12, 0, 0),
+        ingresso_pos_2019: dataNom > dataReforma
+    };
+
+    const diasAteReformaBase = dataNom <= dataReforma
+        ? Math.max(0, Math.floor((dataReforma - dataNom) / (1000 * 60 * 60 * 24)) + 1)
+        : 0;
+    const tempoTotalAte2019Base = dataNom <= dataReforma
+        ? (diasAteReformaBase + accAtivo.saldoAte2019)
+        : 0;
+
+    // ========================================================================
+    // 5. Exibição da Tabela 3 (Fatores) e Tabela 4 (Detalhamento do Tempo)
+    // ========================================================================
+    const temRegraValida = !!(artigoBase && regraTexto);
     const secao4 = document.getElementById('secao_4_fatores');
     if (secao4) secao4.classList.toggle('d-none', !temRegraValida);
 
-    const isArt20 = temRegraValida && ((regraTexto && regraTexto.includes("Art. 20")) || artigoBase === "20");
+    const isArt20 = temRegraValida && ((regraTexto && regraTexto.startsWith("Art. 20")) || artigoBase === "20");
     const rowsPedagio = ['row_ate_2019', 'row_falta_2019', 'row_pedagio', 'row_pos_2019', 'row_t_pos_2019', 'row_total_art20'];
-    
+
     rowsPedagio.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('d-none', !isArt20);
     });
 
-    if (!temRegraValida) return;
-
-    let config = null;
-    if (regraTexto && typeof REQUISITOS_DETALHADOS !== 'undefined' && REQUISITOS_DETALHADOS[regraTexto]) {
-        config = REQUISITOS_DETALHADOS[regraTexto][sexoKey];
+    if (!temRegraValida) {
+        const resumoDetalheSemRegra = atualizarTabelaDetalhamentoTempo(diasBrutos, totalDiasLiquido, isRegraSelecionadaMag);
+        const divAlertaVazio = document.getElementById('alerta_regra');
+        if (divAlertaVazio) {
+            divAlertaVazio.classList.add('d-none');
+            divAlertaVazio.classList.remove('d-flex');
+        }
+        if (typeof atualizarTabelaSubGrupos === 'function') {
+            atualizarTabelaSubGrupos();
+        }
+        const diasVincSemRegra = calcularDiasVinculoNaDataPorContexto(dataFimTempo, isRegraSelecionadaMag);
+        ultimoCalculoSnapshot = {
+            perfil: perfilSnapshotBase,
+            regra: {
+                artigo_base: artigoBase,
+                artigo_especifico: regraTexto,
+                is_regra_magisterio: isRegraSelecionadaMag,
+                is_art4: false,
+                is_art20: false,
+                is_art2: false,
+                is_art97: false,
+                is_direito_adquirido: isDireitoAdquirido,
+                idade_anos_simulacao: idadeAnosSim,
+                idade_na_reforma: idadeNaReforma,
+                idade_avaliacao: idadeAnosSim,
+                dias_idade_simulacao: diasIdadeSim,
+                pontos_atuais: Math.floor((diasIdadeSim + totalDiasLiquido) / 365),
+                pontos_exigidos: 0,
+                pontos_exigidos_display: "---",
+                anos_vinculo_liquido: Math.floor(diasVincSemRegra / 365),
+                dias_vinculo_liquido: diasVincSemRegra,
+                min_serv_pub: 0,
+                min_cargo: 0,
+                min_carreira: 0,
+                trava_ingresso_ok: true,
+                idade_ok: false,
+                cont_ok: false,
+                pontos_ok: false,
+                pedagio_ok: false,
+                observar_serv_pub: false,
+                observar_carreira: false,
+                falta_cargo: false,
+                previsao_elegibilidade: "",
+                previsao_idade_requisito: "",
+                previsao_20_anos_serv_pub: "",
+                regras_atingidas: regrasAtingidasResumo,
+                regras_nao_atingidas: regrasNaoAtingidasResumo,
+                melhor_regra: melhorRegraResumo,
+                alertas: []
+            },
+            tempo_apurado: {
+                data_inicio: formatarDateParaBR(dataNom),
+                data_fim: formatarDateParaBR(dataFimTempo),
+                tipo_exercicio_checkbox: isRegraSelecionadaMag ? 'magisterio' : 'servico_prestado',
+                base: criarResumoTempo(diasBrutos),
+                averbacao: criarResumoTempo(resumoDetalheSemRegra.totalDiasAverbacao),
+                afastamento: criarResumoTempo(resumoDetalheSemRegra.totalDiasAfastamento),
+                exclusao_averbacao: criarResumoTempo(resumoDetalheSemRegra.totalDiasExclusaoAverbacao),
+                exclusao_afastamento: criarResumoTempo(resumoDetalheSemRegra.totalDiasExclusaoAfastamento),
+                liquido: criarResumoTempo(totalDiasLiquido),
+                de_nomeacao_a_30_12_2019: dataNom <= dataReforma ? criarResumoTempo(diasAteReformaBase) : null,
+                total_ate_30_12_2019: dataNom <= dataReforma ? criarResumoTempo(tempoTotalAte2019Base) : null,
+                art20: null
+            }
+        };
+        return;
     }
 
+    let config = (metaSelecionada && metaSelecionada[sexoKey]) ? { ...metaSelecionada[sexoKey] } : null;
     let tempoAvaliacao = totalDiasLiquido;
 
-    // AJUSTE ARTIGO 97 (PCD): REQUISITO BASEADO NA SITUAÇÃO POSTERIOR
-    if (artigoBase === "97") {
-        let reqContPcd = sexoKey === 'M' ? 35 : 30; // Valor limite padrão
-        if (listaMovPCD.length > 0) {
-            // Pega o estado resultante/posterior de deficiência
-            const posSit = listaMovPCD[listaMovPCD.length - 1].pos || 'ausente';
-            if (FATORES_CONVERSAO_PCD[sexoKey] && FATORES_CONVERSAO_PCD[sexoKey][posSit]) {
-                reqContPcd = FATORES_CONVERSAO_PCD[sexoKey][posSit].requisito || reqContPcd;
+    // ART. 97 (PCD): conversão apenas do período anterior à Data da Mudança (sem dupla multiplicação)
+    if (isArt97) {
+        if (isPcdIdadeSelecionada) {
+            tempoAvaliacao = calcularDiasPcdNaData(dataSim, true);
+            setTextIfPresent('res_dias_totais', `${fmtInt(tempoAvaliacao)} dias (Com Deficiência)`);
+            setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(tempoAvaliacao));
+        } else {
+            let reqContPcd = sexoKey === 'M' ? 35 : 30;
+            if (listaMovPCD.length > 0) {
+                const posSit = listaMovPCD[listaMovPCD.length - 1].pos || 'ausente';
+                if (FATORES_CONVERSAO_PCD[sexoKey]?.[posSit]) {
+                    reqContPcd = FATORES_CONVERSAO_PCD[sexoKey][posSit].requisito || reqContPcd;
+                }
             }
-        }
-
-        config = { idade: 0, cont: reqContPcd, pontosBase: 0, pontosMax: 0 };
-        const multPadrao = listaMovPCD.length > 0 ? listaMovPCD[0].fator : 1;
-        tempoAvaliacao = Math.round(totalDiasLiquido * multPadrao);
-
-        setTextIfPresent('res_dias_totais', `${fmtInt(tempoAvaliacao)} dias (Convertidos)`);
-        if (typeof converterDiasParaAnosMesesDias === 'function') {
+            config = { idade: 0, cont: reqContPcd, pontosBase: 0, pontosMax: 0 };
+            tempoAvaliacao = calcularDiasPcdNaData(dataSim, false);
+            setTextIfPresent('res_dias_totais', `${fmtInt(tempoAvaliacao)} dias (Convertidos)`);
             setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(tempoAvaliacao));
         }
     }
 
     if (!config) {
-        config = (sexoKey === 'M') 
-            ? { idade: 65, cont: 35, pontosBase: 96, pontosMax: 105 } 
+        config = (sexoKey === 'M')
+            ? { idade: 65, cont: 35, pontosBase: 96, pontosMax: 105 }
             : { idade: 62, cont: 30, pontosBase: 86, pontosMax: 100 };
     }
 
+    const resumoDetalheTempo = atualizarTabelaDetalhamentoTempo(diasBrutos, tempoAvaliacao, isRegraSelecionadaMag);
+
+    const travaIngresso = verificarTravaIngresso(dataNom, metaSelecionada?.ingressoLimite || null);
+    const minServPub = metaSelecionada?.minServPub || 0;
+    const minCargo = metaSelecionada?.minCargo || 0;
+    const minCarreira = metaSelecionada?.minCarreira || 0;
+    const diasVinculoLiquido = calcularDiasVinculoNaDataPorContexto(dataFimTempo, isRegraSelecionadaMag);
+    const anosVinculoLiquido = Math.floor(diasVinculoLiquido / 365);
+
     let diasPedagio = 0;
     let diasFaltavam2019 = 0;
+    let bonusIdadeArt3 = 0;
+    let bonusDias1998Art2 = 0;
+    let tempoTotalPos2019 = 0;
     let displayIdade = idadeAnosSim;
     let displayPontoAt = Math.floor((diasIdadeSim + tempoAvaliacao) / 365);
     let displayPontoReq = "---";
-    let reqFinalParaBadge = 0;
+    let reqPontosHoje = 0;
 
     let idadeAvaliacao = isDireitoAdquirido ? idadeNaReforma : idadeAnosSim;
 
-    if (isDireitoAdquirido) {
+    let art20Snapshot = null;
+    if (isArt2) {
+        // Art. 2º EC 41/2003: ingresso <= 16/12/1998 + pedágio 20% + bônus § 4º (magistério: +17% H / +20% M)
+        setTextIfPresent('label_fator_ponto', 'Pedágio 20% (Dias)');
+        displayIdade = `${idadeAnosSim} (${idadeNaReforma})`;
+
+        const tempoAte1998 = calcularDiasContribuicaoNaDataPorContexto(dataEmenda20, isRegraSelecionadaMag);
+        bonusDias1998Art2 = config.bonus1998 ? Math.round(tempoAte1998 * config.bonus1998) : 0;
+        const tempoEfetivoAte1998 = tempoAte1998 + bonusDias1998Art2;
+
+        const faltava1998 = Math.max(0, (config.cont * 365) - tempoEfetivoAte1998);
+        diasPedagio = Math.round(faltava1998 * (config.pedagio || 0.2));
+        tempoAvaliacao = totalDiasLiquido + bonusDias1998Art2;
+
+        displayPontoAt = fmtInt(diasPedagio);
+        displayPontoReq = bonusDias1998Art2 > 0
+            ? `20% (+${fmtInt(bonusDias1998Art2)}d bônus § 4º)`
+            : "Cumprir 20%";
+    } else if (isDireitoAdquirido) {
         setTextIfPresent('label_fator_ponto', 'Regra');
-        let bonusIdade = 0;
-        let anosContribuicaoTotal = Math.floor(tempoAvaliacao / 365);
+        const anosContribuicaoTotal = Math.floor(tempoAvaliacao / 365);
         if (isArt3 && anosContribuicaoTotal > config.cont) {
-            bonusIdade = anosContribuicaoTotal - config.cont;
-            idadeAvaliacao += bonusIdade;
+            bonusIdadeArt3 = anosContribuicaoTotal - config.cont;
+            idadeAvaliacao += bonusIdadeArt3;
         }
 
-        displayIdade = bonusIdade > 0 
-            ? `${idadeAnosSim} (${idadeNaReforma} + ${bonusIdade} bônus)` 
+        displayIdade = bonusIdadeArt3 > 0
+            ? `${idadeAnosSim} (${idadeNaReforma} + ${bonusIdadeArt3} bônus)`
             : `${idadeAnosSim} (${idadeNaReforma})`;
 
         displayPontoAt = "-----------------";
         displayPontoReq = "-----------------";
-
     } else if (isArt20) {
-        setTextIfPresent('label_fator_ponto', 'Pedágio (Dias)');
-        displayIdade = `${idadeAnosSim} (${idadeAnosSim})`; 
-        
-        let diasAteReforma = Math.floor((dataReforma - dataNom) / (1000 * 60 * 60 * 24)) + 1;
-        
-        // Aplica APENAS o saldo de afastamentos/averbações até 30/12/2019 no tempo até a Reforma
-        let tempoTotalAte2019 = diasAteReforma + saldoAte2019; 
-        
-        // Calcula dias brutos decorridos após 30/12/2019 e abate os afastamentos pós-2019
-        let diasPos2019Bruto = Math.max(0, diasBrutos - diasAteReforma);
-        let tempoTotalPos2019 = Math.max(0, diasPos2019Bruto + saldoPos2019);
-        
+        setTextIfPresent('label_fator_ponto', 'Pedágio 100% (Dias)');
+        displayIdade = `${idadeAnosSim} (${idadeAnosSim})`;
+
+        const diasAteReforma = Math.max(0, Math.floor((dataReforma - dataNom) / (1000 * 60 * 60 * 24)) + 1);
+        const tempoTotalAte2019 = diasAteReforma + accAtivo.saldoAte2019;
+        const diasPos2019Bruto = Math.max(0, diasBrutos - diasAteReforma);
+        tempoTotalPos2019 = Math.max(0, diasPos2019Bruto + accAtivo.saldoPos2019);
+
         diasFaltavam2019 = (config.cont * 365) - tempoTotalAte2019;
-        diasPedagio = Math.max(0, diasFaltavam2019 * (config.pedagio || 1.0));
+        diasPedagio = Math.max(0, Math.round(diasFaltavam2019 * (config.pedagio || 1.0)));
 
         displayPontoAt = fmtInt(diasPedagio);
         displayPontoReq = "Cumprir 100%";
-        reqFinalParaBadge = diasPedagio;
 
         preencherLinhaTempo('ate_2019', diasAteReforma);
-        preencherLinhaTempo('falta_2019', tempoTotalAte2019); 
-        preencherLinhaTempo('pos_2019', diasPos2019Bruto);  
-        preencherLinhaTempo('t_pos_2019', tempoTotalPos2019); // Agora reflete o valor líquido pós-31/12/2019 com os afastamentos deduzidos
-        preencherLinhaTempo('total_art20', totalDiasLiquido); 
+        preencherLinhaTempo('falta_2019', tempoTotalAte2019);
+        preencherLinhaTempo('pos_2019', diasPos2019Bruto);
+        preencherLinhaTempo('t_pos_2019', tempoTotalPos2019);
+        preencherLinhaTempo('total_art20', tempoAvaliacao);
 
         const seletorPedagioMode = document.getElementById('pedagio_display_mode')?.value || "pedagio";
-        const valorLinhaPedagio = (seletorPedagioMode === "faltava") 
-            ? Math.max(0, diasFaltavam2019) 
+        const valorLinhaPedagio = (seletorPedagioMode === "faltava")
+            ? Math.max(0, diasFaltavam2019)
             : (diasPedagio > 0 ? (Math.max(0, diasFaltavam2019) + diasPedagio) : 0);
-        
+
         preencherLinhaTempo('pedagio', valorLinhaPedagio);
 
         const outrosPedagioEl = document.getElementById('outros_pedagio');
+        let statusPedagioTexto = "";
         if (outrosPedagioEl) {
             if (diasFaltavam2019 <= 0) {
                 let dataIdadeReq = new Date(dataNasc.getTime());
                 dataIdadeReq.setFullYear(dataIdadeReq.getFullYear() + config.idade);
-                outrosPedagioEl.classList.remove("text-primary", "text-danger");
-                
+                outrosPedagioEl.classList.remove("text-primary", "text-danger", "text-success", "text-dark");
+
                 if (dataIdadeReq <= dataReforma) {
                     outrosPedagioEl.innerHTML = "Já contava com:<br>Tempo e Idade";
                     outrosPedagioEl.classList.add("text-success");
+                    statusPedagioTexto = "Já contava com Tempo e Idade";
                 } else {
-                    const dia = String(dataIdadeReq.getDate()).padStart(2, '0');
-                    const mes = String(dataIdadeReq.getMonth() + 1).padStart(2, '0');
-                    const ano = dataIdadeReq.getFullYear();
-                    outrosPedagioEl.innerHTML = `Aguardando Idade:<br>${dia}/${mes}/${ano}`;
+                    const dtIdadeBR = formatarDateParaBR(dataIdadeReq);
+                    outrosPedagioEl.innerHTML = `Aguardando Idade:<br>${dtIdadeBR}`;
                     outrosPedagioEl.classList.add("text-dark");
+                    statusPedagioTexto = `Aguardando Idade: ${dtIdadeBR}`;
                 }
             } else {
                 outrosPedagioEl.innerHTML = "-----------";
             }
         }
-    } else {
+
+        art20Snapshot = {
+            de_nomeacao_a_30_12_2019: criarResumoTempo(diasAteReforma),
+            total_ate_30_12_2019: criarResumoTempo(tempoTotalAte2019),
+            faltava_em_30_12_2019: criarResumoTempo(Math.max(0, diasFaltavam2019)),
+            pedagio_100: criarResumoTempo(diasPedagio),
+            faltava_mais_pedagio: criarResumoTempo(diasPedagio > 0 ? (Math.max(0, diasFaltavam2019) + diasPedagio) : 0),
+            de_31_12_2019_a_simulacao: criarResumoTempo(diasPos2019Bruto),
+            total_pos_31_12_2019: criarResumoTempo(tempoTotalPos2019),
+            total_geral: criarResumoTempo(tempoAvaliacao),
+            ja_contava_com_tempo_2019: diasFaltavam2019 <= 0,
+            status_pedagio_texto: statusPedagioTexto
+        };
+    } else if (isArt4 && config.pontosBase > 0) {
         setTextIfPresent('label_fator_ponto', 'Pontos (Idade + Cont.)');
-        const pontosBase = config.pontosBase || 0;
-        const pontosMax = config.pontosMax || 0;
-        
-        if (pontosBase > 0) {
-            const reqHoje = calcularPontosParaData(dataSim, pontosBase, pontosMax);
-            const diasNecessarios = config.cont * 365;
-            const diasQueFaltam = Math.max(0, diasNecessarios - totalDiasLiquido);
-            let dataEleg = new Date(dataSim.getTime());
-            dataEleg.setDate(dataEleg.getDate() + diasQueFaltam);
-            const reqEleg = calcularPontosParaData(dataEleg, pontosBase, pontosMax);
-            
-            displayPontoReq = `${reqHoje} (${reqEleg})`;
-            reqFinalParaBadge = reqEleg;
-        } else {
-            displayPontoAt = "-----------------";
-            displayPontoReq = "-----------------";
-        }
+        reqPontosHoje = calcularPontosParaData(dataSim, config.pontosBase, config.pontosMax);
+        const dtPrevPontos = calcularPrevisaoPontosArt4(dataSim, diasIdadeSim, tempoAvaliacao, config.pontosBase, config.pontosMax);
+        const reqEleg = dtPrevPontos ? calcularPontosParaData(dtPrevPontos, config.pontosBase, config.pontosMax) : reqPontosHoje;
+        displayPontoReq = `${reqPontosHoje} (${reqEleg})`;
+    } else {
+        setTextIfPresent('label_fator_ponto', 'Regra');
+        displayPontoAt = "-----------------";
+        displayPontoReq = "-----------------";
     }
 
     const DASHES = "-----------------";
-    let finalIdadeReq = config.idade > 0 ? config.idade : DASHES;
-    let finalRegraAt = displayPontoAt;
-    let finalRegraReq = displayPontoReq;
+    const anosContAvaliacao = Math.floor(tempoAvaliacao / 365);
+    const diasNecessariosCont = (config.cont * 365) + (isArt20 || isArt2 ? diasPedagio : 0);
+    const anosParaServPub = isArt97 ? Math.floor(totalDiasLiquido / 365) : anosContAvaliacao;
 
-    if (isDireitoAdquirido) {
-        finalRegraAt = DASHES;
-        finalRegraReq = DASHES;
-    } else if (artigoBase === "4") {
-        if (finalRegraAt === "" || finalRegraAt === 0) finalRegraAt = DASHES;
-    }
+    const faltaServPubAbsoluto = minServPub > 0 && anosParaServPub < minServPub;
+    const observarServPub = minServPub > 0 && !faltaServPubAbsoluto && anosVinculoLiquido < minServPub;
+    const faltaCargo = minCargo > 0 && anosVinculoLiquido < minCargo;
+    const observarCarreira = minCarreira > 0 && anosVinculoLiquido < minCarreira;
+
+    const idadeOk = config.idade <= 0 || idadeAvaliacao >= config.idade;
+    const contOk = (config.cont <= 0 && !isArt20 && !isArt2)
+        ? !faltaServPubAbsoluto
+        : (tempoAvaliacao >= diasNecessariosCont && !faltaServPubAbsoluto);
+    const pontosOk = !isArt4 || (Number(displayPontoAt) >= reqPontosHoje);
+    const pedagioOk = (!isArt20 && !isArt2) || (tempoAvaliacao >= diasNecessariosCont);
 
     setTextIfPresent('f_idade_at', displayIdade);
-    setTextIfPresent('f_idade_req', finalIdadeReq);
-    setTextIfPresent('f_cont_at', Math.floor(totalDiasLiquido / 365));
-    setTextIfPresent('f_cont_req', config.cont > 0 ? config.cont : DASHES);
-    setTextIfPresent('f_ponto_at', finalRegraAt);
-    setTextIfPresent('f_ponto_req', finalRegraReq);
+    setTextIfPresent('f_idade_req', config.idade > 0 ? config.idade : DASHES);
+    setTextIfPresent('f_cont_at', anosContAvaliacao);
+    setTextIfPresent('f_cont_req', config.cont > 0 ? config.cont : (minServPub > 0 ? `${minServPub} (Serv. Púb.)` : DASHES));
+    setTextIfPresent('f_ponto_at', displayPontoAt);
+    setTextIfPresent('f_ponto_req', displayPontoReq);
 
     // 6. Alertas constitucionais
     const divAlerta = document.getElementById('alerta_regra');
-    let msgAlerta = "";
-    const dataLimiteArt3 = new Date(1998, 11, 16, 23, 59, 59);
+    const alertas = [];
 
-    if ((artigoBase === "3" || artigoBase === "6") && artigoBase === "3" && dataNom > dataLimiteArt3) {
-        msgAlerta = "DATA DE NOMEAÇÃO POSTERIOR A 16/12/1998";
-    } else {
+    if (!travaIngresso.ok) {
+        alertas.push(`DATA DE INGRESSO/NOMEAÇÃO POSTERIOR AO LIMITE LEGAL (${travaIngresso.limiteBR})`);
+    }
+    if (faltaServPubAbsoluto) {
+        alertas.push(`TEMPO DE SERVIÇO PÚBLICO INFERIOR AO MÍNIMO LEGAL (${minServPub} ANOS)`);
+    } else if (observarServPub) {
+        alertas.push(`OBSERVAR TEMPO DE SERVIÇO PÚBLICO: VÍNCULO COM ${anosVinculoLiquido} ANOS (REGRA EXIGE ${minServPub} ANOS — CONFIRMAR AVERBAÇÃO PÚBLICA)`);
+    }
+    if (faltaCargo) {
+        alertas.push(`TEMPO NO CARGO INFERIOR A ${minCargo} ANOS (VÍNCULO ATUAL: ${anosVinculoLiquido} ANOS)`);
+    }
+    if (observarCarreira) {
+        alertas.push(`OBSERVAR TEMPO DE CARREIRA: REGRA EXIGE MÍNIMO DE ${minCarreira} ANOS NA CARREIRA`);
+    }
+
+    if (idadeAnosSim >= 75) {
         const reqAgeArt10 = isProf ? (sexoKey === 'F' ? 57 : 60) : (sexoKey === 'F' ? 62 : 65);
-        const reqContArt10 = 25; 
-        const diasFaltantesArt10 = Math.max(0, (reqContArt10 * 365) - totalDiasLiquido);
-
+        const diasFaltantesArt10 = Math.max(0, (25 * 365) - totalDiasLiquido);
         let dtElegArt10 = new Date(dataSim.getTime());
         dtElegArt10.setDate(dtElegArt10.getDate() + diasFaltantesArt10);
+        let idadeElegArt10 = Math.max(reqAgeArt10, Math.floor((dtElegArt10 - dataNasc) / (1000 * 60 * 60 * 24 * 365)));
 
-        let idadeElegArt10 = Math.floor((dtElegArt10 - dataNasc) / (1000 * 60 * 60 * 24 * 365));
-        if (idadeElegArt10 < reqAgeArt10) {
-            idadeElegArt10 = reqAgeArt10;
-        }
-
-        if (idadeAnosSim >= 75) {
-            if (artigoBase === "10") {
-                if (idadeElegArt10 >= 75) {
-                    msgAlerta = "SÓ PODERÁ PELA COMPULSÓRIA";
-                }
-            } else {
-                msgAlerta = "NÃO PODERÁ POR INTEGRALIDADE E PARIDADE";
-            }
+        if (artigoBase === "10") {
+            if (idadeElegArt10 >= 75) alertas.push("SÓ PODERÁ PELA COMPULSÓRIA");
+        } else if (regraTexto.toLowerCase().includes("integralidade e paridade")) {
+            alertas.push("NÃO PODERÁ POR INTEGRALIDADE E PARIDADE");
         }
     }
 
     if (divAlerta) {
-        if (msgAlerta !== "") {
-            divAlerta.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>${msgAlerta}`;
+        if (alertas.length > 0) {
+            divAlerta.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i><div>${alertas.join('<br>')}</div>`;
             divAlerta.classList.remove('d-none');
             divAlerta.classList.add('d-flex');
         } else {
@@ -990,32 +2054,125 @@ function recalcularTudo() {
         }
     }
 
-    let isIdadeInsuficiente = false;
-    if (config.idade > 0) { 
-        isIdadeInsuficiente = idadeAvaliacao < config.idade;
+    setClassIfPresent('f_idade_at', (!idadeOk || !travaIngresso.ok) ? "text-danger fw-bold" : "text-success fw-bold");
+    setClassIfPresent('f_cont_at', (!contOk || faltaCargo || !travaIngresso.ok) ? "text-danger fw-bold" : (observarServPub ? "text-warning fw-bold" : "text-success fw-bold"));
+    setClassIfPresent('f_ponto_at', (isArt4 || isArt20 || isArt2)
+        ? ((!pontosOk || !pedagioOk || !travaIngresso.ok) ? "text-danger fw-bold" : "text-success fw-bold")
+        : "text-muted fw-bold");
+
+    const evalInfo = {
+        reqIdade: config.idade || 0,
+        reqCont: config.cont || 0,
+        minServPub,
+        minCargo,
+        minCarreira,
+        travaIngresso,
+        isDireitoAdq: isDireitoAdquirido,
+        isArt4,
+        isArt20,
+        isArt2,
+        bonusIdadeArt3,
+        diasFaltavam2019,
+        diasPedagio,
+        tempoTotalPos2019,
+        diasNecessariosCont,
+        tempoAvaliacao,
+        idadeOk,
+        contOk,
+        pontosOk,
+        pedagioOk,
+        faltaServPubAbsoluto,
+        observarServPub,
+        faltaCargo,
+        observarCarreira
+    };
+
+    atualizarBadges(evalInfo);
+    const dataElegibilidadePrevista = preverDatas(
+        idadeAvaliacao,
+        anosContAvaliacao,
+        config,
+        dataNasc,
+        dataNom,
+        saldoOcorrenciasAtivo,
+        diasIdadeSim,
+        tempoAvaliacao,
+        dataSim,
+        isArt20,
+        diasPedagio,
+        artigoBase,
+        evalInfo
+    );
+
+    let previsaoIdadeReqBR = "";
+    if (config.idade > 0) {
+        const dtIdadeReqSnap = new Date(dataNasc.getTime());
+        dtIdadeReqSnap.setFullYear(dtIdadeReqSnap.getFullYear() + Math.max(0, config.idade - bonusIdadeArt3));
+        previsaoIdadeReqBR = formatarDateParaBR(dtIdadeReqSnap);
     }
 
-    setClassIfPresent('f_idade_at', isIdadeInsuficiente ? "text-danger fw-bold" : "text-success fw-bold");
-    setClassIfPresent('f_cont_at', Math.floor(totalDiasLiquido / 365) < config.cont ? "text-danger fw-bold" : "text-success fw-bold");
-
-    if (typeof atualizarBadges === 'function') {
-        atualizarBadges(
-            idadeAvaliacao, 
-            Math.floor(totalDiasLiquido / 365), 
-            displayPontoAt, 
-            { idade: config.idade, cont: config.cont, pontos: reqFinalParaBadge },
-            artigoBase,
-            totalDiasLiquido,
-            isArt20,
-            diasPedagio
-        );
+    let previsao20AnosServPubBR = "";
+    if (minServPub > 0) {
+        const diasFaltantesServPub = (minServPub * 365) - diasVinculoLiquido;
+        const dtServPubSnap = new Date(dataFimTempo.getTime());
+        dtServPubSnap.setDate(dtServPubSnap.getDate() + diasFaltantesServPub);
+        previsao20AnosServPubBR = formatarDateParaBR(dtServPubSnap);
     }
 
-    if (typeof preverDatas === 'function') {
-        preverDatas(idadeAvaliacao, Math.floor(totalDiasLiquido / 365), 
-                    config, dataNasc, dataNom, saldoOcorrencias, diasIdadeSim, 
-                    totalDiasLiquido, dataSim, isArt20, diasPedagio, artigoBase);
-    }
+    ultimoCalculoSnapshot = {
+        perfil: perfilSnapshotBase,
+        regra: {
+            artigo_base: artigoBase,
+            artigo_especifico: regraTexto,
+            is_regra_magisterio: isRegraSelecionadaMag,
+            is_art4: isArt4,
+            is_art20: isArt20,
+            is_art2: isArt2,
+            is_art97: isArt97,
+            is_direito_adquirido: isDireitoAdquirido,
+            idade_anos_simulacao: idadeAnosSim,
+            idade_na_reforma: idadeNaReforma,
+            idade_avaliacao: idadeAvaliacao,
+            dias_idade_simulacao: diasIdadeSim,
+            pontos_atuais: Math.floor((diasIdadeSim + tempoAvaliacao) / 365),
+            pontos_exigidos: reqPontosHoje,
+            pontos_exigidos_display: displayPontoReq,
+            anos_vinculo_liquido: anosVinculoLiquido,
+            dias_vinculo_liquido: diasVinculoLiquido,
+            min_serv_pub: minServPub,
+            min_cargo: minCargo,
+            min_carreira: minCarreira,
+            trava_ingresso_ok: !!travaIngresso.ok,
+            idade_ok: idadeOk,
+            cont_ok: contOk,
+            pontos_ok: pontosOk,
+            pedagio_ok: pedagioOk,
+            observar_serv_pub: observarServPub,
+            observar_carreira: observarCarreira,
+            falta_cargo: faltaCargo,
+            previsao_elegibilidade: dataElegibilidadePrevista || "",
+            previsao_idade_requisito: previsaoIdadeReqBR,
+            previsao_20_anos_serv_pub: previsao20AnosServPubBR,
+            regras_atingidas: regrasAtingidasResumo,
+            regras_nao_atingidas: regrasNaoAtingidasResumo,
+            melhor_regra: melhorRegraResumo,
+            alertas: alertas
+        },
+        tempo_apurado: {
+            data_inicio: formatarDateParaBR(dataNom),
+            data_fim: formatarDateParaBR(dataFimTempo),
+            tipo_exercicio_checkbox: isRegraSelecionadaMag ? 'magisterio' : 'servico_prestado',
+            base: criarResumoTempo(diasBrutos),
+            averbacao: criarResumoTempo(resumoDetalheTempo.totalDiasAverbacao),
+            afastamento: criarResumoTempo(resumoDetalheTempo.totalDiasAfastamento),
+            exclusao_averbacao: criarResumoTempo(resumoDetalheTempo.totalDiasExclusaoAverbacao),
+            exclusao_afastamento: criarResumoTempo(resumoDetalheTempo.totalDiasExclusaoAfastamento),
+            liquido: criarResumoTempo(tempoAvaliacao),
+            de_nomeacao_a_30_12_2019: dataNom <= dataReforma ? criarResumoTempo(diasAteReformaBase) : null,
+            total_ate_30_12_2019: dataNom <= dataReforma ? criarResumoTempo(tempoTotalAte2019Base) : null,
+            art20: art20Snapshot
+        }
+    };
 
     if (typeof atualizarTabelaSubGrupos === 'function') {
         atualizarTabelaSubGrupos();
@@ -1023,94 +2180,201 @@ function recalcularTudo() {
 }
 
 /**
- * Função auxiliar para formatar valores de Anos, Meses e Dias.
- * Se o valor for 0, retorna uma string vazia ("").
- * Se for maior que 0, retorna o número sem zero à esquerda (ex: 3 em vez de 03).
- */
-function formatarValorTempo(val) {
-    const num = parseInt(val) || 0;
-    return num === 0 ? '' : String(num);
-}
-
-/**
  * Atualiza a tabela "4. Detalhamento do Tempo de Serviço" agrupando
- * e consolidando Averbações, Afastamentos e suas Exclusões com formatação limpa.
+ * Averbações, Afastamentos, Exclusões específicas (ex.: Exclusão de Função Administrativa)
+ * e Exclusões manuais no doc, respeitando a ordem cronológica do Art. 20
+ * (Averbações e ocorrências até 30/12/2019 sempre ANTES de "De 31/12/2019").
  */
-function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
+function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido, isRegraMagisterio = false) {
     const tbody = document.getElementById('tbody_tempo_detalhado');
-    if (!tbody) return;
+    if (!tbody) {
+        return {
+            totalDiasAverbacao: 0,
+            totalDiasAfastamento: 0,
+            totalDiasExclusoesEspecificas: 0,
+            totalDiasExclusaoAverbacao: 0,
+            totalDiasExclusaoAfastamento: 0
+        };
+    }
 
     preencherLinhaTempo('base', diasBase);
     preencherLinhaTempo('liquido', totalDiasLiquido);
 
-    // Limpa apenas as linhas detalhadas de ocorrências geradas anteriormente
     tbody.querySelectorAll('tr.row-detalhe-ocorrencia').forEach(tr => tr.remove());
 
-    const rowPos2019 = document.getElementById('row_pos_2019');
+    const rowFalta2019 = document.getElementById('row_falta_2019');
     const rowTPos2019 = document.getElementById('row_t_pos_2019');
     const rowLiquido = document.getElementById('row_liquido');
 
-    // Determina o nó de referência correto para inserção:
-    // Se o bloco pós-31/12/2019 estiver visível (Art. 20), insere logo acima de "Total após 31/12/2019"
-    // Caso contrário, insere antes de "Líquido"
-    const targetNode = (rowTPos2019 && !rowTPos2019.classList.contains('d-none')) 
-        ? rowTPos2019 
-        : rowLiquido;
+    const isArt20Ativo = Boolean(
+        rowFalta2019 && !rowFalta2019.classList.contains('d-none') &&
+        rowTPos2019 && !rowTPos2019.classList.contains('d-none')
+    );
 
-    if (!targetNode) return;
+    const targetAte2019 = isArt20Ativo ? rowFalta2019 : rowLiquido;
+    const targetPos2019 = isArt20Ativo ? rowTPos2019 : rowLiquido;
 
+    if (!targetAte2019) {
+        return {
+            totalDiasAverbacao: 0,
+            totalDiasAfastamento: 0,
+            totalDiasExclusoesEspecificas: 0,
+            totalDiasExclusaoAverbacao: 0,
+            totalDiasExclusaoAfastamento: 0
+        };
+    }
+
+    const dataReforma = new Date(2019, 11, 30);
     const todasOcorrencias = document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia');
 
-    // Acumuladores de dias para consolidação em linha única
     let totalDiasAverbacao = 0;
     let totalDiasAfastamento = 0;
+    let totalDiasAfastamentoAte2019 = 0;
+    let totalDiasAfastamentoPos2019 = 0;
+    let totalDiasExclusoesEspecificas = 0;
     let totalDiasExclusaoAverbacao = 0;
     let totalDiasExclusaoAfastamento = 0;
+    let totalDiasExclusaoAfastamentoAte2019 = 0;
+    let totalDiasExclusaoAfastamentoPos2019 = 0;
+
+    // Exclusões específicas de Magistério / nomeadas (ex.: Exclusão de Função Administrativa)
+    const exclusoesEspAte2019 = new Map();
+    const exclusoesEspPos2019 = new Map();
+    const exclusoesDocEspAte2019 = new Map();
+    const exclusoesDocEspPos2019 = new Map();
+
+    const formatarRotuloExclusaoDoc = (desc, ini, fim) => {
+        const dLower = (desc || '').toLowerCase();
+        const temDatas = ini && ini !== '--------' && fim && fim !== '--------';
+        const sufixoPer = temDatas ? ` DE ${ini} A ${fim}` : '';
+        if (dLower.includes('função administrativa') || dLower.includes('funcao administrativa')) {
+            return `EXCLUSÃO DE FUNÇÃO ADMINISTRATIVA${sufixoPer}`;
+        }
+        if (dLower.includes('readaptação') || dLower.includes('readaptacao')) {
+            return `EXCLUSÃO DE READAPTAÇÃO TEMPORÁRIA DE FUNÇÃO${sufixoPer}`;
+        }
+        return `${(desc || 'EXCLUSÃO').toUpperCase()}${sufixoPer}`;
+    };
+
+    const acumularNoMapa = (mapa, label, dias) => {
+        if (!dias) return;
+        const chave = label.toLowerCase();
+        const atual = mapa.get(chave);
+        if (atual) {
+            atual.dias += dias;
+        } else {
+            mapa.set(chave, { label, dias });
+        }
+    };
+
+    const dividirDiasReforma = (totalDiasOc, dtIniOc, dtFimOc) => {
+        if (!isArt20Ativo) return { ate: totalDiasOc, pos: 0 };
+        const iniValido = dtIniOc && !isNaN(dtIniOc.getTime());
+        const fimValido = dtFimOc && !isNaN(dtFimOc.getTime());
+        if (!iniValido && !fimValido) return { ate: totalDiasOc, pos: 0 };
+
+        const fim = fimValido ? dtFimOc : dataReforma;
+        const ini = iniValido ? dtIniOc : fim;
+
+        if (fim <= dataReforma) return { ate: totalDiasOc, pos: 0 };
+        if (ini > dataReforma) return { ate: 0, pos: totalDiasOc };
+
+        const spanTotal = Math.max(1, Math.floor((fim - ini) / (1000 * 60 * 60 * 24)) + 1);
+        const spanAte = Math.max(0, Math.floor((dataReforma - ini) / (1000 * 60 * 60 * 24)) + 1);
+        const propAte = Math.min(1, spanAte / spanTotal);
+        const ate = Math.round(totalDiasOc * propAte);
+        const pos = totalDiasOc - ate;
+        return { ate, pos };
+    };
 
     todasOcorrencias.forEach(tr => {
-        const isIncluida = (tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida'));
-        const isExcluida = (tr.dataset.status === 'excluido' || tr.classList.contains('row-excluida'));
-        const incluirNoDoc = tr.dataset.incluirNoDoc === 'true';
+        const status = tr.dataset.status || "neutro";
+        const incluirNoDoc = tr.dataset.incluirNoDoc === 'true' || tr.dataset.incluirNoDoc === undefined;
 
-        // Processa apenas itens incluídos OU itens excluídos marcados para o Doc
-        if (!isIncluida && !(isExcluida && incluirNoDoc)) return;
+        const isIncluida = (status === 'incluido' || tr.classList.contains('row-incluida'));
+        const isExcluida = (status === 'excluido' || tr.classList.contains('row-excluida'));
+
+        if (!isIncluida && !isExcluida) return;
+        if (status === 'neutro') return;
 
         const cols = tr.querySelectorAll('td');
         const offset = cols.length >= 9 ? 1 : 0;
 
         const tdDesc = cols[0 + offset];
-        const descTexto = tdDesc ? tdDesc.innerText.toLowerCase() : "";
-        
-        const isSoma = tr.dataset.tipo === 'soma' || 
-                       descTexto.includes('averbação') || 
-                       descTexto.includes('averbacao');
+        let descTexto = "";
+        if (tdDesc) {
+            const clone = tdDesc.cloneNode(true);
+            clone.querySelectorAll('.badge, input').forEach(el => el.remove());
+            descTexto = clone.innerText.replace(/\n/g, ' ').trim();
+        }
 
-        const totalDiasOc = parseInt(tr.dataset.dias) || 0;
+        const inicioStr = cols[1 + offset] ? cols[1 + offset].innerText.trim() : "";
+        const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
+        const dtIniOc = parseDataBR(inicioStr);
+        const dtFimOc = parseDataBR(fimStr);
+
+        const totalDiasOc = parseInt(tr.dataset.dias, 10)
+            || parseInt((cols[6 + offset]?.textContent || '').replace(/\D/g, ''), 10)
+            || 0;
 
         if (isIncluida) {
-            if (isSoma) {
+            const tipoCtx = classificarOcorrenciaNoContexto(descTexto, tr.dataset.tipo, isRegraMagisterio);
+            if (tipoCtx === 'soma') {
+                // Averbações sempre entram no bloco antes de "De 31/12/2019"
                 totalDiasAverbacao += totalDiasOc;
-            } else {
-                totalDiasAfastamento += totalDiasOc;
+            } else if (tipoCtx === 'subtrai') {
+                const categoriaHf = classificarCategoriaHistoricoFuncional(descTexto, tr.dataset.tipo);
+                const { ate, pos } = dividirDiasReforma(totalDiasOc, dtIniOc, dtFimOc);
+
+                if (categoriaHf === 'exclusao_magisterio' || categoriaHf === 'disposicao') {
+                    // Exibe pelo nome próprio (ex.: "Exclusão de Função Administrativa") em vez de "AFASTAMENTO"
+                    totalDiasExclusoesEspecificas += totalDiasOc;
+                    const rotuloLimpo = descTexto || 'Exclusão de Magistério';
+                    acumularNoMapa(exclusoesEspAte2019, rotuloLimpo, ate);
+                    acumularNoMapa(exclusoesEspPos2019, rotuloLimpo, pos);
+                } else {
+                    totalDiasAfastamento += totalDiasOc;
+                    totalDiasAfastamentoAte2019 += ate;
+                    totalDiasAfastamentoPos2019 += pos;
+                }
             }
         } else if (isExcluida && incluirNoDoc) {
+            const dLower = descTexto.toLowerCase();
+            const isSoma = tr.dataset.tipo === 'soma' ||
+                           dLower.includes('averbação') ||
+                           dLower.includes('averbacao');
             if (isSoma) {
                 totalDiasExclusaoAverbacao += totalDiasOc;
             } else {
-                totalDiasExclusaoAfastamento += totalDiasOc;
+                const { ate, pos } = dividirDiasReforma(totalDiasOc, dtIniOc, dtFimOc);
+                const categoriaHf = classificarCategoriaHistoricoFuncional(descTexto, tr.dataset.tipo);
+                const ehExclusaoNomeada = (
+                    categoriaHf === 'exclusao_magisterio' ||
+                    categoriaHf === 'disposicao' ||
+                    dLower.includes('função administrativa') ||
+                    dLower.includes('funcao administrativa') ||
+                    dLower.includes('readaptação') ||
+                    dLower.includes('readaptacao') ||
+                    dLower.includes('exclusão') ||
+                    dLower.includes('exclusao')
+                );
+                if (ehExclusaoNomeada) {
+                    const rotuloDoc = formatarRotuloExclusaoDoc(descTexto, inicioStr, fimStr);
+                    acumularNoMapa(exclusoesDocEspAte2019, rotuloDoc, ate);
+                    acumularNoMapa(exclusoesDocEspPos2019, rotuloDoc, pos);
+                } else {
+                    totalDiasExclusaoAfastamento += totalDiasOc;
+                    totalDiasExclusaoAfastamentoAte2019 += ate;
+                    totalDiasExclusaoAfastamentoPos2019 += pos;
+                }
             }
         }
     });
 
-    // Função interna para criar uma linha consolidada na tabela
-    const criarLinhaConsolidada = (rotulo, totalDias, corClasse, extraClass = "") => {
-        if (totalDias === 0) return;
+    const criarLinhaConsolidada = (rotulo, totalDias, corClasse, extraClass = "", alvo = targetAte2019) => {
+        if (totalDias === 0 || !alvo) return;
 
-        const absDias = Math.abs(totalDias);
-        const anos = Math.floor(absDias / 365);
-        const restoAnos = absDias % 365;
-        const meses = Math.floor(restoAnos / 30);
-        const dias = restoAnos % 30;
+        const { anos, meses, dias } = decomporDias365(totalDias);
 
         const strAnos = formatarValorTempo(anos);
         const strMeses = formatarValorTempo(meses);
@@ -1129,14 +2393,142 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
             <td class="text-muted py-1">-----------</td>
         `;
 
-        tbody.insertBefore(trDet, targetNode);
+        tbody.insertBefore(trDet, alvo);
     };
 
-    // Renderiza cada grupo consolidado entre "De 31/12/2019" e "Total após 31/12/2019"
-    criarLinhaConsolidada("AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasAverbacao, "text-success");
-    criarLinhaConsolidada("AFASTAMENTO", -Math.abs(totalDiasAfastamento), "text-danger");
-    criarLinhaConsolidada("EXCLUSÃO DE AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasExclusaoAverbacao, "text-secondary", "table-light opacity-75");
-    criarLinhaConsolidada("EXCLUSÃO DE AFASTAMENTO", totalDiasExclusaoAfastamento, "text-secondary", "table-light opacity-75");
+    // 1. Bloco até 30/12/2019 (ou bloco único quando não é Art. 20) — SEMPRE antes de "De 31/12/2019"
+    criarLinhaConsolidada("AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasAverbacao, "text-success", "", targetAte2019);
+    criarLinhaConsolidada("AFASTAMENTO", -Math.abs(totalDiasAfastamentoAte2019), "text-danger", "", targetAte2019);
+    exclusoesEspAte2019.forEach(item => {
+        criarLinhaConsolidada(item.label, -Math.abs(item.dias), "text-danger", "", targetAte2019);
+    });
+    criarLinhaConsolidada("EXCLUSÃO DE AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasExclusaoAverbacao, "text-secondary", "table-light opacity-75", targetAte2019);
+    criarLinhaConsolidada("EXCLUSÃO DE AFASTAMENTO", totalDiasExclusaoAfastamentoAte2019, "text-secondary", "table-light opacity-75", targetAte2019);
+    exclusoesDocEspAte2019.forEach(item => {
+        criarLinhaConsolidada(item.label, item.dias, "text-secondary", "table-light opacity-75", targetAte2019);
+    });
+
+    // 2. Bloco após 31/12/2019 (somente no Art. 20, se houver afastamentos/exclusões após 30/12/2019)
+    if (isArt20Ativo && targetPos2019) {
+        criarLinhaConsolidada("AFASTAMENTO", -Math.abs(totalDiasAfastamentoPos2019), "text-danger", "", targetPos2019);
+        exclusoesEspPos2019.forEach(item => {
+            criarLinhaConsolidada(item.label, -Math.abs(item.dias), "text-danger", "", targetPos2019);
+        });
+        criarLinhaConsolidada("EXCLUSÃO DE AFASTAMENTO", totalDiasExclusaoAfastamentoPos2019, "text-secondary", "table-light opacity-75", targetPos2019);
+        exclusoesDocEspPos2019.forEach(item => {
+            criarLinhaConsolidada(item.label, item.dias, "text-secondary", "table-light opacity-75", targetPos2019);
+        });
+    }
+
+    return {
+        totalDiasAverbacao,
+        totalDiasAfastamento,
+        totalDiasExclusoesEspecificas,
+        totalDiasExclusaoAverbacao,
+        totalDiasExclusaoAfastamento
+    };
+}
+
+// ============================================================================
+// EDIÇÃO DE DATA DE NOMEAÇÃO + OBSERVAÇÃO AUTOMÁTICA DE EXCLUSÃO DE PERÍODO
+// ============================================================================
+
+const DATA_NOMEACAO_ORIGINAL_RHNET = formatarParaDDMMYYYY("{{ servidor.data_inicio_vinculo|default('') }}");
+const PATTERN_OBS_EDICAO_NOMEACAO = /Tendo em vista que não foram encontrados nos assentamentos funcionais[\s\S]*?do referido período\./gi;
+
+function capturarDataNomeacaoOriginal(input) {
+    if (!input) return;
+    if (!input.dataset.original) {
+        const atualBR = formatarParaDDMMYYYY((input.value || '').trim());
+        const dt = parseDataBR(atualBR);
+        if (dt && !isNaN(dt.getTime())) {
+            input.dataset.original = atualBR;
+        } else if (DATA_NOMEACAO_ORIGINAL_RHNET) {
+            input.dataset.original = DATA_NOMEACAO_ORIGINAL_RHNET;
+        }
+    }
+}
+
+function ajustarAlturaObservacoes(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    const novaAltura = Math.min(Math.max(el.scrollHeight, 76), 260);
+    el.style.height = `${novaAltura}px`;
+}
+
+function removerFraseAutoNomeacao(texto) {
+    if (!texto) return '';
+    return String(texto)
+        .replace(new RegExp(PATTERN_OBS_EDICAO_NOMEACAO.source, 'gi'), '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
+function mascararDataNomeacao(input) {
+    if (!input) return;
+    capturarDataNomeacaoOriginal(input);
+    let digits = input.value.replace(/\D/g, '').slice(0, 8);
+    if (digits.length > 4) {
+        input.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+        input.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    } else {
+        input.value = digits;
+    }
+    if (digits.length === 8) {
+        aoEditarDataNomeacao();
+    }
+}
+
+function aoEditarDataNomeacao() {
+    const input = document.getElementById('data_nomeacao');
+    if (!input) return;
+
+    const valorBruto = (input.value || '').trim();
+    const novaDataBR = formatarParaDDMMYYYY(valorBruto);
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(novaDataBR)) {
+        return;
+    }
+    const dtNova = parseDataBR(novaDataBR);
+    if (!dtNova || isNaN(dtNova.getTime())) {
+        return;
+    }
+    input.value = novaDataBR;
+
+    const originalBR = formatarParaDDMMYYYY(input.dataset.original || DATA_NOMEACAO_ORIGINAL_RHNET || '');
+    const obsEl = document.getElementById('observacoes_finais');
+
+    if (obsEl && originalBR) {
+        const textoBasePreservado = removerFraseAutoNomeacao(obsEl.value || '');
+        if (novaDataBR !== originalBR) {
+            const sexoVal = (document.getElementById('sexo_servidor')?.value || '').trim().toUpperCase();
+            const parteInteressado = sexoVal.startsWith('M') ? 'o interessado foi lotado' : 'a interessada foi lotada';
+            const fraseAuto = `Tendo em vista que não foram encontrados nos assentamentos funcionais, bem como, junto à Unidade Escolar em que ${parteInteressado}, à época de sua nomeação, documentos que comprovassem o efetivo exercício do dia ${originalBR} a ${novaDataBR}, e conforme orientações do Egrégio Tribunal de Contas do Estado e da Gerência de Análise de Aposentadoria-GOIASPREV, em casos análogos, procedemos a exclusão, no Total de Tempo de Serviço Apurado, do referido período.`;
+
+            // Preserva integralmente o texto existente do analista e insere a ressalva automática ao final
+            obsEl.value = textoBasePreservado ? `${textoBasePreservado}\n\n${fraseAuto}` : fraseAuto;
+            ajustarAlturaObservacoes(obsEl);
+            obsEl.scrollTop = obsEl.scrollHeight;
+        } else {
+            obsEl.value = textoBasePreservado;
+            ajustarAlturaObservacoes(obsEl);
+        }
+    }
+
+    if (typeof atualizarOpcoesArtigoBase === 'function') {
+        atualizarOpcoesArtigoBase();
+    }
+    recalcularTudo();
+}
+
+/**
+ * Função auxiliar para formatar valores de Anos, Meses e Dias.
+ * Se o valor for 0, retorna uma string vazia ("").
+ * Se for maior que 0, retorna o número sem zero à esquerda (ex: 3 em vez de 03).
+ */
+function formatarValorTempo(val) {
+    const num = parseInt(val) || 0;
+    return num === 0 ? '' : String(num);
 }
 
 // ============================================================================
@@ -1146,65 +2538,55 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
 function preencherLinhaTempo(rowId, totalDias) {
     const row = document.getElementById(`row_${rowId}`);
     if (!row) return;
-    const absDias = Math.abs(totalDias);
-    const anos = Math.floor(absDias / 365);
-    const meses = Math.floor((absDias % 365) / 30);
-    const dias = (absDias % 365) % 30;
+    const { anos, meses, dias, absDias, negativo } = decomporDias365(totalDias);
 
     row.querySelector('.anos').textContent = anos;
     row.querySelector('.meses').textContent = meses;
     row.querySelector('.dias').textContent = dias;
-    row.querySelector('.bruto').textContent = (totalDias < 0 ? '-' : '') + fmtInt(absDias);
+    row.querySelector('.bruto').textContent = (negativo ? '-' : '') + fmtInt(absDias);
 }
 
 function determinarTipoOcorrencia(tipoTexto, isProfessor) {
-    const t = (tipoTexto || "").toLowerCase();
-
-    if (t.includes("averbação") || t.includes("averbacao")) {
-        return "soma";
-    }
-
-    const termosAfastamento = [
-        "afastamento", "sem remuneração", "sem remuneracao",
-        "interesses particulares", "exclusão", "exclusao",
-        "readaptação", "readaptacao", "licença disp",
-        "licenca disp", "aprimoramento", "disposição", "disposicao"
-    ];
-
-    if (isProfessor) {
-        if (termosAfastamento.some(termo => t.includes(termo))) return "subtrai";
-    } else {
-        if (t.includes("afastamento") || t.includes("sem remuneração") || t.includes("sem remuneracao") || t.includes("interesses particulares")) {
-            return "subtrai";
-        }
-    }
-
-    return "neutro";
+    return classificarOcorrenciaNoContexto(tipoTexto, null, !!isProfessor);
 }
 
 let elementoLinhaAtual = null;
 
 /**
- * Resposta do modal de gratificação
+ * Resposta do modal de gratificação / inclusão
  */
 function confirmarGratificacaoModal(comGratificacao) {
     if (elementoOcorrenciaEmEdicao) {
-        elementoOcorrenciaEmEdicao.dataset.comGratificacao = comGratificacao ? "true" : "false";
+        const tr = elementoOcorrenciaEmEdicao;
+        tr.dataset.status = 'incluido';
+        tr.dataset.incluirNoDoc = 'true';
+        tr.dataset.comGratificacao = comGratificacao ? "true" : "false";
+        tr.classList.remove('row-excluida', 'table-secondary', 'opacity-75');
+        tr.classList.add('row-incluida', 'table-active');
+        atualizarBotoesAcaoLinha(tr, 'incluido');
+        atualizarContainerDocFinalExcluido(tr);
         
-        // Atualiza badge visual se necessário
-        const cellTipo = elementoOcorrenciaEmEdicao.querySelectorAll('td')[1];
+        const cols = tr.querySelectorAll('td');
+        const offset = cols.length >= 9 ? 1 : 0;
+        const cellTipo = cols[0 + offset];
+        
         if (cellTipo) {
             let badgeGrat = cellTipo.querySelector('.badge-gratificacao');
+            
             if (!badgeGrat) {
                 badgeGrat = document.createElement('span');
+                badgeGrat.className = 'badge ms-1 badge-gratificacao';
                 cellTipo.appendChild(badgeGrat);
             }
+            
             if (comGratificacao) {
                 badgeGrat.className = 'badge bg-warning text-dark ms-1 badge-gratificacao';
                 badgeGrat.innerHTML = '<i class="bi bi-cash-stack me-1"></i>+ Gratificação';
+                badgeGrat.title = "Computa para Quinquênio / Gratificação Adicional";
             } else {
                 badgeGrat.className = 'badge bg-info text-dark ms-1 badge-gratificacao';
                 badgeGrat.innerHTML = '<i class="bi bi-clock me-1"></i>Apenas Tempo';
+                badgeGrat.title = "Computa apenas para Tempo de Contribuição";
             }
         }
     }
@@ -1218,11 +2600,16 @@ function confirmarGratificacaoModal(comGratificacao) {
     recalcularTudo();
 }
 
+function cancelarInclusaoOcorrencia() {
+    const modalEl = document.getElementById('modalConfirmarGratificacao');
+    if (modalEl) {
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+    }
+}
+
 let linhaEmEdicaoDoc = null;
 
-/**
- * Exibe o modal perguntando se a ocorrência (incluída ou excluída) deve constar no Histórico Funcional
- */
 function abrirModalConfirmacaoDoc(tr, acao) {
     linhaEmEdicaoDoc = tr;
     const modalEl = document.getElementById('modalConfirmarDoc');
@@ -1241,14 +2628,10 @@ function abrirModalConfirmacaoDoc(tr, acao) {
     bsModal.show();
 }
 
-/**
- * Resposta do modal: define dataset.incluirNoDoc como 'true' ou 'false' e recalcula
- */
 function responderModalDoc(incluir) {
     if (linhaEmEdicaoDoc) {
         linhaEmEdicaoDoc.dataset.incluirNoDoc = incluir ? "true" : "false";
         
-        // Esconde o modal
         const modalEl = document.getElementById('modalConfirmarDoc');
         if (modalEl) {
             const bsModal = bootstrap.Modal.getInstance(modalEl);
@@ -1273,7 +2656,7 @@ function atualizarBotoesAcaoLinha(tr, status) {
     if (status === 'incluido') {
         if (btnIncluir) {
             btnIncluir.className = 'btn btn-xs btn-success py-0 px-1 btn-acao-incluir';
-            btnIncluir.title = "Clique para DESFAZER a inclusão";
+            btnIncluir.title = "Incluir no cálculo";
         }
         if (btnExcluir) {
             btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
@@ -1286,9 +2669,9 @@ function atualizarBotoesAcaoLinha(tr, status) {
         }
         if (btnExcluir) {
             btnExcluir.className = 'btn btn-xs btn-danger py-0 px-1 btn-acao-excluir';
-            btnExcluir.title = "Clique para DESFAZER a exclusão";
+            btnExcluir.title = "Marcar como Excluído";
         }
-    } else { // status === 'neutro'
+    } else {
         if (btnIncluir) {
             btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
             btnIncluir.title = "Incluir no cálculo";
@@ -1312,8 +2695,8 @@ function confirmarExclusaoDocModal(incluirNoDoc) {
         tr.classList.remove('row-incluida', 'table-active');
         tr.classList.add('row-excluida', 'table-secondary', 'opacity-75');
 
-        // Atualiza a aparência gráfica dos botões
         atualizarBotoesAcaoLinha(tr, 'excluido');
+        atualizarContainerDocFinalExcluido(tr);
     }
 
     const modalEl = document.getElementById('modalConfirmarExclusaoDoc');
@@ -1328,53 +2711,55 @@ function confirmarExclusaoDocModal(incluirNoDoc) {
 let elementoOcorrenciaEmEdicao = null;
 
 /**
- * Define e gerencia o fluxo de Ação com suporte a DESFAZER (toggle) para Incluir e Excluir
+ * Abre a confirmação correspondente para incluir ou excluir uma ocorrência.
  */
 function setAcaoOcorrencia(btn, acao) {
     const tr = btn.closest('tr');
     if (!tr) return;
 
     elementoOcorrenciaEmEdicao = tr;
-    const statusAtual = tr.dataset.status;
 
     // --- CASE 1: CLIQUE EM "INCLUIR" ---
     if (acao === 'incluir') {
-        if (statusAtual === 'incluido') {
-            resetarOcorrenciaParaNeutro(tr);
-            recalcularTudo();
-            return;
-        }
-
         const descTexto = tr.cells[1] ? tr.cells[1].innerText.toLowerCase() : "";
         const eAverbacao = tr.dataset.tipo === 'soma' || descTexto.includes('averbação') || descTexto.includes('averbacao');
+        const modalEl = document.getElementById('modalConfirmarGratificacao');
+        if (modalEl) {
+            const title = modalEl.querySelector('.modal-title');
+            const message = modalEl.querySelector('.modal-body p');
+            const [confirmButton, cancelButton] = modalEl.querySelectorAll('.modal-footer button');
 
-        tr.dataset.status = 'incluido';
-        tr.dataset.incluirNoDoc = 'true';
-        tr.classList.remove('row-excluida', 'table-secondary', 'opacity-75');
-        tr.classList.add('row-incluida', 'table-active');
-
-        atualizarBotoesAcaoLinha(tr, 'incluido');
-
-        if (eAverbacao) {
-            const modalEl = document.getElementById('modalConfirmarGratificacao');
-            if (modalEl) {
-                const modal = new bootstrap.Modal(modalEl);
-                modal.show();
+            if (eAverbacao) {
+                if (title) title.innerHTML = '<i class="bi bi-question-circle-fill me-1"></i>Computar Gratificação?';
+                if (message) message.innerHTML = 'Esta averbação deve incidir no cálculo de <strong>Quinquênios / Gratificação Adicional</strong>?';
+                if (confirmButton) {
+                    confirmButton.innerHTML = '<i class="bi bi-check-lg me-1"></i>Sim';
+                    confirmButton.onclick = () => confirmarGratificacaoModal(true);
+                }
+                if (cancelButton) {
+                    cancelButton.innerHTML = '<i class="bi bi-x-lg me-1"></i>Não';
+                    cancelButton.onclick = () => confirmarGratificacaoModal(false);
+                }
             } else {
-                recalcularTudo();
+                if (title) title.innerHTML = '<i class="bi bi-question-circle-fill me-1"></i>Incluir Ocorrência?';
+                if (message) message.innerHTML = 'Deseja incluir esta ocorrência no cálculo?';
+                if (confirmButton) {
+                    confirmButton.innerHTML = '<i class="bi bi-check-lg me-1"></i>Incluir';
+                    confirmButton.onclick = () => confirmarGratificacaoModal(false);
+                }
+                if (cancelButton) {
+                    cancelButton.innerHTML = '<i class="bi bi-x-lg me-1"></i>Cancelar';
+                    cancelButton.onclick = cancelarInclusaoOcorrencia;
+                }
             }
+
+            new bootstrap.Modal(modalEl).show();
         } else {
-            recalcularTudo();
+            confirmarGratificacaoModal(false);
         }
 
     // --- CASE 2: CLIQUE EM "EXCLUIR" ---
     } else if (acao === 'excluir') {
-        if (statusAtual === 'excluido') {
-            resetarOcorrenciaParaNeutro(tr);
-            recalcularTudo();
-            return;
-        }
-
         const modalEl = document.getElementById('modalConfirmarExclusaoDoc');
         if (modalEl) {
             const modal = new bootstrap.Modal(modalEl);
@@ -1576,11 +2961,7 @@ function atualizarValoresPorTotalDias(inputTotal) {
     if (!tr) return;
 
     const totalDias = parseInt(inputTotal.value) || 0;
-
-    const anos = Math.floor(totalDias / 365);
-    const diasRestAnos = totalDias % 365;
-    const meses = Math.floor(diasRestAnos / 30);
-    const dias = diasRestAnos % 30;
+    const { anos, meses, dias } = decomporDiasOcorrencia(totalDias);
 
     const inputAnos = tr.querySelector('.edit-inline-anos');
     const inputMeses = tr.querySelector('.edit-inline-meses');
@@ -1653,19 +3034,18 @@ function salvarEdicaoInline(btn) {
         }
     }
 
-    const anosDisplay = Math.floor(totalDiasFinal / 365);
-    const diasRestAnos = totalDiasFinal % 365;
-    const mesesDisplay = Math.floor(diasRestAnos / 30);
-    const diasDisplay = diasRestAnos % 30;
+    const {
+        anos: anosDisplay,
+        meses: mesesDisplay,
+        dias: diasDisplay
+    } = decomporDiasOcorrencia(totalDiasFinal);
 
     const fmtIni = iniVal ? formatarDataISOparaBR(iniVal) : '--------';
     const fmtFim = fimVal ? formatarDataISOparaBR(fimVal) : '--------';
 
     const tipoLower = tipoVal.toLowerCase();
-    let tipoOperacao = 'soma';
-    if (tipoLower.includes('afastamento') || tipoLower.includes('exclusão') || tipoLower.includes('disposição') || tipoLower.includes('sem remuneração')) {
-        tipoOperacao = 'subtrai';
-    }
+    const { isProf } = obterPerfilVinculo();
+    const tipoOperacao = classificarOcorrenciaNoContexto(tipoVal, null, isProf);
 
     const eGratificacaoManual = tipoLower.includes('gratificação') || tipoLower.includes('gratificacao') || tipoLower.includes('adicional');
 
@@ -1766,7 +3146,7 @@ function cancelarEdicaoInline(btn) {
     cols[6 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
     cols[6 + offset].textContent = oldTotalDias;
 
-    cols[8 + offset].innerHTML = `
+    cols[7 + offset].innerHTML = `
         <div class="btn-group btn-group-xs w-100 mb-1" role="group">
             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
                 <i class="bi bi-pencil"></i>
@@ -1814,19 +3194,18 @@ function confirmarAddOcorrencia() {
         return;
     }
 
-    const anosDisplay = Math.floor(totalDias / 365);
-    const diasRestAnos = totalDias % 365;
-    const mesesDisplay = Math.floor(diasRestAnos / 30);
-    const diasDisplay = diasRestAnos % 30;
+    const {
+        anos: anosDisplay,
+        meses: mesesDisplay,
+        dias: diasDisplay
+    } = decomporDiasOcorrencia(totalDias);
 
     const fmtIni = inicioStr ? formatarDataISOparaBR(inicioStr) : '--------';
     const fmtFim = fimStr ? formatarDataISOparaBR(fimStr) : '--------';
 
     const tipoLower = tipo.toLowerCase();
-    let tipoOperacao = 'soma';
-    if (tipoLower.includes('afastamento') || tipoLower.includes('exclusão') || tipoLower.includes('disposição') || tipoLower.includes('sem remuneração')) {
-        tipoOperacao = 'subtrai';
-    }
+    const { isProf } = obterPerfilVinculo();
+    const tipoOperacao = classificarOcorrenciaNoContexto(tipo, null, isProf);
 
     const eGratificacaoManual = tipoLower.includes('gratificação') || tipoLower.includes('gratificacao') || tipoLower.includes('adicional');
 
@@ -1959,9 +3338,9 @@ function atualizarTabelaSubGrupos() {
         }
 
         const tipoOperacao = tr.dataset.tipo || 'soma';
-        const eSubtração = tipoOperacao === 'subtrai';
+        const eSubtracao = tipoOperacao === 'subtrai';
 
-        const diasEfetivos = eSubtração ? -Math.abs(diasNum) : Math.abs(diasNum);
+        const diasEfetivos = eSubtracao ? -Math.abs(diasNum) : Math.abs(diasNum);
 
         if (!gruposMap[grupo]) {
             gruposMap[grupo] = {
@@ -1995,10 +3374,7 @@ function atualizarTabelaSubGrupos() {
         grandTotalDias += totalDias;
 
         const absDias = Math.abs(totalDias);
-        const anos = Math.floor(absDias / 365);
-        const restoAnos = absDias % 365;
-        const meses = Math.floor(restoAnos / 30);
-        const dias = restoAnos % 30;
+        const { anos, meses, dias } = decomporDiasOcorrencia(absDias);
 
         const descResumo = dados.descricoes.join(', ');
         const classeCor = totalDias < 0 ? 'text-danger' : 'text-primary';
@@ -2020,10 +3396,11 @@ function atualizarTabelaSubGrupos() {
     });
 
     const absGrandTotal = Math.abs(grandTotalDias);
-    const totalAnos = Math.floor(absGrandTotal / 365);
-    const totalRestoAnos = absGrandTotal % 365;
-    const totalMeses = Math.floor(totalRestoAnos / 30);
-    const totalDias = totalRestoAnos % 30;
+    const {
+        anos: totalAnos,
+        meses: totalMeses,
+        dias: totalDias
+    } = decomporDiasOcorrencia(absGrandTotal);
 
     const sinalGeral = grandTotalDias < 0 ? '-' : '';
     const corGeral = grandTotalDias < 0 ? 'text-danger' : 'text-info';
@@ -2055,6 +3432,10 @@ async function salvarAnalise() {
         btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Salvando...';
     }
 
+    if (!ultimoCalculoSnapshot && typeof recalcularTudo === 'function') {
+        recalcularTudo();
+    }
+
     const rawDataSimulacao = document.getElementById('data_simulacao')?.value || "";
     const dataSimulacaoIso = formatarDataBRparaISO(rawDataSimulacao) || rawDataSimulacao;
     const dataAnaliseFormatada = document.getElementById('data_analise')?.value || "";
@@ -2075,15 +3456,26 @@ async function salvarAnalise() {
     }
 
     const gratificacoes = [];
+    const totalPercentual = parseFloat(document.getElementById('formacao_total_input')?.value) || 0;
     document.querySelectorAll('#area_gratificacoes .linha-gratificacao').forEach(row => {
-        const descEl = row.querySelector('.input-grat-desc');
-        const percEl = row.querySelector('.input-grat-perc');
-        const valEl = row.querySelector('.input-grat-val');
-        if (descEl && descEl.value) {
+        const descInput = row.querySelector('.input-grat-desc');
+        const percInput = row.querySelector('.input-grat-perc');
+        const valInput = row.querySelector('.input-grat-val');
+        if (descInput && descInput.value.includes('ADIC. TEMPO SERVICO')) {
+            if (percInput) percInput.value = totalPercentual;
+            
+            const vencBaseInput = document.getElementById('vencimento_base_input');
+            if (vencBaseInput && valInput) {
+                const vencBase = parseFloat(vencBaseInput.value.replace(/\./g, '').replace(',', '.')) || 0;
+                const novoValor = (vencBase * totalPercentual) / 100;
+                valInput.value = fmtValorDecimal(novoValor);
+            }
+        }
+        if (descInput && descInput.value) {
             gratificacoes.push({
-                descricao: descEl.value.trim(),
-                percentual: percEl ? percEl.value.trim() : "0",
-                valor: valEl ? valEl.value.trim() : "0,00"
+                descricao: descInput.value.trim(),
+                percentual: percInput?.value?.trim() || '',
+                valor: valInput?.value?.trim() || ''
             });
         }
     });
@@ -2104,21 +3496,26 @@ async function salvarAnalise() {
             descTexto = cellClone.innerText.replace(/\n/g, ' ').trim();
         }
 
-        const diasCalculados = parseInt(cols[6 + offset]?.innerText.trim()) || parseInt(tr.dataset.dias) || 0;
+        const diasCalculados = parseInt(tr.dataset.dias, 10)
+            || parseInt((cols[6 + offset]?.innerText || '').replace(/\D/g, ''), 10)
+            || 0;
+        const tipoOperacaoRow = tr.dataset.tipo || "soma";
 
         ocorrencias.push({
             subgrupo: tr.dataset.subgrupo || "",
             origem: tr.dataset.origem || "sistema",
-            tipo_operacao: tr.dataset.tipo || "soma",
+            tipo_operacao: tipoOperacaoRow,
+            categoria_hf: classificarCategoriaHistoricoFuncional(descTexto, tipoOperacaoRow),
             descricao: descTexto,
             data_inicio: formatarParaDDMMYYYY(cols[1 + offset] ? cols[1 + offset].innerText.trim() : ""),
             data_fim: formatarParaDDMMYYYY(cols[2 + offset] ? cols[2 + offset].innerText.trim() : ""),
-            anos: parseInt(cols[3 + offset]?.innerText) || 0,
-            meses: parseInt(cols[4 + offset]?.innerText) || 0,
-            dias: parseInt(cols[5 + offset]?.innerText) || 0,
+            anos: parseInt(cols[3 + offset]?.innerText, 10) || 0,
+            meses: parseInt(cols[4 + offset]?.innerText, 10) || 0,
+            dias: parseInt(cols[5 + offset]?.innerText, 10) || 0,
             total_dias: diasCalculados,
             is_incluida: isIncluida,
             is_excluida: isExcluida,
+            com_gratificacao: tr.dataset.comGratificacao === "true",
             incluir_no_doc_final: isExcluida ? (tr.dataset.incluirNoDoc === "true") : true,
             situacao: situacao
         });
@@ -2133,9 +3530,20 @@ async function salvarAnalise() {
         });
     });
 
+    const quinqueniosLista = (typeof listQuinquenios !== 'undefined' && Array.isArray(listQuinquenios))
+        ? listQuinquenios
+        : [];
+    const quinqueniosResumo = {
+        total_percentual: totalPercentual,
+        qtd_10: quinqueniosLista.filter(q => Number(q.percentual) === 10).length,
+        qtd_5: quinqueniosLista.filter(q => Number(q.percentual) === 5).length,
+        total_adicionais: quinqueniosLista.length
+    };
+
+    // Salva vinculando ao número real do processo (processo_val)
     const payload = {
         processo: document.getElementById('processo_val')?.value || "",
-        vinculo_id: parseInt(document.getElementById('vinculo_id_val')?.value) || 0,
+        vinculo_id: parseInt(document.getElementById('vinculo_id_val')?.value, 10) || 0,
         mes_referencia: mesRef,
         ano_referencia: anoRef,
         data_analise: dataAnaliseFormatada,
@@ -2144,16 +3552,25 @@ async function salvarAnalise() {
         artigo_especifico: document.getElementById('artigo_especifico')?.value || "",
         opcao_exibicao_pedagio: document.getElementById('pedagio_display_mode')?.value || "pedagio",
         data_nomeacao: formatarParaDDMMYYYY(document.getElementById('data_nomeacao')?.value || ""),
+        data_nomeacao_original: formatarParaDDMMYYYY(document.getElementById('data_nomeacao')?.dataset?.original || DATA_NOMEACAO_ORIGINAL_RHNET || ""),
         cargo_final: document.getElementById('cargo_final')?.value || "",
         classe_final: document.getElementById('classe_final')?.value || "",
         nivel_final: document.getElementById('nivel_final')?.value || "",
         ch_mensal: document.getElementById('ch_mensal')?.value || "",
         vencimento_base: document.getElementById('vencimento_base_input')?.value || "0,00",
+        media_carga_horaria: document.getElementById('media_carga_horaria')?.value || "0,00",
+        valor_hora_aula: document.getElementById('valor_hora_aula')?.value || "0,0000",
+        valor_vencimento_calculado: document.getElementById('valor_vencimento_calculado')?.value || "0,00",
         pcd_movimentacoes: pcdMovimentacoes,
         gratificacoes: gratificacoes,
-        quinquenios: typeof listQuinquenios !== 'undefined' ? listQuinquenios : [],
+        quinquenios: quinqueniosLista,
+        quinquenios_resumo: quinqueniosResumo,
         observacoes: document.getElementById('observacoes_finais')?.value || "",
-        ocorrencias: ocorrencias
+        ocorrencias: ocorrencias,
+        subgrupos_resumo: obterResumoSubgrupos(),
+        perfil: ultimoCalculoSnapshot?.perfil || null,
+        regra_resumo: ultimoCalculoSnapshot?.regra || null,
+        tempo_apurado: ultimoCalculoSnapshot?.tempo_apurado || null
     };
 
     try {
@@ -2180,21 +3597,23 @@ async function salvarAnalise() {
     } finally {
         if (btnSalvar) {
             btnSalvar.disabled = false;
-            btnSalvar.innerHTML = '<i class="bi bi-save me-2"></i>Salvar Análise Previdenciária';
+            btnSalvar.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Salvar Análise Previdenciária';
         }
     }
 }
 
-async function buscarHistoricoPorDataSimulacao() {
-    const vinculoId = document.getElementById('vinculo_id_val')?.value;
+async function buscarHistoricoPorDataSimulacao(buscarMaisRecente = false) {
+    const vinculoIdVal = document.getElementById('vinculo_id_val')?.value;
+    const vinculoId = parseInt(vinculoIdVal) || 0;
     const processo = document.getElementById('processo_val')?.value;
     const dataSim = document.getElementById('data_simulacao')?.value;
 
-    if (!vinculoId || !processo || !dataSim) {
+    if (!vinculoId || vinculoId === 0 || !processo) {
         recalcularTudo();
         return;
     }
 
+    mostrarSpinner(true);
     try {
         const endpointUrl = "{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.get_dados_calculo_tempo_portal') }}";
 
@@ -2205,79 +3624,258 @@ async function buscarHistoricoPorDataSimulacao() {
                 'X-Requested-With': 'XMLHttpRequest'
             },
             body: JSON.stringify({
-                vinculo_id: parseInt(vinculoId),
+                vinculo_id: vinculoId,
                 processo: processo,
-                data_simulacao: dataSim
+                ...(buscarMaisRecente ? {} : { data_simulacao: dataSim })
             })
         });
 
         const data = await response.json();
-        if (response.ok && data.status === 'success' && data.historico_json_salvo) {
-            carregarDadosSalvos(data.historico_json_salvo);
+        if (response.ok && data.status === 'success') {
+            if (data.servidor) {
+                const chMensalRaw = data.servidor.ch_mensal;
+                const chMensalVal = (chMensalRaw && chMensalRaw !== '-') ? chMensalRaw : (data.servidor.carga_horaria || 0);
+                const inputCH = document.getElementById('ch_mensal');
+                if (inputCH && Number(chMensalVal) > 0) inputCH.value = fmtValorDecimal(chMensalVal);
+
+                const vencBaseVal = Number(data.servidor.vencimento_base || data.servidor.vencimento || 0);
+                const inputVencBase = document.getElementById('vencimento_base_input');
+                if (inputVencBase && vencBaseVal > 0) inputVencBase.value = fmtValorDecimal(vencBaseVal);
+
+                const mediaChVal = Number(data.servidor.media_carga_horaria || data.servidor.media_ch || 0);
+                const inputMediaCH = document.getElementById('media_carga_horaria');
+                if (inputMediaCH && mediaChVal > 0) inputMediaCH.value = fmtValorDecimal(mediaChVal);
+
+                const valorHoraAulaVal = Number(data.servidor.valor_hora_aula || 0);
+                const inputValorHoraAula = document.getElementById('valor_hora_aula');
+                if (inputValorHoraAula && valorHoraAulaVal > 0) inputValorHoraAula.value = valorHoraAulaVal.toFixed(4).replace('.', ',');
+
+                const valorVencCalcVal = Number(data.servidor.valor_vencimento_calculado || 0);
+                const inputValorVencCalc = document.getElementById('valor_vencimento_calculado');
+                if (inputValorVencCalc && valorVencCalcVal > 0) inputValorVencCalc.value = fmtValorDecimal(valorVencCalcVal);
+            }
+
+            const historicoSalvo = data.historico_json_salvo || data.dados_json || data.dados;
+            
+            if (historicoSalvo && historicoSalvo.data_simulacao) {
+                const campoSimulacao = document.getElementById('data_simulacao');
+                if (campoSimulacao) {
+                    campoSimulacao.value = formatarDataBRparaISO(historicoSalvo.data_simulacao);
+                }
+            }
+
+            if (historicoSalvo && typeof historicoSalvo === 'object' && !Array.isArray(historicoSalvo)) {
+                if (data.historico) {
+                    preencherTabelaOcorrenciasSalvas(data.historico);
+                }
+                carregarDadosSalvos(historicoSalvo);
+            } else if (data.historico) {
+                limparTodosOsCampos();
+                atualizarOpcoesArtigoBase();
+                preencherTabelaOcorrenciasSalvas(data.historico);
+                recalcularTudo();
+            } else {
+                atualizarOpcoesArtigoBase();
+                limparErecalcular();
+            }
+            calcularTudoFinanceiro();
         } else {
-            limparErecalcular();
+            atualizarOpcoesArtigoBase();
+    limparErecalcular();
         }
     } catch (err) {
         console.error("Erro ao carregar histórico por data:", err);
-        limparErecalcular();
+        atualizarOpcoesArtigoBase();
+    limparErecalcular();
+    } finally {
+        mostrarSpinner(false);
     }
 }
 
-function carregarDadosSalvos(historicoSalvo) {
-    if (!historicoSalvo) return;
+function renderizarBeneficiosGratificacoes(gratificacoes) {
+    const areaGratificacoes = document.getElementById('area_gratificacoes');
+    if (!areaGratificacoes) return;
 
-    if (historicoSalvo.artigo_base) {
-        document.getElementById('artigo_base').value = historicoSalvo.artigo_base;
-        atualizarOpcoesArtigo(); 
+    areaGratificacoes.replaceChildren();
+    if (!Array.isArray(gratificacoes)) return;
+
+    gratificacoes.forEach(gratificacao => {
+        const linha = document.createElement('div');
+        linha.className = 'row g-1 align-items-center linha-gratificacao';
+
+        const descricaoColuna = document.createElement('div');
+        descricaoColuna.className = 'col-md-4 px-1';
+        const descricao = document.createElement('input');
+        descricao.type = 'text';
+        descricao.className = 'form-control form-control-sm bg-light border-secondary-subtle input-grat-desc py-0 px-2';
+        descricao.style.cssText = 'font-size: 0.68rem; height: 24px;';
+        descricao.value = gratificacao.descricao || '';
+        descricao.readOnly = true;
+        descricaoColuna.appendChild(descricao);
+
+        const percentualColuna = document.createElement('div');
+        percentualColuna.className = 'col-md-1 px-1';
+        const percentualGrupo = document.createElement('div');
+        percentualGrupo.className = 'input-group input-group-sm';
+        percentualGrupo.style.height = '24px';
+        const percentual = document.createElement('input');
+        percentual.type = 'text';
+        percentual.className = 'form-control text-center border-secondary-subtle input-grat-perc py-0 px-1';
+        percentual.style.fontSize = '0.68rem';
+        percentual.value = gratificacao.percentual ?? '';
+        const percentualSufixo = document.createElement('span');
+        percentualSufixo.className = 'input-group-text bg-light border-secondary-subtle py-0 px-1';
+        percentualSufixo.style.fontSize = '0.62rem';
+        percentualSufixo.textContent = '%';
+        percentualGrupo.append(percentual, percentualSufixo);
+        percentualColuna.appendChild(percentualGrupo);
+
+        const valorColuna = document.createElement('div');
+        valorColuna.className = 'col-md-1 px-1';
+        const valorGrupo = document.createElement('div');
+        valorGrupo.className = 'input-group input-group-sm';
+        valorGrupo.style.height = '24px';
+        const valorPrefixo = document.createElement('span');
+        valorPrefixo.className = 'input-group-text bg-light border-secondary-subtle py-0 px-1';
+        valorPrefixo.style.fontSize = '0.62rem';
+        valorPrefixo.textContent = 'R$';
+        const valor = document.createElement('input');
+        valor.type = 'text';
+        valor.className = 'form-control input-moeda border-secondary-subtle input-grat-val fw-semibold py-0 px-1';
+        valor.style.fontSize = '0.68rem';
+        valor.value = gratificacao.valor ?? '';
+        valorGrupo.append(valorPrefixo, valor);
+        valorColuna.appendChild(valorGrupo);
+
+        linha.append(descricaoColuna, percentualColuna, valorColuna);
+        areaGratificacoes.appendChild(linha);
+    });
+
+    areaGratificacoes.querySelectorAll('.input-moeda').forEach(input => {
+        if (input.value) input.value = fmtValorDecimal(input.value);
+    });
+}
+
+function carregarDadosSalvos(historicoSalvo) {
+    if (!historicoSalvo || typeof historicoSalvo !== 'object') return;
+    restaurandoDadosSalvos = true;
+
+    const campoSimulacao = document.getElementById('data_simulacao');
+    if (campoSimulacao && historicoSalvo.data_simulacao) {
+        campoSimulacao.value = formatarDataBRparaISO(historicoSalvo.data_simulacao);
     }
-    if (historicoSalvo.opcao_exibicao_pedagio && document.getElementById('pedagio_display_mode')) {
-        document.getElementById('pedagio_display_mode').value = historicoSalvo.opcao_exibicao_pedagio;
+    const campoAnalise = document.getElementById('data_analise');
+    if (campoAnalise && historicoSalvo.data_analise) {
+        campoAnalise.value = formatarParaDDMMYYYY(historicoSalvo.data_analise);
     }
-    if (historicoSalvo.data_nomeacao && document.getElementById('data_nomeacao')) {
-        document.getElementById('data_nomeacao').value = historicoSalvo.data_nomeacao;
-    }
+
     if (historicoSalvo.cargo_final && document.getElementById('cargo_final')) {
         document.getElementById('cargo_final').value = historicoSalvo.cargo_final;
     }
-    if (historicoSalvo.classe_final && document.getElementById('classe_final')) {
-        document.getElementById('classe_final').value = historicoSalvo.classe_final;
-    }
-    if (historicoSalvo.nivel_final && document.getElementById('nivel_final')) {
-        document.getElementById('nivel_final').value = historicoSalvo.nivel_final;
-    }
-    if (historicoSalvo.ch_mensal && document.getElementById('ch_mensal')) {
-        document.getElementById('ch_mensal').value = historicoSalvo.ch_mensal;
-    }
-    if (historicoSalvo.vencimento_base && document.getElementById('vencimento_base_input')) {
-        document.getElementById('vencimento_base_input').value = historicoSalvo.vencimento_base;
-    }
-
-    setTimeout(() => {
-        if (historicoSalvo.artigo_especifico && document.getElementById('artigo_especifico')) {
-            document.getElementById('artigo_especifico').value = historicoSalvo.artigo_especifico;
+    if (document.getElementById('data_nomeacao')) {
+        const elNom = document.getElementById('data_nomeacao');
+        if (historicoSalvo.data_nomeacao_original) {
+            elNom.dataset.original = formatarParaDDMMYYYY(historicoSalvo.data_nomeacao_original);
+        } else if (!elNom.dataset.original && DATA_NOMEACAO_ORIGINAL_RHNET) {
+            elNom.dataset.original = DATA_NOMEACAO_ORIGINAL_RHNET;
         }
+        if (historicoSalvo.data_nomeacao) {
+            elNom.value = historicoSalvo.data_nomeacao;
+        }
+    }
 
-        const pcdContainer = document.getElementById('pcd_lista_movimentacoes');
-        if (pcdContainer) pcdContainer.innerHTML = '';
+    atualizarOpcoesArtigoBase();
 
-        if (historicoSalvo.pcd_movimentacoes && Array.isArray(historicoSalvo.pcd_movimentacoes) && historicoSalvo.pcd_movimentacoes.length > 0) {
-            historicoSalvo.pcd_movimentacoes.forEach(mov => {
-                let dateIso = formatarDataBRparaISO(mov.data_mudanca || '');
+    // 1. Preenche o Artigo Base e atualiza as opções do select dependente imediatamente
+    const elArtigoBase = document.getElementById('artigo_base');
+    if (elArtigoBase && historicoSalvo.artigo_base) {
+        if (!Array.from(elArtigoBase.options).some(o => o.value === String(historicoSalvo.artigo_base))) {
+            const optBaseLeg = document.createElement('option');
+            optBaseLeg.value = String(historicoSalvo.artigo_base);
+            optBaseLeg.textContent = ROTULOS_ARTIGO_BASE[String(historicoSalvo.artigo_base)] || `Art. ${historicoSalvo.artigo_base}`;
+            elArtigoBase.appendChild(optBaseLeg);
+        }
+        elArtigoBase.value = historicoSalvo.artigo_base;
+        atualizarOpcoesArtigo();
+    }
+
+    // 2. Define o Artigo Específico usando um pequeno atraso para garantir que o DOM renderizou as opções
+    setTimeout(() => {
+        const elArtigoEspecifico = document.getElementById('artigo_especifico');
+        if (elArtigoEspecifico && historicoSalvo.artigo_especifico) {
+            const regraNormalizada = normalizarNomeRegra(historicoSalvo.artigo_especifico);
+            if (regraNormalizada && !Array.from(elArtigoEspecifico.options).some(o => o.value === regraNormalizada)) {
+                const estiloLeg = obterEstiloRegra(regraNormalizada);
+                const optLegada = document.createElement('option');
+                optLegada.value = regraNormalizada;
+                optLegada.textContent = `${estiloLeg.bullet} ${regraNormalizada}`;
+                optLegada.style.color = estiloLeg.corTexto;
+                optLegada.style.backgroundColor = estiloLeg.corFundo;
+                elArtigoEspecifico.appendChild(optLegada);
+            }
+            elArtigoEspecifico.value = regraNormalizada;
+            aplicarEstiloSelectRegra();
+        }
+    }, 50);
+
+    // 3. Demais campos simples de parâmetros, simulação e observações
+    const camposSimples = {
+        'pedagio_display_mode': historicoSalvo.opcao_exibicao_pedagio,
+        'data_nomeacao': historicoSalvo.data_nomeacao,
+        'cargo_final': historicoSalvo.cargo_final,
+        'classe_final': historicoSalvo.classe_final,
+        'nivel_final': historicoSalvo.nivel_final,
+        'observacoes_finais': historicoSalvo.observacoes
+    };
+
+    Object.entries(camposSimples).forEach(([id, valor]) => {
+        const el = document.getElementById(id);
+        if (el && valor !== undefined && valor !== null && valor !== '') {
+            el.value = valor;
+        }
+    });
+    ajustarAlturaObservacoes(document.getElementById('observacoes_finais'));
+
+    // Campos financeiros readonly: só usa valor salvo como fallback se o backend não trouxe valor válido
+    const camposFinanceirosFallback = {
+        'ch_mensal': historicoSalvo.ch_mensal,
+        'vencimento_base_input': historicoSalvo.vencimento_base,
+        'media_carga_horaria': historicoSalvo.media_carga_horaria,
+        'valor_hora_aula': historicoSalvo.valor_hora_aula,
+        'valor_vencimento_calculado': historicoSalvo.valor_vencimento_calculado
+    };
+
+    Object.entries(camposFinanceirosFallback).forEach(([id, valor]) => {
+        const el = document.getElementById(id);
+        if (!el || valor === undefined || valor === null || valor === '') return;
+        const atualNum = parseFloat(String(el.value || '').replace(/\./g, '').replace(',', '.')) || 0;
+        if (atualNum <= 0) {
+            el.value = valor;
+        }
+    });
+
+    if (Array.isArray(historicoSalvo.gratificacoes) && historicoSalvo.gratificacoes.length > 0) {
+        renderizarBeneficiosGratificacoes(historicoSalvo.gratificacoes);
+    }
+
+    if (Array.isArray(historicoSalvo.pcd_movimentacoes)) {
+        const listaPcd = document.getElementById('pcd_lista_movimentacoes');
+        if (listaPcd) {
+            listaPcd.innerHTML = '';
+            historicoSalvo.pcd_movimentacoes.forEach(movimentacao => {
                 adicionarMovimentacaoPCD({
-                    ant: mov.situacao_anterior || 'ausente',
-                    pos: mov.situacao_posterior || 'grave',
-                    data: dateIso
+                    ant: movimentacao.situacao_anterior,
+                    pos: movimentacao.situacao_posterior,
+                    data: formatarDataBRparaISO(movimentacao.data_mudanca || '')
                 });
             });
         }
+    }
 
-        if (historicoSalvo.observacoes && document.getElementById('observacoes_finais')) {
-            document.getElementById('observacoes_finais').value = historicoSalvo.observacoes;
-        }
-
-        if (historicoSalvo.ocorrencias && Array.isArray(historicoSalvo.ocorrencias)) {
-            const tbodyOcorrencias = document.getElementById('tbody_ocorrencias_calculo');
-            
+    // 4. Tratamento das Ocorrências Salvas (Manuais e do Sistema)
+    if (historicoSalvo.ocorrencias && Array.isArray(historicoSalvo.ocorrencias)) {
+        const tbodyOcorrencias = document.getElementById('tbody_ocorrencias_calculo');
+        if (tbodyOcorrencias) {
             tbodyOcorrencias.querySelectorAll('tr[data-origem="manual"]').forEach(tr => tr.remove());
 
             const linhasSistema = document.querySelectorAll('.row-ocorrencia[data-origem="api"], .row-ocorrencia[data-origem="sistema"]');
@@ -2289,19 +3887,24 @@ function carregarDadosSalvos(historicoSalvo) {
                 const incDoc = oc.incluir_no_doc_final !== undefined ? String(oc.incluir_no_doc_final) : "true";
 
                 if (oc.origem === "manual") {
+                    const totalDiasManual = oc.total_dias || oc.dias || 0;
+                    const { anos: anosM, meses: mesesM, dias: diasM } = decomporDiasOcorrencia(totalDiasManual);
+
                     const tr = document.createElement('tr');
                     tr.className = `row-ocorrencia ${isIncluida ? 'row-incluida table-active' : isExcluida ? 'row-excluida table-secondary' : ''}`;
                     tr.dataset.origem = "manual";
                     tr.dataset.status = isIncluida ? "incluido" : (isExcluida ? "excluido" : "neutro");
                     tr.dataset.tipo = oc.tipo_operacao || "soma";
-                    tr.dataset.dias = oc.total_dias || oc.dias || 0;
+                    tr.dataset.dias = totalDiasManual;
                     tr.dataset.subgrupo = oc.subgrupo || "";
                     tr.dataset.incluirNoDoc = incDoc;
 
                     const descLower = (oc.descricao || '').toLowerCase();
-                    const eGratificacaoManual = descLower.includes('gratificação') || descLower.includes('gratificacao') || descLower.includes('adicional');
+                    const eGratificacaoManual = oc.com_gratificacao !== undefined
+                        ? Boolean(oc.com_gratificacao)
+                        : (descLower.includes('gratificação') || descLower.includes('gratificacao') || descLower.includes('adicional'));
                     tr.dataset.comGratificacao = eGratificacaoManual ? "true" : "false";
-                    
+
                     const subLabel = oc.subgrupo || 'Subgrupo';
                     const btnClass = oc.subgrupo ? 'btn-info text-white' : 'btn-outline-secondary';
 
@@ -2319,10 +3922,10 @@ function carregarDadosSalvos(historicoSalvo) {
                         <td class="align-middle">${oc.descricao} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span> ${badgeGrat}</td>
                         <td class="text-center align-middle">${oc.data_inicio || '--------'}</td>
                         <td class="text-center align-middle">${oc.data_fim || '--------'}</td>
-                        <td class="text-center align-middle">${oc.anos || 0}</td>
-                        <td class="text-center align-middle">${oc.meses || 0}</td>
-                        <td class="text-center align-middle fw-bold ${oc.tipo_operacao === 'soma' ? 'text-success' : 'text-danger'}">${oc.dias || 0}</td>
-                        <td class="text-center align-middle fw-bold ${oc.tipo_operacao === 'soma' ? 'text-success' : 'text-danger'}">${oc.total_dias || 0}</td>
+                        <td class="text-center align-middle">${anosM}</td>
+                        <td class="text-center align-middle">${mesesM}</td>
+                        <td class="text-center align-middle fw-bold ${oc.tipo_operacao === 'soma' ? 'text-success' : 'text-danger'}">${diasM}</td>
+                        <td class="text-center align-middle fw-bold ${oc.tipo_operacao === 'soma' ? 'text-success' : 'text-danger'}">${totalDiasManual}</td>
                         <td class="text-center align-middle">
                             <div class="btn-group btn-group-xs w-100 mb-1" role="group">
                                 <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
@@ -2351,6 +3954,9 @@ function carregarDadosSalvos(historicoSalvo) {
                         const linha = linhasSistema[indexSistema];
                         linha.dataset.subgrupo = oc.subgrupo || "";
                         linha.dataset.incluirNoDoc = incDoc;
+                        if (oc.com_gratificacao !== undefined) {
+                            linha.dataset.comGratificacao = oc.com_gratificacao ? "true" : "false";
+                        }
                         
                         const btnSub = linha.querySelector('.btn-subgrupo');
                         if (btnSub && oc.subgrupo) {
@@ -2384,9 +3990,121 @@ function carregarDadosSalvos(historicoSalvo) {
                 }
             });
         }
+    }
 
+    // 5. Dispara o recálculo geral após todos os elementos estarem populados
+    setTimeout(() => {
         recalcularTudo();
-    }, 100);
+        if (Array.isArray(historicoSalvo.quinquenios) && historicoSalvo.quinquenios.length > 0) {
+            listQuinquenios = historicoSalvo.quinquenios;
+            renderizarTabelaQuinquenios();
+        }
+        calcularTudoFinanceiro();
+        restaurandoDadosSalvos = false;
+    }, 150);
+}
+
+function preencherTabelaOcorrenciasSalvas(historicoBruto) {
+    const tbodyOcorrencias = document.getElementById('tbody_ocorrencias_calculo');
+    if (!tbodyOcorrencias) return;
+
+    tbodyOcorrencias.innerHTML = '';
+
+    const dadosHistorico = historicoBruto.historico || historicoBruto;
+
+    const tipoOperacaoValido = tipo => ['soma', 'subtrai', 'neutro'].includes(tipo);
+    const classificarOcorrencias = (ocorrencias, tipoOperacaoGrupo) => (ocorrencias || []).map(oc => ({
+        ...oc,
+        tipo_operacao: tipoOperacaoValido(oc.tipo_operacao)
+            ? oc.tipo_operacao
+            : tipoOperacaoGrupo || determinarTipoOcorrencia(
+                oc.tipo || oc.descricao || oc.nome || '',
+                ((document.getElementById('cargo_servidor')?.value || '') + ' ' +
+                    (document.getElementById('cargo_final')?.value || '')).toUpperCase().includes('PROFESSOR')
+            )
+    }));
+
+    const todasOcorrencias = [
+        ...classificarOcorrencias(dadosHistorico.averbacoes, 'soma'),
+        ...classificarOcorrencias(dadosHistorico.remunerados, 'subtrai'),
+        ...classificarOcorrencias(dadosHistorico.sem_remuneracao, 'subtrai')
+    ];
+
+    if (todasOcorrencias.length === 0) {
+        tbodyOcorrencias.innerHTML = `
+            <tr id="row_empty_ocorrencia">
+                <td colspan="9" class="text-muted text-center py-3">
+                    Nenhum histórico ou ocorrência funcional encontrada. Utilize o painel acima para incluir ocorrências manuais.
+                </td>
+            </tr>`;
+        return;
+    }
+
+    todasOcorrencias.forEach((oc) => {
+        const tr = document.createElement('tr');
+        tr.className = 'row-ocorrencia';
+        tr.dataset.origem = "api";
+        tr.dataset.status = "neutro";
+        tr.dataset.tipo = oc.tipo_operacao;
+        
+        const totalDiasVal = oc.dias_calculados !== undefined ? oc.dias_calculados : (oc.total_dias !== undefined ? oc.total_dias : (oc.dias || 0));
+        tr.dataset.dias = totalDiasVal;
+        tr.dataset.subgrupo = oc.subgrupo || "";
+        tr.dataset.incluirNoDoc = "false";
+
+        const ehAverbacao = oc.tipo_operacao === 'soma';
+        const ehAfastamento = oc.tipo_operacao === 'subtrai';
+
+        let badgesHtml = '<span class="badge bg-secondary text-white ms-1" style="font-size: 0.58rem;"><i class="bi bi-shield-check me-1"></i>RHNet</span>';
+        if (ehAverbacao) {
+            badgesHtml += ' <span class="badge bg-success text-white ms-1" style="font-size: 0.58rem;"><i class="bi bi-plus-circle me-1"></i>Averbação</span>';
+        } else if (ehAfastamento) {
+            badgesHtml += ' <span class="badge bg-danger text-white ms-1" style="font-size: 0.58rem;"><i class="bi bi-dash-circle me-1"></i>Afastamento</span>';
+        }
+
+        const subLabel = oc.subgrupo_label || oc.subgrupo || 'Subgrupo';
+        const dataInicio = oc.inicio || oc.data_inicio || oc.dt_inicio || oc.dtIni || '--------';
+        const dataFim = oc.termino || oc.data_fim || oc.dt_fim || oc.dtFim || '--------';
+        
+        const { anos, meses, dias } = decomporDiasOcorrencia(totalDiasVal);
+        const corDias = ehAverbacao ? 'text-success' : (ehAfastamento ? 'text-danger' : 'text-muted');
+
+        tr.innerHTML = `
+            <td class="text-center align-middle py-1">
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 rounded-pill btn-subgrupo" 
+                        onclick="definirSubGrupo(this)" style="font-size: 0.62rem;">
+                    <i class="bi bi-tag me-1"></i><span class="subgrupo-label">${subLabel}</span>
+                </button>
+            </td>
+            <td class="align-middle fw-semibold py-1">
+                ${oc.tipo || oc.descricao || oc.nome || 'Ocorrência'} 
+                ${badgesHtml}
+            </td>
+            <td class="text-center align-middle py-1">${dataInicio}</td>
+            <td class="text-center align-middle py-1">${dataFim}</td>
+            <td class="text-center align-middle fw-semibold py-1">${anos}</td>
+            <td class="text-center align-middle fw-semibold py-1">${meses}</td>
+            <td class="text-center align-middle fw-bold py-1 ${corDias}">${dias}</td>
+            <td class="text-center align-middle fw-bold py-1 ${corDias}">${totalDiasVal}</td>
+            <td class="text-center align-middle py-1">
+                <div class="btn-group btn-group-xs w-100" role="group">
+                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir" 
+                            onclick="setAcaoOcorrencia(this, 'incluir')" style="font-size: 0.62rem;" title="Incluir no cálculo">
+                        <i class="bi bi-check-circle me-1"></i>Incluir
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir" 
+                            onclick="setAcaoOcorrencia(this, 'excluir')" style="font-size: 0.62rem;" title="Marcar como Excluído">
+                        <i class="bi bi-x-circle me-1"></i>Excluir
+                    </button>
+                </div>
+            </td>
+        `;
+        tbodyOcorrencias.appendChild(tr);
+    });
+
+    if (typeof recalcularTudo === 'function') {
+        recalcularTudo();
+    }
 }
 
 function limparErecalcular() {
@@ -2414,6 +4132,331 @@ function limparErecalcular() {
     recalcularTudo();
 }
 
+function limparTodosOsCampos() {
+    const elArtigoBase = document.getElementById('artigo_base');
+    if (elArtigoBase) elArtigoBase.value = "";
+
+    const elArtigoEspecifico = document.getElementById('artigo_especifico');
+    if (elArtigoEspecifico) {
+        elArtigoEspecifico.innerHTML = '<option value="">Selecione o artigo base primeiro...</option>';
+        elArtigoEspecifico.value = "";
+    }
+
+    const elObservacoes = document.getElementById('observacoes_finais');
+    if (elObservacoes) elObservacoes.value = "";
+
+    const camposTexto = ['res_dias_totais', 'res_abatimentos', 'res_tempo_formatado', 'formacao_total_display', 'formacao_total_10_display', 'formacao_total_5_display'];
+    camposTexto.forEach(id => setTextIfPresent(id, "---"));
+
+    const hiddenInputFormacao = document.getElementById('formacao_total_input');
+    if (hiddenInputFormacao) hiddenInputFormacao.value = "0";
+
+    const tbodyOcorrencias = document.getElementById('tbody_ocorrencias_calculo');
+    if (tbodyOcorrencias) {
+        tbodyOcorrencias.innerHTML = '';
+    }
+
+    listQuinquenios = [];
+    renderizarTabelaQuinquenios();
+
+    const secao4 = document.getElementById('secao_4_fatores');
+    if (secao4) secao4.classList.add('d-none');
+
+    const painelSugestao = document.getElementById('painel_sugestao');
+    if (painelSugestao) painelSugestao.classList.add('d-none');
+}
+
+function mostrarSpinner(mostrar) {
+    const spinner = document.getElementById('loading_spinner');
+    const conteudo = document.getElementById('conteudo_calculo');
+    if (spinner) {
+        spinner.classList.toggle('d-none', !mostrar);
+    }
+    if (conteudo) {
+        conteudo.classList.toggle('opacity-50', mostrar);
+    }
+}
+
+/**
+ * Realiza o cálculo do Valor da Hora Aula e do Valor do Vencimento Proporcional
+ * com base na Carga Horária Base (200h) e na Média Ponderada da Carga Horária.
+ */
+function calcularTudoFinanceiro() {
+    const getVal = (id) => {
+        const el = document.getElementById(id);
+        if (!el) return 0;
+        let val = el.value !== undefined ? el.value : el.innerText;
+        if (!val) return 0;
+        
+        val = val.toString().replace(/[^\d,\.-]/g, '');
+        if (val.includes(',') && val.includes('.')) {
+            val = val.replace(/\./g, '').replace(',', '.');
+        } else if (val.includes(',')) {
+            val = val.replace(',', '.');
+        }
+        return parseFloat(val) || 0;
+    };
+
+    let base200h = getVal('vencimento_base_input') || getVal('fin_vencimento_base_200h');
+
+    let mediaGlobal = getVal('media_carga_horaria');
+    if (mediaGlobal === 0) {
+        mediaGlobal = getVal('ch_mensal') || 200;
+    }
+
+    let horaAula = getVal('valor_hora_aula');
+    if (horaAula <= 0 && base200h > 0) {
+        horaAula = base200h / 200;
+    }
+
+    let vencimentoMensalRaw = horaAula * mediaGlobal;
+    let vencimentoMensal = Math.round((vencimentoMensalRaw + Number.EPSILON) * 100) / 100;
+
+    const inputValorHoraAula = document.getElementById('valor_hora_aula');
+    if (inputValorHoraAula && horaAula > 0) {
+        inputValorHoraAula.value = horaAula.toFixed(4).replace('.', ',');
+    }
+
+    const inputValorVencimentoCalculado = document.getElementById('valor_vencimento_calculado');
+    if (inputValorVencimentoCalculado && vencimentoMensal > 0) {
+        inputValorVencimentoCalculado.value = fmtValorDecimal(vencimentoMensal);
+    }
+}
+
+function preverDatas(idadeAtual, anosContribuicaoAtual, config, dataNasc, dataNom, saldoOcorrencias, diasIdadeSim, totalDiasLiquido, dataSim, isArt20, diasPedagio, artigoBase, evalInfo = null) {
+    const DASHES = "-----------------";
+    const elPrevisao = document.getElementById('previsao_elegibilidade');
+
+    const diasNecessariosCont = evalInfo
+        ? evalInfo.diasNecessariosCont
+        : ((config.cont || 0) * 365) + (isArt20 ? (diasPedagio || 0) : 0);
+    const diasFaltantesCont = Math.max(0, diasNecessariosCont - totalDiasLiquido);
+
+    const idadeReqAnos = config.idade || 0;
+    const idadeReqEfetiva = Math.max(0, idadeReqAnos - (evalInfo?.bonusIdadeArt3 || 0));
+    let dataIdadeReq = new Date(dataNasc.getTime());
+    dataIdadeReq.setFullYear(dataIdadeReq.getFullYear() + idadeReqEfetiva);
+
+    let dataElegibilidade = new Date(dataSim.getTime());
+    dataElegibilidade.setDate(dataElegibilidade.getDate() + diasFaltantesCont);
+    if (idadeReqEfetiva > 0 && dataElegibilidade < dataIdadeReq) {
+        dataElegibilidade = new Date(dataIdadeReq.getTime());
+    }
+
+    const dataElegibilidadeStr = formatarDateParaBR(dataElegibilidade);
+    if (elPrevisao) {
+        elPrevisao.textContent = dataElegibilidadeStr;
+    }
+
+    // Preenchimento das colunas de "Previsão Cumprimento" na Tabela 3 (#f_idade_data, #f_cont_data, #f_ponto_data)
+    if (evalInfo) {
+        // 1. Previsão de Idade
+        if (evalInfo.reqIdade <= 0) {
+            setTextIfPresent('f_idade_data', DASHES);
+        } else if (!evalInfo.travaIngresso.ok) {
+            setTextIfPresent('f_idade_data', 'Inelegível (Ingresso)');
+        } else if (evalInfo.isDireitoAdq) {
+            setTextIfPresent('f_idade_data', evalInfo.idadeOk ? `Cumprido em ${formatarDateParaBR(dataIdadeReq)}` : 'Não atingido até 30/12/2019');
+        } else {
+            setTextIfPresent('f_idade_data', evalInfo.idadeOk ? `Cumprido em ${formatarDateParaBR(dataIdadeReq)}` : formatarDateParaBR(dataIdadeReq));
+        }
+
+        // 2. Previsão de Tempo de Contribuição (incluindo saldo de pedágio no Art. 20 / Art. 2º)
+        if (evalInfo.reqCont <= 0 && evalInfo.minServPub <= 0 && !evalInfo.isArt20 && !evalInfo.isArt2) {
+            setTextIfPresent('f_cont_data', DASHES);
+        } else if (!evalInfo.travaIngresso.ok) {
+            setTextIfPresent('f_cont_data', 'Inelegível (Ingresso)');
+        } else if (evalInfo.isDireitoAdq) {
+            setTextIfPresent('f_cont_data', evalInfo.contOk ? 'Cumprido até 30/12/2019' : 'Não atingido até 30/12/2019');
+        } else {
+            const diasMeta = Math.max(evalInfo.diasNecessariosCont, (evalInfo.minServPub || 0) * 365);
+            const diasRestantes = diasMeta - evalInfo.tempoAvaliacao;
+            const dtCont = new Date(dataSim.getTime());
+            dtCont.setDate(dtCont.getDate() + diasRestantes);
+            setTextIfPresent('f_cont_data', diasRestantes <= 0 ? `Cumprido em ${formatarDateParaBR(dtCont)}` : formatarDateParaBR(dtCont));
+        }
+
+        // 3. Previsão de Pontos (Art. 4º) ou Pedágio (Art. 20 / Art. 2º)
+        if (!evalInfo.travaIngresso.ok && (evalInfo.isArt4 || evalInfo.isArt20 || evalInfo.isArt2)) {
+            setTextIfPresent('f_ponto_data', 'Inelegível (Ingresso)');
+        } else if (evalInfo.isArt4) {
+            const dtPontos = calcularPrevisaoPontosArt4(dataSim, diasIdadeSim, evalInfo.tempoAvaliacao, config.pontosBase, config.pontosMax);
+            if (evalInfo.pontosOk) {
+                setTextIfPresent('f_ponto_data', `Cumprido em ${formatarDateParaBR(dataSim)}`);
+            } else {
+                setTextIfPresent('f_ponto_data', dtPontos ? formatarDateParaBR(dtPontos) : 'Acima do horizonte');
+            }
+        } else if (evalInfo.isArt20) {
+            const totalExigidoPos2019 = Math.max(0, evalInfo.diasFaltavam2019) + evalInfo.diasPedagio;
+            const diasFaltantesPedagio = totalExigidoPos2019 - evalInfo.tempoTotalPos2019;
+            const dtPed = new Date(dataSim.getTime());
+            dtPed.setDate(dtPed.getDate() + diasFaltantesPedagio);
+            setTextIfPresent('f_ponto_data', diasFaltantesPedagio <= 0 ? `Cumprido em ${formatarDateParaBR(dtPed)}` : formatarDateParaBR(dtPed));
+        } else if (evalInfo.isArt2) {
+            setTextIfPresent('f_ponto_data', evalInfo.pedagioOk ? 'Cumprido até 30/12/2019' : 'Não atingido até 30/12/2019');
+        } else {
+            setTextIfPresent('f_ponto_data', DASHES);
+        }
+    }
+
+    return dataElegibilidadeStr;
+}
+
+/**
+ * Calcula a data exata em que o servidor atinge os requisitos de uma regra específica
+ * ou desde quando ele já está apto, respeitando:
+ * - Travas de Data de Ingresso (<= 16/12/1998, <= 31/12/2003, <= 30/12/2019)
+ * - Tempo mínimo de Serviço Público (10/20/25 anos) e Tempo no Cargo (5 anos)
+ * - Art. 2º EC 41/2003 (pedágio 20% até 16/12/1998 + bônus § 4º magistério)
+ * - Art. 4º EC 103/2019 (pontos com virada em 01/01)
+ * - Art. 97 PCD (conversão correta + Inciso IV por idade)
+ */
+function calcularDataElegibilidadeRegra(
+    cfg,
+    dataNasc,
+    dataNom,
+    dataSim,
+    tempoTotalAte2019,
+    isArt20,
+    isArt4,
+    isDireitoAdq,
+    nomeRegra,
+    calcularDiasContribuicaoNaData,
+    dataReforma,
+    opcoes = {}
+) {
+    const diasEmMs = 1000 * 60 * 60 * 24;
+    const dataSimulacao = new Date(dataSim.getTime());
+    dataSimulacao.setHours(12, 0, 0, 0);
+    const meta = opcoes.meta || REQUISITOS_DETALHADOS[normalizarNomeRegra(nomeRegra)] || {};
+    const fnVinculoNaData = opcoes.fnVinculoNaData || calcularDiasContribuicaoNaData;
+    const dataEmenda20 = opcoes.dataEmenda20 || new Date(1998, 11, 16, 12, 0, 0);
+
+    // 1. Trava obrigatória de Data de Ingresso no Serviço Público
+    const travaIngresso = verificarTravaIngresso(dataNom, meta.ingressoLimite || null);
+    if (!travaIngresso.ok) {
+        return {
+            atingiu: false,
+            texto: `Inelegível (Ingresso > ${travaIngresso.limiteBR})`,
+            ocultarNaLista: true,
+            observarServPub: false,
+            observarCarreira: false
+        };
+    }
+
+    const minServPub = meta.minServPub || 0;
+    const minCargo = meta.minCargo || 0;
+    const minCarreira = meta.minCarreira || 0;
+    const isArt2 = !!meta.isArt2 || nomeRegra.startsWith("Art. 2º");
+    const diasNecessariosCont = Math.ceil((cfg.cont || 0) * 365);
+
+    // Pré-cálculo do Art. 2º EC 41/2003 (pedágio de 20% + bônus § 4º sobre o tempo até 16/12/1998)
+    let bonusDias1998Art2 = 0;
+    let pedagio20DiasArt2 = 0;
+    if (isArt2) {
+        const tempoAte1998 = calcularDiasContribuicaoNaData(dataEmenda20);
+        bonusDias1998Art2 = cfg.bonus1998 ? Math.round(tempoAte1998 * cfg.bonus1998) : 0;
+        const tempoEfetivoAte1998 = tempoAte1998 + bonusDias1998Art2;
+        const faltava1998 = Math.max(0, diasNecessariosCont - tempoEfetivoAte1998);
+        pedagio20DiasArt2 = Math.round(faltava1998 * (cfg.pedagio || 0.2));
+    }
+
+    function elegivelNaData(data) {
+        if (isDireitoAdq && data > dataReforma) return false;
+        const diasContribuicaoBase = calcularDiasContribuicaoNaData(data);
+        const diasContribuicao = isArt2 ? (diasContribuicaoBase + bonusDias1998Art2) : diasContribuicaoBase;
+        const diasVinculo = fnVinculoNaData(data);
+
+        // Requisito mínimo de Tempo no Cargo (5 anos) e Tempo de Serviço Público (total mínimo)
+        if (minCargo > 0 && diasVinculo < (minCargo * 365)) return false;
+        if (minServPub > 0 && diasContribuicaoBase < (minServPub * 365)) return false;
+
+        let diasNecessarios = diasNecessariosCont;
+        if (isArt20) {
+            const diasFaltantesNaReforma = Math.max(0, diasNecessariosCont - tempoTotalAte2019);
+            diasNecessarios += Math.ceil(diasFaltantesNaReforma * (cfg.pedagio || 1));
+        } else if (isArt2) {
+            diasNecessarios += pedagio20DiasArt2;
+        }
+
+        if (diasContribuicao < diasNecessarios) return false;
+
+        let idadeNecessaria = cfg.idade || 0;
+        if (isDireitoAdq && nomeRegra.includes("Art. 3º")) {
+            const bonusIdade = Math.max(0, Math.floor(diasContribuicao / 365) - (cfg.cont || 0));
+            idadeNecessaria = Math.max(0, idadeNecessaria - bonusIdade);
+        }
+
+        if (calcularDiferencaAnos(dataNasc, data) < idadeNecessaria) return false;
+
+        if (isArt4 && cfg.pontosBase) {
+            const diasIdade = Math.floor((data - dataNasc) / diasEmMs) + 1;
+            const pontosAtuais = Math.floor((diasIdade + diasContribuicao) / 365);
+            return pontosAtuais >= calcularPontosParaData(data, cfg.pontosBase, cfg.pontosMax);
+        }
+
+        return true;
+    }
+
+    if (isDireitoAdq) {
+        const atingiu = elegivelNaData(dataReforma);
+        const anosVincReforma = Math.floor(fnVinculoNaData(dataReforma) / 365);
+        return {
+            atingiu,
+            texto: atingiu
+                ? "Direito Adquirido (Reforma 2019)"
+                : "Requisitos não preenchidos até 30/12/2019",
+            ocultarNaLista: !atingiu,
+            observarServPub: atingiu && minServPub > 0 && anosVincReforma < minServPub,
+            observarCarreira: atingiu && minCarreira > 0 && anosVincReforma < minCarreira
+        };
+    }
+
+    const dataInicioBusca = new Date(Math.max(dataReforma.getTime(), dataNom.getTime()));
+    dataInicioBusca.setHours(12, 0, 0, 0);
+    const dataLimiteBusca = new Date(Math.max(dataSimulacao.getTime(), dataInicioBusca.getTime()));
+    dataLimiteBusca.setHours(12, 0, 0, 0);
+    dataLimiteBusca.setFullYear(dataLimiteBusca.getFullYear() + 100);
+    const diasBusca = Math.floor((dataLimiteBusca - dataInicioBusca) / diasEmMs);
+
+    if (diasBusca < 0 || !elegivelNaData(dataLimiteBusca)) {
+        return {
+            atingiu: false,
+            texto: "Não alcançável com os requisitos informados",
+            ocultarNaLista: false,
+            observarServPub: false,
+            observarCarreira: false
+        };
+    }
+
+    let inicio = 0;
+    let fim = diasBusca;
+    while (inicio < fim) {
+        const meio = Math.floor((inicio + fim) / 2);
+        const dataTeste = new Date(dataInicioBusca.getTime());
+        dataTeste.setDate(dataTeste.getDate() + meio);
+        if (elegivelNaData(dataTeste)) {
+            fim = meio;
+        } else {
+            inicio = meio + 1;
+        }
+    }
+
+    const dataElegibilidade = new Date(dataInicioBusca.getTime());
+    dataElegibilidade.setDate(dataElegibilidade.getDate() + inicio);
+    const dataStr = formatarDateParaBR(dataElegibilidade);
+    const atingiu = dataElegibilidade <= dataSimulacao;
+    const anosVincNaSim = Math.floor(fnVinculoNaData(dataSimulacao) / 365);
+
+    return {
+        atingiu,
+        texto: atingiu ? `Disponível desde ${dataStr}` : dataStr,
+        ocultarNaLista: false,
+        observarServPub: atingiu && minServPub > 0 && anosVincNaSim < minServPub,
+        observarCarreira: atingiu && minCarreira > 0 && anosVincNaSim < minCarreira
+    };
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const hoje = new Date();
     const dd = String(hoje.getDate()).padStart(2, '0');
@@ -2428,12 +4471,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     const campoSimulacao = document.getElementById('data_simulacao');
-    if (campoSimulacao && !campoSimulacao.value) {
-        campoSimulacao.value = dataHojeISO;
-    }
-
     if (campoSimulacao) {
+        if (!campoSimulacao.value) {
+            campoSimulacao.value = dataHojeISO;
+        }
         campoSimulacao.addEventListener('change', function() {
+            campoSimulacao.dataset.userSelected = 'true';
             buscarHistoricoPorDataSimulacao();
         });
     }
@@ -2445,20 +4488,50 @@ document.addEventListener('DOMContentLoaded', function() {
     const inputCH = document.getElementById('ch_mensal');
     if (inputCH && inputCH.value) {
         const valorLimpo = inputCH.value.replace(',', '.');
-        inputCH.value = fmtDecimal(valorLimpo);
+        if (!isNaN(parseFloat(valorLimpo))) {
+            inputCH.value = fmtDecimal(valorLimpo);
+        }
     }
 
+    atualizarOpcoesArtigoBase();
     limparErecalcular();
 
     const historicoSalvo = {{ historico_json | default('null') | safe }};
 
-    if (historicoSalvo) {
+    if (historicoSalvo && typeof historicoSalvo === 'object') {
         carregarDadosSalvos(historicoSalvo);
     } else {
         requestAnimationFrame(() => recalcularTudo());
         setTimeout(() => recalcularTudo(), 150);
     }
+
+    calcularTudoFinanceiro();
 });
+
+// Registra a página de origem real (ex.: /sistema_de_aposentadoria/aposentadoria com filtros),
+// ignorando retornos internos vindos de /historico_funcional/ ou /calculo_tempo/.
+(function registrarOrigemCalculoTempo() {
+    try {
+        const ref = document.referrer || '';
+        if (ref && ref.startsWith(window.location.origin)) {
+            const pathRef = new URL(ref).pathname || '';
+            if (!pathRef.includes('/calculo_tempo/') && !pathRef.includes('/historico_funcional/')) {
+                sessionStorage.setItem('calculo_tempo_return_url', ref);
+            }
+        }
+    } catch (_) {}
+})();
+
+function navegarComLoading(element, textoLoading = 'Carregando...') {
+    if (!element || element.classList.contains('disabled')) return;
+    element.dataset.origHtml = element.dataset.origHtml || element.innerHTML;
+    element.classList.add('disabled');
+    element.style.pointerEvents = 'none';
+    element.innerHTML = `
+        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.75rem; height: 0.75rem;"></span>
+        <span>${textoLoading}</span>
+    `;
+}
 
 function voltarComLoading(element) {
     if (element.classList.contains('disabled')) return;
@@ -2470,9 +4543,62 @@ function voltarComLoading(element) {
         <span>Voltando...</span>
     `;
 
+    const fallbackUrl = "{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}";
+    let destino = fallbackUrl;
+    try {
+        const salvo = sessionStorage.getItem('calculo_tempo_return_url');
+        if (salvo && salvo.startsWith(window.location.origin)) {
+            const pathSalvo = new URL(salvo).pathname || '';
+            if (!pathSalvo.includes('/calculo_tempo/') && !pathSalvo.includes('/historico_funcional/')) {
+                destino = salvo;
+            }
+        }
+    } catch (_) {}
+
     setTimeout(() => {
-        window.history.back();
+        window.location.href = destino;
     }, 100);
+}
+
+let CACHE_LINK_PROCESSO_SEI_CALCULO = '';
+
+async function abrirProcessoNoSEICalculo(btn) {
+    const nroProcesso = (document.getElementById('processo_val')?.value || "{{ processo | default('') }}" || '').trim();
+    if (!nroProcesso) return;
+
+    if (CACHE_LINK_PROCESSO_SEI_CALCULO) {
+        window.open(CACHE_LINK_PROCESSO_SEI_CALCULO, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width: 0.7rem; height: 0.7rem;"></span><span>Abrindo SEI...</span>`;
+    }
+
+    try {
+        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.get_link_processo_sei') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ processo: nroProcesso })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.status === 'success' && data.link) {
+            CACHE_LINK_PROCESSO_SEI_CALCULO = data.link;
+            window.open(data.link, '_blank', 'noopener,noreferrer');
+        } else {
+            alert(data.message || 'Não foi possível obter o link do processo no SEI.');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Erro de comunicação ao buscar o link do processo no SEI.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
 }
 
 </script>

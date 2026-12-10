@@ -59,7 +59,7 @@ A Consulta, ao gravar, não chama o SEI e altera só a linha aberta.
 
 Sem ranking, o preview não abre. A mensagem fica no modal.
 
-**Visualizar** grava os números válidos do passo 1 (`evento_requerimento`, `evento_ficha_analise` e, na prorrogação, `evento_despacho_concessorio`). Número inválido não grava e o preview não abre. Se algum número mudou, o visto volta para Não. Fechar, Próximo e Voltar não gravam o que foi digitado.
+**Visualizar** grava os números válidos do passo 1 (`evento_requerimento`, `evento_ficha_analise` e, na prorrogação, `evento_despacho_concessorio`). Com `bloco_despacho_concessorio` preenchido, o anterior não substitui essa chave. Número inválido não grava e o preview não abre. Se algum número mudou, o visto volta para Não. Fechar, Próximo e Voltar não gravam o que foi digitado.
 
 **OK** grava quem e quando e abre a próxima linha. Se Certo já está Sim, OK só avança, sem trocar o registro. **Próximo** não grava. Número inválido no Visualizar fica na faixa de dentro. Falha de OK, de abrir ou de montar o preview abre o Erro, sem reload.
 

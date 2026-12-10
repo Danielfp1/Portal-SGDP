@@ -275,9 +275,9 @@ def baixar_planilha_situacao_pagamento_rhnet(mes, ano, driver=None) -> dict:
             driver.maximize_window()
 
             if not realizar_login(driver):
-                if not realizar_login_portal_antigo(driver):
-                    logging.error("Login to RHnet failed.")
-                    return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
+                # if not realizar_login_portal_antigo(driver):
+                logging.error("Login to RHnet failed.")
+                return {"success": False, "message": "Falha no login do RHNet (Expresso)."}
 
             WebDriverWait(driver, 30).until(
                 EC.presence_of_element_located((By.XPATH, '//*[text()="RHNet"]'))

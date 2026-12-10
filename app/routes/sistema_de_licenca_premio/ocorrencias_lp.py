@@ -31,6 +31,7 @@ from app.services.sistema_de_licenca_premio.ocorrencias_lp import (
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.pywebview_utils import abrir_janela_pdf
+from ...services.sistema_de_licenca_premio.bot_ocorrencias_rhnet import portal_atualizar_ocorrencias_individual_service
 
 
 def _normalizar_termo_busca_cpf(query: str | None) -> str | None:
@@ -467,3 +468,20 @@ def portal_executar_bot_salis_individual():
     except Exception as e:
         logging.error("Erro ao executar robô SALIS individual: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": f"Erro ao executar robô SALIS: {str(e)}"}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/portal_executar_bot_rhnet_individual", methods=["POST"])
+@login_requerido()
+def portal_executar_bot_rhnet_individual():
+    if request.method == "POST":
+        request_data = request.get_json()
+        cpf_servidor = request_data.get("cpf_servidor")
+        vinculo_servidor = request_data.get("vinculo_servidor")
+
+        response = portal_atualizar_ocorrencias_individual_service(cpf_servidor=cpf_servidor, vinculo_servidor=vinculo_servidor)
+
+    else:
+        return {"status": "error", "message": "Apenas requisições \"POST\" são permitidas para essa requisição.", "data": ""}, 405
+    if response.get("status") != "success":
+        return response, 500
+    return response, 200

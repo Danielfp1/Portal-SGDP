@@ -305,7 +305,8 @@ def baixar_previsao_progressao():
 def busca_manual():
     try:
         from threading import Thread
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
+        # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
+        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
         conn = pyodbc.connect(connection_string)
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM BuscarAfastamentos WHERE ok IS NULL")
@@ -395,7 +396,8 @@ def tempo_afastamento():
         from flask import current_app
         import pyodbc
         
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+        # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
         conn = pyodbc.connect(connection_string)
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM ResultadoBuscarAfastamentos")
@@ -660,3 +662,23 @@ def run_atualizar_impedidos_process(app):
                 'total': 0,
                 'error': str(e)
             }
+
+@sistema_de_progressao_horizontal_blueprint.route("/atualizar_historico_progressoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def atualizar_historico_progressoes():
+    try:
+        # Faz a chamada para a API
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_progressao_horizontal/atualizar_historico_progressoes")
+        data = response.json()
+        
+        if response.status_code == 200:
+            return jsonify({
+                "success": True,
+                "message": f"Sincronização concluída! {data.get('sucesso', 0)} registros processados."
+            }), 200
+        else:
+            return jsonify({"success": False, "error": data.get('error', 'Erro na API')}), 500
+            
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500

@@ -213,12 +213,9 @@
                             <small class="text-body-secondary">Cada ocorrência nova precisa do PDF. O que for preenchido fica guardado se o modal for fechado.</small>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" id="btnExecutarBotSalisIndividual" class="btn btn-sm btn-primary" onclick="executarBotSalisIndividual(this)" title="Buscar licenças A, B, C e D no SALIS para este servidor/vínculo">
-                                <i class="bi bi-robot me-1"></i>Buscar no SALIS
-                            </button>
-                            <button type="button" class="btn btn-sm btn-success" onclick="addOcorrenciaRow()">
-                                <i class="bi bi-plus-lg me-1"></i>Adicionar Linha
-                            </button>
+                            <button type="button" id="btnExecutarBotSalisIndividual" class="btn btn-sm btn-primary" onclick="executarBotSalisIndividual(this)" title="Buscar licenças A, B, C e D no SALIS para este servidor/vínculo"><i class="bi bi-robot me-1"></i>Buscar no SALIS</button>
+                            <button title="Buscar e atualizar os afastamentos do servidor presentes no RHNet." type="button" class="btn btn-sm btn-primary" onclick="executar_bot_rhnet_individual()">Buscar no RHNet</button>
+                            <button type="button" class="btn btn-sm btn-success" onclick="addOcorrenciaRow()"><i class="bi bi-plus-lg me-1"></i>Adicionar Linha</button>
                         </div>
                     </div>
 

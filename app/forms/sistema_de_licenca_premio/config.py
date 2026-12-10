@@ -1,0 +1,3 @@
+from ...services.sistema_de_licenca_premio.sistema_de_licenca_premio import read_analistas_requerimento_service
+
+STATUS_REQUERIMENTO = [(0, "Não é LP"), (1, "Análise SUPLIC"), (2, "Análise CORSET"), (3, "Consta PAD"), (4, "Análise GEMOS"), (5, "Ficha de análise"), (6, "Análise Final"), (7, "Indeferido"), (8, "Despacho Concessório"), (9, "RH NET"), (10, "Despacho Conclusivo"), (11, "Finalizado"), (12, "Finalizado Indeferido")]

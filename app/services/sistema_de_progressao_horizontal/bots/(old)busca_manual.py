@@ -474,8 +474,8 @@ def result_writer(queue, connection_string):
 
 def buscar_rh_multiprocessamento():
     # Conexão com o banco de dados
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
-
+    # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     # Teste coleta 'data_ultima_progressao' e 'data_analise'
     relatorio = pd.read_excel(
         os.path.expanduser(r'~/Desktop/RelatorioEstendidoPH.xlsx'),

@@ -16,6 +16,9 @@
       const detalheVinculoCre = document.getElementById('detalhe-vinculo-cre');
       const detalheVinculoTempoServico = document.getElementById('detalhe-vinculo-tempo-servico');
       const detalheVinculoDataInicio = document.getElementById('detalhe-vinculo-data-inicio');
+      const detalheVinculoDataExclusao = document.getElementById('detalhe-vinculo-data-exclusao');
+      const linhaExclusaoVinculo = document.getElementById('linha-data-exclusao-vinculo');
+      const checkboxAtivos = document.getElementById('buscar-vinculos-ativos');
       const detalheFuncao = document.getElementById('detalhe-funcao');
       const detalheFuncaoDataInicio = document.getElementById('detalhe-funcao-data-inicio');
       const detalheFuncaoTempo = document.getElementById('detalhe-funcao-tempo');
@@ -42,6 +45,33 @@
 
       function cpfCompleto(valor) {
           return /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(String(valor || '').trim());
+      }
+
+      function corpoBusca(termo) {
+          const corpo = { termo: termo };
+          if (checkboxAtivos) corpo.buscar_ativos = checkboxAtivos.checked;
+          return JSON.stringify(corpo);
+      }
+
+      function textoListaVazia() {
+          if (!checkboxAtivos) return 'Nenhum vínculo encontrado.';
+          if (checkboxAtivos.checked) return 'Nenhum vínculo ativo encontrado.';
+          return 'Nenhum vínculo inativo encontrado.';
+      }
+
+      function textoOpcaoVinculo(vinculo, dataInicio, cargoDesc, numeroVinculo) {
+          if (checkboxAtivos && !checkboxAtivos.checked) {
+              const exclusao = formatarDataIsoParaBr(vinculo.data_exclusao);
+              const fim = exclusao === '-' ? '' : exclusao;
+              return `${dataInicio} a ${fim} - ${cargoDesc} - [${numeroVinculo}]`;
+          }
+          return `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
+      }
+
+      function buscarDeNovoSeCpfCompleto() {
+          const termo = (inputCpf.value || '').trim();
+          if (!cpfCompleto(termo)) return;
+          carregarDadosDoServidor(termo);
       }
 
       function aplicarModoCpf() {
@@ -200,6 +230,8 @@
           if (detalheVinculoCre) detalheVinculoCre.textContent = '-';
           if (detalheVinculoTempoServico) detalheVinculoTempoServico.textContent = '-';
           if (detalheVinculoDataInicio) detalheVinculoDataInicio.textContent = '-';
+          if (detalheVinculoDataExclusao) detalheVinculoDataExclusao.textContent = '-';
+          if (linhaExclusaoVinculo) linhaExclusaoVinculo.hidden = true;
           if (detalheFuncao) detalheFuncao.textContent = '-';
           if (detalheFuncaoDataInicio) detalheFuncaoDataInicio.textContent = '-';
           if (detalheFuncaoTempo) detalheFuncaoTempo.textContent = '-';
@@ -235,6 +267,12 @@
               detalheVinculoTempoServico.textContent = tempoServicoVinculoAteHoje(vinculoSelecionado?.data_inicio);
           }
           if (detalheVinculoDataInicio) detalheVinculoDataInicio.textContent = formatarDataIsoParaBr(vinculoSelecionado?.data_inicio);
+          const exclusaoBr = formatarDataIsoParaBr(vinculoSelecionado?.data_exclusao);
+          const temExclusao = exclusaoBr !== '-';
+          if (detalheVinculoDataExclusao) {
+              detalheVinculoDataExclusao.textContent = temExclusao ? exclusaoBr : '-';
+          }
+          if (linhaExclusaoVinculo) linhaExclusaoVinculo.hidden = !temExclusao;
           if (detalheFuncao) detalheFuncao.textContent = formatarTexto(vinculoSelecionado?.funcao);
           if (detalheFuncaoDataInicio) {
               detalheFuncaoDataInicio.textContent = formatarDataIsoParaBr(vinculoSelecionado?.data_inicio_funcao);
@@ -280,7 +318,7 @@
           if (!vinculos.length) {
               const opt = document.createElement('option');
               opt.value = '';
-              opt.textContent = 'Nenhum vínculo encontrado.';
+              opt.textContent = textoListaVazia();
               selectVinculo.appendChild(opt);
               blocoVinculo.style.display = 'block';
               limparDetalhesServidor();
@@ -297,7 +335,7 @@
               const numeroVinculo = v.vinculo_num;
               const vinculoId = v.vinculo_id;
 
-              opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
+              opt.textContent = textoOpcaoVinculo(v, dataInicio, cargoDesc, numeroVinculo);
               opt.value = numeroVinculo;
               opt.setAttribute('data-data-inicio', dataInicio || '');
               opt.setAttribute('data-vinculo-id', vinculoId || '');
@@ -322,7 +360,7 @@
               headers: {
                   'Content-Type': 'application/json'
               },
-              body: JSON.stringify({ termo: termo })
+              body: corpoBusca(termo)
           })
           .then(response => response.json().then(data => ({ ok: response.ok, data })))
           .then(({ ok, data }) => {
@@ -459,7 +497,7 @@
               headers: {
                   'Content-Type': 'application/json'
               },
-              body: JSON.stringify({ termo: termo })
+              body: corpoBusca(termo)
           })
           .then(response => response.json().then(data => ({ ok: response.ok, data })))
           .then(({ ok, data }) => {
@@ -497,5 +535,16 @@
           blocoVinculo.style.display = 'none';
           selectVinculo.dispatchEvent(new Event('change', { bubbles: true }));
       });
+
+      if (checkboxAtivos) {
+          checkboxAtivos.addEventListener('change', buscarDeNovoSeCpfCompleto);
+          const modalDaBusca = checkboxAtivos.closest('.modal');
+          if (modalDaBusca) {
+              modalDaBusca.addEventListener('shown.bs.modal', function() {
+                  checkboxAtivos.checked = true;
+                  buscarDeNovoSeCpfCompleto();
+              });
+          }
+      }
   })();
 </script>

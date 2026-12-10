@@ -1192,4 +1192,39 @@ function resetarModalGevan() {
 
 }
 
+async function executar_bot_rhnet_individual() {
+    try {
+        travarPagina();
+
+        const credenciais_expresso = await getCredentials("Expresso");
+        if (credenciais_expresso != true) {
+            return;
+        }
+
+        const cpf_servidor = document.getElementById("display_cpf_interessado").textContent.trim();
+        const vinculo_servidor = document.getElementById("display_vinculo_interessado").textContent.replace("Vínculo", "").trim();
+        const request = await fetch("{{ url_for('sistema_de_licenca_premio.portal_executar_bot_rhnet_individual') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                cpf_servidor: cpf_servidor,
+                vinculo_servidor: vinculo_servidor
+            })
+        });
+
+        const response = await request.json();
+        if (response.status === 'success' || response.status === 'warning') {
+            modalAviso("success", "Sucesso", response.message || "Dados do banco de dados atualizados com sucesso!");
+            return;
+        }
+        else {
+            modalAviso("error", "Erro", response.message || "Não foi possível executar o bot, de afastamentos, individual do RHNet.");
+            return;
+        }
+    }
+    finally {
+        destravarPagina();
+    }
+}
+
 </script>

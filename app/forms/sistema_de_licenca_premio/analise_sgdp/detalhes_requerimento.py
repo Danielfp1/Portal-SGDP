@@ -2,7 +2,7 @@ from flask_wtf import FlaskForm
 from wtforms import FormField, validators, IntegerField, DateField, StringField, SelectField, BooleanField, FieldList, HiddenField
 from wtforms.validators import ValidationError
 
-from .blocos_assinaturas import BLOCOS_ASSINATURAS, BLOCOS_VALIDOS
+from .blocos_assinaturas import BLOCOS_ORIGEM, BLOCOS_ASSINATURAS, BLOCOS_VALIDOS
 
 class Quinquenios(FlaskForm):
     class Meta:
@@ -173,7 +173,7 @@ class Detalhes_requerimento(FlaskForm):
     )
     blocos_assinaturas = SelectField(
         label="Bloco de assinatura",
-        choices=BLOCOS_ASSINATURAS,
+        choices=BLOCOS_ORIGEM+[bloco for bloco in BLOCOS_ASSINATURAS if bloco[0] != 0],
         validators=[
             validators.input_required()
         ]

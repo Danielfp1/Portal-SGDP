@@ -86,6 +86,16 @@ if __name__ == "__main__":
             logging.info("Corrija as configurações de desenvolvimento e tente novamente.")
             sys.exit(1)
 
+        logging.info("Verificando e atualizando dependências via requirements.txt...")
+        if not os.path.exists("requirements.txt"):
+            logging.error("Arquivo requirements.txt não encontrado.")
+            sys.exit(1)
+
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-r", "requirements.txt"],
+            check=True
+        )
+
         logging.info("Executando o PyInstaller...")
         pyinstaller_cmd = [
             "pyinstaller",

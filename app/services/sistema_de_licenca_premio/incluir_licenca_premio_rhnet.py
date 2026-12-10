@@ -12,7 +12,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 # Importando os utilitários baseados no seu lancar_rhnet.py
 from app.utils.rhnet_utils import acessar_rhnet
-from app.utils.expresso_utils import realizar_login_portal_antigo_with_credentials
+from app.utils.expresso_utils import realizar_login_portal_antigo_with_credentials, realizar_login_with_credentials
 from app.utils.selenium_utils import *
 
 from app.utils.log_utils import registrar_log
@@ -27,7 +27,7 @@ def incluir_licenca_premio_rhnet(data):
             quantidade_processos_sucesso = 0
             
             # Login no Expresso e acesso ao RHNet
-            realizar_login_portal_antigo_with_credentials(
+            realizar_login_with_credentials(
                 driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso")
             )
             acessar_rhnet(driver, "Portal")

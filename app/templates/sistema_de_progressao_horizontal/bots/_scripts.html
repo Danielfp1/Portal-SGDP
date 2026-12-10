@@ -103,6 +103,16 @@ function executeBot(btn, event) {
             return;
         }
 
+        // =========================================================
+        // NOVO CÓDIGO: Lida com rotas síncronas que já retornam prontas
+        // =========================================================
+        if (data.success) {
+            updateStatus(data.message || 'Finalizado com sucesso.', 'success');
+            finishExecution();
+            return;
+        }
+        // =========================================================
+
         updateStatus(data.message || 'Processando...', 'info');
         pollTimer = setInterval(pollStatus, 1000);
         pollStatus();

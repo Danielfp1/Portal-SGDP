@@ -189,6 +189,9 @@ document.addEventListener('DOMContentLoaded', function() {
             aposentadoriaCell.innerHTML = originalAposContent;
         }
     };
+
+    // Editor da apostila retificada: atalhos, colar, seleção e links
+    iniciarEditorApostila();
 });
 
 /**
@@ -239,6 +242,10 @@ function abrirModalDuplo() {
             if (resp.ok) {
                 meuModal.hide();
                 resolve(true);
+            } else {
+                // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                const erro = await resp.json().catch(() => ({}));
+                alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
             }
         };
     });
@@ -249,7 +256,14 @@ function abrirModalDuplo() {
  */
 async function carregarParametrosSuapDoBanco() {
     try {
-        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.parametros_assinatura_suap') }}");
+        const url = `{{ url_for('sistema_de_cadastro_de_processos.parametros_assinatura_suap') }}?t=${Date.now()}`;
+        const resp = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache'
+            }
+        });
         const resJson = await resp.json();
         if (resp.ok && resJson.status === 'success' && resJson.parametros) {
             window.PARAMETROS_SUAP_DB = resJson.parametros;
@@ -263,10 +277,6 @@ async function carregarParametrosSuapDoBanco() {
             nome: dbParams.nomeSGDP || "",
             cargo: dbParams.cargoSGDP || ""
         },
-        gevan: {
-            nome: dbParams.nomeGEVAN || "",
-            cargo: dbParams.cargoGEVAN || ""
-        },
         blocos: {
             interno: dbParams.blocoInterno || "",
             apostila: dbParams.blocoApostila || "",
@@ -276,18 +286,16 @@ async function carregarParametrosSuapDoBanco() {
 }
 
 /**
- * Salva as alterações no banco de dados (ParametroSistema) e atualiza o cache local da página
+ * Salva as alterações no banco de dados (ParametroSistema) e atualiza o cache local da página.
+ * Devolve true se salvou; se não, mostra o motivo num alert e devolve false
  */
 async function salvarNovosPadroes(dados) {
+    let motivo = "Não foi possível salvar as configurações.";
     try {
         const payload = {};
         if (dados.sgdp) {
             if (dados.sgdp.nome !== undefined) payload.nomeSGDP = dados.sgdp.nome;
             if (dados.sgdp.cargo !== undefined) payload.cargoSGDP = dados.sgdp.cargo;
-        }
-        if (dados.gevan) {
-            if (dados.gevan.nome !== undefined) payload.nomeGEVAN = dados.gevan.nome;
-            if (dados.gevan.cargo !== undefined) payload.cargoGEVAN = dados.gevan.cargo;
         }
         if (dados.blocos) {
             if (dados.blocos.interno !== undefined) payload.blocoInterno = dados.blocos.interno;
@@ -304,9 +312,11 @@ async function salvarNovosPadroes(dados) {
             window.PARAMETROS_SUAP_DB = resJson.parametros;
             return true;
         }
+        if (resJson.message) motivo = `${motivo} ${resJson.message}`;
     } catch (e) {
         console.error("Erro ao salvar parâmetros no banco:", e);
     }
+    alert(motivo);
     return false;
 }
 
@@ -323,8 +333,6 @@ function abrirModalAssinatura() {
 
         document.getElementById('nomeSGDP').value = config.sgdp.nome;
         document.getElementById('cargoSGDP').value = config.sgdp.cargo;
-        document.getElementById('nomeGEVAN').value = config.gevan.nome;
-        document.getElementById('cargoGEVAN').value = config.gevan.cargo;
         
         // Preenche os campos de blocos
         document.getElementById('blocoInterno').value = config.blocos.interno;
@@ -342,10 +350,6 @@ function abrirModalAssinatura() {
                     nome: document.getElementById('nomeSGDP').value,
                     cargo: document.getElementById('cargoSGDP').value
                 },
-                gevan: {
-                    nome: document.getElementById('nomeGEVAN').value,
-                    cargo: document.getElementById('cargoGEVAN').value
-                },
                 blocos: {
                     interno: document.getElementById('blocoInterno').value,
                     apostila: blocoApostilaVal,
@@ -357,7 +361,8 @@ function abrirModalAssinatura() {
         // AÇÃO: APENAS SALVAR
         document.getElementById('btnApenasSalvar').onclick = async () => {
             const dados = capturarDados();
-            await salvarNovosPadroes(dados);
+            // Se não salvou, o motivo já apareceu e o modal continua aberto
+            if (!await salvarNovosPadroes(dados)) return;
 
             modalAviso('success', 'Sucesso', 'Configurações salvas no banco de dados!');
             meuModal.hide();
@@ -368,7 +373,7 @@ function abrirModalAssinatura() {
         document.getElementById('btnConfirmarAssinatura').onclick = async () => {
             const dados = capturarDados();
             
-            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.gevan.nome || !dados.gevan.cargo || !dados.blocos.interno || !dados.blocos.apostila) {
+            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.blocos.interno || !dados.blocos.apostila) {
                 alert("Por favor, preencha todos os campos.");
                 return;
             }
@@ -382,7 +387,9 @@ function abrirModalAssinatura() {
 }
 
 // FUNÇÃO DE AUTOMAÇÃO ATUALIZADA (Individual com auto-recuperação de login)
-async function executarAutomacao(botao, rota, nomeAutomacao) {
+// `extras` vai junto no corpo do POST (a apostila editada do retificado). Com `assinaturas` já escolhidas
+// (o retificado pede antes do editor), o modal de Assinatura não abre de novo. Devolve true se o processo foi concluído
+async function executarAutomacao(botao, rota, nomeAutomacao, extras = {}, assinaturas = null) {
     const processo = botao.getAttribute('data-processo');
     const cpf = botao.dataset.cpf;
     const vinculo = botao.dataset.vinculo;
@@ -390,13 +397,14 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
 
     // 1. Verifica/Abre Modal de Login Duplo apenas uma vez
     let loginOk = await abrirModalDuplo();
-    if (!loginOk) return;
+    if (!loginOk) return false;
 
     // 2. Abre Modal de Assinatura
-    const dadosAssinatura = await abrirModalAssinatura();
-    if (!dadosAssinatura) return;
+    const dadosAssinatura = assinaturas || await abrirModalAssinatura();
+    if (!dadosAssinatura) return false;
 
     let processando = true;
+    let concluido = false;
 
     while (processando) {
         // 3. Inicia a automação
@@ -408,11 +416,12 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
             const response = await fetch(rota, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
+                body: JSON.stringify({
                     processo: processo,
                     cpf: cpf,
                     vinculo: vinculo,
-                    assinaturas: dadosAssinatura 
+                    assinaturas: dadosAssinatura,
+                    ...extras
                 })
             });
 
@@ -429,6 +438,7 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
                 } else {
                     modalAviso('success', 'Sucesso', `${nomeAutomacao} concluído!`);
                 }
+                concluido = true;
                 processando = false; // Exit loop
             } else {
                 // VERIFICA SE FALHOU POR LOGIN
@@ -471,7 +481,9 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
                                     meuModal.hide();
                                     resolve(true); 
                                 } else {
-                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                    // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                                    const erro = await resp.json().catch(() => ({}));
+                                    alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
                                 }
                             };
                         });
@@ -497,6 +509,7 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
             processando = false; // Exit loop
         }
     }
+    return concluido;
 }
 
 /**
@@ -532,20 +545,23 @@ function updateSelectedCount() {
 }
 
 /**
- * Mostra o resumo do lote e, se algum processo falhou ou ficou com passo pendente no SEI, o motivo de cada um
+ * Mostra o resumo do lote e, se algum processo falhou ou ficou com passo pendente no SEI, o motivo de cada um.
+ * Recebe os resultados de todos os envios do lote (antes e depois de um novo login)
  */
-function mostrarResultadoLote(titulo, data) {
-    const falhas = data.results.filter(r => !r.success || r.aviso);
+function mostrarResultadoLote(titulo, results) {
+    const falhas = results.filter(r => !r.success || r.aviso);
+    const naoConcluidos = results.filter(r => !r.success).length;
+    const resumo = `Lote de ${results.length} processos processado: ${results.length - naoConcluidos} concluído(s) e ${naoConcluidos} com falha.`;
 
     if (falhas.length === 0) {
-        modalAviso('success', titulo, data.message);
+        modalAviso('success', titulo, resumo);
         setTimeout(() => window.location.reload(), 2000);
         return;
     }
 
     // O "<" é trocado para que a mensagem de erro do Selenium apareça como texto
     const motivos = falhas.map(r => `<b>${r.processo}</b>: ${r.message.replace(/</g, '&lt;')}`).join('<br>');
-    modalAviso('warning', titulo, `${data.message}<br><br>${motivos}`);
+    modalAviso('warning', titulo, `${resumo}<br><br>${motivos}`);
 
     // Recarrega só quando o usuário fechar o aviso, para dar tempo de ler os motivos
     document.getElementById('modalAviso').addEventListener('hidden.bs.modal', () => window.location.reload(), { once: true });
@@ -589,6 +605,8 @@ async function executarAutomacaoLote() {
 
     // Variável para controlar o loop de tentativas
     let processando = true;
+    // Resultados dos envios que pararam no login, para o resumo final mostrar o lote inteiro
+    let resultados = [];
 
     while (processando) {
         travarPagina();
@@ -601,16 +619,22 @@ async function executarAutomacaoLote() {
             });
 
             const data = await response.json();
-            
+
             if (data.status === 'success') {
                 destravarPagina();
-                mostrarResultadoLote('Lote Finalizado', data);
+                mostrarResultadoLote('Lote Finalizado', resultados.concat(data.results));
                 processando = false; // Sai do loop
-            } 
+            }
             else {
                 // VERIFICA SE O LOTE FOI ABORTADO POR FALHA DE LOGIN
                 if (data.message && data.message.includes("LOGIN_FAILED")) {
-                    
+
+                    // O lote parou no login: guarda o que já foi feito e, no novo envio, manda só os processos que faltam
+                    if (data.restantes) {
+                        resultados = resultados.concat(data.results || []);
+                        payload = { mode: 'selected', processos: data.restantes, assinaturas: payload.assinaturas };
+                    }
+
                     destravarPagina(); // Libera a tela escura do carregamento
                     
                     // Pequena pausa para garantir que o DOM limpou os backdrops
@@ -659,15 +683,21 @@ async function executarAutomacaoLote() {
                                     meuModal.hide();
                                     resolve(true); // O usuário logou! O loop vai rodar de novo.
                                 } else {
-                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                    // As senhas não são testadas ao salvar: o erro aqui é de gravação
+                                    const erro = await resp.json().catch(() => ({}));
+                                    alert(erro.message || "Não foi possível salvar as senhas do SEI e do Expresso.");
                                 }
                             };
                         });
                         
-                        // Se o usuário fechar o modal de login sem logar, cancela o lote.
+                        // Se o usuário fechar o modal de login sem logar, cancela o lote (e mostra o que já tinha sido feito)
                         if (!novoLoginSucesso) {
                             processando = false;
-                            modalAviso('warning', 'Lote Cancelado', 'Execução em lote interrompida pelo usuário.');
+                            if (resultados.length > 0) {
+                                mostrarResultadoLote('Lote Cancelado', resultados);
+                            } else {
+                                modalAviso('warning', 'Lote Cancelado', 'Execução em lote interrompida pelo usuário.');
+                            }
                         }
                         // Se logou com sucesso (novoLoginSucesso == true), o while(processando) vai 
                         // rodar novamente na próxima linha e refazer o fetch automaticamente!
@@ -709,7 +739,11 @@ async function concluirProcessoLote() {
 
         const data = await response.json();
 
-        if (data.status === 'success') {
+        if (data.status === 'success' && data.aviso) {
+            // Alguma apostila ficou no bloco: recarrega só quando o usuário fechar o aviso, para dar tempo de anotar
+            modalAviso('warning', 'Concluído com pendências', data.message);
+            document.getElementById('modalAviso').addEventListener('hidden.bs.modal', () => window.location.reload(), { once: true });
+        } else if (data.status === 'success') {
             modalAviso('success', 'Concluído', data.message);
             setTimeout(() => window.location.reload(), 2000);
         } else {
@@ -748,10 +782,9 @@ function abrirModalConcluirProcesso() {
                 return;
             }
 
-            await salvarNovosPadroes({
-                blocos: { apostila: blocoApostila }
-            });
-            
+            // Se não salvou, o motivo já apareceu e o modal continua aberto
+            if (!await salvarNovosPadroes({ blocos: { apostila: blocoApostila } })) return;
+
             modalAviso('success', 'Sucesso', 'Bloco salvo no banco de dados!');
             meuModal.hide();
             resolve(null);
@@ -778,129 +811,862 @@ function abrirModalConcluirProcesso() {
     });
 }
 
+/* =================================================================================================
+ *  APOSTILA RETIFICADA: editor da apostila e referências do SEI
+ *  O botão retificado da linha abre o editor; o texto editado vai para a automação junto com o processo
+ * ================================================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Estado
+ * ------------------------------------------------------------------------- */
+
+const ROTAS_APOSTILA = {
+    automacao: "{{ url_for('sistema_de_cadastro_de_processos.automacao_apostilamento_retificado') }}",
+    modelo: "{{ url_for('sistema_de_cadastro_de_processos.modelo_apostila_retificada_suap') }}",
+    referencia: "{{ url_for('sistema_de_cadastro_de_processos.referencia_sei_suap') }}",
+    documentos: "{{ url_for('sistema_de_cadastro_de_processos.documentos_processo_sei_suap') }}"
+};
+
+// Seções do editor que vão para o SEI: a chave é a que a rota espera, o valor é o id do editor
+const SECOES_EDITOR_APOSTILA = { corpo: 'apostilaCorpo', data: 'apostilaData', rodape: 'apostilaRodape' };
+
+// Referências já consultadas no SEI, por nº: citar o mesmo número de novo não faz requisição
+const cacheReferenciasSei = new Map();
+
+// Documentos de cada processo (a Promise da consulta), buscados só quando o usuário abre a lista
+const cacheDocumentosProcessoSei = new Map();
+
+// Texto editado de cada processo ({ secoes, assinante }): se a automação falhar ou o usuário cancelar, o editor reabre com ele
+const rascunhosApostila = new Map();
+
+// Modal aberto: processo, assinante, seções do modelo, última seleção dentro de um editor e a lista de documentos carregada
+const editorApostila = { processo: null, assinante: null, modelo: null, selecao: null, documentos: [] };
+
+// Desfazer e refazer do editor. O histórico é próprio porque o do navegador não vê o que o script muda no texto
+// (o link do SEI, o campo pendente preenchido, o "Restaurar modelo") e se perde depois dessas mudanças
+const historicoApostila = { desfazer: [], refazer: [], grupo: null };
+const LIMITE_HISTORICO_APOSTILA = 100;
+
+// Digitação seguida no mesmo editor vira um passo só do desfazer, até uma pausa deste tamanho
+const PAUSA_DIGITACAO_APOSTILA_MS = 1000;
+
+/* ---------------------------------------------------------------------------
+ *  UI: modal do editor
+ * ------------------------------------------------------------------------- */
+
 /**
- * EXECUÇÃO EM LOTE - RETIFICADOS (Com sistema de auto-recuperação de credenciais)
+ * Botão retificado da linha: pede a Assinatura, abre o editor da apostila com o assinante escolhido e, se o
+ * usuário continuar, roda a automação com o texto editado (o modal de Assinatura não abre de novo)
  */
-async function executarAutomacaoRetificadosLote() {
-    const selecionados = document.querySelectorAll('.row-checkbox:checked');
-    let payload = {};
-
-    // 1. Abre os modais de configuração APENAS UMA VEZ
-    let loginOk = await abrirModalDuplo();
-    if (!loginOk) return;
-
+async function executarAutomacaoRetificada(botao) {
+    // O editor só abre depois que o modal de Assinatura termina de fechar, para os dois não se cruzarem na animação
+    const assinaturaFechada = aguardarModalFechado('modalAssinatura');
     const dadosAssinatura = await abrirModalAssinatura();
     if (!dadosAssinatura) return;
+    await assinaturaFechada;
 
-    // 2. Define o Payload: Selecionados ou Todos (via Filtros)
-    if (selecionados.length > 0) {
-        const processos = Array.from(selecionados).map(cb => ({
-            processo: cb.dataset.processo,
-            cpf: cb.dataset.cpf,
-            vinculo: cb.dataset.vinculo
-        }));
-        payload = { mode: 'selected', processos: processos, assinaturas: dadosAssinatura };
-    } else {
-        const urlParams = new URLSearchParams(window.location.search);
-        payload = { 
-            mode: 'all', 
-            filters: {
-                query: urlParams.get('query'),
-                status: urlParams.getAll('status'),
-                mes: urlParams.get('mes'),
-                ano: urlParams.get('ano')
-            },
-            assinaturas: dadosAssinatura 
-        };
+    const escolha = await abrirModalApostilaRetificada(botao, dadosAssinatura.sgdp);
+    if (!escolha) return;
+
+    const concluido = await executarAutomacao(botao, ROTAS_APOSTILA.automacao, 'Apostilamento Retificado', { apostila: escolha.apostila }, dadosAssinatura);
+    if (concluido) rascunhosApostila.delete(botao.dataset.processo);
+}
+
+/**
+ * Abre o editor com o modelo preenchido (o rodapé com o `assinante` do modal de Assinatura), ou com o rascunho do
+ * processo. Resolve { apostila } ao continuar (apostila null quando ela já está no SEI e não será gerada) ou null
+ * se o usuário cancelar
+ */
+async function abrirModalApostilaRetificada(botao, assinante) {
+    const dados = {
+        processo: botao.dataset.processo,
+        cpf: botao.dataset.cpf,
+        vinculo: botao.dataset.vinculo,
+        nome: botao.dataset.nome,
+        nome_sgdp: assinante.nome,
+        cargo_sgdp: assinante.cargo
+    };
+
+    travarPagina();
+    const resultado = await buscarModeloApostilaRetificada(dados);
+    destravarPagina();
+
+    if (resultado.erro) {
+        modalAviso('error', 'Apostila retificada', resultado.erro);
+        return null;
     }
 
-    // Variável para controlar o loop de tentativas (O Segredo está aqui)
-    let processando = true;
+    const existente = Boolean(resultado.apostila_existente);
+    const chaveAssinante = `${assinante.nome}\n${assinante.cargo}`;
+    const salvo = existente ? null : rascunhosApostila.get(dados.processo);
 
-    while (processando) {
-        travarPagina();
+    // Rascunho de outro assinante: o texto editado fica e o rodapé passa a ser o do assinante escolhido agora
+    let rascunho = null;
+    if (salvo) {
+        rascunho = salvo.assinante === chaveAssinante ? salvo.secoes : { ...salvo.secoes, rodape: resultado.secoes.rodape };
+    }
 
-        try {
-            // Rota executar_automacao_apostilamentos_retificados_lote_suap
-            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamentos_retificados_lote_suap') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+    editorApostila.processo = dados.processo;
+    editorApostila.assinante = chaveAssinante;
+    editorApostila.modelo = resultado.secoes;
+    editorApostila.selecao = null;
+    editorApostila.documentos = [];
 
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                destravarPagina();
-                mostrarResultadoLote('Lote Retificado Finalizado', data);
-                processando = false; // Sucesso, sai do loop!
+    document.getElementById('apostilaProcesso').textContent = `Processo ${dados.processo}`;
+    document.getElementById('apostilaCabecalho').innerHTML = resultado.secoes.cabecalho || '';
+    preencherEditoresApostila(rascunho || resultado.secoes);
+    limparHistoricoApostila();
+    definirApostilaEditavel(!existente);
+    document.getElementById('apostilaAvisoExistente').classList.toggle('d-none', !existente);
+    document.getElementById('apostilaAvisoRascunho').classList.toggle('d-none', !rascunho);
+    mostrarMensagemApostila('');
+    fecharPainelReferencia(false);
+
+    const modalEl = document.getElementById('modalApostilaRetificada');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    return new Promise((resolve) => {
+        let escolha = null;
+
+        // Resolve só depois de fechar, para o modal seguinte (login ou assinatura) não abrir durante a animação
+        modalEl.addEventListener('hidden.bs.modal', () => {
+            if (!existente) guardarRascunhoApostila();
+            resolve(escolha);
+        }, { once: true });
+
+        document.getElementById('btnApostilaContinuar').onclick = () => {
+            if (existente) {
+                escolha = { apostila: null };
             } else {
-                // VERIFICA SE O LOTE FOI ABORTADO POR FALHA DE LOGIN
-                if (data.message && data.message.includes("LOGIN_FAILED")) {
-                    
-                    destravarPagina(); // Libera a tela escura
-                    
-                    // Pequena pausa para garantir que o DOM limpou os backdrops
-                    await new Promise(r => setTimeout(r, 400));
-                    
-                    const modalEl = document.getElementById('modalLoginDuplo');
-                    
-                    if (modalEl) {
-                        alert("Sessão expirou ou credencial incorreta. Por favor, faça login novamente para continuar o lote de retificados de onde parou.");
-                        
-                        const meuModal = new bootstrap.Modal(modalEl);
-                        meuModal.show();
-                        
-                        // Espera o usuário preencher e clicar em "Acessar Sistemas"
-                        const novoLoginSucesso = await new Promise((resolve) => {
-                            modalEl.addEventListener('hidden.bs.modal', () => resolve(false), { once: true });
-                            
-                            window.salvarCredenciaisDuplas = async () => {
-                                const creds = {
-                                    sei_user: document.getElementById('duploSEIUsuario').value,
-                                    sei_pass: document.getElementById('duploSEISenha').value,
-                                    exp_user: document.getElementById('duploExpressoUsuario').value,
-                                    exp_pass: document.getElementById('duploExpressoSenha').value
-                                };
-
-                                if (!creds.sei_user || !creds.sei_pass || !creds.exp_user || !creds.exp_pass) {
-                                    alert("Preencha todos os campos."); return;
-                                }
-
-                                const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.set_login_duplo') }}", {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(creds)
-                                });
-
-                                if (resp.ok) {
-                                    meuModal.hide();
-                                    resolve(true); // Logou com sucesso!
-                                } else {
-                                    alert("Credenciais ainda inválidas. Tente novamente.");
-                                }
-                            };
-                        });
-                        
-                        if (!novoLoginSucesso) {
-                            processando = false;
-                            modalAviso('warning', 'Lote Cancelado', 'Execução do lote de retificados interrompida pelo usuário.');
-                        }
-                        // Se 'novoLoginSucesso' for true, o loop 'while' recomeça e a automação tenta novamente!
-                    }
-                } else {
-                    // Outro erro genérico
-                    destravarPagina();
-                    modalAviso('error', 'Erro no Lote Retificado', data.message);
-                    processando = false;
+                const problema = conferirApostilaParaEnvio();
+                if (problema) {
+                    mostrarMensagemApostila(problema);
+                    return;
                 }
+                escolha = { apostila: exportarApostila() };
             }
-        } catch (error) {
-            destravarPagina();
-            modalAviso('error', 'Erro', 'Erro de comunicação ao executar o lote de retificados.');
-            processando = false;
+            modal.hide();
+        };
+
+        modal.show();
+    });
+}
+
+/**
+ * Põe as seções nos três editores (o cabeçalho é prévia e é preenchido à parte)
+ */
+function preencherEditoresApostila(secoes) {
+    Object.entries(SECOES_EDITOR_APOSTILA).forEach(([chave, id]) => {
+        document.getElementById(id).innerHTML = secoes[chave] || '';
+    });
+}
+
+/**
+ * Com a apostila já no SEI, o texto fica só para leitura e o botão diz que ela não será gerada
+ */
+function definirApostilaEditavel(editavel) {
+    Object.values(SECOES_EDITOR_APOSTILA).forEach(id => {
+        document.getElementById(id).setAttribute('contenteditable', editavel ? 'true' : 'false');
+    });
+    document.querySelectorAll('#apostilaBarra button').forEach(botao => { botao.disabled = !editavel; });
+    document.getElementById('btnApostilaContinuarTexto').textContent = editavel ? 'Continuar' : 'Continuar sem gerar a apostila';
+}
+
+/**
+ * Mensagem de erro do editor, acima da folha; texto vazio esconde
+ */
+function mostrarMensagemApostila(texto) {
+    const mensagem = document.getElementById('apostilaMensagem');
+    mensagem.textContent = texto;
+    mensagem.classList.toggle('d-none', !texto);
+}
+
+/**
+ * "Restaurar modelo": descarta as edições e o rascunho do processo (o Ctrl+Z traz as edições de volta)
+ */
+function restaurarModeloApostila() {
+    if (!confirm('Desfazer as edições e voltar ao texto do modelo?')) return;
+
+    registrarPassoApostila(Object.values(SECOES_EDITOR_APOSTILA));
+    preencherEditoresApostila(editorApostila.modelo);
+    rascunhosApostila.delete(editorApostila.processo);
+    document.getElementById('apostilaAvisoRascunho').classList.add('d-none');
+    mostrarMensagemApostila('');
+}
+
+/* ---------------------------------------------------------------------------
+ *  UI: desfazer e refazer (histórico próprio do editor)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Guarda o estado dos editores `ids` antes de uma mudança. Com `tipo` (digitar ou apagar), a sequência do mesmo
+ * tipo no mesmo editor, sem pausa, fica num passo só
+ */
+function registrarPassoApostila(ids, tipo = null) {
+    const agora = Date.now();
+    const grupo = historicoApostila.grupo;
+    if (tipo && grupo && grupo.tipo === tipo && grupo.id === ids[0] && agora - grupo.quando < PAUSA_DIGITACAO_APOSTILA_MS) {
+        grupo.quando = agora;
+        return;
+    }
+
+    historicoApostila.desfazer.push(fotografarApostila(ids));
+    if (historicoApostila.desfazer.length > LIMITE_HISTORICO_APOSTILA) historicoApostila.desfazer.shift();
+    historicoApostila.refazer = [];
+    historicoApostila.grupo = tipo ? { tipo, id: ids[0], quando: agora } : null;
+}
+
+function desfazerApostila() {
+    trocarPassoApostila(historicoApostila.desfazer, historicoApostila.refazer);
+}
+
+function refazerApostila() {
+    trocarPassoApostila(historicoApostila.refazer, historicoApostila.desfazer);
+}
+
+/**
+ * Volta os editores ao passo do topo de `origem` e guarda em `destino` como eles estavam
+ */
+function trocarPassoApostila(origem, destino) {
+    historicoApostila.grupo = null;
+    const passo = origem.pop();
+    if (!passo) return;
+
+    destino.push(fotografarApostila(passo.secoes.map(secao => secao.id)));
+    passo.secoes.forEach(secao => { document.getElementById(secao.id).innerHTML = secao.html; });
+    posicionarCursorApostila(passo.cursor, passo.secoes[0].id);
+}
+
+/**
+ * Histórico vazio, ao abrir o editor de um processo
+ */
+function limparHistoricoApostila() {
+    historicoApostila.desfazer = [];
+    historicoApostila.refazer = [];
+    historicoApostila.grupo = null;
+}
+
+/* ---------------------------------------------------------------------------
+ *  UI: referência do SEI (painel, lista de documentos e inserção no texto)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Abre o painel de referência. Um nº selecionado no texto já vem no campo e é trocado pelo link ao inserir
+ */
+function abrirPainelReferencia() {
+    if (document.getElementById('btnApostilaReferencia').disabled) return;
+
+    const selecionado = editorApostila.selecao ? editorApostila.selecao.toString().trim() : '';
+    const campo = document.getElementById('apostilaReferenciaProtocolo');
+    campo.value = /^[\d.\-\/\s]+$/.test(selecionado) ? selecionado : '';
+
+    document.getElementById('apostilaPainelReferencia').classList.remove('d-none');
+    mostrarMensagemReferencia('');
+    campo.focus();
+    campo.select();
+}
+
+/**
+ * Fecha o painel; com voltarAoTexto, o cursor volta para onde estava no editor
+ */
+function fecharPainelReferencia(voltarAoTexto) {
+    document.getElementById('apostilaPainelReferencia').classList.add('d-none');
+    document.getElementById('apostilaDocumentosBox').classList.add('d-none');
+    if (voltarAoTexto) restaurarSelecaoApostila();
+}
+
+/**
+ * Mensagem do painel de referência; texto vazio esconde
+ */
+function mostrarMensagemReferencia(texto) {
+    const mensagem = document.getElementById('apostilaReferenciaMensagem');
+    mensagem.textContent = texto;
+    mensagem.className = `small mt-1 text-danger${texto ? '' : ' d-none'}`;
+}
+
+/**
+ * "Inserir": consulta o nº digitado (processo ou documento) e põe o link no texto
+ */
+async function inserirReferenciaDigitada() {
+    const campo = document.getElementById('apostilaReferenciaProtocolo');
+    const botao = document.getElementById('btnApostilaInserirReferencia');
+    const textoBotao = botao.innerHTML;
+
+    botao.disabled = true;
+    botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    const resultado = await buscarReferenciaSei(campo.value);
+    botao.disabled = false;
+    botao.innerHTML = textoBotao;
+
+    if (resultado.erro) {
+        mostrarMensagemReferencia(resultado.erro);
+        campo.focus();
+        return;
+    }
+
+    inserirReferenciaNoEditor(resultado.ref);
+    campo.value = '';
+    fecharPainelReferencia(false);
+}
+
+/**
+ * Lista os documentos do processo (uma consulta por processo na página; atualizar busca de novo no SEI)
+ */
+async function mostrarDocumentosProcesso(atualizar = false) {
+    const processo = editorApostila.processo;
+    const lista = document.getElementById('apostilaListaDocumentos');
+
+    document.getElementById('apostilaDocumentosBox').classList.remove('d-none');
+    if (atualizar) cacheDocumentosProcessoSei.delete(processo);
+
+    lista.replaceChildren(itemMensagemDocumentos('Buscando os documentos do processo no SEI...', true));
+    const resultado = await buscarDocumentosProcessoSei(processo);
+
+    // O usuário pode ter fechado o editor e aberto outro processo enquanto a lista carregava
+    if (processo !== editorApostila.processo) return;
+
+    if (resultado.erro) {
+        lista.replaceChildren(itemMensagemDocumentos(resultado.erro));
+        return;
+    }
+
+    editorApostila.documentos = resultado.documentos;
+    renderizarDocumentosProcesso();
+    document.getElementById('apostilaFiltroDocumentos').focus();
+}
+
+/**
+ * Mostra os documentos que passam no filtro (nº ou tipo, sem diferença de acento e maiúscula)
+ */
+function renderizarDocumentosProcesso() {
+    const termo = normalizarBuscaApostila(document.getElementById('apostilaFiltroDocumentos').value);
+    const visiveis = editorApostila.documentos.filter(doc =>
+        !termo || normalizarBuscaApostila(`${doc.texto} ${doc.descricao}`).includes(termo)
+    );
+
+    const lista = document.getElementById('apostilaListaDocumentos');
+    if (visiveis.length) {
+        lista.replaceChildren(...visiveis.map(criarItemDocumento));
+    } else {
+        lista.replaceChildren(itemMensagemDocumentos(
+            editorApostila.documentos.length ? 'Nenhum documento com esse filtro.' : 'O SEI não listou documentos neste processo.'
+        ));
+    }
+}
+
+/**
+ * Item da lista de documentos: um clique põe o link no texto, sem nova consulta ao SEI
+ */
+function criarItemDocumento(documento) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'list-group-item list-group-item-action py-1 small d-flex justify-content-between gap-3';
+
+    const descricao = document.createElement('span');
+    descricao.textContent = documento.descricao;
+    const numero = document.createElement('span');
+    numero.className = 'text-muted font-monospace';
+    numero.textContent = documento.texto;
+    item.append(descricao, numero);
+
+    // mousedown sem efeito: o foco não sai do texto e a posição do cursor continua guardada
+    item.addEventListener('mousedown', evento => evento.preventDefault());
+    item.addEventListener('click', () => {
+        inserirReferenciaNoEditor(documento);
+        fecharPainelReferencia(false);
+    });
+    return item;
+}
+
+/**
+ * Linha de aviso dentro da lista de documentos (carregando, erro ou lista vazia)
+ */
+function itemMensagemDocumentos(texto, carregando = false) {
+    const item = document.createElement('div');
+    item.className = 'list-group-item small text-muted';
+    if (carregando) {
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm me-2';
+        item.append(spinner);
+    }
+    item.append(texto);
+    return item;
+}
+
+/**
+ * Põe o link no ponto do cursor, no lugar do nº selecionado ou do campo pendente em que o cursor está.
+ * A inserção é pelo Range, e não pelo insertHTML: no fim do parágrafo o Chrome punha o link fora do <p> e
+ * copiava estilos do editor para ele. Por isso ela entra no histórico próprio do editor (o Ctrl+Z desfaz).
+ * O link é uma peça só, e o Backspace o apaga
+ */
+function inserirReferenciaNoEditor(ref) {
+    cacheReferenciasSei.set(ref.protocolo, ref);
+
+    const editor = restaurarSelecaoApostila();
+    const selecao = window.getSelection();
+    const faixa = selecao.getRangeAt(0);
+    const pendente = campoPendenteDe(faixa.startContainer);
+    registrarPassoApostila([editor.id]);
+    if (pendente) faixa.selectNode(pendente);
+    faixa.deleteContents();
+
+    const modelo = document.createElement('template');
+    modelo.innerHTML = htmlReferenciaSei(ref);
+    const link = modelo.content.firstElementChild;
+    faixa.insertNode(link);
+
+    // No fim do bloco, o cursor não fica depois de um elemento não editável: um espaço de largura zero
+    // dá apoio para continuar digitando, e sai na hora de enviar
+    let apoio = link;
+    const proximo = link.nextSibling;
+    if (!proximo || proximo.nodeName === 'BR' || (proximo.nodeType === Node.TEXT_NODE && !proximo.textContent)) {
+        apoio = document.createTextNode('​');
+        link.after(apoio);
+    }
+
+    const cursor = document.createRange();
+    cursor.setStartAfter(apoio);
+    cursor.collapse(true);
+    selecao.removeAllRanges();
+    selecao.addRange(cursor);
+    editorApostila.selecao = cursor.cloneRange();
+}
+
+/* ---------------------------------------------------------------------------
+ *  Utilitários do editor
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Editor (editável) que contém o nó, ou null
+ */
+function editorDoNo(no) {
+    const elemento = no && (no.nodeType === Node.ELEMENT_NODE ? no : no.parentElement);
+    return elemento ? elemento.closest('.apostila-editor[contenteditable="true"]') : null;
+}
+
+/**
+ * Campo pendente que contém o nó, ou null
+ */
+function campoPendenteDe(no) {
+    const elemento = no && (no.nodeType === Node.ELEMENT_NODE ? no : no.parentElement);
+    return elemento ? elemento.closest('.apostila-pendente') : null;
+}
+
+/**
+ * Devolve o foco ao editor com a última seleção guardada; sem ela, o cursor vai para o fim do corpo do texto
+ */
+function restaurarSelecaoApostila() {
+    const faixa = editorApostila.selecao;
+    const editor = faixa ? editorDoNo(faixa.commonAncestorContainer) : null;
+    const alvo = editor || document.getElementById(SECOES_EDITOR_APOSTILA.corpo);
+
+    alvo.focus();
+    const selecao = window.getSelection();
+    selecao.removeAllRanges();
+    if (editor) {
+        selecao.addRange(faixa);
+    } else {
+        const fim = document.createRange();
+        fim.selectNodeContents(alvo);
+        fim.collapse(false);
+        selecao.addRange(fim);
+    }
+    return alvo;
+}
+
+/**
+ * Estado dos editores `ids` e do cursor, para o histórico do desfazer
+ */
+function fotografarApostila(ids) {
+    return {
+        secoes: ids.map(id => ({ id, html: document.getElementById(id).innerHTML })),
+        cursor: lerCursorApostila()
+    };
+}
+
+/**
+ * Cursor como { id do editor, posição em caracteres desde o início dele }, ou null fora dos editores.
+ * Em caracteres porque o desfazer troca o HTML, e os nós de antes deixam de existir
+ */
+function lerCursorApostila() {
+    const selecao = window.getSelection();
+    const editor = selecao.rangeCount ? editorDoNo(selecao.anchorNode) : null;
+    if (!editor) return null;
+
+    const faixa = selecao.getRangeAt(0);
+    const antes = document.createRange();
+    antes.selectNodeContents(editor);
+    antes.setEnd(faixa.startContainer, faixa.startOffset);
+    return { id: editor.id, posicao: antes.toString().length };
+}
+
+/**
+ * Põe o cursor na posição guardada por lerCursorApostila; dentro de um link, ele vai para antes ou depois do link.
+ * Sem posição, vai para o fim do editor `idPadrao`
+ */
+function posicionarCursorApostila(cursor, idPadrao) {
+    const editor = document.getElementById(cursor ? cursor.id : idPadrao);
+    editor.focus();
+
+    const faixa = document.createRange();
+    faixa.selectNodeContents(editor);
+    faixa.collapse(false);
+
+    if (cursor) {
+        let restante = cursor.posicao;
+        const caminhante = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+        let no;
+        while ((no = caminhante.nextNode())) {
+            if (restante <= no.length) {
+                const link = no.parentElement.closest('[contenteditable="false"]');
+                if (link && link !== editor && editor.contains(link)) {
+                    if (restante === 0) faixa.setStartBefore(link); else faixa.setStartAfter(link);
+                } else {
+                    faixa.setStart(no, restante);
+                }
+                faixa.collapse(true);
+                break;
+            }
+            restante -= no.length;
         }
     }
+
+    const selecao = window.getSelection();
+    selecao.removeAllRanges();
+    selecao.addRange(faixa);
+    editorApostila.selecao = faixa.cloneRange();
+}
+
+/**
+ * Tipo da edição para agrupar o desfazer: digitar e apagar em sequência viram um passo; o resto é um passo cada
+ */
+function tipoEdicaoApostila(evento) {
+    if (evento.inputType === 'insertText' || evento.inputType === 'insertCompositionText') return 'digitar';
+    if (evento.inputType === 'deleteContentBackward' || evento.inputType === 'deleteContentForward') return 'apagar';
+    return null;
+}
+
+/**
+ * Link do SEI como o editor guarda (o mesmo formato do service); ao enviar, saem class, title e contenteditable
+ */
+function htmlReferenciaSei(ref) {
+    return `<a class="apostila-ref" contenteditable="false" href="${escaparHtmlApostila(ref.href)}" `
+        + `target="_blank" rel="noopener noreferrer" title="${escaparHtmlApostila(ref.descricao || '')}">`
+        + `<u>${escaparHtmlApostila(ref.texto)}</u></a>`;
+}
+
+/**
+ * O link é uma peça só: não dá para editar o número pela metade, e o Backspace apaga o link inteiro
+ */
+function normalizarReferencias(editor) {
+    editor.querySelectorAll('a.apostila-ref').forEach(link => link.setAttribute('contenteditable', 'false'));
+}
+
+/**
+ * Campo pendente em que o usuário escreveu deixa de ser pendente. Só troca a classe: mover o nó tiraria o cursor do lugar
+ */
+function atualizarCamposPendentes(editor) {
+    editor.querySelectorAll('.apostila-pendente').forEach(campo => {
+        if (campo.textContent !== campo.dataset.rotulo) {
+            campo.classList.remove('apostila-pendente', 'apostila-pendente-destaque');
+        }
+    });
+}
+
+/**
+ * Seções como estão nos editores (para o rascunho)
+ */
+function lerEditoresApostila() {
+    return Object.fromEntries(
+        Object.entries(SECOES_EDITOR_APOSTILA).map(([chave, id]) => [chave, document.getElementById(id).innerHTML])
+    );
+}
+
+/**
+ * Guarda o texto do processo se ele não for o próprio modelo (o HTML do modelo passa pelo navegador para comparar igual)
+ */
+function guardarRascunhoApostila() {
+    const atual = lerEditoresApostila();
+    const normalizar = (html) => {
+        const div = document.createElement('div');
+        div.innerHTML = html || '';
+        return div.innerHTML;
+    };
+    const editado = Object.keys(SECOES_EDITOR_APOSTILA).some(chave => atual[chave] !== normalizar(editorApostila.modelo[chave]));
+
+    if (editado) {
+        rascunhosApostila.set(editorApostila.processo, { secoes: atual, assinante: editorApostila.assinante });
+    } else {
+        rascunhosApostila.delete(editorApostila.processo);
+    }
+}
+
+/**
+ * Motivo para não continuar (campo pendente ou corpo vazio), ou '' se a apostila pode ir para a automação
+ */
+function conferirApostilaParaEnvio() {
+    const pendentes = [...document.querySelectorAll('.apostila-editor .apostila-pendente')];
+    if (pendentes.length) {
+        pendentes.forEach(campo => campo.classList.add('apostila-pendente-destaque'));
+        pendentes[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const nomes = [...new Set(pendentes.map(campo => campo.dataset.rotulo.replace(/^\[|\]$/g, '')))];
+        return `Preencha os campos em vermelho: ${nomes.join(', ')}.`;
+    }
+
+    const corpo = document.getElementById(SECOES_EDITOR_APOSTILA.corpo).textContent.replace(/[\s ​]/g, '');
+    if (!corpo) return 'O corpo da apostila está vazio.';
+
+    return '';
+}
+
+/**
+ * HTML de uma seção como vai para o SEI: link no formato do editor do SEI, campos preenchidos sem o span
+ * e sem o fundo do editor, que o Chrome às vezes copia para o texto ao juntar parágrafos
+ */
+function exportarSecaoApostila(id) {
+    const copia = document.getElementById(id).cloneNode(true);
+
+    copia.querySelectorAll('a.apostila-ref').forEach(link => {
+        link.removeAttribute('class');
+        link.removeAttribute('title');
+    });
+    copia.querySelectorAll('[contenteditable]').forEach(elemento => elemento.removeAttribute('contenteditable'));
+    copia.querySelectorAll('span[data-campo]').forEach(campo => campo.replaceWith(...campo.childNodes));
+
+    copia.querySelectorAll('[style]').forEach(elemento => {
+        elemento.style.removeProperty('background-color');
+        if (!elemento.getAttribute('style').trim()) elemento.removeAttribute('style');
+    });
+    copia.querySelectorAll('span:not([class]):not([style])').forEach(span => {
+        if (!span.attributes.length) span.replaceWith(...span.childNodes);
+    });
+
+    return copia.innerHTML.replace(/​/g, '').trim();
+}
+
+/**
+ * As três seções que vão para o SEI
+ */
+function exportarApostila() {
+    return Object.fromEntries(
+        Object.entries(SECOES_EDITOR_APOSTILA).map(([chave, id]) => [chave, exportarSecaoApostila(id)])
+    );
+}
+
+/**
+ * Promise que resolve quando o modal termina de fechar; chame antes de abrir o modal
+ */
+function aguardarModalFechado(id) {
+    return new Promise(resolve => {
+        document.getElementById(id).addEventListener('hidden.bs.modal', () => resolve(), { once: true });
+    });
+}
+
+/**
+ * Abre o link do SEI numa janela pop-up: o Portal roda no pywebview, que não tem abas
+ */
+function abrirLinkSei(href) {
+    window.open(href, '_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=80,left=80,width=1100,height=750');
+}
+
+function normalizarBuscaApostila(texto) {
+    return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+function escaparHtmlApostila(texto) {
+    return String(texto ?? '').replace(/[&<>"']/g, caractere => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[caractere]);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Chamadas às rotas
+ * ------------------------------------------------------------------------- */
+
+/**
+ * POST com JSON; devolve o corpo da resposta ou { erro } com a mensagem para a tela
+ */
+async function postarJsonApostila(url, corpo) {
+    try {
+        const resposta = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo)
+        });
+        const data = await resposta.json().catch(() => ({}));
+        if (!resposta.ok || data.status !== 'success') {
+            return { erro: data.message || `O Portal respondeu com erro ${resposta.status}.` };
+        }
+        return data;
+    } catch (erro) {
+        return { erro: 'Erro de comunicação com o Portal.' };
+    }
+}
+
+/**
+ * Modelo da apostila preenchido com os dados da linha, e se a apostila do processo já está no SEI
+ */
+function buscarModeloApostilaRetificada(dados) {
+    return postarJsonApostila(ROTAS_APOSTILA.modelo, dados);
+}
+
+/**
+ * Link do SEI de um nº de processo ou de documento; o que já foi consultado na página vem do cache
+ */
+async function buscarReferenciaSei(protocolo) {
+    const numero = String(protocolo || '').replace(/\D/g, '');
+    if (!numero) return { erro: 'Digite o número do processo ou do documento.' };
+    if (cacheReferenciasSei.has(numero)) return { ref: cacheReferenciasSei.get(numero) };
+
+    const resultado = await postarJsonApostila(ROTAS_APOSTILA.referencia, { protocolo: numero });
+    if (resultado.erro) return resultado;
+
+    cacheReferenciasSei.set(numero, resultado.data);
+    return { ref: resultado.data };
+}
+
+/**
+ * Documentos do processo com os links do SEI. Guarda a Promise: dois cliques seguidos fazem uma consulta só,
+ * e os documentos também entram no cache das referências
+ */
+function buscarDocumentosProcessoSei(processo) {
+    if (!cacheDocumentosProcessoSei.has(processo)) {
+        const consulta = postarJsonApostila(ROTAS_APOSTILA.documentos, { processo }).then(resultado => {
+            if (resultado.erro) {
+                cacheDocumentosProcessoSei.delete(processo);
+                return resultado;
+            }
+            resultado.data.forEach(documento => cacheReferenciasSei.set(documento.protocolo, documento));
+            return { documentos: resultado.data };
+        });
+        cacheDocumentosProcessoSei.set(processo, consulta);
+    }
+    return cacheDocumentosProcessoSei.get(processo);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Inicialização do editor (chamada no DOMContentLoaded)
+ * ------------------------------------------------------------------------- */
+
+function iniciarEditorApostila() {
+    const modalEl = document.getElementById('modalApostilaRetificada');
+    if (!modalEl) return;
+
+    // Enter cria <p>, que herda a classe do parágrafo (o recuo do SEI), em vez de <div>
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+
+    // Guarda a última seleção dentro de um editor, para o painel e a barra devolverem o cursor ao lugar
+    document.addEventListener('selectionchange', () => {
+        const selecao = window.getSelection();
+        if (selecao.rangeCount && editorDoNo(selecao.anchorNode)) {
+            editorApostila.selecao = selecao.getRangeAt(0).cloneRange();
+        }
+    });
+
+    // Ctrl+Shift+L, o atalho do "Inserir link SEI" do editor do SEI, em qualquer ponto do modal
+    modalEl.addEventListener('keydown', (evento) => {
+        if ((evento.ctrlKey || evento.metaKey) && evento.shiftKey && evento.key.toLowerCase() === 'l') {
+            evento.preventDefault();
+            abrirPainelReferencia();
+        }
+    });
+
+    Object.values(SECOES_EDITOR_APOSTILA).forEach(id => {
+        const editor = document.getElementById(id);
+
+        // Colar entra como texto puro, sem a formatação do Word ou da página de origem
+        editor.addEventListener('paste', (evento) => {
+            evento.preventDefault();
+            registrarPassoApostila([editor.id]);
+            document.execCommand('insertText', false, evento.clipboardData.getData('text/plain'));
+        });
+        editor.addEventListener('drop', evento => evento.preventDefault());
+
+        // Desfazer e refazer pelo histórico próprio; mover o cursor encerra o passo da digitação
+        editor.addEventListener('keydown', (evento) => {
+            const atalho = (evento.ctrlKey || evento.metaKey) && !evento.altKey;
+            const tecla = evento.key.toLowerCase();
+            if (atalho && (tecla === 'z' || tecla === 'y')) {
+                evento.preventDefault();
+                if (tecla === 'y' || evento.shiftKey) refazerApostila(); else desfazerApostila();
+            } else if (evento.key.startsWith('Arrow') || ['Home', 'End', 'PageUp', 'PageDown'].includes(evento.key)) {
+                historicoApostila.grupo = null;
+            }
+        });
+        editor.addEventListener('mousedown', () => { historicoApostila.grupo = null; });
+
+        // Toda edição do usuário passa por aqui antes de mudar o texto; o "Desfazer" do menu de contexto também
+        editor.addEventListener('beforeinput', (evento) => {
+            if (evento.inputType === 'historyUndo' || evento.inputType === 'historyRedo') {
+                evento.preventDefault();
+                if (evento.inputType === 'historyUndo') desfazerApostila(); else refazerApostila();
+                return;
+            }
+            // Digitar sobre uma seleção (um campo pendente, por exemplo) abre um passo novo, que segue com o resto da digitação
+            if (!window.getSelection().isCollapsed) historicoApostila.grupo = null;
+            registrarPassoApostila([editor.id], tipoEdicaoApostila(evento));
+        });
+
+        editor.addEventListener('input', () => {
+            atualizarCamposPendentes(editor);
+            normalizarReferencias(editor);
+        });
+
+        // Ctrl+clique abre o link no SEI; clique num campo pendente seleciona o campo inteiro para ser substituído
+        editor.addEventListener('click', (evento) => {
+            const link = evento.target.closest('a[href]');
+            if (link) {
+                evento.preventDefault();
+                if (evento.ctrlKey || evento.metaKey) abrirLinkSei(link.href);
+                return;
+            }
+
+            const pendente = evento.target.closest('.apostila-pendente');
+            if (pendente && editor.isContentEditable) {
+                const faixa = document.createRange();
+                faixa.selectNodeContents(pendente);
+                const selecao = window.getSelection();
+                selecao.removeAllRanges();
+                selecao.addRange(faixa);
+            }
+        });
+    });
+
+    // Barra: o mousedown não tira o foco do texto, então o comando vale para a seleção do usuário.
+    // Desfazer e Refazer usam o histórico próprio; a formatação entra nele como um passo
+    document.querySelectorAll('#apostilaBarra [data-comando]').forEach(botao => {
+        botao.addEventListener('mousedown', evento => evento.preventDefault());
+        botao.addEventListener('click', () => {
+            const comando = botao.dataset.comando;
+            if (comando === 'undo') return desfazerApostila();
+            if (comando === 'redo') return refazerApostila();
+
+            const editor = restaurarSelecaoApostila();
+            registrarPassoApostila([editor.id]);
+            document.execCommand(comando);
+        });
+    });
+
+    const botaoReferencia = document.getElementById('btnApostilaReferencia');
+    botaoReferencia.addEventListener('mousedown', evento => evento.preventDefault());
+    botaoReferencia.addEventListener('click', abrirPainelReferencia);
+    document.getElementById('btnApostilaRestaurar').addEventListener('click', restaurarModeloApostila);
+
+    // Painel de referência
+    document.getElementById('apostilaReferenciaProtocolo').addEventListener('keydown', (evento) => {
+        if (evento.key === 'Enter') {
+            evento.preventDefault();
+            inserirReferenciaDigitada();
+        } else if (evento.key === 'Escape') {
+            evento.preventDefault();
+            fecharPainelReferencia(true);
+        }
+    });
+    document.getElementById('btnApostilaInserirReferencia').addEventListener('click', inserirReferenciaDigitada);
+    document.getElementById('btnApostilaFecharReferencia').addEventListener('click', () => fecharPainelReferencia(true));
+    document.getElementById('btnApostilaDocumentosProcesso').addEventListener('click', () => mostrarDocumentosProcesso(false));
+    document.getElementById('btnApostilaAtualizarDocumentos').addEventListener('click', () => mostrarDocumentosProcesso(true));
+    document.getElementById('apostilaFiltroDocumentos').addEventListener('input', renderizarDocumentosProcesso);
 }
 
 </script>

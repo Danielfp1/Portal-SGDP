@@ -17,8 +17,9 @@ from urllib.parse import urlencode
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from ...forms.sistema_de_licenc_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
-from ...forms.sistema_de_licenc_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM, Finaliza_blocos_assinaturas
+from ...forms.sistema_de_licenca_premio.analise_sgdp.detalhes_requerimento import Detalhes_requerimento
+from ...forms.sistema_de_licenca_premio.analise_sgdp.blocos_assinaturas import Encaminhar_documentos_bloco, Configs_blocos_assinaturas, BLOCOS_ASSINATURAS, BLOCOS_ORIGEM, Finaliza_blocos_assinaturas
+from ...forms.sistema_de_licenca_premio.consulta_processo.detalhes_requerimento import Detalhes_requerimento_consulta
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     PROCESSOS_DEBUG_LP,
@@ -121,7 +122,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_conflitos_afastamentos_service,
     atualizar_registro_mensagem_de_conflito_service,
     checar_assinaturas_bloco_service,
-    tramitar_documentos_bloco_service
+    tramitar_documentos_bloco_service,
+    editar_detalhes_consulta_service
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
     MontagemDespachoGemosError,
@@ -488,6 +490,8 @@ def _resposta_acoes_gemos_negada(json_response: bool):
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo():
     """Listagem da linha vigente de ProcessoLP."""
+    detalhes_requerimento = Detalhes_requerimento_consulta()
+
     if not acesso_consulta_processo_lp():
         return _resposta_consulta_processo_negada(json_response=False)
     return render_template(
@@ -503,6 +507,7 @@ def consulta_processo():
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        detalhes_requerimento=detalhes_requerimento
     )
 
 
@@ -2428,7 +2433,8 @@ def buscar_servidor_por_termo():
     if not termo:
         return jsonify({"status": "error", "message": "Termo de busca não informado."}), 400
 
-    response = buscar_servidor_por_termo_lp_api(termo)
+    buscar_ativos = payload.get("buscar_ativos", True) is not False
+    response = buscar_servidor_por_termo_lp_api(termo, buscar_ativos)
     return jsonify(response.json()), response.status_code
 
 
@@ -2795,6 +2801,9 @@ def automacoes_page():
                                 f"com duração de {data.get('inicio_gozo')} a {data.get('fim_gozo')}."
                             )
 
+                        elif "Erro" in response.get("message"):
+                            alerta = response.get("message")
+
                         flash(f"Processo {num_processo} não lançado: {alerta}", "warning")
 
                         atualizar_registro_mensagem_de_conflito_service(processo.get("id"), alerta)
@@ -2877,7 +2886,7 @@ def analise_sgdp_page():
     if request.method == "GET":
         request_data = request.args
         pagina_requerimentos = request_data.get("pagina_requerimentos", 1)
-        filtros_query = list(request_data.keys())
+        filtros_query = list(request_data.keys()) if request_data else ["status-Despacho Concessório"]
         nro_processo = request_data.get("input-nro_processo-filtro", "").strip()
         filtro_config_administrativo = request_data.get("filtro_config_administrativo", 0);
         filtro_config_professor = request_data.get("filtro_config_professor", 0)
@@ -2953,7 +2962,7 @@ def analise_sgdp_page():
             flash("Um ou mais campos preenchidos incorretamente ou inválidos, tente novamente.", "error")
         return redirect(url_for("sistema_de_licenca_premio.analise_sgdp_page", **filtros_args))
     else:
-        return {"status": "error", "message": "Apenas requisições \"GET\" são permitidas para essa requisição.", "data": ""}, 405
+        return {"status": "error", "message": "Apenas requisições \"GET\" ou \"POST\" são permitidas para essa requisição.", "data": ""}, 405
 
 
 @sistema_de_licenca_premio_blueprint.route("/read_analise_sgdp_detalhes", methods=["GET"])
@@ -3016,6 +3025,25 @@ def tramitar_sgdp():
         bloco_assinatura = request_data.get("bloco_assinatura")
 
         response = tramitar_documentos_bloco_service(bloco_assinatura=bloco_assinatura)
+
+    if response.get("status") != "success":
+        return response, 500
+    return response, 200
+
+
+@sistema_de_licenca_premio_blueprint.route("/editar_detalhes_consulta", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def editar_detalhes_consulta():
+    if request.method == "POST":
+        detalhes_requerimento = Detalhes_requerimento_consulta()
+
+        if detalhes_requerimento.validate_on_submit():
+            del detalhes_requerimento.data["csrf_token"]
+
+            response = editar_detalhes_consulta_service(detalhes_requerimento_data=detalhes_requerimento.data)
+            flash(response.get("message"), response.get("status"))
+            return redirect(url_for("sistema_de_licenca_premio.consulta_processo"))
 
     if response.get("status") != "success":
         return response, 500

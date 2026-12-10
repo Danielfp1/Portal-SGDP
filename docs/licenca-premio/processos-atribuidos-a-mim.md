@@ -457,10 +457,10 @@ As chaves **`evento_despacho_mdl`** e **`evento_anexo_mdl` foram removidas** do 
 | `evento_despacho_gemos` | Despacho GEMOS (modulação) — ficou no lugar de `evento_despacho_mdl` |
 | `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI — ficou no lugar de `evento_anexo_mdl` |
 | `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI; o envio aceito passa o status de 5 para 6 |
-| `evento_despacho_concessorio` | Gravado ao incluir o despacho concessório no SEI (status 8) |
+| `evento_despacho_concessorio` | Número do despacho concessório incluído no SEI, em qualquer status. Fora dos status 7 e 8 o mesmo número também fica em `evento_despacho_suplic` |
 | `evento_despacho_indeferido` | Gravado ao incluir o despacho de indeferimento no SEI (status 7) |
 
-O save do modal **Despacho** preenche `evento_requerimento` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
+O save do modal **Despacho** preenche `evento_requerimento` e a chave do despacho incluído (`evento_despacho_suplic`, e `evento_despacho_concessorio` quando o modelo é concessório). Linha antiga com bloco do concessório preenchido e número só em `evento_despacho_suplic`: script `app/scripts/licença_premio/copiar_evento_despacho_concessorio.sql`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
 
 Documentos criados no SEI por unidade (mesma lista do [fluxograma](fluxograma-processo.md#documentos-criados-no-sei-por-unidade); os IDs de evento correspondentes devem ir em `eventos_json` quando a inclusão via API existir):
 
