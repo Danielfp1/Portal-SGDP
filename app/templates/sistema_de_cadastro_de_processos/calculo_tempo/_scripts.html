@@ -3426,6 +3426,16 @@ function atualizarTabelaSubGrupos() {
 // ============================================================================
 
 async function salvarAnalise() {
+    if (window._hfCacheCalculoTempo?.historico_funcional_doc) {
+        const confirmar = confirm(
+            'Este processo já possui um Histórico Funcional salvo.\n\n' +
+            'Ao salvar o Cálculo de Tempo, suas edições manuais no Histórico Funcional serão mantidas. ' +
+            'Caso queira refletir as alterações deste cálculo lá, use os botões "Importar / Sincronizar do Cálculo" no Histórico Funcional.\n\n' +
+            'Deseja confirmar o salvamento da análise?'
+        );
+        if (!confirmar) return;
+    }
+
     const btnSalvar = document.getElementById('btn_salvar_analise');
     if (btnSalvar) {
         btnSalvar.disabled = true;
@@ -3570,7 +3580,10 @@ async function salvarAnalise() {
         subgrupos_resumo: obterResumoSubgrupos(),
         perfil: ultimoCalculoSnapshot?.perfil || null,
         regra_resumo: ultimoCalculoSnapshot?.regra || null,
-        tempo_apurado: ultimoCalculoSnapshot?.tempo_apurado || null
+        tempo_apurado: ultimoCalculoSnapshot?.tempo_apurado || null,
+        calculo_salvo_em: new Date().toISOString(),
+        ...(window._hfCacheCalculoTempo?.evolucao_funcional ? { evolucao_funcional: window._hfCacheCalculoTempo.evolucao_funcional } : {}),
+        ...(window._hfCacheCalculoTempo?.historico_funcional_doc ? { historico_funcional_doc: window._hfCacheCalculoTempo.historico_funcional_doc } : {})
     };
 
     try {
@@ -3585,6 +3598,14 @@ async function salvarAnalise() {
             body: JSON.stringify(payload)
         });
 
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            console.error('Resposta não-JSON ao salvar análise:', response.status, response.url);
+            alert(response.redirected || response.url.includes('/login')
+                ? 'Sua sessão expirou. Faça login novamente para salvar a análise.'
+                : `Erro ao salvar a análise (HTTP ${response.status}).`);
+            return;
+        }
         const data = await response.json();
         if (response.ok && (data.status === 'success' || data.sucesso)) {
             alert('Análise salva com sucesso!');
@@ -3630,6 +3651,11 @@ async function buscarHistoricoPorDataSimulacao(buscarMaisRecente = false) {
             })
         });
 
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            console.error('Resposta não-JSON ao buscar histórico:', response.status, response.url);
+            return;
+        }
         const data = await response.json();
         if (response.ok && data.status === 'success') {
             if (data.servidor) {
@@ -3653,6 +3679,10 @@ async function buscarHistoricoPorDataSimulacao(buscarMaisRecente = false) {
                 const valorVencCalcVal = Number(data.servidor.valor_vencimento_calculado || 0);
                 const inputValorVencCalc = document.getElementById('valor_vencimento_calculado');
                 if (inputValorVencCalc && valorVencCalcVal > 0) inputValorVencCalc.value = fmtValorDecimal(valorVencCalcVal);
+
+                if (Array.isArray(data.servidor.gratificacoes) && data.servidor.gratificacoes.length > 0) {
+                    renderizarBeneficiosGratificacoes(data.servidor.gratificacoes);
+                }
             }
 
             const historicoSalvo = data.historico_json_salvo || data.dados_json || data.dados;
@@ -3758,6 +3788,10 @@ function renderizarBeneficiosGratificacoes(gratificacoes) {
 
 function carregarDadosSalvos(historicoSalvo) {
     if (!historicoSalvo || typeof historicoSalvo !== 'object') return;
+    window._hfCacheCalculoTempo = {
+        evolucao_funcional: historicoSalvo.evolucao_funcional || null,
+        historico_funcional_doc: historicoSalvo.historico_funcional_doc || null
+    };
     restaurandoDadosSalvos = true;
 
     const campoSimulacao = document.getElementById('data_simulacao');

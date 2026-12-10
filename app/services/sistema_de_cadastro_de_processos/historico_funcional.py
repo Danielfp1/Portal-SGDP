@@ -837,14 +837,16 @@ def gerar_secoes_historico_funcional_sei(dados: dict) -> dict:
             f'<td style="{td_tot_c}">{tot_5 if tot_5 > 0 else "-"}</td>'
             f'</tr>'
         )
-        incentivo = dados.get("incentivo_funcional") or {}
-        inc_html = ""
-        if incentivo.get("ativo") and (incentivo.get("texto") or "").strip():
-            inc_html = (
-                f'<table cellspacing="0" cellpadding="8" style="width:100%; border-collapse:collapse; margin-top:6px; border:1.5px solid #4A5568; background-color:#F8FAFC; {tr_keep}">'
-                f'<tbody><tr style="{tr_keep}"><td style="border-left:4px solid #2C5282; padding:8px 12px; font-family:Calibri, Arial, sans-serif; font-size:9.5pt; color:#1A202C; text-align:justify; line-height:1.45;">'
-                f'{_esc_html(incentivo.get("texto"))}</td></tr></tbody></table>'
-            )
+        blocos_grat_ix = []
+        for chave_grat in ("incentivo_funcional", "formacao_avancada", "capacitacao"):
+            grat_obj = dados.get(chave_grat) or {}
+            if grat_obj.get("ativo") and (grat_obj.get("texto") or "").strip():
+                blocos_grat_ix.append(
+                    f'<table cellspacing="0" cellpadding="8" style="width:100%; border-collapse:collapse; margin-top:6px; border:1.5px solid #4A5568; background-color:#F8FAFC; {tr_keep}">'
+                    f'<tbody><tr style="{tr_keep}"><td style="border-left:4px solid #2C5282; padding:8px 12px; font-family:Calibri, Arial, sans-serif; font-size:9.5pt; color:#1A202C; text-align:justify; line-height:1.45;">'
+                    f'{_esc_html(grat_obj.get("texto"))}</td></tr></tbody></table>'
+                )
+        inc_html = "".join(blocos_grat_ix)
         partes.append(_bloco_secao_sei(f'''
         <table cellspacing="0" cellpadding="6" style="{tbl_style}">
             <thead style="{thead_style}">

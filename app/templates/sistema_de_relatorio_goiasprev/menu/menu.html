@@ -13,12 +13,5 @@
         url_for('sistema_de_relatorio_goiasprev.relatorio_goiasprev')
     ) }}
 
-    {% if is_desenvolvedor %}
-        {{ option(
-            "Enviar para CRE",
-            url_for('sistema_de_relatorio_goiasprev.superintendente_goiasprev')
-        ) }}
-    {% endif %}
-
 </div>
 {% endblock %}

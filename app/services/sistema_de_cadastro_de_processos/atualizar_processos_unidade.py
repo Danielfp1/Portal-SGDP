@@ -4,6 +4,7 @@ import logging
 import traceback
 from datetime import datetime, date
 import time
+import requests
 
 # Imports do Flask e Banco de Dados
 from app.config.db import db
@@ -154,22 +155,34 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
     try:
         logging.info(f"--- Buscando processos do dia {data_hoje} para unidade {id_unidade_sei} ---")
         
-        # 1. Call listar_processos
-        url_listar = f"https://sgdp.educacao.go.gov.br/api/sei_api/listar_processos"
+        # 1. Call listar_processos (com retry para instabilidade temporária da API/SEI)
+        url_listar = "https://sgdp.educacao.go.gov.br/api/sei_api/listar_processos"
         payload_listar = {
             "IdUnidade": id_unidade_sei,
             "ProtocoloFormatado": "",
             "DataInicial": "",
             "DataFinal": data_hoje
         }
-        
-        # Timeout para a tela não ficar presa se o SEI travar
-        resp_listar = requests_session.post(url_listar, json=payload_listar, timeout=120)
-        
-        if not resp_listar.ok:
-            logging.error(f"Erro ao listar processos: {resp_listar.status_code} - {resp_listar.text}")
+
+        resp_listar = None
+        for tentativa_listar in range(1, 3):
+            try:
+                resp_listar = requests_session.post(url_listar, json=payload_listar, timeout=(15, 120))
+                if resp_listar.ok or resp_listar.status_code < 500:
+                    break
+                logging.warning(f"listar_processos retornou HTTP {resp_listar.status_code} (tentativa {tentativa_listar}/2).")
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e_lst:
+                logging.warning(f"Timeout/conexão em listar_processos (tentativa {tentativa_listar}/2): {e_lst}")
+                if tentativa_listar == 2:
+                    raise
+            time.sleep(2 * tentativa_listar)
+
+        if not resp_listar or not resp_listar.ok:
+            status_l = resp_listar.status_code if resp_listar else "sem resposta"
+            txt_l = resp_listar.text[:300] if resp_listar else ""
+            logging.error(f"Erro ao listar processos: {status_l} - {txt_l}")
             return {"status": "error", "message": "Falha ao listar processos no SEI"}
-        
+
         protocolos = resp_listar.json().get("data", [])
         total_protocolos = len(protocolos)
         logging.info(f"Encontrados {total_protocolos} processos.")
@@ -178,10 +191,12 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
             return {"status": "success", "message": "Nenhum processo encontrado no SEI hoje."}
 
         processos_enriquecidos = []
+        protocolos_falha = []
 
-        # 2. Call consultar_procedimento for each protocol
-        url_consultar = f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento"
-        
+        # 2. Call consultar_procedimento for each protocol (isolado com retry para não abortar toda a unidade)
+        url_consultar = "https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento"
+        max_tentativas = 3
+
         for index, protocolo in enumerate(protocolos, 1):
             payload_consultar = {
                 "IdUnidade": id_unidade_sei,
@@ -196,37 +211,82 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
                 "SinRetornarProcedimentosRelacionados": "",
                 "SinRetornarProcedimentosAnexados": ""
             }
-            
-            resp_consultar = requests_session.post(url_consultar, json=payload_consultar, timeout=30)
-            if resp_consultar.ok:
-                dados_api = resp_consultar.json().get("data", {})
-                # Passa a unidade_selecionada inteira (ex: "SEDUC/SUAP-06631")
-                processo_mapeado = mapear_dados_processo(protocolo, dados_api, unidade_selecionada)
-                processos_enriquecidos.append(processo_mapeado)
+
+            resp_consultar = None
+            ultimo_erro_proc = None
+            for tentativa in range(1, max_tentativas + 1):
+                try:
+                    resp_consultar = requests_session.post(
+                        url_consultar,
+                        json=payload_consultar,
+                        timeout=(10, 45),
+                    )
+                    if resp_consultar.ok:
+                        break
+                    if resp_consultar.status_code in (500, 502, 503, 504) and tentativa < max_tentativas:
+                        logging.warning(
+                            f"({index}/{total_protocolos}) Processo {protocolo} retornou HTTP {resp_consultar.status_code}. "
+                            f"Tentando novamente ({tentativa}/{max_tentativas})..."
+                        )
+                        time.sleep(1.5 * tentativa)
+                        continue
+                    break
+                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e_req:
+                    ultimo_erro_proc = e_req
+                    logging.warning(
+                        f"({index}/{total_protocolos}) Timeout/conexão no processo {protocolo} "
+                        f"(tentativa {tentativa}/{max_tentativas}): {e_req}"
+                    )
+                    if tentativa < max_tentativas:
+                        time.sleep(1.5 * tentativa)
+                except Exception as e_req:
+                    ultimo_erro_proc = e_req
+                    logging.error(f"({index}/{total_protocolos}) Erro inesperado no processo {protocolo}: {e_req}")
+                    break
+
+            if resp_consultar is not None and resp_consultar.ok:
+                try:
+                    dados_api = resp_consultar.json().get("data", {})
+                    processo_mapeado = mapear_dados_processo(protocolo, dados_api, unidade_selecionada)
+                    processos_enriquecidos.append(processo_mapeado)
+                    print(f"({index}/{total_protocolos}) Processo: {protocolo} - Status: {resp_consultar.status_code}")
+                except Exception as e_map:
+                    protocolos_falha.append(protocolo)
+                    logging.error(f"Erro ao mapear protocolo {protocolo}: {e_map}")
             else:
-                logging.error(f"Erro ao consultar protocolo {protocolo}")
-            
-            # Printzim pro cmd
-            print(f"({index}/{total_protocolos}) Processo: {protocolo} - Status: {resp_consultar.status_code}")
-            
+                protocolos_falha.append(protocolo)
+                status_info = resp_consultar.status_code if resp_consultar is not None else f"ERRO ({ultimo_erro_proc})"
+                logging.error(f"Falha definitiva ao consultar protocolo {protocolo} após {max_tentativas} tentativas: {status_info}")
+                print(f"({index}/{total_protocolos}) Processo: {protocolo} - Status: {status_info}")
+
+        if not processos_enriquecidos and protocolos_falha:
+            return {
+                "status": "error",
+                "message": f"Não foi possível consultar nenhum dos {total_protocolos} processos (timeout/falha na API SEI)."
+            }
+
         # 3. ENVIA PARA A API LOCAL PARA SALVAR
         url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/buscar_atualizar_processos"
-        
+
         payload = {
             "unidade": unidade_selecionada,
             "processos": processos_enriquecidos
         }
 
-        response = requests_session.post(url_api, json=payload)
-        
+        response = requests_session.post(url_api, json=payload, timeout=(15, 120))
+
         if response.ok:
             resp_data = response.json()
             if resp_data.get('status') == 'success':
                 novos = resp_data.get('novos', 0)
                 atualizados = resp_data.get('atualizados', 0)
+                aviso_falhas = (
+                    f" ({len(protocolos_falha)} processo(s) com timeout/erro ignorado(s))"
+                    if protocolos_falha else ""
+                )
                 return {
-                    "status": "success", 
-                    "message": f"{novos} novos, {atualizados} atualizados na unidade {unidade_selecionada}."
+                    "status": "success",
+                    "message": f"{novos} novos, {atualizados} atualizados na unidade {unidade_selecionada}.{aviso_falhas}"
                 }
             else:
                 return {"status": "error", "message": f"Erro na API: {resp_data.get('message')}"}
