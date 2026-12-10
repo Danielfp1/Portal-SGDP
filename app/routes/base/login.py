@@ -86,6 +86,7 @@ def login():
         session["acessos"] = data["acessos"]
         session["modulacao"] = data["modulacao"]
         session["versao_portal"] = data["versao_portal"]
+        session.pop("cartoes_permitidos", None)
         requests_session.headers.update({"Authorization": f'Bearer {session["jwt"]}'})
 
         # Redireciona para a página inicial protegida

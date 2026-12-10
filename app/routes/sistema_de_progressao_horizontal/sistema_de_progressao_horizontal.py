@@ -107,11 +107,10 @@ def menu_planilha_inicial():
     ("Cargo: Professor - IV", 4), ("Cargo: Professor Assistente A", 5), ("Cargo: Professor Assistente B" , 6),
     ("Cargo: Professor Assistente C", 7), ("Cargo: Professor Assistente D", 8), ("Cargo: Agente Administrativo Educacional Técnico", 9),
     ("Cargo: Agente Administrativo Educacional Apoio", 10)]
-    voltar_href = url_for('sistema_de_progressao_horizontal.home')
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-    return render_template("sistema_de_progressao_horizontal/criar_planilha.html", nivel_acesso=nivel_acesso, lista_cargos = cargos_extensos, voltar_href=voltar_href)
+    return render_template("sistema_de_progressao_horizontal/criar_planilha.html", nivel_acesso=nivel_acesso, lista_cargos = cargos_extensos)
 
 @sistema_de_progressao_horizontal_blueprint.route("/planilha_inicial", methods=["POST"])
 @login_requerido()
@@ -135,11 +134,10 @@ def baixar_planilha_inicial():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def menu_portaria():
-    voltar_href = url_for('sistema_de_progressao_horizontal.home')
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-    return render_template("sistema_de_progressao_horizontal/criar_portaria.html", nivel_acesso=nivel_acesso, voltar_href=voltar_href)
+    return render_template("sistema_de_progressao_horizontal/criar_portaria.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_progressao_horizontal_blueprint.route("/criar_portaria", methods=["POST"])
 @login_requerido()
@@ -162,11 +160,10 @@ def criar_portaria_sei_word():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def menu_envio_portaria():
-    voltar_href = url_for('sistema_de_progressao_horizontal.home')
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-    return render_template("sistema_de_progressao_horizontal/enviar_portaria.html", nivel_acesso=nivel_acesso, voltar_href=voltar_href)
+    return render_template("sistema_de_progressao_horizontal/enviar_portaria.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_progressao_horizontal_blueprint.route("/enviar_portaria", methods = ["Post"])
 @login_requerido()
@@ -193,11 +190,10 @@ def enviar_portaria_sei():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def menu_planilha_sead():
-    voltar_href = url_for('sistema_de_progressao_horizontal.home')
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-    return render_template("sistema_de_progressao_horizontal/criar_planilha_sead.html", nivel_acesso=nivel_acesso, voltar_href=voltar_href)
+    return render_template("sistema_de_progressao_horizontal/criar_planilha_sead.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_progressao_horizontal_blueprint.route("/criar_planilha_sead", methods=['POST'])
 @login_requerido()
@@ -262,11 +258,10 @@ def menu_previsao_progressao():
     ("Cargo: Professor - IV", 4), ("Cargo: Professor Assistente A", 5), ("Cargo: Professor Assistente B" , 6),
     ("Cargo: Professor Assistente C", 7), ("Cargo: Professor Assistente D", 8), ("Cargo: Agente Administrativo Educacional Técnico", 9),
     ("Cargo: Agente Administrativo Educacional Apoio", 10)]
-    voltar_href = url_for('sistema_de_progressao_horizontal.home')
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-    return render_template("sistema_de_progressao_horizontal/previsao_progressao.html", nivel_acesso=nivel_acesso, lista_cargos = cargos_extensos, voltar_href=voltar_href)
+    return render_template("sistema_de_progressao_horizontal/previsao_progressao.html", nivel_acesso=nivel_acesso, lista_cargos = cargos_extensos)
 
 @sistema_de_progressao_horizontal_blueprint.route("/previsao_progressao", methods=["POST"])
 @login_requerido()
@@ -498,7 +493,6 @@ def menu_bots_calculo():
     return render_template(
         'sistema_de_progressao_horizontal/bots/bots_calculo.html',
         counts=counts,
-        hide_btn_voltar=True,
     )
 
 @sistema_de_progressao_horizontal_blueprint.route("/update_counts")

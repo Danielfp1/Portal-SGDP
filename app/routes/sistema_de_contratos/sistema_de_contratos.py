@@ -6,7 +6,7 @@
 import logging
 import traceback
 import os
-from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
+from flask import Blueprint, flash, redirect, request, send_from_directory, session, render_template, jsonify
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -36,7 +36,7 @@ def home_page():
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Contratos")
 
-    return render_template("sistema_de_contratos/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    return render_template("sistema_de_contratos/controle_vagas/home/home.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_contratos_blueprint.route('/controle_vagas')
 @login_requerido()
@@ -78,7 +78,7 @@ def controle_vagas_page():
         } for quantitativo in quantitativos]
 
 
-    return render_template("sistema_de_contratos/controle_vagas/controle_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), 
+    return render_template("sistema_de_contratos/controle_vagas/controle_vagas.html",
                            quantitativos=quantitativos_serializable,
                            page=page,
                            pages=quantitativos.pages,

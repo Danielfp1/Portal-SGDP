@@ -44,7 +44,7 @@ def home_page():
     cpf = request.args.get("cpf", default="", type=str) # Apenas para retornar o CPF já preenchido quando recarregar a página
 
     # Renderiza a página
-    return render_template("sistema_de_buscar_modulacoes/home/home.html", cpf=cpf, hide_btn_voltar=True)
+    return render_template("sistema_de_buscar_modulacoes/home/home.html", cpf=cpf)
 
 
 @sistema_de_buscar_modulacoes_blueprint.route("/buscar_vinculos", methods=["POST"])

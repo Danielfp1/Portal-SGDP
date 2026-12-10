@@ -244,7 +244,7 @@ def buscar_municipio_disciplina(driver: webdriver, municipio: str, cargo: str):
     try:
         # Seleciona a cidade e disciplina do candidato
         # click(driver, (By.XPATH, f"//tr[td[4][contains(normalize-space(), '{cargo}')] and td[5][contains(normalize-space(), '{municipio}')]]/td[1]"))
-        click(driver, (By.XPATH, f"//tr[td[5][normalize-space() = '{cargo}'] and td[6][normalize-space() = '{municipio}']]/td[1]"))
+        click(driver, (By.XPATH, f"//tr[td[4][normalize-space() = '{cargo}'] and td[5][normalize-space() = '{municipio}']]/td[1]"))
     
     except Exception as e:
         raise NoSuchElementException("Não foi possivel encontrar localidade do servidor")

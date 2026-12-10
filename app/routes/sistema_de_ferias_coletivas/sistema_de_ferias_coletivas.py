@@ -61,7 +61,7 @@ def home_page():
     registrar_log(tipo="info", mensagem=f"Usuário {session['servidor']['nome']} acessou o sistema de férias coletivas")
 
     # Renderiza a página
-    return render_template("sistema_de_ferias_coletivas/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    return render_template("sistema_de_ferias_coletivas/home/home.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_ferias_coletivas_blueprint.route("/selecionar_escola", methods=['GET', 'POST'])
 @login_requerido()
@@ -93,8 +93,7 @@ def selecionar_escola_page():
             return render_template(
                 "sistema_de_ferias_coletivas/selecionar_escola/selecionar_escola.html",
                 municipios=municipios,
-                regional_id=session['modulacao']['unidade']['coordenacao_regional_id'],
-                voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
+                regional_id=session['modulacao']['unidade']['coordenacao_regional_id']
             )
         
 
@@ -152,7 +151,6 @@ def consultar_ferias_page():
             municipio_id=municipio_id,
             escola=escola,
             municipio=municipio,
-            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_escola_page', **request.args),
         )
 
     except Exception as e:
@@ -205,13 +203,6 @@ def validar_ferias_page(vinculo_id):
                 escola_id=request.args.get("escola_id"),
                 escola=request.args.get("escola"),
                 page=request.args.get("page"),
-                voltar_href=url_for(
-                    f"sistema_de_ferias_coletivas.{voltar_href}",
-                    municipio_id=request.args.get("municipio_id"),
-                    municipio=request.args.get("municipio"),
-                    escola_id=request.args.get("escola_id"),
-                    escola=request.args.get("escola"),
-                ),
                 funcao = voltar_href
             )
 
@@ -320,8 +311,7 @@ def selecionar_regional_page():
 
             # Renderiza a página de seleção de regional
             return render_template("sistema_de_ferias_coletivas/selecionar_regional/selecionar_regional.html",
-                                   regionais=regionais,
-                                   voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
+                                   regionais=regionais
                                    )
         
 
@@ -380,7 +370,6 @@ def consultar_ferias_reanalise_page():
             regional_id=regional_id,
             ano=ano,
             status=status,
-            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_regional_page', **request.args),
         )
 
     except Exception as e:
@@ -431,12 +420,7 @@ def reanalisar_ferias_page(vinculo_id):
                 afastamentos=afastamentos,
                 regional_id=request.args.get("regional_id"),
                 regional=request.args.get("regional"),
-                ano=ano,
-                voltar_href=url_for(
-                    'sistema_de_ferias_coletivas.consultar_ferias_reanalise_page',                     
-                    regional_id=request.args.get("regional_id"),
-                    regional=request.args.get("regional")
-                )
+                ano=ano
             )
 
         # Busca a ação do formulário    
@@ -500,8 +484,7 @@ def selecionar_criterio_page():
             # Renderiza a página de seleção de regional
             return render_template(
                 "sistema_de_ferias_coletivas/selecionar_criterios/selecionar_criterios.html",
-                regionais=regionais,
-                voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
+                regionais=regionais
             )
         # Verifica qual botão foi acionado
         acao = request.form.get('form')
@@ -615,8 +598,7 @@ def ferias_vinculo_page(vinculo_id):
                 afastamentos=afastamentos,
                 ano=ano,
                 regional_id=request.args.get("regional_id"),
-                regional=request.args.get("regional"),
-                voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_criterio_page', **request.args)
+                regional=request.args.get("regional")
             )
         
         ano = request.form.get("ano")
@@ -692,7 +674,6 @@ def consulta_ferias_escola_page():
             municipio_id=municipio_id,
             escola=escola,
             municipio=municipio,
-            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_criterio_page', **request.args),
         )
 
     except Exception as e:
@@ -734,8 +715,7 @@ def consulta_ferias_vinculo_page(vinculo_id):
             dados=dados,
             afastamentos=afastamentos,
             regional_id=request.args.get("regional_id"),
-            regional=request.args.get("regional"),
-            voltar_href=url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page', **request.args)
+            regional=request.args.get("regional")
         )
 
     except Exception as e:
@@ -810,7 +790,6 @@ def sem_modulacao_page():
             regional_id=regional_id,
             ano=ano,
             status=status,
-            voltar_href=url_for(f"sistema_de_ferias_coletivas.{voltar_href}"),
             retorno_href=voltar_href
         )
 
@@ -859,7 +838,6 @@ def validar_ferias_sem_mdl_page(vinculo_id):
                 "sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/validar_ferias/validar_ferias_sem_mdl.html",
                 dados=dados,
                 afastamentos=afastamentos,
-                voltar_href=url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **filtros_persistentes),
                 retorno_href=filtros_persistentes['voltar_href'],
                 **contexto_template # Passa os filtros individualmente para o template
             )
@@ -927,7 +905,6 @@ def sem_modulacao_reanalise_page():
             ano=ano,
             regional_id=regional_id,
             status=status,
-            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_regional_page', **request.args),
         )
 
     except Exception as e:
@@ -977,8 +954,7 @@ def reanalisar_ferias_sem_mdl_page(vinculo_id):
                 "sistema_de_ferias_coletivas/selecionar_regional/consultar_ferias/reanalisar_ferias/reanalisar_ferias_sem_mdl.html",
                 dados=dados,
                 afastamentos=afastamentos,
-                page=request.args.get("page"),
-                voltar_href=url_for('sistema_de_ferias_coletivas.sem_modulacao_reanalise_page')
+                page=request.args.get("page")
             )
 
         # Busca a ação do formulário    
@@ -1065,8 +1041,7 @@ def relatorios_page():
         linhas_relatorio=linhas_relatorio,
         resumo=resumo,
         anos=anos,
-        ano_selecionado=ano_selecionado,
-        voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
+        ano_selecionado=ano_selecionado
     )
 
 @sistema_de_ferias_coletivas_blueprint.route('/relatorios/gerar_txt', methods=['GET'])

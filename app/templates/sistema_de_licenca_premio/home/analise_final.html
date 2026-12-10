@@ -56,6 +56,8 @@
     }
 
     #lp-final-tabela { table-layout: fixed; width: 100%; margin-bottom: 0; }
+    #lp-final-tabela col.lp-col-processo { width: 12%; }
+    #lp-final-tabela col.lp-col-status { width: 6%; }
     #lp-final-tabela th, #lp-final-tabela td {
         vertical-align: middle;
         padding-top: 0.5rem;
@@ -212,21 +214,34 @@
             <div class="lp-meus-table-scroll">
                 <div class="table-responsive lp-meus-table-card">
                     <table class="table table-striped align-middle lh-base" id="lp-final-tabela">
+                        <colgroup>
+                            <col class="lp-col-processo" />
+                            <col class="lp-col-status" />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                        </colgroup>
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-start" scope="col">Status</th>
                                 <th class="text-center" scope="col" id="lp-final-th-posicao" aria-sort="none">
                                     <button type="button" class="lp-ordenar-posicao" id="lp-final-ordenar-posicao" title="Ordenar pela posição">Posição</button>
                                 </th>
                                 <th class="text-center" scope="col">Data início</th>
-                                <th class="text-center" scope="col">Interessados</th>
-                                <th class="text-center" scope="col">Cargo</th>
+                                <th class="text-start" scope="col">Interessados</th>
+                                <th class="text-start" scope="col">Cargo</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Vínculo</th>
-                                <th class="text-center" scope="col">Assunto</th>
-                                <th class="text-center" scope="col">Observação</th>
-                                <th class="text-center" scope="col">Ação</th>
+                                <th class="text-start" scope="col">Assunto</th>
+                                <th class="text-start" scope="col">Observação</th>
+                                <th class="text-start" scope="col">Ação</th>
                             </tr>
                         </thead>
                         <tbody id="lp-final-tbody">
@@ -616,27 +631,27 @@
                 td.textContent = valor != null ? String(valor) : '';
                 return td;
             }
-            tr.appendChild(tdTexto(r.status));
+            tr.appendChild(tdTexto(r.status, 'text-start'));
             var tdPosicao = document.createElement('td');
             tdPosicao.className = 'text-center lp-cell-posicao';
             pintarNumeroPosicao(tdPosicao, r.posicao_rank, r.criterios_posicao);
             tr.appendChild(tdPosicao);
-            tr.appendChild(tdTexto(r.data_inicio));
+            tr.appendChild(tdTexto(r.data_inicio, 'text-center'));
             var tdInt = document.createElement('td');
-            tdInt.className = 'small';
+            tdInt.className = 'text-start small';
             preencherInteressados(tdInt, r.interessados != null ? String(r.interessados).trim() : '');
             tr.appendChild(tdInt);
             var tdCargo = document.createElement('td');
-            tdCargo.className = 'small';
+            tdCargo.className = 'text-start small';
             preencherCargo(tdCargo, r.cargo);
             tr.appendChild(tdCargo);
-            tr.appendChild(tdTexto(r.cpf));
-            tr.appendChild(tdTexto(r.numero_vinculo));
-            tr.appendChild(tdTexto(r.assunto, 'small'));
-            tr.appendChild(tdTexto(r.observacao, 'small'));
+            tr.appendChild(tdTexto(r.cpf, 'text-center'));
+            tr.appendChild(tdTexto(r.numero_vinculo, 'text-center'));
+            tr.appendChild(tdTexto(r.assunto, 'text-start small'));
+            tr.appendChild(tdTexto(r.observacao, 'text-start small'));
 
             var tdAcao = document.createElement('td');
-            tdAcao.className = 'text-center';
+            tdAcao.className = 'text-start';
             if (procRaw && urlAnalisar) {
                 var link = document.createElement('a');
                 link.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';

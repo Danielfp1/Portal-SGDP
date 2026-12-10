@@ -66,7 +66,6 @@ def home_page():
     
     # Renderiza a página
     return render_template("sistema_de_declaracoes_da_suponto/home/home.html",
-        hide_btn_voltar=True,
         page=page,
         query=query,
         status=status,

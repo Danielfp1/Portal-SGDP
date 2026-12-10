@@ -139,20 +139,12 @@
     </table>
   </div>
 
-  <!-- Barra de ações: o Voltar na ponta esquerda, as etapas no centro e a lixeira na ponta direita. Cada botão só habilita com linha marcada elegível para ele -->
+  <!-- Barra de ações: as etapas no centro e a lixeira na ponta direita. Cada botão só habilita com linha marcada elegível para ele -->
   <div class="barra-acoes">
     <span class="barra-acoes__contador" id="contadorSelecao">nenhuma selecionada</span>
 
     <div class="barra-acoes__botoes">
-      <a href="{{ voltar_href }}" class="btn-toolbar btn-toolbar--ghost barra-acoes__voltar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        <span>Voltar</span>
-      </a>
-
-      <!-- As etapas ficam no centro da barra, entre o Voltar na ponta esquerda e a lixeira na ponta direita -->
+      <!-- As etapas ficam no centro da barra, com a lixeira na ponta direita -->
       <div class="barra-acoes__etapas">
         {% for acao, texto, rotulo, verbo, variante in botoes %}
           <button type="button" class="btn-toolbar {{ variante }}" data-acao="{{ acao }}" data-rotulo="{{ rotulo }}" data-verbo="{{ verbo }}"
@@ -162,7 +154,7 @@
         {% endfor %}
       </div>
 
-      <!-- Lixeira na ponta direita, espelhando o Voltar: tira da esteira as parcelas de vínculo encerrado ou sem lotação que ainda não têm documento no SEI -->
+      <!-- Lixeira na ponta direita: tira da esteira as parcelas de vínculo encerrado ou sem lotação que ainda não têm documento no SEI -->
       <button type="button" class="btn-toolbar btn-toolbar--vermelho btn-toolbar--icone barra-acoes__lixeira" data-acao="excluir" data-rotulo="Excluir"
               data-verbo="Excluir as férias" aria-label="Excluir as férias com erro de vínculo" title="Excluir as férias das solicitações selecionadas" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

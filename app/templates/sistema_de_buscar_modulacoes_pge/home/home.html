@@ -31,18 +31,11 @@
     <div class="p-5 d-flex flex-wrap gap-5">
 
         {% for o in options %}
-            {% if nivel_acesso >= o.nivel_acesso %}
+            {% if nivel_permitido(nivel_acesso, o.nivel_acesso) %}
                 {{ option(o.label, o.url) }}
             {% endif %}
         {% endfor %}
 
-    </div>
-
-    <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <img src="{{ url_for('static', filename='sistema_de_buscar_modulacoes/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-            <span>Voltar</span>
-        </a>
     </div>
 
     {# Modais #}

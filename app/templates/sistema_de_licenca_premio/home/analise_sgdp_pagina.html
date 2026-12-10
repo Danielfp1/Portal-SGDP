@@ -619,11 +619,11 @@
                     <thead class="table-light">
                         <tr>
                             <th class="text-center" scope="col">Processo</th>
-                            <th class="text-center" scope="col">Status</th>
-                            <th class="text-center" scope="col">Servidor</th>
+                            <th class="text-start" scope="col">Status</th>
+                            <th class="text-start" scope="col">Servidor</th>
                             <th class="text-center" scope="col">CPF</th>
                             <th class="text-center" scope="col">Vínculo</th>
-                            <th class="text-center" scope="col">Analisar</th>
+                            <th class="text-start" scope="col">Analisar</th>
                         </tr>
                     </thead>
 
@@ -632,11 +632,11 @@
                             <tr>
                                 <td hidden>{{ requerimento["id"] }}</td>
                                 <td class="text-center lp-cell-processo">{{ requerimento["nro_processo"] }}</td>
-                                <td class="text-center lp-cell-status">{{ requerimento["status_requerimento"] }}</td>
-                                <td class="lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
+                                <td class="text-start lp-cell-status">{{ requerimento["status_requerimento"] }}</td>
+                                <td class="text-start lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
                                 <td class="text-center lp-cell-cpf">{{ requerimento["cpf_servidor"] }}</td>
                                 <td class="lp-cell-marcadores text-center">{{ requerimento["vinculo_servidor"] }}</td>
-                                <td class="text-center lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
+                                <td class="text-start lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -648,8 +648,6 @@
             </div>
         </div>
     </div>
-        <a href="{{ url_for('sistema_de_licenca_premio.home_page') }}" class="text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2 " style="max-width: 100px;" id="btn-voltar"><img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar" height="20" class="mt-1"><span>Voltar</span></a>
-
     {# Modal de Análise #}
     <div class="modal fade" id="lp-editar-vazios-modal" tabindex="-1" aria-labelledby="lp-editar-vazios-titulo" aria-hidden="true">
         <form id="form-confirmar-detalhes-requerimento" method="POST" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}">

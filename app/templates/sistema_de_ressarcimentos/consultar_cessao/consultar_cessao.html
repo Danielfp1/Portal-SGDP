@@ -1,5 +1,3 @@
-{% set hide_btn_voltar = True %}
-
 {% extends 'base/template/template.html' %}
 
 {% block content %}
@@ -20,11 +18,7 @@
     {{ (valor or '-')|string|trim|upper }}
 {%- endmacro %}
 
-{% include 'sistema_de_ressarcimentos/navbar/style.html' %}
-
 <div class="wrapper">
-
-    {% include 'sistema_de_ressarcimentos/navbar/navbar.html' %}
 
     <main class="content cs-page">
         <div class="main">
@@ -348,19 +342,6 @@
 
                 </div>
             </section>
-
-            <!-- =================================================
-                 VOLTAR
-            ================================================== -->
-            <footer class="page-footer">
-                <a href="/sistema_de_ressarcimentos/"
-                   class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center"
-                   style="max-width: 120px;"
-                   id="btn-voltar">
-                    <img src="/static/base/template/_voltar/arrow-left.svg" alt="Voltar" height="20">
-                    <span>Voltar</span>
-                </a>
-            </footer>
 
         </div>
     </main>

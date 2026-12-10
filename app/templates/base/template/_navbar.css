@@ -1,0 +1,278 @@
+/* ==========================================
+   MOBILE
+   ========================================== */
+.sidebar {
+  width: 100%;
+  z-index: 1000;
+  padding: 0 !important;
+}
+
+/* Seta da sidebar oculta: só aparece no desktop, em modo oculto */
+.sidebar-peek-arrow {
+  display: none;
+}
+
+/* ==========================================
+   DESKTOP
+========================================== */
+@media (min-width: 992px) {
+
+  /* Mesma medida da barra e da margem do miolo. As listagens LP que estouram
+     a janela (100vw) usam isso para alinhar à área livre, não à borda da tela. */
+  body.has-sidebar {
+    --sidebar-largura: 260px;
+  }
+
+  /* ==========================================
+     SIDEBAR FIXA
+  ========================================== */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-largura, 260px);
+    height: 100vh;
+    z-index: 1050;
+    
+    /* Configuração de transição suave */
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    transform: translateX(0); /* Mantém fixa na tela */
+    box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+  }
+
+  .sidebar > .container-fluid {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Conteúdo principal respeita o espaço da barra fixa
+     (só quando a sidebar realmente existe no DOM, controlado por body.has-sidebar).
+     Só o <main> do layout, filho direto do body: um <main> dentro da página não ganha a margem de novo */
+  body.has-sidebar > main {
+    flex-grow: 1;
+    min-width: 0; /* deixa o conteúdo encolher ao lado da barra fixa, em vez de passar da largura da tela */
+    margin-left: var(--sidebar-largura, 260px) !important;
+    transition: margin-left 0.3s ease-in-out;
+  }
+
+  /* O estouro 100vw dessas cascas alinha na borda da janela e entra debaixo da barra.
+     Com o menu fixo, a casca fica só na área livre. No menu oculto o miolo segue 100vw
+     e a barra passa por cima, sem empurrar a página. */
+  :is(.lp-processo-outer, .lp-meus-outer, .lp-auto-outer) {
+    transition: width 0.3s ease-in-out, margin-left 0.3s ease-in-out, margin-right 0.3s ease-in-out;
+  }
+
+  body.has-sidebar:not(.hover-mode) :is(.lp-processo-outer, .lp-meus-outer, .lp-auto-outer) {
+    width: calc(100vw - var(--sidebar-largura, 260px));
+    margin-left: calc(50% - 50vw + (var(--sidebar-largura, 260px) / 2));
+    margin-right: calc(50% - 50vw + (var(--sidebar-largura, 260px) / 2));
+  }
+
+  /* ==========================================
+     ESTADO 2: SIDEBAR OCULTA
+  ========================================== */
+  
+  /* Esconde a barra para a esquerda */
+  body.hover-mode .sidebar {
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  /* Área sensível na borda esquerda da tela (10px invisíveis) */
+  body.hover-mode .sidebar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -10px;
+    width: 10px;  /* Área sensível */
+    height: 100%;
+    background: transparent !important;
+  }
+
+  /* Exibe a sidebar (não mexer)*/
+  body.hover-mode .sidebar:hover {
+    transform: translateX(0);
+    box-shadow: 5px 0 15px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Garante que o conteúdo principal ocupe 100% da largura da tela */
+  body.hover-mode > main {
+    margin-left: 0 !important;
+  }
+
+  .sidebar-peek-arrow {
+    position: fixed;
+    top: 47%;
+    left: 10px;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+
+    /* remove o fundo deixa somente o icone */
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+
+    z-index: 1040; /* abaixo da sidebar (1050), some quando ela desliza por cima */
+    cursor: pointer;
+    opacity: 0.75;
+    animation: sidebar-peek-float 2.4s ease-in-out infinite;
+    transition: opacity 0.25s ease;
+  }
+
+  /* Só aparece quando a sidebar está no modo oculto */
+  body.hover-mode .sidebar-peek-arrow {
+    display: flex;
+  }
+
+  .sidebar-peek-arrow:hover {
+    opacity: 1;
+    animation-play-state: paused;
+  }
+
+  /* Movimento leve da seta para chamar atenção */
+  @keyframes sidebar-peek-float {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    50%      { transform: translateY(-50%) translateX(-4px); }
+  }
+
+  .sidebar-peek-arrow i {
+    font-size: 1.6rem;
+    color: var(--custom-green-1); /* verde do tema, sem fundo atrás */
+    -webkit-text-stroke: 2px var(--custom-green-1);
+    transition: transform 0.25s ease;
+  }
+
+  .sidebar-peek-arrow:hover i {
+    transform: translateX(-3px);
+  }
+
+  .sidebar-footer {
+    flex-shrink: 0; /* garante que não encolha nem seja empurrado pra fora */
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+}
+
+/* ==========================================
+   Oculta a barra de rolagem
+========================================== */
+.sidebar-scrollable {
+  flex: 1 1 auto;              /* Ocupa exatamente o espaço restante da altura */
+  min-height: 0;               /* Importante para ativar o scroll no Flexbox */
+  overflow-y: auto !important; /* Libera a rolagem vertical */
+  padding-bottom: 2rem;        /* Margem de segurança no final da lista */
+  
+  /* Oculta a barra visual de rolagem */
+  scrollbar-width: none;       /* Firefox */
+  -ms-overflow-style: none;    /* IE e Edge */
+}
+
+.sidebar-scrollable::-webkit-scrollbar {
+  display: none;               /* Chrome, Safari e Opera */
+  width: 0;
+  height: 0;
+}
+
+/*===========================
+  Logotipo e Botões
+============================*/
+.brand-container {
+  flex-shrink: 0;              /* Impede que a logo encolha */
+}
+
+/* Container do botão de Usuário */
+.user-profile {
+  box-sizing: border-box;
+}
+
+.user-btn {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+/* Efeito ao passar o mouse por cima (Hover) */
+.user-btn:hover, 
+.user-btn:focus, 
+.user-btn[aria-expanded="true"] {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Estilo da Imagem do Avatar */
+.user-avatar {
+  border: 2px solid #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.user-btn:hover .user-avatar {
+  transform: scale(1.05);
+}
+
+/* Setinha do Dropdown */
+.user-btn.dropdown-toggle::after {
+  margin-left: auto;
+  color: #ffffff;
+  transition: transform 0.3s ease;
+}
+
+.user-btn[aria-expanded="true"].dropdown-toggle::after {
+  transform: rotate(180deg);
+}
+
+/* Estilização dos Links de Sistemas */
+.sidebar-link {
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.sidebar-link:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  transform: translateX(4px);
+}
+
+.sidebar-link.active {
+  background-color: rgba(255, 255, 255, 0.25) !important;
+  font-weight: bold;
+}
+
+/* Ícone (seta) do submenu: rotaciona conforme o Bootstrap alterna aria-expanded no <a> pai */
+.submenu-chevron {
+  transition: transform 0.3s ease;
+}
+
+.sidebar-link[aria-expanded="true"] .submenu-chevron {
+  transform: rotate(180deg);
+}
+
+/* Estado ativo dos subitens dentro do submenu (faltava — só existia para .sidebar-link) */
+.sidebar-sublink.active {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+/* Botões Voltar e Início */
+.custom-background-transparency {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.custom-background-portal {
+  background-color: #e7edf2 !important;
+}
+
+.sidenav-nav-items {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.sidenav-nav-items:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+}

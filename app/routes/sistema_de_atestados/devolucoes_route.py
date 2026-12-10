@@ -59,7 +59,6 @@ def aguardando_analise_devolucao_page():
             hoje=hoje,
             linhas_devolucoes=linhas_devolucoes,
             pagination=pagination,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -132,7 +131,6 @@ def aguardando_lancamento_devolucao_page():
                 hoje=hoje,
                 linhas_devolucoes=linhas_devolucoes,
                 pagination=pagination,
-                voltar_href=url_for("sistema_de_atestados.home_page"),
             )
 
         if request.method == "POST":

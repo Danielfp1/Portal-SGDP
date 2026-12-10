@@ -130,20 +130,6 @@
         </nav>
         <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     </div>
-
-    {# Botões do final da página. Substitui o botão de voltar original #}
-    <div class="position-relative mt-auto mb-3">
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                document.getElementById('btn-voltar').remove()
-            })
-        </script>
-
-        <a href="{{ url_for('sistema_de_fcs_e_grat.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-            <span>Voltar</span>
-        </a>
-    </div>
     
     {% include 'sistema_de_inclusao/alterar_vagas/_modal_detalhes_cargo/_modal_detalhes_cargo.html' %}
     {% include 'sistema_de_fcs_e_grat/analise_de_afastamento/modal_detalhes_servidor/modal_detalhes_servidor.html' %}

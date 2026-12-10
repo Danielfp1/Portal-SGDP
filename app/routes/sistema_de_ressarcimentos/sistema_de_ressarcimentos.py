@@ -83,6 +83,7 @@ sistema_de_ressarcimentos_blueprint = Blueprint('sistema_de_ressarcimentos', __n
 def nivel_acesso_requerido(niveis_permitidos):
     """
     Restringe o acesso às rotas conforme o nível do usuário.
+    Sem o nível, avisa pelo modal de mensagens e volta para a página inicial do sistema.
     """
 
     def decorator(funcao):
@@ -94,10 +95,8 @@ def nivel_acesso_requerido(niveis_permitidos):
 
             if nivel_acesso not in niveis_permitidos:
 
-                return render_template("sistema_de_ressarcimentos/acesso_negado.html",
-                    mostrar_modal_acesso_negado=True,
-                    nivel_acesso=nivel_acesso
-                ), 403
+                flash("Você não tem permissão para acessar esta parte do Sistema de Ressarcimentos.", "error")
+                return redirect(url_for("sistema_de_ressarcimentos.menu"))
 
             return funcao(*args, **kwargs)
 

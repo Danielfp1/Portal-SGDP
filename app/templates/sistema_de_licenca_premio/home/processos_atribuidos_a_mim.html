@@ -76,6 +76,14 @@
         margin-bottom: 0;
     }
 
+    #lp-meus-tabela col.lp-col-posicao {
+        width: 5.5rem;
+    }
+
+    #lp-meus-th-posicao {
+        white-space: nowrap;
+    }
+
     #lp-meus-tabela th,
     #lp-meus-tabela td {
         vertical-align: middle;
@@ -357,27 +365,38 @@
             <div class="lp-meus-table-scroll">
                 <div class="table-responsive lp-meus-table-card">
                     <table class="table table-striped align-middle lh-base" id="lp-meus-tabela">
+                        <colgroup>
+                            <col />
+                            <col />
+                            <col class="lp-col-posicao" />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                            <col />
+                        </colgroup>
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-start" scope="col">Status</th>
                                 <th class="text-center" scope="col" id="lp-meus-th-posicao" aria-sort="none">
                                     <button type="button" class="lp-ordenar-posicao" id="lp-meus-ordenar-posicao" title="Ordenar pela posição">Posição</button>
                                 </th>
                                 <th class="text-center" scope="col">Data início</th>
-                                <th class="text-center" scope="col">Interessados</th>
-                                <th class="text-center" scope="col">Cargo</th>
+                                <th class="text-start" scope="col">Interessados</th>
+                                <th class="text-start" scope="col">Cargo</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Vínculo</th>
-                                <th class="text-center" scope="col">Assunto</th>
-                                <th class="text-center" scope="col">Observação</th>
-                                <th class="text-center" scope="col">Ação</th>
+                                <th class="text-start" scope="col">Observação</th>
+                                <th class="text-start" scope="col">Ação</th>
                             </tr>
                         </thead>
                         <tbody id="lp-meus-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(11) %}
+                                {% for j in range(10) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder col-10"></span>
@@ -422,16 +441,15 @@
         <td hidden></td>
         <td hidden></td>
         <td class="text-center"></td>
-        <td class="text-center"></td>
+        <td class="text-start"></td>
         <td class="text-center lp-cell-posicao"></td>
         <td class="text-center"></td>
-        <td class="small"></td>
-        <td class="small"></td>
+        <td class="text-start small"></td>
+        <td class="text-start small"></td>
         <td class="text-center"></td>
         <td class="text-center"></td>
-        <td class="small"></td>
-        <td class="small"></td>
-        <td class="text-center"></td>
+        <td class="text-start small"></td>
+        <td class="text-start"></td>
     </tr>
 </template>
 
@@ -777,7 +795,7 @@
         // var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
 
         var PER_PAGE = 10;
-        var NUM_COLS = 11;
+        var NUM_COLS = 10;
         var btnOrdenarPosicao = document.getElementById('lp-meus-ordenar-posicao');
         var thPosicao = document.getElementById('lp-meus-th-posicao');
         var DEBOUNCE_BUSCA_MS = 400;
@@ -2886,10 +2904,9 @@
                 preencherCargo(tds[7], r.cargo);
                 tds[8].textContent = r.cpf != null ? String(r.cpf) : '';
                 tds[9].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
-                tds[10].textContent = r.assunto != null ? String(r.assunto) : '';
-                tds[11].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[10].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                montarAcoes(tds[12], r);
+                montarAcoes(tds[11], r);
 
                 tbody.appendChild(tr);
             });

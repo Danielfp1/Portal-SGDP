@@ -42,4 +42,4 @@ def home_page():
     registrar_log(tipo="info", mensagem=f"Usuário {session['servidor']['nome']} acessou o sistema de estágio probatório")
 
     # Renderiza a página
-    return render_template("sistema_de_estagio_probatorio/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    return render_template("sistema_de_estagio_probatorio/home/home.html", nivel_acesso=nivel_acesso)

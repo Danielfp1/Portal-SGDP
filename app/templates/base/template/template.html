@@ -18,42 +18,40 @@
 
     {# Scripts #}
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js" integrity="sha384-0pUGZvbkm6XF6gxjEnlmuGrJXVbNuzT9qBBavbLwCsOGabYfZo0T0to5eqruptLy" crossorigin="anonymous"></script>  </body>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js" integrity="sha384-0pUGZvbkm6XF6gxjEnlmuGrJXVbNuzT9qBBavbLwCsOGabYfZo0T0to5eqruptLy" crossorigin="anonymous"></script>
     {% include 'base/template/_scripts.html' %}
 
     {# Bloco para inserir conteúdo no head pelas páginas que estendem este layout #}
     {% block head %}{% endblock %}
 </head>
 
-<body class="min-vh-100 d-flex flex-column flex-grow-1">
-
-    {# Inclui a navbar #}
-    {% include 'base/template/_navbar/_navbar.html' %}
+<body class="min-vh-100 d-flex flex-column flex-lg-row{% if session['jwt'] %} has-sidebar{% endif %}">
+    {% if session['jwt'] %}
     
-    {# Container principal da página #}
+    {# Script para evitar o bug de transição da sidebar #}
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('sidebarOculta') === 'true') {
+                    document.body.classList.add('hover-mode');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    {% endif %}
+
+        {% include 'base/template/_navbar/_navbar.html' %}
+        
+
     <main class="container-fluid p-0 d-flex flex-column flex-grow-1">
         <div class="container p-0 d-flex flex-column flex-grow-1">
-            {# Bloco para inserir conteúdo pelas páginas que estendem este layout #}
+            {# Âncoras do início e do fim do conteúdo (usadas pelos botões de rolagem das páginas) #}
+            <span id="ancora-inicio"></span>
             {% block content %}{% endblock %}
-
-            {# Inclui o botão de voltar #}
-            {% include 'base/template/_voltar/_voltar.html' %}
+            <span id="ancora-final"></span>
         </div>
     </main>
-    
-    {# Footer #}
-    <footer class="bg-custom-green-grad fw-bold text-white text-center text-nowrap mt-auto" id="ancora-final">
-        {% block footer %}
-            {% if session.sistema_atual != 'Portal SGDP' %}
-                {{ session.sistema_atual.nome }} - {{ session.sistema_atual.versao }}
-            {% else %}
-                Portal SGDP - {{ config['Portal SGDP'] }}
-            {% endif %}
-        {% endblock %}
-    </footer>
-    
-    {# Modais #}
+
     {% include 'base/template/_modais/_modais.html' %}
-    
 </body>
 </html>

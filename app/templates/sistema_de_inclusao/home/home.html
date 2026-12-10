@@ -6,27 +6,27 @@
 {% set options_especificas = [
     {
         "label": "Inclusão (CRE)",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_de_inclusao.criar_inclusao_cre_page', **request.args),
     },
     {
         "label": "Cadastro (CRE)",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_de_inclusao.criar_inclusao_cre_page', **request.args),
     },
     {
         "label": "Análise (GEMOS)",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_de_inclusao.analise_gemos_page', **request.args),
     },
     {
         "label": "Inclusão (SUCOT)",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_de_inclusao.criar_inclusao_sucot_page', **request.args),
     },
     {
         "label": "Rescisão (SUCOT)",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_de_inclusao.rescisao_page', **request.args),
     },
     ]
@@ -95,7 +95,7 @@
 
             {# Opções de usuário #}
             {% for o in options_especificas %}
-                {% if nivel_acesso == o.nivel_acesso %}
+                {% if nivel_permitido(nivel_acesso, o.nivel_acesso) %}
                     {{ option(o.label, o.url) }}
                 {% endif %}
             {% endfor %}
@@ -106,12 +106,5 @@
 
 
     </div>
-
-    {# Botão de voltar #}
-    <a href="{{ url_for('home_page.home') }}"
-    class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
-        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
-        <span>Voltar</span>
-    </a>
 
 {% endblock %}

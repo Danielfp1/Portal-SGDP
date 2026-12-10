@@ -77,7 +77,6 @@ def portal_calculo_tempo(processo, vinculo_id):
 
     return render_template(
         "sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
-        hide_btn_voltar=True,
         servidor=servidor,
         hist_raw=hist_raw,
         historico=hist_raw,
@@ -628,7 +627,6 @@ def historico_funcional(processo, vinculo_id):
 
     return render_template(
         "sistema_de_cadastro_de_processos/historico_funcional/historico_funcional.html",
-        hide_btn_voltar=True,
         processo=processo,
         vinculo_id=vinculo_id,
         servidor=servidor,

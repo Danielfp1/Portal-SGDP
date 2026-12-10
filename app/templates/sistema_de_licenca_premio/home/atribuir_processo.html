@@ -81,6 +81,9 @@
     #lp-processo-tabela {
         table-layout: fixed;
         width: 100%;
+        /* Soma dos fixos (60.25rem + 15ch) mais folga para Marcadores e as duas colunas de texto.
+           Abaixo disso a tabela rola dentro do card, e o número do processo não é espremido. */
+        min-width: calc(82.25rem + 15ch);
         margin-bottom: 0;
         font-size: 1em;
     }
@@ -90,24 +93,22 @@
         width: 6.75rem;
     }
 
-    #lp-processo-tabela col.lp-col-assunto {
-        width: 23%;
-    }
-
     #lp-processo-tabela col.lp-col-marcadores {
         width: 11%;
     }
 
+    /* O que sobra depois dos fixos e de Marcadores (11%) vai para Servidor e Observação, 18:14. */
     #lp-processo-tabela col.lp-col-observacao {
-        width: 14%;
+        width: calc((100% - 60.25rem - 15ch - 11%) * 14 / 32);
     }
 
     #lp-processo-tabela col.lp-col-atribuir {
         width: 22rem;
     }
 
+    /* 15 dígitos do protocolo mais o ícone de abrir no SEI, numa linha só */
     #lp-processo-tabela col.lp-col-processo {
-        width: 12%;
+        width: calc(15ch + 2.5rem);
     }
 
     #lp-processo-tabela col.lp-col-status {
@@ -119,7 +120,7 @@
     }
 
     #lp-processo-tabela col.lp-col-interessados {
-        width: 18%;
+        width: calc((100% - 60.25rem - 15ch - 11%) * 18 / 32);
     }
 
     #lp-processo-tabela col.lp-col-cpf {
@@ -168,12 +169,13 @@
         cursor: help;
     }
 
-    #lp-processo-tabela .lp-cell-processo {
+    #lp-processo-tabela .lp-cell-processo,
+    #lp-processo-tabela .lp-cell-processo .lp-processo-abrir-sei {
         font-variant-numeric: tabular-nums;
-        word-break: break-all;
+        white-space: nowrap;
+        word-break: normal;
     }
 
-    #lp-processo-tabela .lp-cell-assunto,
     #lp-processo-tabela .lp-cell-interessados,
     #lp-processo-tabela .lp-cell-marcadores,
     #lp-processo-tabela .lp-cell-observacao {
@@ -554,7 +556,6 @@
                         <colgroup>
                             <col class="lp-col-data" />
                             <col class="lp-col-data-envio" />
-                            <col class="lp-col-assunto" />
                             <col class="lp-col-processo" />
                             <col class="lp-col-status" />
                             <col class="lp-col-posicao" />
@@ -569,24 +570,23 @@
                             <tr>
                                 <th class="text-center" scope="col">Data Autuação</th>
                                 <th class="text-center" scope="col">Data Envio</th>
-                                <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
-                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-start" scope="col">Status</th>
                                 <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
                                     <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
                                 </th>
-                                <th class="text-center" scope="col">Servidor</th>
+                                <th class="text-start" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Marcadores</th>
-                                <th class="text-center" scope="col">Observação</th>
-                                <th class="text-center" scope="col">Atribuição</th>
+                                <th class="text-start" scope="col">Marcadores</th>
+                                <th class="text-start" scope="col">Observação</th>
+                                <th class="text-start" scope="col">Atribuição</th>
                             </tr>
                         </thead>
 
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(11) %}
+                                {% for j in range(10) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -634,15 +634,14 @@
     <tr>
         <td class="text-center lp-cell-data"></td>
         <td class="text-center lp-cell-data"></td>
-        <td class="lp-cell-assunto"></td>
         <td class="text-center lp-cell-processo"></td>
-        <td class="text-center lp-cell-status"></td>
+        <td class="text-start lp-cell-status"></td>
         <td class="text-center lp-cell-posicao"></td>
-        <td class="lp-cell-interessados"></td>
+        <td class="text-start lp-cell-interessados"></td>
         <td class="text-center lp-cell-cpf"></td>
-        <td class="lp-cell-marcadores small"></td>
-        <td class="lp-cell-observacao small"></td>
-        <td class="text-center lp-cell-atribuir"></td>
+        <td class="text-start lp-cell-marcadores small"></td>
+        <td class="text-start lp-cell-observacao small"></td>
+        <td class="text-start lp-cell-atribuir"></td>
     </tr>
 </template>
 
@@ -711,7 +710,7 @@
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 11;
+        var NUM_COLS_TABELA = 10;
         var DEBOUNCE_BUSCA_MS = 400;
         var debounceBuscaTimer = null;
         var MAX_BUSCA_DIGITOS = 15;
@@ -1636,9 +1635,6 @@
                 // Data Envio
                 tds[1].textContent = formatarDataIsoParaBr(r.data_envio != null ? String(r.data_envio) : '');
 
-                // Assunto
-                tds[2].textContent = r.assunto != null ? String(r.assunto) : '';
-
                 // Processo (abre no SEI ou traço)
                 var procRaw = r.processo != null ? String(r.processo) : '';
                 if (procRaw) {
@@ -1653,27 +1649,27 @@
                     ico.className = 'bi bi-box-arrow-up-right lp-processo-abrir-sei-ico';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[3].appendChild(btnProc);
+                    tds[2].appendChild(btnProc);
                 } else {
                     var dash = document.createElement('span');
                     dash.className = 'text-muted';
                     dash.textContent = '—';
-                    tds[3].appendChild(dash);
+                    tds[2].appendChild(dash);
                 }
 
                 // Status (ProcessoLP vigente; sem linha → traço)
                 var textoStatus = r.status != null ? String(r.status).trim() : '';
                 if (textoStatus) {
-                    tds[4].textContent = textoStatus;
+                    tds[3].textContent = textoStatus;
                 } else {
                     var dashStatus = document.createElement('span');
                     dashStatus.className = 'text-muted';
                     dashStatus.textContent = '—';
-                    tds[4].appendChild(dashStatus);
+                    tds[3].appendChild(dashStatus);
                 }
 
                 // Posição no ranking do painel (sem filtro de tela)
-                pintarNumeroPosicao(tds[5], r.posicao_rank, r.criterios_posicao);
+                pintarNumeroPosicao(tds[4], r.posicao_rank, r.criterios_posicao);
 
                 // Servidor
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
@@ -1707,19 +1703,19 @@
                     containerInt.textContent = textoInt;
                 }
 
-                tds[6].appendChild(containerInt);
+                tds[5].appendChild(containerInt);
 
                 // CPF
-                tds[7].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
 
                 // Marcadores
-                tds[8].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                tds[7].textContent = r.marcadores != null ? String(r.marcadores) : '';
 
                 // Observação
-                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 // Atribuição
-                var tdAtrib = tds[10];
+                var tdAtrib = tds[9];
                 var enc = encodeURIComponent(procRaw);
 
                 if (atribuicaoProcessoPreenchida(r.atribuicao)) {

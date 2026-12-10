@@ -119,7 +119,6 @@ def solicitacao_page():
             vinculos_usuario=vinculos_usuario,
             linhas_solicitacoes=solicitacoes_gerais,
             linhas_ocorrencias=solicitacoes_ocorrencias,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -170,7 +169,6 @@ def solicitacoes_unidade_page():
             solicitacoes=todas_solicitacoes,
             unidade_atual=int(mdl),
             unidades=unidades,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
             nivel_acesso=nivel_acesso
         )
 
@@ -337,7 +335,6 @@ def criar_solicitacao_page():
                 hoje=hoje,
                 vinculos_usuario=vinculos_usuario,
                 feriados=feriados,
-                voltar_href=url_for("sistema_de_atestados.solicitacao_page"),
             )
 
         if request.method == "POST":
@@ -485,7 +482,6 @@ def criar_solicitacao_terceirizado_page():
                 hoje=hoje,
                 servidores=servidores,
                 feriados=feriados,
-                voltar_href=url_for("sistema_de_atestados.solicitacoes_unidade_page"),
             )
 
         if request.method == "POST":
@@ -751,7 +747,6 @@ def editar_solicitacao_page():
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
                 tem_comprovante_parentesco=tem_comprovante_parentesco,
-                voltar_href=url_for("sistema_de_atestados.solicitacao_page"),
             )
 
         if request.method == "POST":
@@ -911,7 +906,6 @@ def solicitacao_analise_page():
             "sistema_de_atestados/solicitacao/consulta_solicitacao_analise.html",
             hoje=hoje,
             linhas_solicitacoes=linhas_solicitacoes,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -991,7 +985,6 @@ def analisar_solicitacao_page():
                 dados_analisar=dados,
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
-                voltar_href=url_for("sistema_de_atestados.solicitacao_analise_page"),
             )
 
         if request.method == "POST":
@@ -1051,7 +1044,6 @@ def solicitacao_analise_folha_page():
             "sistema_de_atestados/solicitacao/consulta_solicitacao_analise_folha.html",
             hoje=hoje,
             linhas_solicitacoes=linhas_solicitacoes,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -1131,7 +1123,6 @@ def analisar_solicitacao_folha_page():
                 dados_analisar=dados,
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
-                voltar_href=url_for("sistema_de_atestados.solicitacao_analise_folha_page"),
             )
 
         if request.method == "POST":
@@ -1201,7 +1192,6 @@ def aguardando_lancamento_folha_page():
             "sistema_de_atestados/solicitacao/lancar_rhnet.html",
             hoje=hoje,
             linhas_solicitacoes=linhas_solicitacoes,
-            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
