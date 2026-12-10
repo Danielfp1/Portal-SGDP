@@ -27,7 +27,7 @@
     {# Lista de sistemas do usuário #}
     <div class="p-5 d-flex flex-wrap gap-5">
         {% for o in options %}
-            {% if o.mostrar and o.nivel_acesso <= nivel_acesso %}
+            {% if o.mostrar and nivel_permitido(nivel_acesso, o.nivel_acesso) %}
                 {{ option(o.label, o.url) }}
             {% endif %}
         {% endfor %}

@@ -6,37 +6,37 @@
 {% set options_especificas = [
     {
         "label": "Consultar inscrições",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', **request.args),
     },
     {
         "label": "Criar solicitações",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1],
         "url": url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args),
     },
     {
         "label": "Consultar inscrições",
-        "nivel_acesso": 5,
+        "nivel_acesso": [5],
         "url": url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', **request.args),
     },
     {
         "label": "Analisar solicitações",
-        "nivel_acesso": 5,
+        "nivel_acesso": [5],
         "url": url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', **request.args),
     },
     {
         "label": "Entrevistar convocados",
-        "nivel_acesso": 5,
+        "nivel_acesso": [5],
         "url": url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', **request.args),
     },
     {
         "label": "Consultar inscrições",
-        "nivel_acesso": 6,
+        "nivel_acesso": [6],
         "url": url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', **request.args),
     },
     {
         "label": "Lançar convocações",
-        "nivel_acesso": 6,
+        "nivel_acesso": [6],
         "url": url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page', **request.args),
     }
     ]
@@ -101,7 +101,7 @@
 
             {# Opções de usuário #}
             {% for o in options_especificas %}
-                {% if nivel_acesso == o.nivel_acesso %}
+                {% if nivel_permitido(nivel_acesso, o.nivel_acesso) %}
                     {{ option(o.label, o.url) }}
                 {% endif %}
             {% endfor %}

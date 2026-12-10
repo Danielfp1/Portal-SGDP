@@ -17,7 +17,7 @@ MENU_PAGINAS = [
     {
         "nome": "Consultar Cessão",
         "endpoint": 'sistema_de_ressarcimentos.consultar_cessoes_page',
-        "nivel_minimo": 1,
+        "nivel_acesso": 1,
         "manter_query_args": True
     },
     {
@@ -29,13 +29,13 @@ MENU_PAGINAS = [
     {
         "nome": "Servidores Ressarcidos",
         "endpoint": 'sistema_de_ressarcimentos.servidores_ressarcidos_page',
-        "nivel_minimo": 1,
+        "nivel_acesso": 1,
         "manter_query_args": True
     },
     {
         "nome": "Relatórios",
         "endpoint": 'sistema_de_ressarcimentos.menu_relatorio',
-        "nivel_minimo": 1,
+        "nivel_acesso": 1,
         "manter_query_args": True
     },
 ]

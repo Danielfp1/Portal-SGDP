@@ -99,7 +99,7 @@ def home_page():
     """
 
     # Busca o nivel de acesso do usuário
-    nivel_acesso = session.get("nivel_acesso_atual").get("id")
+    nivel_acesso = session.get("nivel_acesso_atual").get("nivel")
 
     # Renderiza a página
     return render_template("sistema_de_progressao_promove/home.html",

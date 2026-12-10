@@ -21,7 +21,7 @@
     <div class="p-5 d-flex flex-wrap gap-5">
 
         {% for o in options %}
-            {% if nivel_acesso >= o.nivel_acesso %}
+            {% if nivel_permitido(nivel_acesso, o.nivel_acesso) %}
                 {{ option(o.label, o.url) }}
             {% endif %}
         {% endfor %}

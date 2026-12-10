@@ -23,7 +23,7 @@
 
         {# Opções de usuário #}
         {% for o in options %}
-            {% if nivel_acesso in o.nivel_acesso %}
+            {% if nivel_permitido(nivel_acesso, o.nivel_acesso) %}
                 {{ option(o.label, o.url, o.icone) }}
             {% endif %}
         {% endfor %}

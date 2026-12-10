@@ -42,7 +42,7 @@ from app.routes.sistema_de_empenhos.sistema_de_empenhos import sistema_de_empenh
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
-from app.utils.acessos_utils import get_navbar_sistemas
+from app.utils.acessos_utils import get_navbar_sistemas, nivel_permitido
 from app.routes.sistema_de_ressarcimentos.sistema_de_ressarcimentos import sistema_de_ressarcimentos_blueprint
 from app.config.db import db
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
@@ -302,11 +302,14 @@ def create_context():
 def configure_context_processors(app) -> None:
     """
     Registra os context processors da aplicação — funções cujo retorno
-    fica disponível automaticamente em todos os templates Jinja2.
+    fica disponível automaticamente em todos os templates Jinja2 — e as funções globais dos templates.
 
     Args:
         app (Flask): Aplicação Flask.
     """
+
+    # Mesma regra de nível da sidebar para os cards das homes dos sistemas
+    app.add_template_global(nivel_permitido)
 
     @app.context_processor
     def inject_sistemas():

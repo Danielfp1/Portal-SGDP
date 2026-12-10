@@ -157,6 +157,28 @@ def get_nivel_acesso_usuario(sistema: str) -> int:
     return 0
 
 
+def nivel_permitido(nivel_usuario: int, nivel_acesso: int | list) -> bool:
+    """
+    Verifica se o nível do usuário atende ao critério de exibição de uma página ou card.
+
+    Args:
+        nivel_usuario (int): Nível de acesso do usuário no sistema.
+        nivel_acesso (int | list): Inteiro = nível mínimo (exibe para esse nível e os superiores);
+            lista = níveis permitidos (exibe só para os níveis da lista).
+
+    Returns:
+        bool: True se o conteúdo deve ser exibido. Qualquer outro tipo de critério não exibe.
+    """
+
+    if isinstance(nivel_acesso, int):
+        return nivel_usuario >= nivel_acesso
+
+    if isinstance(nivel_acesso, list):
+        return nivel_usuario in nivel_acesso
+
+    return False
+
+
 def save_user_data():
     """
     Salva os dados de um usuário em um arquivo codificado.
@@ -310,8 +332,8 @@ def _pagina_permitida(pagina: dict, sistema: dict, cartoes: list) -> bool:
     """
     Verifica se o usuário pode ver a página no menu, com as mesmas regras dos cards da home do sistema.
 
-    Os critérios de nível são alternativos (basta um): nivel_acesso (lista exata), nivel_minimo (nível >= mínimo)
-    e nivel_acesso_id (id do nível de acesso). O cartão e os argumentos, quando definidos, são obrigatórios.
+    Os critérios de nível são alternativos (basta um): nivel_acesso (inteiro = nível mínimo, lista = níveis exatos,
+    ver nivel_permitido) e nivel_acesso_id (ids do nível de acesso). O cartão e os argumentos, quando definidos, são obrigatórios.
 
     Args:
         pagina (dict): Item do MENU_PAGINAS.
@@ -324,12 +346,10 @@ def _pagina_permitida(pagina: dict, sistema: dict, cartoes: list) -> bool:
 
     # Critérios de nível de acesso
     niveis = pagina.get("nivel_acesso")
-    minimo = pagina.get("nivel_minimo")
     ids = pagina.get("nivel_acesso_id")
-    if niveis is not None or minimo is not None or ids is not None:
+    if niveis is not None or ids is not None:
         if not (
-            (niveis is not None and sistema["nivel"] in niveis)
-            or (minimo is not None and sistema["nivel"] >= minimo)
+            (niveis is not None and nivel_permitido(sistema["nivel"], niveis))
             or (ids is not None and sistema["nivel_acesso_id"] in ids)
         ):
             return False
