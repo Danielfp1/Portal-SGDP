@@ -514,6 +514,11 @@ def initialize_models():
     from app.models.base.EscolaEstrutura import EscolaEstrutura
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
+    from app.models.base.CHMatrizHistorico import (
+        CHMatrizHistoricoArquivo,
+        CHMatrizHistoricoAlteracao,
+        CHMatrizHistoricoMensal,
+    )
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
     from app.models.base.AcertoTipos import AcertoTipos
