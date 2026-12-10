@@ -349,9 +349,9 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
             logging.error("Failed to select the vinculo.")
             return None, None, None
 
-        # Sem Consultar ou Detalhar, a tela não é a da ficha: para antes de imprimir outra coisa como ficha financeira
-        if not click_consultar_button(driver):
-            return None, None, None
+        # Às vezes o RHNet já mostra a lista com o Detalhar depois de escolher o vínculo, sem o Consultar: aí segue direto.
+        # Sem Detalhar, a tela não é a da ficha: para antes de imprimir outra coisa como ficha financeira
+        click_consultar_button(driver)
         click_checkboxes(driver)
         if not click_detalhar_button(driver):
             return None, None, None
@@ -384,13 +384,13 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
     return person_name, vinculo_number, temp_dir_path
 
 def click_consultar_button(driver):
-    """Click the 'Consultar' button. Devolve False se o clique falhar"""
+    """Click the 'Consultar' button. Devolve False se o clique falhar (a tela pode já estar na lista com o Detalhar)"""
     try:
         consultar_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '/html/body/form/center[2]/input[1]')))
         consultar_button.click()
         return True
     except TimeoutException:
-        logging.error("Consultar button not found or not clickable")
+        logging.warning("Consultar button not found or not clickable")
     except Exception as e:
         logging.error(f"Error clicking 'Consultar' button: {e}")
     return False
