@@ -87,7 +87,7 @@ def configure_flask(app) -> None:
     app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
-    app.config['Portal SGDP'] = '1.0.1'                                     
+    app.config['Portal SGDP'] = '2.0.0'                                     
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Aposentadoria'] = '2.0.5' # Sistema de Cadastro de Processos
