@@ -15,9 +15,10 @@ from app.config.db import db
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.models.base.Municipio import Municipio
 from app.models.base.Referencia import Referencia
+from app.models.base.ReferenciaModulacao import ReferenciaModulacao
 from app.models.base.Unidade import Unidade
 from app.models.base.UnidadeHistorico import UnidadeHistorico
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS, PATH_REFERENCIAS_MODULACAO
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.db_utils import set_ultima_atualizacao
 
@@ -157,6 +158,26 @@ def _registrar_status_folha(df_rhnet: pd.DataFrame) -> None:
     db.session.commit()
 
 
+def _registrar_calendario_modulacao() -> None:
+    """
+    Grava o calendário de modulação lido do site da modulação. A planilha fica vazia quando a imagem não pôde ser lida.
+    """
+
+    # Cria ou atualiza o registro do mês e ano lidos da imagem
+    for linha in pd.read_excel(PATH_REFERENCIAS_MODULACAO, dtype="str").replace({np.nan: None}).itertuples():
+        referencia_modulacao = ReferenciaModulacao.query.filter_by(mes=linha.mes, ano=linha.ano).first()
+        if not referencia_modulacao:
+            referencia_modulacao = ReferenciaModulacao(mes=linha.mes, ano=linha.ano)
+            db.session.add(referencia_modulacao)
+        referencia_modulacao.modulacao = linha.modulacao
+        referencia_modulacao.bloqueio_sige = linha.bloqueio_sige
+        referencia_modulacao.validacoes_finais = linha.validacoes_finais
+        referencia_modulacao.comparativo = linha.comparativo
+
+    # Envia as alterações para o banco de dados
+    db.session.commit()
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
@@ -178,6 +199,10 @@ def atualizar_referencias():
     diff = _calcular_diferencas(df_banco, df_rhnet)
     _atualizar_dados(diff)
     _registrar_status_folha(df_rhnet)
+
+    logging.info("Atualizando o calendário de modulação.")
+    _registrar_calendario_modulacao()
+
     set_ultima_atualizacao("SGDP_REFERENCIAS")
 
     logging.info("Atualização de referências finalizada.")
