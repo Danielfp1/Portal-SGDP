@@ -4,8 +4,9 @@
 
 # Imports padrões
 import os
+import sys
 from datetime import datetime
-
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) 
 # Imports de terceiros
 
 # Imports locais
@@ -25,7 +26,6 @@ PATH_FUNCOES = rf"{RELATIVE_PATH}\mdl_funcoes.xlsx"
 PATH_FUNCOES_HISTORICO = rf"{RELATIVE_PATH}\mdl_funcoes_historico.xlsx"
 PATH_ESCOLA_ESTRUTURA = rf"{RELATIVE_PATH}\goias_360_escolas.xlsx"
 PATH_REFERENCIAS = rf"{RELATIVE_PATH}\rhnet_referencias.xlsx"
-PATH_REFERENCIAS_MODULACAO = rf"{RELATIVE_PATH}\mdl_referencias.xlsx"
 PATH_ANALITICO = rf"{RELATIVE_PATH}\analitico.xlsx"
 PATH_FOLHA = rf"{RELATIVE_PATH}\folha.txt"
 PATH_FOLHA_SEM_VINCULOS = rf"{RELATIVE_PATH}\folha_sem_vinculo.txt"

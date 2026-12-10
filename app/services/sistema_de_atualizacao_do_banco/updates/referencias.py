@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import datetime, date
 import logging
 
 # Imports de terceiros
@@ -15,10 +15,9 @@ from app.config.db import db
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.models.base.Municipio import Municipio
 from app.models.base.Referencia import Referencia
-from app.models.base.ReferenciaModulacao import ReferenciaModulacao
 from app.models.base.Unidade import Unidade
 from app.models.base.UnidadeHistorico import UnidadeHistorico
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS, PATH_REFERENCIAS_MODULACAO
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.db_utils import set_ultima_atualizacao
 
@@ -125,6 +124,39 @@ def _atualizar_registro(row: pd.Series) -> None:
     referencia.entrega_tesouro = row.entrega_tesouro_rhnet
 
 
+def _registrar_status_folha(df_rhnet: pd.DataFrame) -> None:
+    """
+    Registra a data em que a folha de pagamento abriu ou fechou.
+
+    Args:
+        df_rhnet (pd.DataFrame): Dados extraídos do RHNet.
+    """
+
+    # A planilha traz só a referência que o RHNet mostra na página inicial
+    linha = df_rhnet.iloc[0]
+
+    # Ignora a execução em que o webscraping não conseguiu verificar a folha
+    if pd.isna(linha.status_folha):
+        return
+
+    # Busca a referência da planilha
+    referencia = Referencia.query.filter_by(mes=linha.mes, ano=linha.ano).first()
+    hoje = date.today()
+
+    # A folha fecha por volta do dia 21 e passa de 5 a 7 dias fechada: do dia 24 em diante o
+    # fechamento observado ainda é o mesmo, por isso a data só é gravada até o dia 23
+    if linha.status_folha == "False" and hoje.day <= 23:
+        referencia.fechamento_real = hoje
+
+    # A abertura é o dia em que o RHNet passa a mostrar a referência nova com a folha aberta, por
+    # isso a data entra uma vez só, enquanto a coluna ainda está vazia
+    elif linha.status_folha == "True" and not referencia.abertura_real:
+        referencia.abertura_real = hoje
+
+    # Envia as alterações para o banco de dados
+    db.session.commit()
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
@@ -145,20 +177,7 @@ def atualizar_referencias():
     logging.info("Corrigindo as inconsistências de referências.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
     _atualizar_dados(diff)
-
-    # Grava o calendário de modulação lido do site da modulação. A planilha fica vazia quando a imagem não pôde ser lida
-    logging.info("Atualizando o calendário de modulação.")
-    for linha in pd.read_excel(PATH_REFERENCIAS_MODULACAO, dtype="str").replace({np.nan: None}).itertuples():
-        referencia_modulacao = ReferenciaModulacao.query.filter_by(mes=linha.mes, ano=linha.ano).first()
-        if not referencia_modulacao:
-            referencia_modulacao = ReferenciaModulacao(mes=linha.mes, ano=linha.ano)
-            db.session.add(referencia_modulacao)
-        referencia_modulacao.modulacao = linha.modulacao
-        referencia_modulacao.bloqueio_sige = linha.bloqueio_sige
-        referencia_modulacao.validacoes_finais = linha.validacoes_finais
-        referencia_modulacao.comparativo = linha.comparativo
-    db.session.commit()
-
+    _registrar_status_folha(df_rhnet)
     set_ultima_atualizacao("SGDP_REFERENCIAS")
 
     logging.info("Atualização de referências finalizada.")
