@@ -124,11 +124,12 @@
 
     {# Sistema da página atual e a versão instalada #}
     <footer class="sidebar-footer w-100 text-white px-3 py-2 text-center">
-      {% if sistema_atual_sidebar %}
-        {{ sistema_atual_sidebar.nome }}{% if config.get(sistema_atual_sidebar.nome) %} - {{ config.get(sistema_atual_sidebar.nome) }}{% endif %}
-      {% else %}
-        Portal SGDP - {{ config['Portal SGDP'] }}
-      {% endif %}
+        {% if sistema_atual_sidebar %}
+          <p class="m-0">{{ sistema_atual_sidebar.nome }}{% if config.get(sistema_atual_sidebar.nome) %}<br/>{{ config.get(sistema_atual_sidebar.nome) }}{% endif %}</p>
+        {% else %}
+          Portal SGDP - {{ config['Portal SGDP'] }}
+        {% endif %}
+      <!-- <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link active" href="#submenu-26" data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="submenu-26"></a> -->
     </footer>
 
   </div>
