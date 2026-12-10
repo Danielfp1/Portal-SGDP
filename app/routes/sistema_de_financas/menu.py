@@ -30,4 +30,10 @@ MENU_PAGINAS = [
         "endpoint": 'sistema_de_financas.gerar_rascunho_folha_page',
         "nivel_acesso": [1, 10],
     },
+
+    {
+        "nome": "Verificar CMDFs",
+        "endpoint": 'sistema_de_financas.verificar_cmdf_page',
+        "nivel_acesso": [1, 10],
+    },
 ]
