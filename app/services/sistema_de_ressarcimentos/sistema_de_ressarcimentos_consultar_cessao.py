@@ -4173,10 +4173,10 @@ def gerar_pdf_relatorio_requisitados_service(servidores):
         }
         
   
-def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=None):
+def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=None, onus=None, ano=None, inicio=None, comparar=None):
 
     try:
-        
+
         params = {}
         
         if status:
@@ -4187,7 +4187,18 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             
         if cessionario:
             params["cessionario"] = cessionario
-    
+
+        if ano:
+            params["ano"] = ano
+
+        if inicio:
+            params["inicio"] = inicio
+
+        # Anos do gráfico ("2025,2024"). Vazio = sem comparação,
+        # por isso só fica de fora quando não foi informado
+        if comparar is not None:
+            params["comparar"] = comparar
+
         response = requests_session.get(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/servidores_com_prazo_route',
             params=params,
@@ -4201,17 +4212,71 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
                 "erro": response.text
             }
 
-        return response.json()
+        dados = response.json()
+
+        # A API não devolve o ônus: busca na DadosCessao pelo id da
+        # cessão e, se pedido, deixa só as cessões daquele ônus.
+        if isinstance(dados, dict) and dados.get("servidores"):
+            dados["servidores"] = adicionar_onus_servidores(
+                dados["servidores"],
+                onus
+            )
+
+        return dados
 
     except Exception as e:
         return {
             "sucesso": False,
             "erro": str(e)
         }
-        
+
+
+def chave_onus(valor) -> str:
+    """
+    Chave do ônus para comparar, sem acento e em maiúsculas
+    ("Com Ônus Seduc" -> "COM ONUS SEDUC").
+    """
+
+    texto = unicodedata.normalize("NFD", str(valor or ""))
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn")
+
+    return " ".join(texto.upper().split())
+
+
+def adicionar_onus_servidores(servidores, onus=None) -> list:
+    """
+    Coloca o ônus de cada cessão (campo "onus") na lista de servidores
+    da API e, se `onus` vier preenchido, devolve só as cessões dele.
+
+    Args:
+        servidores: lista da API (cada item tem "processo_id").
+        onus: ônus para filtrar (RESSARCIMENTO, COM ÔNUS SEDUC...).
+
+    Returns:
+        list: servidores com o campo "onus".
+    """
+
+    onus_cessoes = buscar_onus_cessoes(
+        servidor.get("processo_id") for servidor in servidores
+    )
+
+    for servidor in servidores:
+        servidor["onus"] = onus_cessoes.get(servidor.get("processo_id")) or ""
+
+    if onus:
+        filtro = chave_onus(onus)
+        servidores = [
+            servidor for servidor in servidores
+            if chave_onus(servidor["onus"]) == filtro
+        ]
+
+    return servidores
+
+
 def buscar_onus_cessoes(ids_cessao) -> dict:
     """
-    Busca o ônus (Ressarcimento ou Requisitante) das cessões (somente leitura).
+    Busca o ônus (Ressarcimento, Requisitante ou Com ônus SEDUC)
+    das cessões (somente leitura).
 
     Args:
         ids_cessao: ids da DadosCessao.
@@ -4239,7 +4304,10 @@ def buscar_onus_cessoes(ids_cessao) -> dict:
 def exportar_servidores_excel_service(
     status=None,
     pesquisa=None,
-    cessionario=None
+    cessionario=None,
+    onus=None,
+    ano=None,
+    inicio=None
 ):
     try:
 
@@ -4253,6 +4321,12 @@ def exportar_servidores_excel_service(
 
         if cessionario:
             params["cessionario"] = cessionario
+
+        if ano:
+            params["ano"] = ano
+
+        if inicio:
+            params["inicio"] = inicio
 
         response = requests_session.get(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/servidores_com_prazo_route',
@@ -4280,18 +4354,18 @@ def exportar_servidores_excel_service(
                 )
             }), 500
 
-        servidores = dados.get("servidores", [])
+        # A API não devolve o ônus: busca na DadosCessao pelo id da
+        # cessão e aplica o mesmo filtro de ônus da tela
+        servidores = adicionar_onus_servidores(
+            dados.get("servidores", []),
+            onus
+        )
 
         if not servidores:
             return jsonify({
                 "sucesso": False,
                 "erro": "Nenhum servidor encontrado."
             }), 404
-
-        # A API não devolve o ônus: busca na DadosCessao pelo id da cessão
-        onus_cessoes = buscar_onus_cessoes(
-            servidor.get("processo_id") for servidor in servidores
-        )
 
         # Mesmas informações da tabela do dashboard
         linhas = []
@@ -4304,8 +4378,9 @@ def exportar_servidores_excel_service(
                 "Cargo": servidor.get("cargo") or "-",
                 "Origem": servidor.get("origem") or "-",
                 "Cessionário": servidor.get("cessionario") or "-",
-                "Ônus": onus_cessoes.get(servidor.get("processo_id")) or "-",
+                "Ônus": servidor.get("onus") or "-",
                 "Data início": servidor.get("data_inicio_cessao") or "-",
+                "Ano de início": servidor.get("ano_inicio") or "-",
                 "Data fim": servidor.get("data_fim_cessao") or "-",
                 "Data retorno": servidor.get("data_retorno") or "-",
                 "Status": servidor.get("status") or "-",
@@ -4349,14 +4424,15 @@ def exportar_servidores_excel_service(
         }), 500
         
         
-def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa):
+def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa, tipo_cessao=None):
     try:
         response = requests_session.get(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_servidores_ressarcidos',
             params={
                 "ano": ano,
                 "situacao": situacao,
-                "pesquisa": pesquisa
+                "pesquisa": pesquisa,
+                "tipo_cessao": tipo_cessao
             },
             headers={"Content-Type": "application/json"},
         )
@@ -4372,10 +4448,10 @@ def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa):
         }
     
     
-def exportar_servidores_ressarcidos_excel_service(ano, situacao, pesquisa):
+def exportar_servidores_ressarcidos_excel_service(ano, situacao, pesquisa, tipo_cessao=None):
     """
     Gera o Excel do Acompanhamento de Ressarcimentos com os MESMOS
-    filtros da tela (ano, situação e pesquisa).
+    filtros da tela (ano, situação, tipo de cessão e pesquisa).
 
     Usa a mesma consulta da tabela (buscar_servidores_ressarcidos),
     então o arquivo traz exatamente o que a tela mostra.
@@ -4384,7 +4460,8 @@ def exportar_servidores_ressarcidos_excel_service(ano, situacao, pesquisa):
         retorno = buscar_servidores_ressarcidos_service(
             ano=ano,
             situacao=situacao,
-            pesquisa=pesquisa
+            pesquisa=pesquisa,
+            tipo_cessao=tipo_cessao
         )
 
         if not isinstance(retorno, dict) or retorno.get("sucesso") is False:
@@ -4415,6 +4492,7 @@ def exportar_servidores_ressarcidos_excel_service(ano, situacao, pesquisa):
                 "Nome": servidor.get("nome") or "-",
                 "CPF": servidor.get("cpf") or "-",
                 "Vínculo": servidor.get("vinculo") or "-",
+                "Tipo de cessão": servidor.get("tipo_cessao") or "-",
                 "Situação": (
                     "COMPLETO" if servidor.get("situacao") == "RESSARCIDO"
                     else "PENDENTE"
