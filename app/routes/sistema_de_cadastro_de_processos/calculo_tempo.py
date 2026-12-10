@@ -86,18 +86,82 @@ def portal_calculo_tempo(processo, vinculo_id):
         vinculo_id=vinculo_id,
     )
 
+def _buscar_historico_salvo_api(processo: str, vinculo_id: int) -> dict:
+    """Busca via API o JSON mais recente salvo para processo/vinculo para preservar campos entre telas."""
+    if not processo or not vinculo_id:
+        return {}
+    try:
+        resp = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
+            json={"vinculo_id": vinculo_id, "processo": processo},
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            data = resp.json() or {}
+            salvo = data.get("historico_json_salvo")
+            if isinstance(salvo, dict):
+                return salvo
+    except Exception as e:
+        logging.warning(f"Falha ao buscar histórico anterior para merge ({processo}/{vinculo_id}): {e}")
+    return {}
+
+
 @calculo_tempo_blueprint.route("/salvar_historico", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def salvar_historico_portal():
     try:
-        dados = request.get_json()
+        dados = request.get_json() or {}
         usuario_id = session["usuario"]["id"]
+        origem = dados.pop("_origem_salvamento", None)
+
+        processo = str(dados.get("processo") or "").strip()
+        try:
+            vinculo_id = int(dados.get("vinculo_id") or 0)
+        except (TypeError, ValueError):
+            vinculo_id = 0
+
+        existente = _buscar_historico_salvo_api(processo, vinculo_id)
+        if existente:
+            if origem == "historico_funcional":
+                # Salvo pelo Histórico Funcional: preserva dados mais recentes do Cálculo de Tempo
+                # (incluindo mes/ano/data_simulacao para atualizar o mesmo registro) e aplica o HF novo.
+                dados_finais = {**dados, **existente}
+                if processo:
+                    dados_finais["processo"] = processo
+                if vinculo_id:
+                    dados_finais["vinculo_id"] = vinculo_id
+                if "evolucao_funcional" in dados:
+                    dados_finais["evolucao_funcional"] = dados["evolucao_funcional"]
+                if "historico_funcional_doc" in dados:
+                    dados_finais["historico_funcional_doc"] = dados["historico_funcional_doc"]
+                if dados.get("hf_salvo_em"):
+                    dados_finais["hf_salvo_em"] = dados["hf_salvo_em"]
+            else:
+                # Salvo pelo Cálculo de Tempo: sempre prioriza historico_funcional_doc e evolucao_funcional
+                # mais recentes do banco (evita que uma aba antiga do Cálculo sobrescreva edições novas do HF).
+                dados_finais = dict(dados)
+                if existente.get("historico_funcional_doc"):
+                    dados_finais["historico_funcional_doc"] = existente["historico_funcional_doc"]
+                if existente.get("evolucao_funcional"):
+                    dados_finais["evolucao_funcional"] = existente["evolucao_funcional"]
+                if existente.get("hf_salvo_em"):
+                    dados_finais["hf_salvo_em"] = existente["hf_salvo_em"]
+        else:
+            dados_finais = dados
+
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/salvar_historico",
-            json={**dados, "usuario_id": usuario_id}
+            json={**dados_finais, "usuario_id": usuario_id},
+            timeout=20,
         )
-        return jsonify(response.json()), response.status_code
+        try:
+            resp_json = response.json()
+        except Exception:
+            logging.error(f"Resposta não-JSON da API em salvar_historico (HTTP {response.status_code}): {response.text[:400]}")
+            return jsonify({"status": "error", "message": f"Resposta inválida da API (HTTP {response.status_code})."}), 502
+
+        return jsonify(resp_json), response.status_code
     except Exception as e:
         logging.error(f"Erro em salvar_historico_portal: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -165,8 +229,29 @@ def _montar_lista_assinaturas_hf(valores_db: dict) -> list:
     return resultado
 
 
-def _carregar_assinaturas_historico_funcional() -> list:
-    """Lê os nomes e cargos de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
+_PREPOSICOES_NOME_PTBR = {"da", "das", "de", "do", "dos", "e"}
+
+
+def _formatar_nome_informante_padrao(nome: str) -> str:
+    """Formata nomes em CAIXA ALTA vindos da sessão (ex.: 'MARIA DA SILVA' -> 'Maria da Silva')."""
+    s = " ".join(str(nome or "").strip().split())
+    if not s:
+        return ""
+    if s != s.upper():
+        return s
+    partes = s.lower().split(" ")
+    return " ".join(
+        p if (idx > 0 and p in _PREPOSICOES_NOME_PTBR) else p.capitalize()
+        for idx, p in enumerate(partes)
+    )
+
+
+def _chave_informante_usuario(usuario_id) -> str:
+    return f"historicoFuncionalInformante_{usuario_id}"
+
+
+def _buscar_parametros_sistema_hf_api() -> dict:
+    """Lê os parâmetros do sistema (SGDP_PARAMETRO_SISTEMA) via API SGDP."""
     api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
     valores_db = {}
     if api_base_url:
@@ -192,19 +277,27 @@ def _carregar_assinaturas_historico_funcional() -> list:
                             if el and item.get("nome") and not valores_db.get(el):
                                 valores_db[el] = item.get("nome")
             except Exception as e:
-                logging.error(f"Erro ao carregar assinaturas HF via API ({url}): {e}")
+                logging.error(f"Erro ao carregar parâmetros HF via API ({url}): {e}")
+    return valores_db
 
-    return _montar_lista_assinaturas_hf(valores_db)
+
+def _carregar_assinaturas_historico_funcional() -> list:
+    """Lê os nomes e cargos de assinatura do Histórico Funcional via API SGDP (SGDP_PARAMETRO_SISTEMA)."""
+    return _montar_lista_assinaturas_hf(_buscar_parametros_sistema_hf_api())
 
 
 def _salvar_assinaturas_historico_funcional(dados: dict, usuario_id=None) -> list:
-    """Salva/atualiza os parâmetros de nome e cargo das assinaturas do Histórico Funcional via API SGDP."""
+    """Salva/atualiza os parâmetros de nome/cargo das assinaturas e o Informante padrão do usuário logado via API."""
     chaves_validas = {k for item in ELEMENTOS_ASSINATURA_HF for k in (item[0], item[1])}
     parametros_limpos = {
         elemento: str(dados[elemento]).strip()
         for elemento in chaves_validas
         if elemento in dados and dados[elemento] is not None
     }
+    if usuario_id and "informante" in dados and dados["informante"] is not None:
+        informante_limpo = re.sub(r"<[^>]+>", "", str(dados["informante"])).strip()
+        if informante_limpo:
+            parametros_limpos[_chave_informante_usuario(usuario_id)] = informante_limpo
 
     api_base_url = (os.getenv("API_BASE_URL") or "").rstrip("/")
     if not api_base_url:
@@ -519,8 +612,15 @@ def historico_funcional(processo, vinculo_id):
             except Exception as e_ev:
                 logging.warning(f"Erro ao buscar evolucao_funcional: {e_ev}")
 
-    usuario_nome = (session.get("usuario") or {}).get("nome", "")
-    assinaturas_padrao = _carregar_assinaturas_historico_funcional()
+    usuario_id = (session.get("usuario") or {}).get("id")
+    valores_param_hf = _buscar_parametros_sistema_hf_api()
+    assinaturas_padrao = _montar_lista_assinaturas_hf(valores_param_hf)
+
+    informante_salvo_user = str(
+        valores_param_hf.get(_chave_informante_usuario(usuario_id)) or ""
+    ).strip() if usuario_id else ""
+    nome_sessao = (session.get("servidor") or {}).get("nome") or (session.get("usuario") or {}).get("nome") or ""
+    usuario_nome = informante_salvo_user or _formatar_nome_informante_padrao(nome_sessao)
     tipo_aposentadoria = _buscar_tipo_aposentadoria_processo(processo, vinculo_id)
     vinculo_label = _resolver_rotulo_vinculo_cpf(vinculo_id, servidor.get("cpf") or "")
     preview_token = secrets.token_urlsafe(16)
