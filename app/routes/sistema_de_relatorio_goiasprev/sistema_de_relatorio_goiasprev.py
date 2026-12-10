@@ -33,14 +33,8 @@ def _usuario_eh_desenvolvedor() -> bool:
         sistema = (acesso.get("sistema") or {}).get("nome")
         if sistema == SISTEMA_NOME:
             nivel_obj = acesso.get("nivel_acesso") or {}
-            desc = str(nivel_obj.get("descricao") or "").strip().lower()
-            if desc == "desenvolvedor":
+            if nivel_obj == 10:
                 return True
-            try:
-                if int(nivel_obj.get("nivel") or 0) >= 10:
-                    return True
-            except (ValueError, TypeError):
-                pass
 
     try:
         return int(get_nivel_acesso_usuario(SISTEMA_NOME) or 0) >= 10

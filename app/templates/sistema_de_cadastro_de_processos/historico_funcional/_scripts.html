@@ -208,34 +208,44 @@ function obterAtosPadraoPorModelo(modelo) {
 
     if (modelo === 'prof_mulher' || modelo === 'prof_homem') {
         return [
-            { titulo: 'Nomeação (Decreto)', cargo: 'Professor I - Ref. “Base”', ato: 'Decreto de XX - Nomeia', regime: 'Estatutário', data_partir: dtNom },
-            { titulo: 'Lei nº 10.461/88 — Enquadra (01/05/1988)', cargo: 'Professor Auxiliar I - Ref. “Base”', ato: 'Lei nº 10.461/88 - Enquadra', regime: 'Estatutário', data_partir: '01/05/1988' },
-            { titulo: 'Despacho nº 1.068/90 — SEAD (01/05/1990)', cargo: 'Professor Auxiliar I - Ref. “Base”', ato: 'Despacho n.º 1.068/90 - SEAD', regime: 'Estatutário', data_partir: '01/05/1990' },
-            { titulo: 'Lei nº 11.336/90 — Enquadra (31/10/1990)', cargo: 'Professor I - Ref. “A”', ato: 'Lei nº 11.336/90 - Enquadra', regime: 'Estatutário', data_partir: '31/10/1990' },
-            { titulo: 'Despacho nº 219/94 — SEAD (01/01/1994)', cargo: 'Professor I - Ref. “B”', ato: 'Despacho nº 219/94 - SEAD', regime: 'Estatutário', data_partir: '01/01/1994' },
-            { titulo: 'Lei nº 12.361/94 — Enquadra (31/05/1994)', cargo: 'Professor I - Ref. “B”', ato: 'Lei n.º 12.361/94 - Enquadra', regime: 'Estatutário', data_partir: '31/05/1994' },
-            { titulo: 'Mandado de Segurança 126-9/205 (01/09/2001)', cargo: 'Professor I - Ref. “C”', ato: 'Mandado de Segurança 126-9/205', regime: 'Estatutário', data_partir: '01/09/2001' },
-            { titulo: 'Lei nº 13.909/01 e Decreto nº 5.601/02 (01/04/2002)', cargo: 'Professor I - Ref. “C”', ato: 'Lei nº 13.909/01 e Decreto nº 5.601/02', regime: 'Estatutário', data_partir: '01/04/2002' },
-            { titulo: 'Progressão Vertical (Decreto)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Decreto de XX - Progressão Vertical', regime: 'Estatutário', data_partir: '' },
-            { titulo: 'Progressão Horizontal (Despacho)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
-            { titulo: 'Portaria nº 1.066/2023 — Prog. Horizontal Automática (01/03/2023)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 1.066/2023 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/03/2023' },
-            { titulo: 'Portaria nº 3.589/2024 — Prog. Horizontal Automática (01/08/2024)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 3.589/2024 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/08/2024' },
-            { titulo: 'Lei nº 23.068/24 — Altera Lei 13.909/01 (11/11/2024)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Lei nº 23.068/24 - Altera a Lei nº 13.909/01 - Enquadra', regime: 'Estatutário', data_partir: '11/11/2024' },
-            { titulo: 'Portaria nº 0.010/2025 — Prog. Horizontal Automática (01/01/2025)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Portaria nº 0.010/2025 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/01/2025' },
-            { titulo: 'Portaria nº 1.351/2025 — Prog. Horizontal Automática (01/03/2025)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Portaria nº 1.351/2025 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/03/2025' },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Nomeação (Decreto)', cargo: 'Professor I - Ref. “Base”', ato: 'Decreto de XX - Nomeia', regime: 'Estatutário', data_partir: dtNom, enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Lei nº 10.461/88 — Enquadra (01/05/1988)', cargo: 'Professor Auxiliar I - Ref. “Base”', ato: 'Lei nº 10.461/88 - Enquadra', regime: 'Estatutário', data_partir: '01/05/1988', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Despacho n.º 1.068/90 — SEAD (01/05/1990)', cargo: 'Professor Auxiliar I - Ref. “Base”', ato: 'Despacho n.º 1.068/90 - SEAD', regime: 'Estatutário', data_partir: '01/05/1990', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Lei nº 11.336/90 — Enquadra (31/10/1990)', cargo: 'Professor I - Ref. “A”', ato: 'Lei nº 11.336/90 - Enquadra', regime: 'Estatutário', data_partir: '31/10/1990', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Despacho n.º 219/94 — SEAD (01/01/1994)', cargo: 'Professor I - Ref. “XX”', ato: 'Despacho n.º 219/94 – SEAD', regime: 'Estatutário', data_partir: '01/01/1994', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Lei n.º 12.361/94 — Enquadra (31/05/1994)', cargo: 'Professor I - Ref. “Base”', ato: 'Lei n.º 12.361/94 - Enquadra', regime: 'Estatutário', data_partir: '31/05/1994', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Mandado de Segurança 126-9/205 (01/09/2001)', cargo: 'Professor I - Ref. “A”', ato: 'Mandado de Segurança 126-9/205', regime: 'Estatutário', data_partir: '01/09/2001', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Lei nº 13.909/01 e Decreto nº 5.601/02 (01/04/2002)', cargo: 'Professor I - Ref. “A”', ato: 'Lei nº 13.909/01 e Decreto nº 5.601/02', regime: 'Estatutário', data_partir: '01/04/2002', enquadramentoAuto: true },
+            { grupo: 'Enquadramentos Legais (Modelos 2728 / 2730)', titulo: 'Lei nº 23.068/24 — Altera Lei 13.909/01 (11/11/2024)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Lei nº 23.068/24, Altera a Lei nº 13.909/01 - Enquadra', regime: 'Estatutário', data_partir: '11/11/2024', enquadramentoAuto: true },
+
+            { grupo: 'Progressões', titulo: 'Progressão Vertical (Decreto)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Decreto de XX - Progressão Vertical', regime: 'Estatutário', data_partir: '' },
+            { grupo: 'Progressões', titulo: 'Progressão Horizontal (Despacho)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
+
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 2.561/21 — Prog. Horizontal (01/07/2021)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 2.561/21 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/07/2021' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 2.257/22 — Prog. Horizontal (01/07/2022)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 2.257/22 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/07/2022' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 2.441/22 (sem efeito 1.388/22) (01/07/2022)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 2.441/22, que tornou sem efeito a Portaria nº 1.388/22 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/07/2022' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 5.512/22 — Prog. Horizontal (01/12/2022)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 5.512/22 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/12/2022' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 1.066/23 — Prog. Horizontal (01/03/2023)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 1.066/23 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/03/2023' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 3.589/24 — Prog. Horizontal (01/08/2024)', cargo: `Professor ${classeVal} - Ref. “XX”`, ato: 'Portaria nº 3.589/24 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/08/2024' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 0.010/25 — Prog. Horizontal (01/01/2025)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Portaria nº 0.010/25 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/01/2025' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 1.351/25 — Prog. Horizontal (01/03/2025)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Portaria nº 1.351/25 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/03/2025' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 2.262/25 — Prog. Horizontal (01/05/2025)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Portaria nº 2.262/25 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/05/2025' },
+            { grupo: 'Portarias Frequentes', titulo: 'Portaria nº 4.850/26 — Prog. Horizontal (01/08/2026)', cargo: `Professor, Classe ${classeVal}, Nível “${nivelVal}”`, ato: 'Portaria nº 4.850/26 - Progressão Horizontal', regime: 'Estatutário', data_partir: '01/08/2026' },
         ];
     }
 
     return [
-        { titulo: 'Nomeação (Decreto)', cargo: 'XX', ato: 'Decreto de XX - Nomeia', regime: 'Estatutário', data_partir: dtNom },
-        { titulo: 'Decreto nº 3.405/90 — Opção Celetista (01/03/1990)', cargo: 'XX', ato: 'Decreto n.º 3.405/90 - Opção', regime: 'Celetista', data_partir: '01/03/1990' },
-        { titulo: 'Lei nº 11.655/91 — Enquadra (01/01/1992)', cargo: 'XX', ato: 'Lei n.º 11.655/91 - Enquadra', regime: 'Estatutário', data_partir: '01/01/1992' },
-        { titulo: 'Lei nº 13.910/01 — Transposição (01/10/2001)', cargo: 'Agente Administrativo Educacional Nível XX - Ref. “XX”', ato: 'Lei nº 13.910/01 - Transposição', regime: 'Estatutário', data_partir: '01/10/2001' },
-        { titulo: 'Lei nº 14.940/04 — Transposição (14/03/2005)', cargo: 'Agente Administrativo Educacional XX - Ref. “XX”', ato: 'Lei nº 14.940/04 - Transposição', regime: 'Estatutário', data_partir: '14/03/2005' },
-        { titulo: 'Apoio — Progressão Horizontal (Despacho)', cargo: 'Agente Administrativo Educacional de Apoio - Ref. “XX”', ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
-        { titulo: 'Técnico — Progressão Horizontal (Despacho)', cargo: 'Agente Administrativo Educacional Técnico - Ref. “XX”', ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
-        { titulo: 'Lei nº 22.493/23 — Enquadra Técnico (01/01/2024)', cargo: `Agente Administrativo Educacional Técnico, Nível “${nivelVal}”`, ato: 'Lei nº 22.493/23 - Enquadra', regime: 'Estatutário', data_partir: '01/01/2024' },
-        { titulo: 'Técnico Pós-2024 — Progressão Horizontal', cargo: `Agente Administrativo Educacional Técnico, Nível “${nivelVal}”`, ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
+        { grupo: 'Enquadramentos e Transposições (Modelos 2732 / 2734)', titulo: 'Nomeação (Decreto)', cargo: 'XX', ato: 'Decreto de XX - Nomeia', regime: 'Estatutário', data_partir: dtNom, enquadramentoAuto: true },
+        { grupo: 'Enquadramentos e Transposições (Modelos 2732 / 2734)', titulo: 'Decreto n.º 3.405/90 — Opção Celetista (01/03/1990)', cargo: 'XX', ato: 'Decreto n.º 3.405/90 - Opção', regime: 'Celetista', data_partir: '01/03/1990', enquadramentoAuto: true },
+        { grupo: 'Enquadramentos e Transposições (Modelos 2732 / 2734)', titulo: 'Lei n.º 11.655/91 — Enquadra (01/01/1992)', cargo: 'XX', ato: 'Lei n.º 11.655/91 - Enquadra', regime: 'Estatutário', data_partir: '01/01/1992', enquadramentoAuto: true },
+        { grupo: 'Enquadramentos e Transposições (Modelos 2732 / 2734)', titulo: 'Lei nº 13.910/01 — Transposição (01/10/2001)', cargo: 'Agente Administrativo Educacional Nível XX - Ref. “XX”', ato: 'Lei nº 13.910/01 - Transposição', regime: 'Estatutário', data_partir: '01/10/2001', enquadramentoAuto: true },
+        { grupo: 'Enquadramentos e Transposições (Modelos 2732 / 2734)', titulo: 'Lei nº 14.940/04 — Transposição (14/03/2005)', cargo: 'Agente Administrativo Educacional XX - Ref. “XX”', ato: 'Lei nº 14.940/04 - Transposição', regime: 'Estatutário', data_partir: '14/03/2005', enquadramentoAuto: true },
+
+        { grupo: 'Apoio', titulo: 'Apoio — Progressão Horizontal (Despacho)', cargo: 'Agente Administrativo Educacional de Apoio - Ref. “XX”', ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
+
+        { grupo: 'Técnico', titulo: 'Técnico — Progressão Horizontal (Despacho)', cargo: 'Agente Administrativo Educacional Técnico - Ref. “XX”', ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
+        { grupo: 'Técnico', titulo: 'Lei nº 22.493/23 — Enquadra Técnico (01/01/2024)', cargo: `Agente Administrativo Educacional Técnico, Nível “${nivelVal}”`, ato: 'Lei nº 22.493/23 - Enquadra', regime: 'Estatutário', data_partir: '01/01/2024', enquadramentoAuto: true, apenasTecnico: true },
+        { grupo: 'Técnico', titulo: 'Técnico Pós-2024 — Progressão Horizontal (Despacho)', cargo: `Agente Administrativo Educacional Técnico, Nível “${nivelVal}”`, ato: 'Despacho nº XX - Progressão Horizontal', regime: 'Estatutário', data_partir: '' },
     ];
 }
 
@@ -243,9 +253,17 @@ function popularMenuAtosPadrao(modelo) {
     const ul = document.getElementById('menu_atos_padrao');
     if (!ul) return;
     const atos = obterAtosPadraoPorModelo(modelo);
-    ul.innerHTML = atos.map((a, idx) =>
-        `<li><a class="dropdown-item" href="javascript:void(0)" onclick="inserirAtoPadraoIdx(${idx})">${escAttr(a.titulo)}</a></li>`
-    ).join('');
+    let grupoAtual = null;
+    const htmlPartes = [];
+    atos.forEach((a, idx) => {
+        if (a.grupo && a.grupo !== grupoAtual) {
+            if (grupoAtual !== null) htmlPartes.push('<li><hr class="dropdown-divider my-1"></li>');
+            htmlPartes.push(`<li><h6 class="dropdown-header py-1 text-primary fw-bold">${escAttr(a.grupo)}</h6></li>`);
+            grupoAtual = a.grupo;
+        }
+        htmlPartes.push(`<li><a class="dropdown-item" href="javascript:void(0)" onclick="inserirAtoPadraoIdx(${idx})">${escAttr(a.titulo)}</a></li>`);
+    });
+    ul.innerHTML = htmlPartes.join('');
 }
 
 function inserirAtoPadraoIdx(idx) {
@@ -259,15 +277,19 @@ function inserirAtoPadraoIdx(idx) {
 function sugerirLinhaDoTempoEvolucao() {
     const modelo = document.getElementById('modelo_documento')?.value || 'prof_mulher';
     const dtNom = parseDataBRHF(obterDataNomeacaoBase());
+    const cargoAtualTxt = (document.getElementById('hf_cargo_unico')?.value || HISTORICO_SALVO.cargo_final || DADOS_SERVIDOR.cargo || '').toUpperCase();
+    const ehApoio = cargoAtualTxt.includes('APOIO') && !cargoAtualTxt.includes('TÉCNICO') && !cargoAtualTxt.includes('TECNICO');
+
     const atos = obterAtosPadraoPorModelo(modelo);
     const existentes = new Set(
         Array.from(document.querySelectorAll('#tbody_evolucao_funcional .ev-ato'))
-            .map(el => (el.value || '').trim().toLowerCase())
+            .map(el => (el.value || '').replace(/<[^>]+>/g, '').trim().toLowerCase())
     );
 
-    const atosFixos = atos.filter(a => a.data_partir && a.data_partir !== 'DD/MM/AAAA');
+    const atosFixos = atos.filter(a => a.enquadramentoAuto && a.data_partir && a.data_partir !== 'DD/MM/AAAA');
     let inseridos = 0;
     atosFixos.forEach((a, i) => {
+        if (a.apenasTecnico && ehApoio) return;
         if (i === 0) {
             if (!existentes.has(a.ato.toLowerCase())) {
                 adicionarLinhaEvolucao(a);
@@ -938,6 +960,201 @@ function recalcularTotaisQuinquenios() {
     document.getElementById('tot_qq_5').textContent = tot5 > 0 ? tot5 : '-';
 }
 
+const RUBRICAS_INCENTIVO_FUNCIONAL = new Set(['100022', '300062']);
+
+function normalizarTextoSemAcentoUpper(val) {
+    return String(val ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase();
+}
+
+function detectarGratificacoesSecaoIX() {
+    const res = {
+        incentivo: { encontrado: Boolean(DADOS_SERVIDOR.tem_incentivo_funcional), codigos: new Set(), percentual: '' },
+        formacao: { encontrado: Boolean(DADOS_SERVIDOR.tem_formacao_avancada), codigos: new Set(), percentual: '' },
+        capacitacao: { encontrado: Boolean(DADOS_SERVIDOR.tem_capacitacao), codigos: new Set(), percentual: '' }
+    };
+
+    const registrar = (alvo, cod, perc) => {
+        alvo.encontrado = true;
+        if (cod) alvo.codigos.add(cod);
+        if (!alvo.percentual && perc !== undefined && perc !== null && String(perc).trim() !== '') {
+            alvo.percentual = String(perc).replace('%', '').trim();
+        }
+    };
+
+    const inspecionarItem = (item) => {
+        if (!item) return;
+        if (typeof item === 'string' || typeof item === 'number') {
+            const s = String(item).trim();
+            const sNorm = normalizarTextoSemAcentoUpper(s);
+            RUBRICAS_INCENTIVO_FUNCIONAL.forEach(cod => {
+                if (s.includes(cod)) registrar(res.incentivo, cod, '');
+            });
+            if (sNorm.includes('INCENTIVO')) registrar(res.incentivo, '', '');
+            if (sNorm.includes('FORMACAO') || sNorm.includes('AVANCADA')) registrar(res.formacao, '', '');
+            if (sNorm.includes('CAPACIT')) registrar(res.capacitacao, '', '');
+            return;
+        }
+        const codRaw = String(item.codigo ?? item.codigo_rubrica ?? item.rubrica ?? item.cod_rubrica ?? '').trim();
+        const descNorm = normalizarTextoSemAcentoUpper(item.descricao ?? item.nome ?? '');
+        const perc = item.percentual;
+
+        // 1. Incentivo Funcional (100022 / 300062 ou descrição)
+        let bateuInc = RUBRICAS_INCENTIVO_FUNCIONAL.has(codRaw) || descNorm.includes('INCENTIVO');
+        RUBRICAS_INCENTIVO_FUNCIONAL.forEach(cod => {
+            if (codRaw.includes(cod) || descNorm.includes(cod)) {
+                registrar(res.incentivo, cod, perc);
+                bateuInc = true;
+            }
+        });
+        if (bateuInc) registrar(res.incentivo, codRaw || '', perc);
+
+        // 2. Formação Avançada
+        if (descNorm.includes('FORMACAO') || descNorm.includes('AVANCADA') || descNorm.includes('FORM. AVANC')) {
+            registrar(res.formacao, codRaw || '', perc);
+        }
+
+        // 3. Capacitação
+        if (descNorm.includes('CAPACIT')) {
+            registrar(res.capacitacao, codRaw || '', perc);
+        }
+    };
+
+    if (Array.isArray(DADOS_SERVIDOR.rubricas_incentivo)) {
+        DADOS_SERVIDOR.rubricas_incentivo.forEach(c => registrar(res.incentivo, String(c).trim(), ''));
+    }
+    if (Array.isArray(DADOS_SERVIDOR.rubricas_formacao_avancada)) {
+        DADOS_SERVIDOR.rubricas_formacao_avancada.forEach(c => registrar(res.formacao, String(c).trim(), ''));
+    }
+    if (Array.isArray(DADOS_SERVIDOR.rubricas_capacitacao)) {
+        DADOS_SERVIDOR.rubricas_capacitacao.forEach(c => registrar(res.capacitacao, String(c).trim(), ''));
+    }
+
+    [DADOS_SERVIDOR.rubricas, DADOS_SERVIDOR.gratificacoes, HISTORICO_SALVO.gratificacoes].forEach(lst => {
+        if (Array.isArray(lst)) lst.forEach(inspecionarItem);
+    });
+
+    return {
+        incentivo: { encontrado: res.incentivo.encontrado, codigos: Array.from(res.incentivo.codigos).filter(Boolean), percentual: res.incentivo.percentual },
+        formacao: { encontrado: res.formacao.encontrado, codigos: Array.from(res.formacao.codigos).filter(Boolean), percentual: res.formacao.percentual },
+        capacitacao: { encontrado: res.capacitacao.encontrado, codigos: Array.from(res.capacitacao.codigos).filter(Boolean), percentual: res.capacitacao.percentual }
+    };
+}
+
+function aplicarDeteccaoGratificacoesSecaoIX(opcoesAuto = {}) {
+    const dets = detectarGratificacoesSecaoIX();
+    const configs = [
+        {
+            key: 'incentivo',
+            chkId: 'chk_incentivo_funcional',
+            boxId: 'box_incentivo_funcional',
+            txtId: 'txt_incentivo_funcional',
+            badgeId: 'badge_incentivo_detectado',
+            rotuloPadrao: 'Incentivo Funcional',
+            modeloTexto: (p) => `Gratificação de Incentivo Funcional (${p || 'XX'}%): Despacho nº XX, a partir de XX.`
+        },
+        {
+            key: 'formacao',
+            chkId: 'chk_formacao_avancada',
+            boxId: 'box_formacao_avancada',
+            txtId: 'txt_formacao_avancada',
+            badgeId: 'badge_formacao_detectada',
+            rotuloPadrao: 'Formação Avançada',
+            modeloTexto: (p) => `Gratificação de Formação Avançada (${p || 'XX'}%): Despacho nº XX, a partir de XX.`
+        },
+        {
+            key: 'capacitacao',
+            chkId: 'chk_capacitacao',
+            boxId: 'box_capacitacao',
+            txtId: 'txt_capacitacao',
+            badgeId: 'badge_capacitacao_detectada',
+            rotuloPadrao: 'Capacitação',
+            modeloTexto: (p) => `Gratificação de Capacitação (${p || 'XX'}%): Despacho nº XX, a partir de XX.`
+        }
+    ];
+
+    configs.forEach(cfg => {
+        const det = dets[cfg.key];
+        const badge = document.getElementById(cfg.badgeId);
+        if (badge) {
+            if (det.encontrado) {
+                const rotulo = det.codigos.length > 0
+                    ? `Rubrica(s) ${det.codigos.join(' / ')}`
+                    : cfg.rotuloPadrao;
+                const percTxt = det.percentual ? ` (${det.percentual}%)` : '';
+                badge.textContent = `${rotulo}${percTxt} detectada no vínculo`;
+                badge.classList.remove('d-none');
+            } else {
+                badge.classList.add('d-none');
+            }
+        }
+
+        const permitirAuto = opcoesAuto[cfg.key] !== false;
+        if (!permitirAuto || !det.encontrado) return;
+
+        const chk = document.getElementById(cfg.chkId);
+        const txt = document.getElementById(cfg.txtId);
+        if (chk) {
+            chk.checked = true;
+            toggleGratificacaoSecaoIX(cfg.chkId, cfg.boxId);
+        }
+        if (txt && !txt.value.trim()) {
+            txt.value = cfg.modeloTexto(det.percentual);
+        }
+    });
+}
+
+function toggleGratificacaoSecaoIX(chkId, boxId) {
+    const chk = document.getElementById(chkId);
+    const box = document.getElementById(boxId);
+    if (chk && box) box.classList.toggle('d-none', !chk.checked);
+}
+
+function toggleIncentivoFuncional() {
+    toggleGratificacaoSecaoIX('chk_incentivo_funcional', 'box_incentivo_funcional');
+}
+
+function atualizarVisualConfirmacaoSecaoIX() {
+    const chk = document.getElementById('chk_confirmar_secao_ix');
+    const box = document.getElementById('box_confirmacao_secao_ix');
+    const badge = document.getElementById('badge_status_secao_ix');
+    if (!chk || !box || !badge) return;
+
+    box.classList.remove('border', 'border-danger');
+    if (chk.checked) {
+        box.classList.remove('bg-warning', 'bg-opacity-10');
+        box.classList.add('bg-success', 'bg-opacity-10');
+        badge.className = 'badge bg-success';
+        badge.textContent = 'Item IX conferido';
+    } else {
+        box.classList.remove('bg-success');
+        box.classList.add('bg-warning', 'bg-opacity-10');
+        badge.className = 'badge bg-warning text-dark';
+        badge.textContent = 'Conferência obrigatória';
+    }
+}
+
+function validarConfirmacaoSecaoIX(dialogWin = window) {
+    const modelo = document.getElementById('modelo_documento')?.value || 'prof_mulher';
+    if (modelo === 'transposicao') return true; // Seção IX fica oculta no modelo Transposição (2883)
+
+    const chk = document.getElementById('chk_confirmar_secao_ix');
+    if (!chk || chk.checked) return true;
+
+    const box = document.getElementById('box_confirmacao_secao_ix');
+    if (box) {
+        box.classList.add('border', 'border-danger');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    try { chk.focus(); } catch (_) {}
+    (dialogWin || window).alert(
+        'Antes de salvar ou gerar o documento, confirme na Seção IX que você conferiu os Quinquênios e a Gratificação de Incentivo Funcional.'
+    );
+    return false;
+}
+
 function sincronizarQuinqueniosDoCalculo() {
     const tbody = document.getElementById('tbody_quinquenios');
     if (!tbody) return;
@@ -946,22 +1163,8 @@ function sincronizarQuinqueniosDoCalculo() {
     lista.forEach(q => adicionarLinhaQuinquenio(q));
     recalcularTotaisQuinquenios();
 
-    // Detecta Gratificação de Incentivo Funcional nas gratificações do servidor
-    const grats = HISTORICO_SALVO.gratificacoes || DADOS_SERVIDOR.gratificacoes || [];
-    const inc = grats.find(gr => String(gr.descricao || '').toUpperCase().includes('INCENTIVO'));
-    const chk = document.getElementById('chk_incentivo_funcional');
-    const txt = document.getElementById('txt_incentivo_funcional');
-    if (inc && chk && txt && !txt.value.trim()) {
-        chk.checked = true;
-        txt.value = `Gratificação de Incentivo Funcional (${inc.percentual || 'XX'}%): Despacho nº XX, a partir de XX.`;
-        toggleIncentivoFuncional();
-    }
-}
-
-function toggleIncentivoFuncional() {
-    const chk = document.getElementById('chk_incentivo_funcional');
-    const box = document.getElementById('box_incentivo_funcional');
-    if (chk && box) box.classList.toggle('d-none', !chk.checked);
+    // Detecta Incentivo Funcional, Formação Avançada e Capacitação do vínculo
+    aplicarDeteccaoGratificacoesSecaoIX({ incentivo: true, formacao: true, capacitacao: true });
 }
 
 // ============================================================================
@@ -1422,6 +1625,9 @@ function aoAlterarModeloDocumento(preservarTexto = false) {
 // ============================================================================
 
 function coletarDadosDocumentoHF() {
+    if (typeof hfSincronizarTodosEditores === 'function') {
+        hfSincronizarTodosEditores();
+    }
     const modelo = document.getElementById('modelo_documento')?.value || 'prof_mulher';
 
     const evolucao = Array.from(document.querySelectorAll('#tbody_evolucao_funcional .linha-evolucao')).map(tr => ({
@@ -1558,6 +1764,15 @@ function coletarDadosDocumentoHF() {
             ativo: !!document.getElementById('chk_incentivo_funcional')?.checked,
             texto: document.getElementById('txt_incentivo_funcional')?.value?.trim() || ''
         },
+        formacao_avancada: {
+            ativo: !!document.getElementById('chk_formacao_avancada')?.checked,
+            texto: document.getElementById('txt_formacao_avancada')?.value?.trim() || ''
+        },
+        capacitacao: {
+            ativo: !!document.getElementById('chk_capacitacao')?.checked,
+            texto: document.getElementById('txt_capacitacao')?.value?.trim() || ''
+        },
+        secao_ix_conferida: !!document.getElementById('chk_confirmar_secao_ix')?.checked,
         observacoes_estado: blocosEstado,
         observacoes_livres: observacoesLivres,
         observacoes_blocos: observacoesBlocosAtivos,
@@ -1579,6 +1794,7 @@ function coletarDadosDocumentoHF() {
 }
 
 async function salvarHistoricoFuncional() {
+    if (!validarConfirmacaoSecaoIX()) return;
     const botoes = [document.getElementById('btn_salvar_hf_topo'), document.getElementById('btn_salvar_hf_rodape')];
     botoes.forEach(b => {
         if (!b) return;
@@ -1590,9 +1806,12 @@ async function salvarHistoricoFuncional() {
     try {
         const docDados = coletarDadosDocumentoHF();
         const hoje = new Date();
+        const agoraIso = new Date().toISOString();
         // Preserva 100% dos campos salvos pelo Cálculo de Tempo e anexa historico_funcional_doc
         const payload = {
             ...HISTORICO_SALVO,
+            _origem_salvamento: 'historico_funcional',
+            hf_salvo_em: agoraIso,
             processo: PROCESSO_ATUAL,
             vinculo_id: parseInt(VINCULO_ID_ATUAL, 10) || 0,
             mes_referencia: HISTORICO_SALVO.mes_referencia || (hoje.getMonth() + 1),
@@ -1605,11 +1824,23 @@ async function salvarHistoricoFuncional() {
 
         const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.salvar_historico_portal') }}", {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(payload)
         });
+        const contentType = resp.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            console.error('Resposta não-JSON ao salvar HF:', resp.status, resp.url);
+            alert(resp.redirected || resp.url.includes('/login')
+                ? 'Sua sessão expirou. Faça login novamente para salvar o Histórico Funcional.'
+                : `Erro ao salvar Histórico Funcional (HTTP ${resp.status}).`);
+            return;
+        }
         const data = await resp.json();
-        if (resp.ok && data.status === 'success') {
+        if (resp.ok && (data.status === 'success' || data.sucesso)) {
+            HISTORICO_SALVO.evolucao_funcional = docDados.evolucao_funcional;
+            HISTORICO_SALVO.historico_funcional_doc = docDados;
+            HISTORICO_SALVO.hf_salvo_em = agoraIso;
+            document.getElementById('banner_calculo_mais_recente')?.classList.add('d-none');
             alert('Histórico Funcional salvo com sucesso!');
         } else {
             alert('Erro ao salvar histórico: ' + (data.message || data.error || 'Falha no servidor.'));
@@ -1633,7 +1864,11 @@ async function salvarAssinaturasPadraoDB() {
     const btn = document.getElementById('btn_salvar_assinaturas_db');
     if (btn) btn.disabled = true;
     try {
+        if (typeof hfSincronizarTodosEditores === 'function') {
+            hfSincronizarTodosEditores();
+        }
         const payload = {
+            informante: document.getElementById('hf_informante')?.value?.trim() || '',
             historicoFuncionalSupervisora: document.getElementById('ass_1_nome')?.value?.trim() || '',
             historicoFuncionalSupervisoraCargo: document.getElementById('ass_1_cargo')?.value?.trim() || '',
             historicoFuncionalGerente: document.getElementById('ass_2_nome')?.value?.trim() || '',
@@ -1690,6 +1925,7 @@ function agendarSincronizacaoPreviewHF() {
 }
 
 async function abrirPreviewSEI(manterPosicao = false, btnEl = null) {
+    if (!manterPosicao && !validarConfirmacaoSecaoIX()) return;
     const docDados = coletarDadosDocumentoHF();
     const emWebview = Boolean(WEBVIEW_ATIVO || window.pywebview);
 
@@ -1959,6 +2195,7 @@ function exibirSucessoEnvioSEI(data) {
 
 async function enviarDocumentoParaSEI(btnEl = null, dialogWin = window) {
     const winUI = dialogWin || window;
+    if (!validarConfirmacaoSecaoIX(winUI)) return;
     if (!winUI.confirm(`Confirmar envio do Histórico Funcional para o processo SEI ${PROCESSO_ATUAL}?`)) return;
 
     const textoOrig = btnEl ? btnEl.textContent : '';
@@ -2039,6 +2276,15 @@ function inicializarPaginaHistoricoFuncional() {
     }
     atualizarFaixaResumoCalculo();
 
+    // Avisa se o Cálculo de Tempo foi salvo mais recentemente do que este Histórico Funcional
+    const bannerCalcRecente = document.getElementById('banner_calculo_mais_recente');
+    if (bannerCalcRecente && docSalvo && HISTORICO_SALVO.calculo_salvo_em) {
+        const hfTs = HISTORICO_SALVO.hf_salvo_em || '';
+        if (!hfTs || HISTORICO_SALVO.calculo_salvo_em > hfTs) {
+            bannerCalcRecente.classList.remove('d-none');
+        }
+    }
+
     // 1. Identificação
     const cargoUnicoEl = document.getElementById('hf_cargo_unico');
     if (cargoUnicoEl) {
@@ -2105,17 +2351,43 @@ function inicializarPaginaHistoricoFuncional() {
         sincronizarTempoApuradoDoCalculo();
     }
 
-    // 9. Quinquênios + Incentivo Funcional
+    // 9. Quinquênios + Incentivo Funcional + Formação Avançada + Capacitação
     if (docSalvo && Array.isArray(docSalvo.quinquenios)) {
         docSalvo.quinquenios.forEach(q => adicionarLinhaQuinquenio(q));
         recalcularTotaisQuinquenios();
-        if (docSalvo.incentivo_funcional) {
-            document.getElementById('chk_incentivo_funcional').checked = !!docSalvo.incentivo_funcional.ativo;
-            document.getElementById('txt_incentivo_funcional').value = docSalvo.incentivo_funcional.texto || '';
-            toggleIncentivoFuncional();
-        }
+
+        const restaurarGrat = (obj, chkId, boxId, txtId) => {
+            if (!obj) return false;
+            const chk = document.getElementById(chkId);
+            const txt = document.getElementById(txtId);
+            if (chk) chk.checked = !!obj.ativo;
+            if (txt) txt.value = obj.texto || '';
+            toggleGratificacaoSecaoIX(chkId, boxId);
+            return true;
+        };
+
+        const temIncSalvo = restaurarGrat(docSalvo.incentivo_funcional, 'chk_incentivo_funcional', 'box_incentivo_funcional', 'txt_incentivo_funcional');
+        const temFormSalvo = restaurarGrat(docSalvo.formacao_avancada, 'chk_formacao_avancada', 'box_formacao_avancada', 'txt_formacao_avancada');
+        const temCapSalvo = restaurarGrat(docSalvo.capacitacao, 'chk_capacitacao', 'box_capacitacao', 'txt_capacitacao');
+
+        aplicarDeteccaoGratificacoesSecaoIX({
+            incentivo: !temIncSalvo,
+            formacao: !temFormSalvo,
+            capacitacao: !temCapSalvo
+        });
     } else {
         sincronizarQuinqueniosDoCalculo();
+    }
+
+    // Confirmação obrigatória do Item IX (reexige conferência em docs novos ou após atualização do Cálculo)
+    const chkConfIX = document.getElementById('chk_confirmar_secao_ix');
+    if (chkConfIX) {
+        const calcMaisNovo = Boolean(
+            docSalvo && HISTORICO_SALVO.calculo_salvo_em &&
+            (!HISTORICO_SALVO.hf_salvo_em || HISTORICO_SALVO.calculo_salvo_em > HISTORICO_SALVO.hf_salvo_em)
+        );
+        chkConfIX.checked = Boolean(docSalvo?.secao_ix_conferida) && !calcMaisNovo;
+        atualizarVisualConfirmacaoSecaoIX();
     }
 
     // 10. Observações (blocos oficiais + livres)
@@ -2364,7 +2636,13 @@ function hfValorParaHtmlEditor(val, isMultiline) {
     return esc;
 }
 
-function hfSincronizarEditorParaInput(editorDiv) {
+function hfSincronizarTodosEditores() {
+    document.querySelectorAll('#pagina_historico_funcional .hf-sei-editable').forEach(ed => {
+        hfSincronizarEditorParaInput(ed, true);
+    });
+}
+
+function hfSincronizarEditorParaInput(editorDiv, silencioso = false) {
     const inp = editorDiv?._hfInput;
     if (!inp) return;
     const isMultiline = editorDiv.dataset.hfMultiline === '1';
@@ -2376,7 +2654,9 @@ function hfSincronizarEditorParaInput(editorDiv) {
     } finally {
         inp._hfSyncing = false;
     }
-    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!silencioso) {
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 }
 
 function hfAtivarEditorNoCampo(el) {
