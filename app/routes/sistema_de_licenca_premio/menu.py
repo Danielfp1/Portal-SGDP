@@ -20,14 +20,9 @@ MENU_PAGINAS = [
         "nivel_acesso_id": [2, 3, 11],
     },
     {
-        "nome": "Processos Atribuídos a Mim",
+        "nome": "Atribuídos a Mim",
         "endpoint": "sistema_de_licenca_premio.processos_atribuidos_a_mim",
         "nivel_acesso_id": [2, 3, 6, 8, 11],
-    },
-    {
-        "nome": "Cálculo",
-        "endpoint": "sistema_de_licenca_premio.calculo",
-        "nivel_acesso_id": [11],
     },
     {
         "nome": "Análise Final",

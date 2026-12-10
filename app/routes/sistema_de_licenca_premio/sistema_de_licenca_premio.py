@@ -392,15 +392,6 @@ def relatorio_de_modulacao_page():
     )
 
 
-@sistema_de_licenca_premio_blueprint.route("/calculo", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
-def calculo():
-    """Página de cálculo da licença prêmio (busca de vínculos por CPF)."""
-    return render_template("sistema_de_licenca_premio/home/calculo.html"
-    )
-
-
 def _resposta_atribuir_processo_negada(json_response: bool):
     mensagem = "O usuário não possui permissão para atribuir processos."
     if json_response:
