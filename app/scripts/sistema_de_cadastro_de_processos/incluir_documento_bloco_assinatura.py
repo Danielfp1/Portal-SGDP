@@ -14,6 +14,7 @@ import time
 import logging
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # Configuração de Log
 logging.basicConfig(
@@ -33,7 +34,9 @@ BASE_URL = "https://sgdp.dev.educacao.go.gov.br/api/sei_api"
 ID_UNIDADE = "6631"
 ID_BLOCO_ALVO = "1944570" 
 EXCEL_PATH = r"C:\Users\70462036103\Documents\apostilamento_27_10.xlsx"
-TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+# Token da API: login com o usuário do .env, na mesma API do BASE_URL
+load_dotenv()
+TOKEN = requests.post(BASE_URL.replace("/sei_api", "/login_api/autenticacao"), json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # ==================================================================================================================================================================
 # Funções Auxiliares

@@ -6,7 +6,8 @@ import urllib
 
 def calculo_tempo_afastamento():
     # Caminho do banco de dados Access
-    db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    # db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    db_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb"
 
     # Criar a string de conexão no formato aceito pelo SQLAlchemy
     connection_string = (
