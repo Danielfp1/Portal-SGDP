@@ -1145,12 +1145,20 @@ def servidores_disposicao_prazo():
         status = request.args.get("status")
         pesquisa = request.args.get("pesquisa")
         cessionario = request.args.get("cessionario")
-        
-        
+        onus = request.args.get("onus")
+        ano = request.args.get("ano")
+        inicio = request.args.get("inicio")
+        comparar = request.args.get("comparar")
+
+
         resultado = servidores_disposicao_prazo_service(
             status = status,
             pesquisa = pesquisa,
             cessionario = cessionario,
+            onus = onus,
+            ano = ano,
+            inicio = inicio,
+            comparar = comparar,
         )
 
         return jsonify(resultado), 200
@@ -1168,11 +1176,17 @@ def exportar_excel_servidores():
         status = request.args.get("status")
         pesquisa = request.args.get("pesquisa")
         cessionario = request.args.get("cessionario")
+        onus = request.args.get("onus")
+        ano = request.args.get("ano")
+        inicio = request.args.get("inicio")
 
         resultado = exportar_servidores_excel_service(
             status=status,
             pesquisa=pesquisa,
-            cessionario=cessionario
+            cessionario=cessionario,
+            onus=onus,
+            ano=ano,
+            inicio=inicio
         )
         
         return resultado
@@ -1237,11 +1251,13 @@ def buscar_servidores_ressarcidos_route():
         ano = request.args.get("ano", "").strip()
         situacao = request.args.get("situacao", "").strip()
         pesquisa = request.args.get("pesquisa", "").strip()
+        tipo_cessao = request.args.get("tipo_cessao", "").strip()
 
         resultado = buscar_servidores_ressarcidos_service(
             ano=ano,
             pesquisa=pesquisa,
-            situacao=situacao
+            situacao=situacao,
+            tipo_cessao=tipo_cessao
         )
 
         return jsonify(resultado), 200
@@ -1263,11 +1279,13 @@ def exportar_servidores_ressarcidos_route():
     ano = request.args.get("ano", "").strip()
     situacao = request.args.get("situacao", "").strip()
     pesquisa = request.args.get("pesquisa", "").strip()
+    tipo_cessao = request.args.get("tipo_cessao", "").strip()
 
     return exportar_servidores_ressarcidos_excel_service(
         ano=ano,
         situacao=situacao,
-        pesquisa=pesquisa
+        pesquisa=pesquisa,
+        tipo_cessao=tipo_cessao
     )
 
 

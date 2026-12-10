@@ -142,16 +142,10 @@ def solicitacoes_unidade_page():
 
         # Busca informações relevantes para a consulta 
         nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
-
-        modulacoes = session.get("modulacao") or []
-        if isinstance(modulacoes, dict):
-            modulacoes = [modulacoes]
-
-        mdl_ativo = next((mod["unidade"]["mdl"] for mod in modulacoes if modulacao_esta_ativa(mod, hoje) and mod.get("unidade")), None)
-        mdl = request.args.get("mdl", mdl_ativo)
+        mdl = request.args.get("mdl", session["modulacao"]["unidade"]["mdl"])
 
         # Busca as unidades de acordo com o nivel do usuário
-        response = buscar_unidades(session['servidor']['id'], nivel_acesso, mdl_ativo, rota="consulta_solicitacoes_unidade")
+        response = buscar_unidades(session['servidor']['id'], nivel_acesso, session["modulacao"]["unidade"]["mdl"], rota="consulta_solicitacoes_unidade")
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
@@ -198,14 +192,6 @@ def _para_date(valor) -> date | None:
             # Fallback caso venha em formato ISO: '2026-05-19'
             return datetime.fromisoformat(valor).date()
     return None
-
-def modulacao_esta_ativa(modulacao: dict, hoje: date) -> bool:
-    data_fim = _para_date(modulacao.get("data_fim"))
-    data_retirada = _para_date(modulacao.get("data_retirada"))
-
-    fim_valido = data_fim is None or data_fim > hoje
-    retirada_valida = data_retirada is None or data_retirada > hoje
-    return fim_valido and retirada_valida
 
 @sistema_de_atestados_blueprint.route("/solicitacoes_unidade/exportar", methods=["GET"])
 @login_requerido()
