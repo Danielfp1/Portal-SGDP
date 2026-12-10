@@ -473,14 +473,14 @@ def gerar_secoes_historico_funcional_sei(dados: dict) -> dict:
         bg = _bg_zebra(idx)
         rows_ev.append(
             f'<tr style="{tr_keep}">'
-            f'<td style="{td_b}{bg} font-weight:bold; color:#1B365D;">{cargo_txt or "-"}</td>'
-            f'<td style="{td_b}{bg}">{ato_txt}</td>'
+            f'<td style="{td_b} text-align:left !important;{bg} font-weight:bold; color:#1B365D;">{cargo_txt or "-"}</td>'
+            f'<td style="{td_b} text-align:left !important;{bg}">{ato_txt}</td>'
             f'<td style="{td_c}{bg}">{regime_txt}</td>'
             f'<td style="{td_c}{bg} font-weight:bold;">{data_txt}</td>'
             f'</tr>'
         )
     if not rows_ev:
-        rows_ev.append(f'<tr style="{tr_keep}"><td style="{td_c}">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td></tr>')
+        rows_ev.append(f'<tr style="{tr_keep}"><td style="{td_b} text-align:left !important;">-</td><td style="{td_b} text-align:left !important;">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td></tr>')
 
     partes.append(_bloco_secao_sei(f'''
     <table cellspacing="0" cellpadding="6" style="{tbl_style}">
@@ -664,7 +664,7 @@ def gerar_secoes_historico_funcional_sei(dados: dict) -> dict:
             bg = _bg_zebra(idx)
             rows_af.append(
                 f'<tr style="{tr_keep}">'
-                f'<td style="{td_b}{bg}">{_esc_html(af.get("ato") or "-")}</td>'
+                f'<td style="{td_b} text-align:left !important;{bg}">{_esc_html(af.get("ato") or "-")}</td>'
                 f'<td style="{td_c}{bg} font-weight:bold;">{td_d}</td>'
                 f'<td style="{td_c}{bg}">{_fmt_tempo_num(af.get("anos")) if has_d else "-"}</td>'
                 f'<td style="{td_c}{bg}">{_fmt_tempo_num(af.get("meses")) if has_d else "-"}</td>'
@@ -672,12 +672,12 @@ def gerar_secoes_historico_funcional_sei(dados: dict) -> dict:
                 f'</tr>'
             )
         if not rows_af:
-            rows_af.append(f'<tr style="{tr_keep}"><td style="{td_b} color:#718096;">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td></tr>')
+            rows_af.append(f'<tr style="{tr_keep}"><td style="{td_b} text-align:left !important; color:#718096;">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td><td style="{td_c}">-</td></tr>')
         af_tot_d = _fmt_int_br(af_tot.get("total_dias"))
         af_has = af_tot_d != "-"
         rows_af.append(
             f'<tr style="{tr_keep}">'
-            f'<td style="{td_tot_l}">TOTAL</td>'
+            f'<td style="{td_tot_l} text-align:left !important;">TOTAL</td>'
             f'<td style="{td_tot_c}">{af_tot_d}</td>'
             f'<td style="{td_tot_c}">{_fmt_tempo_num(af_tot.get("anos")) if af_has else "-"}</td>'
             f'<td style="{td_tot_c}">{_fmt_tempo_num(af_tot.get("meses")) if af_has else "-"}</td>'
@@ -747,7 +747,7 @@ def gerar_secoes_historico_funcional_sei(dados: dict) -> dict:
             if is_bold:
                 rows_tp.append(
                     f'<tr style="{tr_keep}">'
-                    f'<td style="{td_tot_l}">{desc}</td>'
+                    f'<td style="{td_tot_l} text-align:left !important;">{desc}</td>'
                     f'<td style="{td_tot_c}">{td_d}</td>'
                     f'<td style="{td_tot_c}">{a_str}</td>'
                     f'<td style="{td_tot_c}">{m_str}</td>'
@@ -758,7 +758,7 @@ def gerar_secoes_historico_funcional_sei(dados: dict) -> dict:
                 bg = _bg_zebra(idx)
                 rows_tp.append(
                     f'<tr style="{tr_keep}">'
-                    f'<td style="{td_b}{bg}">{desc}</td>'
+                    f'<td style="{td_b} text-align:left !important;{bg}">{desc}</td>'
                     f'<td style="{td_c}{bg}">{td_d}</td>'
                     f'<td style="{td_c}{bg}">{a_str}</td>'
                     f'<td style="{td_c}{bg}">{m_str}</td>'

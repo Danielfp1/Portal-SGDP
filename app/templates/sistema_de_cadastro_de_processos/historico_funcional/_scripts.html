@@ -391,8 +391,8 @@ function adicionarLinhaEvolucao(ev = {}, refInsercao = null) {
     const tr = document.createElement('tr');
     tr.className = 'linha-evolucao';
     tr.innerHTML = `
-        <td><input type="text" class="form-control form-control-sm ev-cargo" value="${escAttr(cargoLimpo)}" placeholder="Ex.: Professor, Classe IV, Nível “E”"></td>
-        <td><input type="text" class="form-control form-control-sm ev-ato" value="${escAttr(ev.ato || '')}" placeholder="Ex.: Portaria nº 1.351/2025 - Progressão Horizontal"></td>
+        <td><input type="text" class="form-control form-control-sm ev-cargo justify-content-start" value="${escAttr(cargoLimpo)}" placeholder="Ex.: Professor, Classe IV, Nível “E”"></td>
+        <td><input type="text" class="form-control form-control-sm ev-ato justify-content-start" value="${escAttr(ev.ato || '')}" placeholder="Ex.: Portaria nº 1.351/2025 - Progressão Horizontal"></td>
         <td>
             <select class="form-select form-select-sm ev-regime">
                 <option value="Estatutário" ${(ev.regime || 'Estatutário') === 'Estatutário' ? 'selected' : ''}>Estatutário</option>
