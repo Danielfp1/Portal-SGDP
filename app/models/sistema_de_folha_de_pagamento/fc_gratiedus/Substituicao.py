@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class Substituicao(db.Model):
     __tablename__ = "SGDP_SISTEMA_FOLHA_PAGAMENTO_FCGRAT_SUBSTITUICOES"
     __table_args__ = (
-        CheckConstraint("tipo_vinculo IN ('EFETIVO', 'TEMPORARIO', 'EXTERNO')", name="CK_FCGRAT_SUBSTITUICAO_VINCULO"),
+        CheckConstraint("tipo_vinculo IN ('EFETIVO', 'TEMPORARIO', 'EXTERNO', 'COMISSIONADO')", name="CK_FCGRAT_SUBSTITUICAO_VINCULO"),
         CheckConstraint("situacao IN ('ATIVA', 'CANCELADA')", name="CK_FCGRAT_SUBSTITUICAO_SITUACAO"),
         CheckConstraint("data_fim IS NULL OR data_fim >= data_inicio", name="CK_FCGRAT_SUBSTITUICAO_PERIODO"),
         CheckConstraint("vinculo_id IS NULL OR vinculo_externo IS NULL", name="CK_FCGRAT_SUBSTITUICAO_VINCULO_EXCLUSIVO"),
@@ -31,7 +31,7 @@ class Substituicao(db.Model):
     concessao_id: Mapped[int] = mapped_column(ForeignKey("SGDP_SISTEMA_FOLHA_PAGAMENTO_FCGRAT_CONCESSOES.id", name="FK_FCGRAT_SUBSTITUICAO_CONCESSAO"))  # Concessão do titular (cargo GESTOR).
     cpf: Mapped[str] = mapped_column(String(11))  # CPF do substituto (somente dígitos).
     nome: Mapped[str] = mapped_column(Unicode(200))  # Nome do substituto.
-    tipo_vinculo: Mapped[str] = mapped_column(String(10))  # EFETIVO, TEMPORARIO ou EXTERNO.
+    tipo_vinculo: Mapped[str] = mapped_column(String(15))  # EFETIVO, TEMPORARIO, EXTERNO ou COMISSIONADO (12 caracteres).
     vinculo_id: Mapped[int | None] = mapped_column(ForeignKey("SGDP_VINCULOS.id", name="FK_FCGRAT_SUBSTITUICAO_VINCULO"))  # Vínculo interno, quando existir.
     vinculo_externo: Mapped[str | None] = mapped_column(Unicode(100))  # Vínculo externo (exclusivo com vinculo_id).
     identificacao_funcional: Mapped[str | None] = mapped_column(Unicode(100))  # Identificação funcional informada.
