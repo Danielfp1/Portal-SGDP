@@ -16,11 +16,11 @@ MENU_PAGINAS = [
     {
         "nome": "Inserir Progressão",
         "endpoint": "sistema_de_progressao_promove.inserir_manual",
-        "nivel_acesso": [4, 11]
+        "nivel_acesso": [3, 10]
     },
     {
         "nome": "Controle de Portarias",
         "endpoint": "sistema_de_progressao_promove.controlar_portarias_page",
-        "nivel_acesso": [4, 11]
+        "nivel_acesso": [3, 10]
     }
 ]
