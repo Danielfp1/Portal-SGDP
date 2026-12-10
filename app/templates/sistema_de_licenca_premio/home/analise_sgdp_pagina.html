@@ -619,11 +619,11 @@
                     <thead class="table-light">
                         <tr>
                             <th class="text-center" scope="col">Processo</th>
-                            <th class="text-center" scope="col">Status</th>
-                            <th class="text-center" scope="col">Servidor</th>
+                            <th class="text-start" scope="col">Status</th>
+                            <th class="text-start" scope="col">Servidor</th>
                             <th class="text-center" scope="col">CPF</th>
                             <th class="text-center" scope="col">Vínculo</th>
-                            <th class="text-center" scope="col">Analisar</th>
+                            <th class="text-start" scope="col">Analisar</th>
                         </tr>
                     </thead>
 
@@ -632,11 +632,11 @@
                             <tr>
                                 <td hidden>{{ requerimento["id"] }}</td>
                                 <td class="text-center lp-cell-processo">{{ requerimento["nro_processo"] }}</td>
-                                <td class="text-center lp-cell-status">{{ requerimento["status_requerimento"] }}</td>
-                                <td class="lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
+                                <td class="text-start lp-cell-status">{{ requerimento["status_requerimento"] }}</td>
+                                <td class="text-start lp-cell-interessados">{{ requerimento["nome_servidor"] }}</td>
                                 <td class="text-center lp-cell-cpf">{{ requerimento["cpf_servidor"] }}</td>
                                 <td class="lp-cell-marcadores text-center">{{ requerimento["vinculo_servidor"] }}</td>
-                                <td class="text-center lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
+                                <td class="text-start lp-cell-despacho">{% if requerimento["status_requerimento"] | lower == "despacho concessório" %}<button class="btn bg-custom-green-1 text-white btn-mostrar-detalhes">Detalhes</button>{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
