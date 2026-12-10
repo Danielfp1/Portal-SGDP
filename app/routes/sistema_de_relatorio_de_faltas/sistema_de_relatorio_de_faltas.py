@@ -17,6 +17,7 @@ from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel
 from app.services.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import (
     atualizar_tabela_service,
     obter_dados_dashboard_faltas_service,
+    obter_unidades_hierarquia_service,
     gerar_excel_dashboard_faltas_service,
 )
 
@@ -30,59 +31,95 @@ sistema_de_relatorio_de_faltas_blueprint = Blueprint("sistema_de_relatorio_de_fa
 # Rotas
 ################################################################################################################################################################################################
 
-def modulacao_esta_ativa(modulacao: dict, hoje: date) -> bool:
-    data_fim = _para_date(modulacao.get("data_fim"))
-    data_retirada = _para_date(modulacao.get("data_retirada"))
+def _obter_unidades_e_coordenacoes_ativas_sessao(hoje: date) -> tuple[list[int], list[int]]:
+    
+    modulacoes = session.get("modulacoes_ativas") or []
+    if isinstance(modulacoes, dict):
+        modulacoes = [modulacoes]
 
-    fim_valido = data_fim is None or data_fim > hoje
-    retirada_valida = data_retirada is None or data_retirada > hoje
-    return fim_valido and retirada_valida
+    unidades_ids = set()
+    coordenacoes_ids = set()
 
-def _para_date(valor) -> date | None:
-    if valor is None:
-        return None
-    if isinstance(valor, datetime):
-        return valor.date()
-    if isinstance(valor, date):
-        return valor
-    if isinstance(valor, str):
-        try:
-            # Converte o formato da session do Flask: 'Tue, 19 May 2026 00:00:00 GMT'
-            return parsedate_to_datetime(valor).date()
-        except (TypeError, ValueError):
-            # Fallback caso venha em formato ISO: '2026-05-19'
-            return datetime.fromisoformat(valor).date()
-    return None
+    for mod in modulacoes:
+        unidade = mod.get("unidade") or {}
+        u_id = unidade.get("id") or mod.get("unidade_id")
+        c_id = unidade.get("coordenacao_regional_id")
+        if u_id is not None:
+            unidades_ids.add(int(u_id))
+        if c_id is not None:
+            coordenacoes_ids.add(int(c_id))
+
+    # Fallback para unidade do vínculo ativo caso não haja modulação ativa
+    if not unidades_ids:
+        vinculos = session.get("vinculos") or session.get("vinculo") or []
+        if isinstance(vinculos, dict):
+            vinculos = [vinculos]
+        for vinc in vinculos:
+            u_id = vinc.get("unidade_id") or (vinc.get("unidade") or {}).get("id")
+            c_id = (vinc.get("unidade") or {}).get("coordenacao_regional_id")
+            if u_id is not None:
+                unidades_ids.add(int(u_id))
+            if c_id is not None:
+                coordenacoes_ids.add(int(c_id))
+
+    return list(unidades_ids), list(coordenacoes_ids)
+
+def _resolver_escopo_acesso_usuario(nivel_acesso: int) -> tuple[list[int] | None, list[int] | None]:
+    """
+    Retorna (coordenacoes_ids, unidades_ids) conforme a hierarquia:
+    - Nível 1: apenas própria unidade
+    - Nível 2: unidades da gerência (própria unidade + filhas diretas via mdl/unidade_superior)
+    - Nível 3: unidades da superintendência (própria unidade + gerências + unidades subordinadas)
+    - Nível 4: todas as unidades da coordenação regional
+    - Nível 5 e 6: acesso irrestrito (None, None)
+    """
+    if nivel_acesso >= 5:
+        return None, None
+
+    hoje = date.today()
+    unidades_base_ids, coordenacoes_base_ids = _obter_unidades_e_coordenacoes_ativas_sessao(hoje)
+
+    if nivel_acesso == 4:
+        return coordenacoes_base_ids, None
+
+    if nivel_acesso == 3:
+        unidades_sup = obter_unidades_hierarquia_service(
+            unidades_base_ids=unidades_base_ids,
+            profundidade_maxima=2,
+        )
+        return None, unidades_sup
+
+    if nivel_acesso == 2:
+        unidades_ger = obter_unidades_hierarquia_service(
+            unidades_base_ids=unidades_base_ids,
+            profundidade_maxima=1,
+        )
+        return None, unidades_ger
+
+    # Nível 1: apenas a própria unidade
+    return None, unidades_base_ids
 
 @sistema_de_relatorio_de_faltas_blueprint.route("/", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def dashboard_faltas():
-
-    hoje = date.today()
-
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
-    
-    modulacoes = session.get("modulacao") or []
-    if isinstance(modulacoes, dict):
-        modulacoes = [modulacoes]
+    coordenacoes_ids, unidades_ids = _resolver_escopo_acesso_usuario(nivel_acesso)
 
-    coordenacoes_ids = []
+    dados_bi = obter_dados_dashboard_faltas_service(
+        coordenacoes_ids=coordenacoes_ids,
+        unidades_ids=unidades_ids,
+    )
 
-    for mod in modulacoes:
-        if modulacao_esta_ativa(mod, hoje):
-            coordenacoes_ids.append(mod["unidade"]["coordenacao_regional_id"])
-
-    if nivel_acesso < 2:
-        dados_bi = obter_dados_dashboard_faltas_service(coordenacoes_ids=coordenacoes_ids)
-    else:
-        dados_bi = obter_dados_dashboard_faltas_service()
-    
-    return render_template("sistema_de_relatorio_de_faltas/dashboard/dashboard_faltas.html", dados=dados_bi, nivel_acesso=nivel_acesso)
+    return render_template(
+        "sistema_de_relatorio_de_faltas/dashboard/dashboard_faltas.html",
+        dados=dados_bi,
+        nivel_acesso=nivel_acesso,
+    )
 
 @sistema_de_relatorio_de_faltas_blueprint.route("/atualizar_faltas", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Analista 2", verifica_pasta_z=False)
 def atualizar_faltas():
     if request.method == "GET":
         return redirect(url_for(".dashboard_faltas"))
@@ -143,25 +180,15 @@ def atualizar_faltas():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def exportar_excel_faltas():
-    hoje = date.today()
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
-
-    coordenacoes_restritas_ids = None
-    if nivel_acesso < 2:
-        modulacoes = session.get("modulacao") or []
-        if isinstance(modulacoes, dict):
-            modulacoes = [modulacoes]
-        coordenacoes_restritas_ids = [
-            mod["unidade"]["coordenacao_regional_id"]
-            for mod in modulacoes
-            if modulacao_esta_ativa(mod, hoje)
-        ]
+    coordenacoes_restritas_ids, unidades_restritas_ids = _resolver_escopo_acesso_usuario(nivel_acesso)
 
     filtros_ui = request.get_json(silent=True) or {}
 
     try:
         arquivo_excel, nome_arquivo = gerar_excel_dashboard_faltas_service(
             coordenacoes_restritas_ids=coordenacoes_restritas_ids,
+            unidades_restritas_ids=unidades_restritas_ids,
             filtros_ui=filtros_ui,
         )
 

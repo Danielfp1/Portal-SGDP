@@ -206,7 +206,7 @@
                     </span>
                 </div>
 
-                {% if nivel_acesso is defined and nivel_acesso >= 3 %}
+                {% if nivel_acesso is defined and nivel_acesso >= 6 %}
                     <button
                         type="button"
                         class="btn btn-success d-flex align-items-center gap-2 px-3 py-2 shadow-sm"
@@ -582,8 +582,8 @@
 
 </div>
 
-{# Modal de Upload da Planilha de Faltas (Apenas nível >= 3) #}
-{% if nivel_acesso is defined and nivel_acesso >= 3 %}
+{# Modal de Upload da Planilha de Faltas (Apenas nível >= 6) #}
+{% if nivel_acesso is defined and nivel_acesso >= 6 %}
 <div class="modal fade" id="modalAtualizarFaltas" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalAtualizarFaltasLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border border-dark-subtle shadow">

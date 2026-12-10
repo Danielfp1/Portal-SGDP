@@ -44,14 +44,35 @@ def api_request(method: str, endpoint: str, json: dict = None) -> dict:
         return {"status": "erro", "mensagem": f"Erro de comunicação com o servidor API: {str(e)}"}
 
 
-def obter_dados_dashboard_faltas_service(coordenacoes_ids: list[int] | None = None):
+def obter_dados_dashboard_faltas_service(coordenacoes_ids: list[int] | None = None, unidades_ids: list[int] | None = None):
     """
-    Busca os dados de faltas e histórico do maior mês de referência disponível
-    via API e prepara as agregações para gráficos, filtros e listagem.
+    Busca os dados de faltas do maior mês de referência disponível via API,
+    respeitando as restrições de coordenação ou unidades do nível do usuário.
     """
-    return api_request("post", "obter_dados_dashboard_faltas", {"coordenacoes_ids": coordenacoes_ids})
+    json_payload = {"coordenacoes_ids": coordenacoes_ids, "unidades_ids": unidades_ids}
 
+    return api_request("post", "obter_dados_dashboard_faltas", json_payload)
 
+def obter_unidades_hierarquia_service(unidades_base_ids: list[int], profundidade_maxima: int = 1) -> list[int]:
+    """
+    Consulta na API todas as unidades subordinadas (por mdl/unidade_superior)
+    às unidades base do usuário.
+    """
+    if not unidades_base_ids:
+        return []
+
+    resp = api_request(
+        "post",
+        "obter_unidades_hierarquia",
+        {
+            "unidades_base_ids": unidades_base_ids,
+            "profundidade_maxima": profundidade_maxima,
+        },
+    )
+    if resp.get("status") == "sucesso":
+        return resp.get("unidades_ids") or []
+    return list(unidades_base_ids)
+    
 # ==================================================================================================================================================================
 # Atualização da Tabela (Pré-processamento no Portal + Envio para API)
 # ==================================================================================================================================================================
@@ -401,14 +422,14 @@ def _buscar_vinculos_servidor_unidade(
 # Exportar Dados
 # ==================================================================================================================================================================
 
-def gerar_excel_dashboard_faltas_service(coordenacoes_restritas_ids: list[int] | None = None, filtros_ui: dict | None = None) -> tuple[BytesIO, str]:
+def gerar_excel_dashboard_faltas_service(coordenacoes_restritas_ids: list[int] | None = None, unidades_restritas_ids: list[int] | None = None, filtros_ui: dict | None = None) -> tuple[BytesIO, str]:
     """
     Reaproveita obter_dados_dashboard_faltas_service, aplica os mesmos filtros
     ativos na interface e gera um arquivo Excel (.xlsx) contendo o resumo dos
     filtros aplicados no topo seguido da tabela filtrada.
     """
     filtros_ui = filtros_ui or {}
-    dados_bi = obter_dados_dashboard_faltas_service(coordenacoes_ids=coordenacoes_restritas_ids)
+    dados_bi = obter_dados_dashboard_faltas_service(coordenacoes_ids=coordenacoes_restritas_ids, unidades_ids=unidades_restritas_ids)
 
     mes_referencia = dados_bi.get("mes_referencia") or "Sem_Registros"
     registros = dados_bi.get("registros") or []

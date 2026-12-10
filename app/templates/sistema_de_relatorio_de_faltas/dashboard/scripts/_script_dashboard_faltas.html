@@ -254,17 +254,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
         dropdownUnidade.classList.remove("disabled");
 
-        const labelPadrao = modo === "escolas"
-            ? `Todas as escolas (${unidadesDisponiveis.length})`
-            : `Todas as unidades (${unidadesDisponiveis.length})`;
+        const unidadeUnicaRestrita = payload.coordenacoes_restritas && unidadesDisponiveis.length === 1;
 
-        inputDisplayUnidade.value = labelPadrao;
+        if (!unidadeUnicaRestrita) {
+            const labelPadrao = modo === "escolas"
+                ? `Todas as escolas (${unidadesDisponiveis.length})`
+                : `Todas as unidades (${unidadesDisponiveis.length})`;
 
-        const liTodas = document.createElement("li");
-        liTodas.className = "dropdown-item active";
-        liTodas.setAttribute("data-id", "");
-        liTodas.textContent = labelPadrao;
-        ulUnidade.appendChild(liTodas);
+            inputDisplayUnidade.value = labelPadrao;
+
+            const liTodas = document.createElement("li");
+            liTodas.className = "dropdown-item active";
+            liTodas.setAttribute("data-id", "");
+            liTodas.textContent = labelPadrao;
+            ulUnidade.appendChild(liTodas);
+        }
 
         unidadesDisponiveis.forEach(u => {
             const li = document.createElement("li");
@@ -282,7 +286,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         vincularEventosItensDropdown(dropdownUnidade);
 
-        if (modo === "sede") {
+        if (unidadeUnicaRestrita) {
+            const liUnica = ulUnidade.querySelector(".dropdown-item");
+            if (liUnica) {
+                selecionarItemDropdown(liUnica, dropdownUnidade, false);
+            }
+        } else if (modo === "sede") {
             const unidadeSede = unidadesDisponiveis.find(u => u.eh_sede);
             if (unidadeSede) {
                 const liSede = ulUnidade.querySelector(`.dropdown-item[data-id="${unidadeSede.id}"]`);
@@ -951,6 +960,19 @@ document.addEventListener("DOMContentLoaded", function () {
                     headers: { "X-Requested-With": "XMLHttpRequest" }
                 });
 
+                if (response.redirected) {
+                    exibirErroModal("Sessão expirada ou sem permissão de acesso (nível 7 necessário). Recarregue a página.");
+                    return;
+                }
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    const textoErro = await response.text();
+                    console.error("Resposta não-JSON do servidor:", response.status, textoErro);
+                    exibirErroModal(`Erro HTTP ${response.status} ao processar o arquivo no servidor.`);
+                    return;
+                }
+
                 const data = await response.json();
 
                 if (!response.ok || data.status !== "sucesso") {
@@ -960,7 +982,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 window.location.reload();
             } catch (err) {
-                exibirErroModal("Erro de comunicação ao enviar o arquivo para o servidor.");
+                console.error("Falha na requisição atualizar_faltas:", err);
+                exibirErroModal(`Erro de comunicação ao enviar o arquivo: ${err.message}`);
             }
         });
 

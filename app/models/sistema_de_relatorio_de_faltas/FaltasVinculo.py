@@ -34,6 +34,7 @@ class FaltasVinculo(db.Model):
     vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS
     unidade_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"), nullable=True) # Id referente à unidade provido da tabela SGDP_UNIDADES
     mes_referencia:             Mapped[str] = mapped_column(String(10))
+    primeiro_registro:          Mapped[bool] = mapped_column(server_default=db.false())
     atraso:                     Mapped[str] = mapped_column(String(10), server_default="**:**")
     falta:                      Mapped[int] = mapped_column(default=0)
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
