@@ -123,17 +123,18 @@ def calcular_tempo_total_formatado(
     data_inicio_vinculo: Any,
     data_referencia: Any,
     averbacoes: Iterable[dict[str, Any]] | None,
+    data_fim: Any = None,
 ) -> str:
     """
-    Calcula o tempo total ``(referencia - inicio_vinculo) + averbacao``.
+    Calcula o tempo total ``(fim - inicio_vinculo) + averbacao``.
 
-    Usa ``relativedelta`` para obter componentes de calendario corretos. Se
-    ``data_inicio_vinculo`` ou ``data_referencia`` forem invalidas, devolve
-    ``"0 anos 0 meses 0 dias"``. Quando ``data_referencia`` nao for informada,
-    assume a data atual.
+    ``data_fim`` é a exclusão ou a aposentadoria, quando ela encerra antes
+    da referência. Sem esse fim, a referência vale; se ela faltar, vale hoje.
+    Usa ``relativedelta`` para os componentes de calendário. Início inválido
+    ou fim anterior ao início devolve ``"0 anos 0 meses 0 dias"``.
     """
     inicio = _parse_data(data_inicio_vinculo)
-    referencia = _parse_data(data_referencia) or date.today()
+    referencia = _parse_data(data_fim) or _parse_data(data_referencia) or date.today()
     if not inicio or referencia < inicio:
         return _formatar_anos_meses_dias(0, 0, 0)
 
@@ -161,10 +162,20 @@ def _aplicar_calculos_de_tempo(payload: dict[str, Any]) -> None:
         payload["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
 
     if not (isinstance(payload.get("tempo_total"), str) and payload["tempo_total"].strip()):
+        from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+            fim_inclusivo_tempo_servico,
+        )
+
+        fim = fim_inclusivo_tempo_servico(
+            _parse_data(payload.get("data_fim_vinculo")),
+            _parse_data(payload.get("data_retroativa_aposentadoria")),
+            _parse_data(payload.get("data_prevista_aposentadoria")),
+        )
         payload["tempo_total"] = calcular_tempo_total_formatado(
             payload.get("data_inicio_vinculo"),
             payload.get("data_referencia"),
             averbacoes,
+            fim,
         )
 
 

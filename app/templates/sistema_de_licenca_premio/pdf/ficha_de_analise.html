@@ -931,7 +931,7 @@
 
             {% set lap = dados.informacoes_lap or {} %}
 
-            {% if dados.processo_aposentadoria or dados.data_prevista_aposentadoria or lap.devendo %}
+            {% if dados.processo_aposentadoria or dados.data_prevista_aposentadoria or dados.data_retroativa_aposentadoria or lap.devendo %}
 
             <div class="linha">
 
@@ -956,11 +956,27 @@
                 <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
 
                     <span class="rotulo">
-                        Data Previsão Aposentadoria
+                        {{ dados.rotulo_data_aposentadoria or 'Data Publicação Aposentadoria' }}
                     </span>
 
                     <span class="valor">
                         {{ formatar_data_br(dados.data_prevista_aposentadoria) }}
+                    </span>
+
+                </div>
+
+                {% endif %}
+
+                {% if dados.data_retroativa_aposentadoria %}
+
+                <div class="campo" style="flex: 0 0 calc((100% - 18pt) / 3);">
+
+                    <span class="rotulo">
+                        Data Retroativa
+                    </span>
+
+                    <span class="valor">
+                        {{ formatar_data_br(dados.data_retroativa_aposentadoria) }}
                     </span>
 
                 </div>

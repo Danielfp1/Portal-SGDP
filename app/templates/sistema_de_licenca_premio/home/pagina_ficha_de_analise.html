@@ -943,6 +943,16 @@
         }
     }
 
+    function rotuloPublicacaoAposentadoria(iso) {
+        var texto = String(iso || '').slice(0, 10);
+        var agora = new Date();
+        var hoje = agora.getFullYear() + '-'
+            + String(agora.getMonth() + 1).padStart(2, '0') + '-'
+            + String(agora.getDate()).padStart(2, '0');
+        if (texto.length === 10 && texto > hoje) return 'Data Previsão Aposentadoria';
+        return 'Data Publicação Aposentadoria';
+    }
+
     // ── Renderiza card do Servidor ─────────────────────────────────────────
 
     function renderServidor(data) {
@@ -962,8 +972,19 @@
         campos.push(
             { rotulo: 'Idade',    valor: fmt(data.idade) },
             { rotulo: 'Processo Aposentadoria', valor: fmt(data.processo_aposentadoria), destaque: !!data.processo_aposentadoria },
-            { rotulo: 'Data Previsão Aposentadoria', valor: fmtData(data.data_prevista_aposentadoria), destaque: !!data.data_prevista_aposentadoria },
+            {
+                rotulo: rotuloPublicacaoAposentadoria(data.data_prevista_aposentadoria),
+                valor: fmtData(data.data_prevista_aposentadoria),
+                destaque: !!data.data_prevista_aposentadoria,
+            },
         );
+        if (data.data_retroativa_aposentadoria) {
+            campos.push({
+                rotulo: 'Data Retroativa',
+                valor: fmtData(data.data_retroativa_aposentadoria),
+                destaque: true,
+            });
+        }
 
         // Carência de LAP: só aparece quando o servidor ainda deve efetivo exercício
         var lap = data.informacoes_lap;

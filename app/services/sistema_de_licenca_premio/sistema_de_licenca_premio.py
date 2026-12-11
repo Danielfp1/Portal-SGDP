@@ -37,16 +37,21 @@ from app.services.sistema_de_licenca_premio.cargo_ficha import (
 )
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
+    fim_inclusivo_tempo_servico,
     selecionar_averbacoes,
 )
 from app.services.sistema_de_licenca_premio.pdf_builder import (
+    _parse_data as _parse_data_pdf,
     build_ficha_de_analise_pdf,
     build_relatorio_de_modulacao_pdf,
     calcular_afastamento_soma_formatada,
     calcular_averbacao_formatada,
     calcular_tempo_total_formatado,
 )
-from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
+from app.services.sistema_de_licenca_premio.utils import (
+    mascarar_cpf_sigla,
+    rotulo_data_publicacao_aposentadoria,
+)
 from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_enviar_processo, requisicao_incluir_anexo, requisicao_incluir_despacho, requisicao_reabrir_processo, requisicao_retirar_documento_bloco, requisicao_incluir_documento_bloco
 from ...forms.sistema_de_licenca_premio.analise_sgdp.blocos_assinaturas import BLOCOS_ORIGEM, BLOCOS_ASSINATURAS
 
@@ -1619,6 +1624,7 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         "cre": servidor_data["cre"],
         "cargo_atual": servidor_data["cargo_atual"],
         "data_inicio_vinculo": servidor_data.get("data_inicio_vinculo"),
+        "data_fim_vinculo": servidor_data.get("data_fim_vinculo") or "",
         # Campos auto-preenchidos via formulário (banco ou analista)
         "idade": form_data.get("idade") or "",
         "nomeia": (
@@ -1664,15 +1670,25 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         dados["data_inicio"] = dados_ficha.get("data_inicio") or ""
         # Mesmos campos do card Servidor da página da ficha.
         dados["data_prevista_aposentadoria"] = dados_ficha.get("data_prevista_aposentadoria") or ""
+        dados["data_retroativa_aposentadoria"] = dados_ficha.get("data_retroativa_aposentadoria") or ""
+        dados["rotulo_data_aposentadoria"] = rotulo_data_publicacao_aposentadoria(
+            dados["data_prevista_aposentadoria"]
+        )
         lap = dados_ficha.get("informacoes_lap")
         dados["informacoes_lap"] = lap if isinstance(lap, dict) else {}
 
     dados["averbacao"] = calcular_averbacao_formatada(averbacoes)
     dados["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
+    fim_servico = fim_inclusivo_tempo_servico(
+        _parse_data_pdf(dados.get("data_fim_vinculo")),
+        _parse_data_pdf(dados.get("data_retroativa_aposentadoria")),
+        _parse_data_pdf(dados.get("data_prevista_aposentadoria")),
+    )
     dados["tempo_total"] = calcular_tempo_total_formatado(
         dados["data_inicio_vinculo"],
         dados["data_referencia"],
         averbacoes,
+        fim_servico,
     )
     return dados
 

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from unittest.mock import MagicMock, patch
 
 from app.services.sistema_de_licenca_premio import calculo_vinculo_lp as mod
+from app.services.sistema_de_licenca_premio.utils import rotulo_data_publicacao_aposentadoria
 
 _URL_CONFIRMACAO = "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas"
 _ALVO_DADOS_SERVIDOR = (
@@ -289,6 +290,163 @@ class ExclusaoVinculoTest(unittest.TestCase):
             [("2010-01-02", "2015-01-01")],
         )
         self.assertEqual(payload["tempo_de_servico"], (date(2015, 1, 1) - date(2010, 1, 2)).days + 1)
+
+
+class TempoTotalPdfTest(unittest.TestCase):
+    def test_fim_da_aposentadoria_substitui_a_referencia(self):
+        from app.services.sistema_de_licenca_premio.pdf_builder import (
+            calcular_tempo_total_formatado,
+        )
+
+        ate_aposentadoria = calcular_tempo_total_formatado(
+            "2010-01-02",
+            "11/12/2026",
+            [],
+            "2015-01-01",
+        )
+        direto = calcular_tempo_total_formatado("2010-01-02", "01/01/2015", [])
+        ate_referencia = calcular_tempo_total_formatado("2010-01-02", "11/12/2026", [])
+        self.assertEqual(ate_aposentadoria, direto)
+        self.assertNotEqual(ate_aposentadoria, ate_referencia)
+
+
+class RotuloAposentadoriaTest(unittest.TestCase):
+    def test_hoje_e_passado_sao_publicacao(self):
+        hoje = date(2026, 12, 11)
+        self.assertEqual(
+            rotulo_data_publicacao_aposentadoria("2026-12-11", hoje),
+            "Data Publicação Aposentadoria",
+        )
+        self.assertEqual(
+            rotulo_data_publicacao_aposentadoria("2019-05-01", hoje),
+            "Data Publicação Aposentadoria",
+        )
+
+    def test_futuro_continua_previsao(self):
+        self.assertEqual(
+            rotulo_data_publicacao_aposentadoria("2027-01-01", date(2026, 12, 11)),
+            "Data Previsão Aposentadoria",
+        )
+
+
+class AposentadoriaCorteTest(unittest.TestCase):
+    """Aposentadoria Goiasprev fecha quinquênio e tempo de serviço."""
+
+    def test_publicacao_no_marco_inclui_o_dia(self):
+        marco = date(2020, 7, 30)
+        self.assertEqual(
+            mod.limite_contagem_quinquenio(marco, None, marco),
+            date(2020, 7, 31),
+        )
+
+    def test_publicacao_antes_do_marco_antecipa_o_limite(self):
+        marco = date(2020, 7, 30)
+        publicacao = date(2018, 6, 15)
+        self.assertEqual(
+            mod.limite_contagem_quinquenio(marco, None, publicacao),
+            date(2018, 6, 16),
+        )
+
+    def test_exclusao_e_aposentadoria_vale_a_que_fecha_primeiro(self):
+        marco = date(2020, 7, 30)
+        self.assertEqual(
+            mod.limite_contagem_quinquenio(marco, date(2018, 1, 10), date(2019, 6, 1)),
+            date(2018, 1, 11),
+        )
+
+    def test_retroativa_depois_do_marco_nao_usa_a_publicacao(self):
+        marco = date(2020, 7, 30)
+        self.assertIsNone(
+            mod.data_corte_quinquenio(marco, date(2021, 1, 1), date(2018, 1, 1))
+        )
+        self.assertEqual(
+            mod.data_corte_quinquenio(marco, None, date(2018, 1, 1)),
+            date(2018, 1, 1),
+        )
+
+    def test_tempo_de_servico_para_na_retroativa_mesmo_depois_de_2020(self):
+        inicio = date(2010, 1, 2)
+        retroativa = date(2022, 1, 1)
+        self.assertEqual(
+            mod.tempo_de_servico_ate(inicio, None, retroativa, date(2019, 5, 1)),
+            (retroativa - inicio).days + 1,
+        )
+
+    def test_tempo_de_servico_para_na_data_mais_cedo(self):
+        inicio = date(2010, 1, 2)
+        exclusao = date(2018, 6, 15)
+        self.assertEqual(
+            mod.tempo_de_servico_ate(inicio, exclusao, date(2019, 6, 1), None),
+            (exclusao - inicio).days + 1,
+        )
+
+    def test_retroativa_futura_nao_volta_para_a_publicacao(self):
+        inicio = date(2010, 1, 2)
+        hoje = date(2026, 12, 11)
+        dias = mod.tempo_de_servico_ate(
+            inicio,
+            None,
+            date(2027, 1, 1),
+            date(2019, 5, 1),
+            hoje,
+        )
+        self.assertEqual(dias, (hoje - inicio).days)
+
+    def test_retroativa_futura_com_exclusao_passada_usa_a_exclusao(self):
+        inicio = date(2010, 1, 2)
+        exclusao = date(2018, 6, 15)
+        self.assertEqual(
+            mod.tempo_de_servico_ate(
+                inicio,
+                exclusao,
+                date(2027, 1, 1),
+                date(2019, 5, 1),
+                date(2026, 12, 11),
+            ),
+            (exclusao - inicio).days + 1,
+        )
+
+    def test_quinquenio_corta_na_retroativa_e_o_tempo_vai_ate_ela(self):
+        retroativa = date(2015, 1, 1)
+        with patch.object(mod, "_post_json", _post_calculo([])):
+            payload = mod.montar_payload_calculo_vinculo(
+                vinculo_id=1,
+                cpf="000.000.000-00",
+                cargo="Analista",
+                data_inicio=date(2010, 1, 2),
+                data_nascimento=date(1970, 1, 1),
+                usuario_id=1,
+                averbacoes_ids=[],
+                data_publicacao_aposentadoria=date(2014, 1, 1),
+                data_retroativa_aposentadoria=retroativa,
+            )
+        self.assertEqual(
+            [(q["inicio"], q["fim"]) for q in payload["quinquenios"]],
+            [("2010-01-02", "2015-01-01")],
+        )
+        self.assertEqual(
+            payload["tempo_de_servico"],
+            (retroativa - date(2010, 1, 2)).days + 1,
+        )
+
+    def test_recalcular_repassa_as_datas_de_aposentadoria(self):
+        dados = _dados_servidor()
+        dados["data"]["data_publicacao_aposentadoria"] = "2019-05-01"
+        dados["data"]["data_retroativa_aposentadoria"] = "2018-03-15"
+        montar = MagicMock(return_value={"quinquenios": [{}]})
+        with patch(_ALVO_DADOS_SERVIDOR, return_value=dados), \
+             patch.object(mod, "montar_payload_calculo_vinculo", montar), \
+             patch.object(mod, "_post_json", MagicMock(return_value={"status": "success", "data": []})):
+            resultado = mod.calcular_vinculo_lp_service(
+                24999,
+                1,
+                afastamentos_confirmados=[],
+                lp_confirmadas=[],
+                averbacoes_ids=[],
+            )
+        self.assertEqual(resultado["status"], "success")
+        self.assertEqual(montar.call_args.kwargs["data_publicacao_aposentadoria"], date(2019, 5, 1))
+        self.assertEqual(montar.call_args.kwargs["data_retroativa_aposentadoria"], date(2018, 3, 15))
 
 
 if __name__ == "__main__":

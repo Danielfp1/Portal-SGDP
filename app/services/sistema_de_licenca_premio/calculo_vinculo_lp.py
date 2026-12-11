@@ -163,27 +163,104 @@ def interrompido_conta(inicio, fim) -> bool:
     return fim_data >= fim_fechado
 
 
-def limite_contagem_quinquenio(data_marco: date, data_fim_vinculo: Optional[date]) -> date:
+def data_aposentadoria_informada(
+    data_retroativa: Optional[date],
+    data_publicacao: Optional[date],
+) -> Optional[date]:
+    """Retroativa quando existe. Sem ela, a data de publicação."""
+    if data_retroativa is not None:
+        return data_retroativa
+    return data_publicacao
+
+
+def data_corte_quinquenio(
+    data_marco: date,
+    data_retroativa: Optional[date],
+    data_publicacao: Optional[date],
+) -> Optional[date]:
+    """
+    Data de aposentadoria que fecha o quinquênio.
+
+    Entra no dia do marco ou antes. Retroativa posterior ao marco
+    não cede o lugar à publicação.
+    """
+    candidata = data_aposentadoria_informada(data_retroativa, data_publicacao)
+    if candidata is None or candidata > data_marco:
+        return None
+    return candidata
+
+
+def limite_contagem_quinquenio(
+    data_marco: date,
+    data_fim_vinculo: Optional[date],
+    data_corte_aposentadoria: Optional[date] = None,
+) -> date:
     """
     Limite exclusivo passado a listar_quinquenios.
 
-    Sem exclusão, ou exclusão depois do marco, o limite continua o marco.
-    Exclusão no dia do marco ou antes: esse dia entra, e o limite é o dia seguinte.
+    Sem exclusão nem aposentadoria no marco, o limite continua o marco.
+    Exclusão ou aposentadoria no dia do marco ou antes: esse dia entra,
+    e o limite é o dia seguinte. As duas presentes: vale a que fecha primeiro.
     """
-    if data_fim_vinculo is None or data_fim_vinculo > data_marco:
+    limites: List[date] = []
+    if data_fim_vinculo is not None and data_fim_vinculo <= data_marco:
+        limites.append(data_fim_vinculo + timedelta(days=1))
+    if data_corte_aposentadoria is not None and data_corte_aposentadoria <= data_marco:
+        limites.append(data_corte_aposentadoria + timedelta(days=1))
+    if not limites:
         return data_marco
-    return data_fim_vinculo + timedelta(days=1)
+    return min(limites)
 
 
-def tempo_de_servico_ate(inicio: date, data_fim_vinculo: Optional[date]) -> int:
+def fim_inclusivo_tempo_servico(
+    data_fim_vinculo: Optional[date],
+    data_retroativa: Optional[date],
+    data_publicacao: Optional[date],
+    hoje: Optional[date] = None,
+) -> Optional[date]:
     """
-    Dias de serviço do início até a exclusão, os dois dias incluídos.
+    Último dia que entra no tempo de serviço.
 
-    Sem exclusão, conta até ontem: (hoje − início), sem somar o dia de hoje.
+    None pede a contagem até ontem. Aposentadoria de hoje ou futura não alonga
+    e, se for a retroativa, não volta para a publicação.
     """
+    referencia = hoje or date.today()
+    ontem = referencia - timedelta(days=1)
+    candidata = data_aposentadoria_informada(data_retroativa, data_publicacao)
+    if candidata is not None and candidata > ontem:
+        if data_fim_vinculo is not None and data_fim_vinculo <= ontem:
+            return data_fim_vinculo
+        return None
+    if candidata is None:
+        return data_fim_vinculo
     if data_fim_vinculo is None:
-        return (date.today() - inicio).days
-    return max(0, (data_fim_vinculo - inicio).days + 1)
+        return candidata
+    return min(data_fim_vinculo, candidata)
+
+
+def tempo_de_servico_ate(
+    inicio: date,
+    data_fim_vinculo: Optional[date],
+    data_retroativa: Optional[date] = None,
+    data_publicacao: Optional[date] = None,
+    hoje: Optional[date] = None,
+) -> int:
+    """
+    Dias de serviço do início até o fim, os dois dias incluídos.
+
+    Sem fim, conta até ontem: (hoje − início), sem somar o dia de hoje.
+    A aposentadoria (retroativa, ou publicação) encerra quando é ontem ou antes.
+    """
+    fim = fim_inclusivo_tempo_servico(
+        data_fim_vinculo,
+        data_retroativa,
+        data_publicacao,
+        hoje,
+    )
+    if fim is None:
+        referencia = hoje or date.today()
+        return (referencia - inicio).days
+    return max(0, (fim - inicio).days + 1)
 
 
 def periodo_cabe_antes_do_marco(fim: date, data_marco: date) -> bool:
@@ -609,6 +686,8 @@ def montar_payload_calculo_vinculo(
     lp_confirmadas: Optional[List[Any]] = None,
     averbacoes_ids: Optional[List[Any]] = None,
     data_fim_vinculo: Optional[date] = None,
+    data_publicacao_aposentadoria: Optional[date] = None,
+    data_retroativa_aposentadoria: Optional[date] = None,
 ) -> Optional[Dict[str, Any]]:
     """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py).
 
@@ -618,9 +697,10 @@ def montar_payload_calculo_vinculo(
 
     Os afastamentos são buscados uma vez, sem recortar o período. O fim
     definitivo, depois de repetir a soma ou alongar a mesma sigla, precisa
-    cair antes do limite. O limite é o marco, salvo quando a exclusão do
-    vínculo cai nesse dia ou antes: aí o dia da exclusão entra. Se esse fim
-    chega ao limite ou passa dele, o período não entra.
+    cair antes do limite. O limite é o marco, salvo quando a exclusão ou a
+    aposentadoria (retroativa, ou publicação) cai nesse dia ou antes: aí
+    esse dia entra. Retroativa posterior ao marco não usa a publicação.
+    Se esse fim chega ao limite ou passa dele, o período não entra.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     cargo = _cargo_para_marco(cargo)
@@ -685,7 +765,12 @@ def montar_payload_calculo_vinculo(
         afastamentos = juntar_afastamentos_do_calculo(afastamentos_data, ids_afastamentos)
 
     lista_quinquenios: List[Dict[str, Any]] = []
-    limite = limite_contagem_quinquenio(data_marco, data_fim_vinculo)
+    corte_aposentadoria = data_corte_quinquenio(
+        data_marco,
+        data_retroativa_aposentadoria,
+        data_publicacao_aposentadoria,
+    )
+    limite = limite_contagem_quinquenio(data_marco, data_fim_vinculo, corte_aposentadoria)
     for linha in listar_quinquenios(inicio, limite, afastamentos):
         linha["usufruida"] = False
         linha["tipo_cargo"] = tipo_cargo
@@ -718,7 +803,12 @@ def montar_payload_calculo_vinculo(
     meses_adquiridos = len(
         [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
     ) * 3
-    tempo_de_servico = tempo_de_servico_ate(inicio_de_cargo, data_fim_vinculo)
+    tempo_de_servico = tempo_de_servico_ate(
+        inicio_de_cargo,
+        data_fim_vinculo,
+        data_retroativa_aposentadoria,
+        data_publicacao_aposentadoria,
+    )
     idade_dias = None
     if data_nascimento:
         idade_dias = (date.today() - data_nascimento).days
@@ -802,7 +892,13 @@ def calcular_vinculo_lp_service(
         cargo=dados_servidor.get("cargo_atual"),
         data_inicio=data_inicio,
         data_nascimento=_parse_data(dados_servidor.get("data_nascimento")),
-        data_fim_vinculo=_parse_data(dados_servidor.get("data_fim_vinculo")),
+        data_fim_vinculo=_parse_data(dados_servidor.get("data_fim_vinculo") or None),
+        data_publicacao_aposentadoria=_parse_data(
+            dados_servidor.get("data_publicacao_aposentadoria") or None
+        ),
+        data_retroativa_aposentadoria=_parse_data(
+            dados_servidor.get("data_retroativa_aposentadoria") or None
+        ),
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,

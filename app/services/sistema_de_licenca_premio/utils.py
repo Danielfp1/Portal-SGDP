@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from flask import jsonify, session
 
 SISTEMA_LP = "Sistema de Licença Prêmio"
@@ -41,6 +43,19 @@ def formatar_data_br(valor: object) -> str:
         return f"{raw[8:10]}/{raw[5:7]}/{raw[0:4]}"
 
     return raw
+
+
+def rotulo_data_publicacao_aposentadoria(valor: object, hoje: date | None = None) -> str:
+    """
+    Rótulo da data de publicação da aposentadoria na ficha e no PDF.
+
+    Data posterior a hoje continua previsão. Hoje e o passado são publicação.
+    """
+    texto = str(valor or "").strip()[:10]
+    referencia = hoje or date.today()
+    if len(texto) == 10 and texto[4] == "-" and texto[7] == "-" and texto > referencia.isoformat():
+        return "Data Previsão Aposentadoria"
+    return "Data Publicação Aposentadoria"
 
 
 def mascarar_cpf_sigla(valor: object) -> str:
