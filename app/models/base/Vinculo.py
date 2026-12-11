@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from app.models.base.CHMatriz import CHMatriz
     from app.models.base.AcertoEfetivo import AcertoEfetivo
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
+    from app.models.sistema_de_progressao_e_promocao.ProcessoProgressaoPromocao import ProcessoProgressaoPromocao
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -142,6 +143,7 @@ class Vinculo(db.Model):
     historico_funcional:                Mapped[List["HistoricoFuncional"]] = db.relationship("HistoricoFuncional", back_populates='vinculo')
     modulacoes_matriz:                  Mapped[List["CHMatriz"]] = db.relationship("CHMatriz", back_populates="vinculo")
     acertos_efetivos:                   Mapped[List["AcertoEfetivo"]] = db.relationship("AcertoEfetivo", back_populates="vinculo")
+    processos_progressao_promocao:      Mapped[List["ProcessoProgressaoPromocao"]] = db.relationship("ProcessoProgressaoPromocao", back_populates="vinculo")
 
 # =================================================================================================================================================================
 # Métodos da classe
