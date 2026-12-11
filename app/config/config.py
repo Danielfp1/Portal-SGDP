@@ -113,7 +113,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema de Relatório de Faltas'] = '1.4.0'
+    app.config['Sistema de Relatório de Faltas'] = '2.0.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
@@ -507,7 +507,6 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RevisaoComparativo import RevisaoComparativo
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
-    from app.models.sistema_de_relatorio_de_faltas.HistoricoFaltas import HistoricoFaltas
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma

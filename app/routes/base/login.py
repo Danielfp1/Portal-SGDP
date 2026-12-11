@@ -85,6 +85,7 @@ def login():
         session["servidor"] = data["servidor"]
         session["acessos"] = data["acessos"]
         session["modulacao"] = data["modulacao"]
+        session["modulacoes_ativas"] = data["modulacoes_ativas"]
         session["versao_portal"] = data["versao_portal"]
         requests_session.headers.update({"Authorization": f'Bearer {session["jwt"]}'})
 

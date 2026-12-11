@@ -11,22 +11,41 @@
 # Imports padrões
 import os
 import sys
-import shutil
+import getpass
+import argparse
 import logging
+
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
-from flask_migrate import Migrate, upgrade, downgrade, migrate, init
-
-# Imports locais
+from flask_migrate import upgrade
 from app.config.config import create_context
-from app.config.db import db
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 # =================================================================================================================================================================
 # Script
 # =================================================================================================================================================================
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Aplica as migrações pendentes no banco de dados.")
+    parser.add_argument(
+        "-u", "--user",
+        type=str,
+        default=getpass.getuser(),
+        help="Usuário responsável por aplicar o upgrade."
+    )
+    parser.add_argument(
+        "-r", "--revision",
+        type=str,
+        default="head",
+        help="Revisão alvo (padrão: 'head')."
+    )
+    return parser.parse_args()
+
 if __name__ == "__main__":
+
+    args = parse_args()
 
     # Cria o contexto
     app = create_context()
@@ -40,5 +59,6 @@ if __name__ == "__main__":
         # logging.info("Criando migrações...")
         # migrate(message="Automated migration")
         
-        logging.info("Aplicando migrations.")
-        upgrade()
+        logging.info(f"Iniciando upgrade para '{args.revision}' | Responsável: {args.user}")
+        upgrade(revision=args.revision)
+        logging.info(f"Migrations aplicadas com sucesso por {args.user}!")
