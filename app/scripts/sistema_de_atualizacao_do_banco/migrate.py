@@ -4,8 +4,8 @@
 
 """
     Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD.
-    Utilize o comando [python app\scripts\sistema_de_atualizacao_do_banco\migrate.py -m "Sua mensagem de migration"] para fazer uma migração com mensagem, do contrário dará erro.
 """
+    # Utilize o comando [python app\scripts\sistema_de_atualizacao_do_banco\migrate.py -m "Sua mensagem de migration"] para fazer uma migração com mensagem, do contrário dará erro.
 
 # =================================================================================================================================================================
 # Imports
