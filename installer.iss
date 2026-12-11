@@ -44,6 +44,9 @@ Type: filesandordirs; Name: "{app}"
 [Files]
 Source: "dist\main\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist\main\_internal\*"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.py"
+; O PyInstaller deixa o OpenCV (cv2) como .py fora do PYZ, porque o carregador dele lê o config.py ao importar.
+; Sem estes arquivos o cv2 vira uma pasta vazia e o OCR do robô de referências falha com "no attribute 'cvtColor'".
+Source: "dist\main\_internal\cv2\*.py"; DestDir: "{app}\_internal\cv2"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

@@ -119,6 +119,8 @@ if __name__ == "__main__":
             "--add-data", ".key;.",
             *menus_sidebar,
             "--collect-data", "rapidocr_onnxruntime", # Modelos .onnx e config.yaml do OCR do robô de referências
+            "--exclude-module", "torch", # O Portal não usa o PyTorch, mas o PyInstaller o leva quando ele está instalado (cerca de 320 MB foram liberados)
+            "--exclude-module", "torchvision",
             "main.py"
         ]
         subprocess.run(pyinstaller_cmd, check=True)
