@@ -650,3 +650,11 @@ def _normalizar_texto_busca(texto: str) -> str:
     nfd = unicodedata.normalize("NFD", str(texto).strip())
     sem_acentos = "".join(c for c in nfd if unicodedata.category(c) != "Mn")
     return sem_acentos.lower()
+
+def atualizar_data_limite_service(data_limite: str) -> dict:
+    """Envia a nova data limite (DD/MM/AAAA) para gravação na API."""
+    return api_request(
+        "post",
+        "atualizar_data_limite",
+        {"data_limite": data_limite},
+    )
