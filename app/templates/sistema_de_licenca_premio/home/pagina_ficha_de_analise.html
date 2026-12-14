@@ -840,7 +840,8 @@
         { id: 'concessorio_prorrogacao', rotulo: 'Concessório de prorrogação' },
         { id: 'indeferido_professor', rotulo: 'Indeferido professor' },
         { id: 'indeferido_administrativo', rotulo: 'Indeferido administrativo' },
-        { id: 'perda_objeto', rotulo: 'Perda de objeto' }
+        { id: 'perda_objeto', rotulo: 'Perda de objeto' },
+        { id: 'perda_objeto_aposentadoria', rotulo: 'Perda de objeto por aposentadoria' }
     ];
     var IDS_CONCESSORIO_DESPACHO = {
         concessorio_professor: true,
@@ -851,12 +852,14 @@
     function modeloUsaCascaRevisaoDespacho(templateId) {
         return !!IDS_CONCESSORIO_DESPACHO[templateId]
             || templateId === 'encaminhamento_gemos_corset'
-            || templateId === 'prorrogacao_sem_saldo';
+            || templateId === 'prorrogacao_sem_saldo'
+            || templateId === 'perda_objeto_aposentadoria';
     }
 
     function modeloTravaColcheteDespacho(templateId) {
         return !!IDS_CONCESSORIO_DESPACHO[templateId]
-            || templateId === 'prorrogacao_sem_saldo';
+            || templateId === 'prorrogacao_sem_saldo'
+            || templateId === 'perda_objeto_aposentadoria';
     }
 
     var modalDespacho = document.getElementById('lp-analise-modal-despacho');
