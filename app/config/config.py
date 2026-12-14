@@ -541,10 +541,12 @@ def initialize_models():
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
     from app.models.base.AcertoTipos import AcertoTipos
+    from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
     from app.models.sistema_de_progressao_e_promocao.PessoaExterna import PessoaExternaProgressaoPromocao
     from app.models.sistema_de_progressao_e_promocao.ProcessoProgressaoPromocao import ProcessoProgressaoPromocao
     from app.models.sistema_de_progressao_e_promocao.ProgressaoHorizontal import ProgressaoHorizontalMagisterio
     from app.models.sistema_de_progressao_e_promocao.PromocaoVertical import PromocaoVertical
+    from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
 
 def configure_db(app) -> None:
     """
