@@ -62,6 +62,7 @@ from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_ates
 from app.routes.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import sistema_de_relatorio_de_faltas_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
+from app.routes.sistema_de_licencas_aprimoramento.sistema_de_licencas_aprimoramento import sistema_de_licencas_aprimoramento_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
@@ -162,6 +163,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
     app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_relatorio_goiasprev_blueprint, url_prefix='/sistema_de_relatorio_goiasprev')
+    app.register_blueprint(sistema_de_licencas_aprimoramento_blueprint, url_prefix="/sistema_de_licencas_aprimoramento")
     
 
 def configure_dotenv() -> dict:
