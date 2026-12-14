@@ -197,12 +197,26 @@
                     </span>
                 </div>
                 
-                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-center">
-                    <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
-                        Data limite de lançamento
-                    </span>
+                <div class="bg-light border border-dark-subtle rounded-3 px-3 py-2 text-center position-relative">
+                    <div class="d-flex align-items-center justify-content-center gap-1">
+                        <span class="d-block text-uppercase text-muted fw-semibold" style="font-size: 0.7rem;">
+                            Data limite de lançamento
+                        </span>
+                        {% if nivel_acesso is defined and nivel_acesso >= 6 %}
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0 text-primary text-decoration-none"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditarDataLimite"
+                                title="Editar data limite de lançamento"
+                                aria-label="Editar data limite de lançamento"
+                            >
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                        {% endif %}
+                    </div>
                     <span class="fs-5 fw-bold text-primary">
-                        <i class="bi bi-calendar-check me-1"></i>{{ dados.mes_referencia_corte or "Sem registros" }}
+                        <i class="bi bi-calendar-check me-1"></i><span id="texto-data-limite-lancamento">{{ dados.mes_referencia_corte or "Sem registros" }}</span>
                     </span>
                 </div>
 
@@ -637,6 +651,49 @@
                     </button>
                     <button type="submit" id="btn-enviar-planilha" class="btn btn-success fw-semibold">
                         <i class="bi bi-upload me-1"></i>Enviar e Atualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarDataLimite" tabindex="-1" aria-labelledby="modalEditarDataLimiteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border border-dark-subtle shadow">
+            <div class="modal-header bg-light border-bottom border-dark-subtle">
+                <h5 class="modal-title fw-bold text-dark fs-6" id="modalEditarDataLimiteLabel">
+                    <i class="bi bi-calendar-check text-primary me-2"></i>Editar Data Limite
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <form id="form-editar-data-limite" action="{{ url_for('.atualizar_data_limite') }}" method="POST">
+                <div class="modal-body">
+                    <label for="input-data-limite" class="form-label fw-semibold small text-uppercase text-secondary">
+                        Data limite (DD/MM/AAAA)
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control border-dark-subtle text-center fw-semibold font-monospace"
+                        id="input-data-limite"
+                        name="data_limite"
+                        placeholder="00/00/0000"
+                        maxlength="10"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        value="{{ dados.mes_referencia_corte if dados.mes_referencia_corte and '/' in dados.mes_referencia_corte else '' }}"
+                        required
+                    >
+                    <div id="alerta-erro-data-limite" class="alert alert-danger d-none mt-2 mb-0 small py-1 px-2" role="alert"></div>
+                </div>
+
+                <div class="modal-footer bg-light border-top border-dark-subtle py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-salvar-data-limite" class="btn btn-sm btn-primary fw-semibold">
+                        <i class="bi bi-check-lg me-1"></i>Salvar
                     </button>
                 </div>
             </form>

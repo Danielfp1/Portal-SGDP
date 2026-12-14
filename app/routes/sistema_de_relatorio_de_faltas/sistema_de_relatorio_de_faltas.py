@@ -19,6 +19,7 @@ from app.services.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas 
     obter_dados_dashboard_faltas_service,
     obter_unidades_hierarquia_service,
     gerar_excel_dashboard_faltas_service,
+    atualizar_data_limite_service
 )
 
 ################################################################################################################################################################################################
@@ -203,3 +204,40 @@ def exportar_excel_faltas():
             "status": "erro",
             "mensagem": f"Falha ao gerar arquivo Excel: {str(e)}",
         }), 500
+
+@sistema_de_relatorio_de_faltas_blueprint.route("/atualizar_data_limite", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Relatório de Faltas", descricao_nivel_minimo="Analista 2", verifica_pasta_z=False)
+def atualizar_data_limite():
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Relatório de Faltas")
+    if nivel_acesso < 6:
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Acesso negado. Apenas usuários de nível 6 ou superior podem alterar a data limite.",
+        }), 403
+
+    dados = request.get_json(silent=True) or {}
+    data_limite = str(dados.get("data_limite") or "").strip()
+
+    if not data_limite or len(data_limite) != 10:
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Informe a data no formato 00/00/0000.",
+        }), 400
+
+    try:
+        datetime.strptime(data_limite, "%d/%m/%Y")
+    except ValueError:
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Data inválida. Verifique o dia, mês e ano informados.",
+        }), 400
+
+    resultado = atualizar_data_limite_service(data_limite)
+    if resultado.get("status") != "sucesso":
+        return jsonify({
+            "status": "erro",
+            "mensagem": resultado.get("mensagem") or "Não foi possível salvar a data limite.",
+        }), 400
+
+    return jsonify(resultado), 200

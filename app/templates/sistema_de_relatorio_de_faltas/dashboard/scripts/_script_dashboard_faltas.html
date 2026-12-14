@@ -1074,5 +1074,96 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+
+    // =========================================================================
+    // EDIÇÃO DA DATA LIMITE DE LANÇAMENTO (APENAS NÍVEL >= 6)
+    // =========================================================================
+
+    const formEditarDataLimite = document.getElementById("form-editar-data-limite");
+
+    if (formEditarDataLimite) {
+        const inputDataLimite = document.getElementById("input-data-limite");
+        const alertaErroDataLimite = document.getElementById("alerta-erro-data-limite");
+        const btnSalvarDataLimite = document.getElementById("btn-salvar-data-limite");
+        const textoDataLimiteEl = document.getElementById("texto-data-limite-lancamento");
+        const modalDataLimiteEl = document.getElementById("modalEditarDataLimite");
+
+        function aplicarMascaraData(valor) {
+            const digitos = String(valor || "").replace(/\D/g, "").slice(0, 8);
+            if (digitos.length <= 2) return digitos;
+            if (digitos.length <= 4) return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+            return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+        }
+
+        function validarDataBr(dataStr) {
+            if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dataStr)) return false;
+            const [dia, mes, ano] = dataStr.split("/").map(Number);
+            if (ano < 2000 || ano > 2100 || mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;
+            const dt = new Date(ano, mes - 1, dia);
+            return dt.getFullYear() === ano && dt.getMonth() === mes - 1 && dt.getDate() === dia;
+        }
+
+        inputDataLimite.addEventListener("input", function () {
+            this.value = aplicarMascaraData(this.value);
+            alertaErroDataLimite.classList.add("d-none");
+        });
+
+        formEditarDataLimite.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const dataInformada = inputDataLimite.value.trim();
+
+            if (!validarDataBr(dataInformada)) {
+                alertaErroDataLimite.textContent = "Informe uma data válida no formato 00/00/0000.";
+                alertaErroDataLimite.classList.remove("d-none");
+                inputDataLimite.focus();
+                return;
+            }
+
+            const textoOriginal = btnSalvarDataLimite.innerHTML;
+            btnSalvarDataLimite.disabled = true;
+            btnSalvarDataLimite.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Salvando...`;
+            alertaErroDataLimite.classList.add("d-none");
+
+            const headers = {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+            };
+            const csrfInput = document.querySelector("input[name='csrf_token']");
+            if (csrfInput) {
+                headers["X-CSRFToken"] = csrfInput.value;
+            }
+
+            try {
+                const response = await fetch(formEditarDataLimite.action, {
+                    method: "POST",
+                    headers: headers,
+                    body: JSON.stringify({ data_limite: dataInformada }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "sucesso") {
+                    alertaErroDataLimite.textContent = data.mensagem || "Erro ao salvar a data limite.";
+                    alertaErroDataLimite.classList.remove("d-none");
+                    return;
+                }
+
+                if (textoDataLimiteEl) {
+                    textoDataLimiteEl.textContent = data.data_limite;
+                }
+
+                if (modalDataLimiteEl && window.bootstrap) {
+                    const modalInstance = bootstrap.Modal.getInstance(modalDataLimiteEl);
+                    if (modalInstance) modalInstance.hide();
+                }
+            } catch (err) {
+                alertaErroDataLimite.textContent = "Erro de comunicação ao salvar a data limite.";
+                alertaErroDataLimite.classList.remove("d-none");
+            } finally {
+                btnSalvarDataLimite.disabled = false;
+                btnSalvarDataLimite.innerHTML = textoOriginal;
+            }
+        });
+    }
 });
 </script>
