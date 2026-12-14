@@ -21,6 +21,9 @@ if TYPE_CHECKING:
     from app.models.sistema_de_progressao_e_promocao.ProgressaoHorizontal import (
         ProgressaoHorizontalMagisterio,
     )
+    from app.models.sistema_de_progressao_e_promocao.ParecerProcesso import (
+        ParecerProcessoProgressaoPromocao,
+    )
 
 # =================================================================================================================================================================
 # Model de Processo (espelhando ProcessoPromove: processo + vinculo_id + suporte a pessoa externa)
@@ -58,5 +61,11 @@ class ProcessoProgressaoPromocao(db.Model):
     progressoes_horizontais: Mapped[List["ProgressaoHorizontalMagisterio"]] = db.relationship(
         "ProgressaoHorizontalMagisterio",
         back_populates="processo_ref",
+        cascade="all, delete-orphan",
+    )
+    parecer: Mapped[Optional["ParecerProcessoProgressaoPromocao"]] = db.relationship(
+        "ParecerProcessoProgressaoPromocao",
+        back_populates="processo_ref",
+        uselist=False,
         cascade="all, delete-orphan",
     )

@@ -548,6 +548,12 @@ def initialize_models():
     from app.models.sistema_de_progressao_e_promocao.ProgressaoHorizontal import ProgressaoHorizontalMagisterio
     from app.models.sistema_de_progressao_e_promocao.PromocaoVertical import PromocaoVertical
     from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
+    from app.models.sistema_de_progressao_e_promocao.OcorrenciaPessoaExterna import (
+        OcorrenciaPessoaExternaProgressaoPromocao,
+    )
+    from app.models.sistema_de_progressao_e_promocao.ParecerProcesso import (
+        ParecerProcessoProgressaoPromocao,
+    )
 
 def configure_db(app) -> None:
     """
