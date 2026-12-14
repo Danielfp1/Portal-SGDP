@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     from app.models.sistema_de_progressao_e_promocao.ProcessoProgressaoPromocao import (
         ProcessoProgressaoPromocao,
     )
+    from app.models.sistema_de_progressao_e_promocao.OcorrenciaPessoaExterna import (
+        OcorrenciaPessoaExternaProgressaoPromocao,
+    )
 
 # =================================================================================================================================================================
 # Model de Pessoa Externa (não cadastrada na base SGDP_SERVIDORES / SGDP_VINCULOS)
@@ -43,6 +46,11 @@ class PessoaExternaProgressaoPromocao(db.Model):
     usuario: Mapped[Optional["Usuario"]] = db.relationship("Usuario")
     processos: Mapped[List["ProcessoProgressaoPromocao"]] = db.relationship(
         "ProcessoProgressaoPromocao", back_populates="pessoa_externa"
+    )
+    ocorrencias: Mapped[List["OcorrenciaPessoaExternaProgressaoPromocao"]] = db.relationship(
+        "OcorrenciaPessoaExternaProgressaoPromocao",
+        back_populates="pessoa_externa",
+        cascade="all, delete-orphan",
     )
 
     def to_dict(self) -> dict:
