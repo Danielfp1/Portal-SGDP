@@ -13,8 +13,8 @@ def home_page():
     pass
 
 
-@sistema_de_licencas_aprimoramento_blueprint.route("/licencas_aprimoramento", methods=["GET"])
+@sistema_de_licencas_aprimoramento_blueprint.route("/monitoramento_licencas", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licenças Aprimoramento", descricao_nivel_minimo="Usuário")
 def licencas_aprimoramento():
-    return render_template("sistema_de_licencas_aprimoramento/sistema_de_licencas_aprimoramento/licencas_aprimoramento.html")
+    return render_template("sistema_de_licencas_aprimoramento/monitoramento_licencas/monitoramento_licencas.html")
