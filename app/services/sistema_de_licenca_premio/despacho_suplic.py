@@ -55,6 +55,7 @@ ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC = {
     "concessorio_prorrogacao": "despacho_suplic_concessorio_prorrogacao.html",
     "indeferido_professor": "despacho_suplic_indeferido_professor.html",
     "indeferido_administrativo": "despacho_suplic_indeferido_administrativo.html",
+    "perda_objeto": "despacho_suplic_perda_objeto.html",
 }
 
 MARKER_ENDERECAMENTO = "<!-- Endereçamento-assunto -->"
@@ -73,6 +74,11 @@ IDS_CONCESSORIO_TEXTO_NOVO = frozenset({
     "concessorio_administrativo",
 })
 ID_ENCAMINHAMENTO_GEMOS_CORSET = "encaminhamento_gemos_corset"
+ID_PERDA_OBJETO = "perda_objeto"
+MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE = (
+    "O teor do despacho de perda de objeto ainda não está cadastrado."
+)
+ARQUIVO_TEOR_PERDA_OBJETO = "despacho_suplic_perda_objeto.html"
 ID_CONCESSORIO_PRORROGACAO = "concessorio_prorrogacao"
 ID_USUFRUIU_TODAS = "prorrogacao_sem_saldo"
 NOME_GEMOS = "Gerência de Modulação dos Servidores"
@@ -191,6 +197,11 @@ _TOKEN_SOBRA_RE = re.compile(r"@([a-z0-9_]+)@", re.IGNORECASE)
 
 class MontagemDespachoSuplicError(Exception):
     """Erro ao montar seções HTML do despacho SUPLIC."""
+
+
+def teor_despacho_perda_objeto_cadastrado() -> bool:
+    """True quando o HTML do despacho de perda de objeto está em Z:."""
+    return os.path.isfile(os.path.join(DIR_TEMPLATES_SEI, ARQUIVO_TEOR_PERDA_OBJETO))
 
 
 def caminho_template_despacho_suplic(template_id: str) -> str:
@@ -1498,6 +1509,8 @@ def montar_conteudo_secoes_despacho_suplic(
     template_escolhido = str(template_id or "").strip()
     if not template_escolhido:
         raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
+    if template_escolhido == ID_PERDA_OBJETO and not teor_despacho_perda_objeto_cadastrado():
+        raise MontagemDespachoSuplicError(MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE)
     if (
         template_escolhido in IDS_CONCESSORIO
         and not usar_gozo_do_processo

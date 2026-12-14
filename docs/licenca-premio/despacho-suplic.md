@@ -226,6 +226,14 @@ flowchart LR
 
 O Portal monta flash `success` com link clicável a partir de `link_documento`.
 
+## Perda de objeto
+
+O id `perda_objeto` (rótulo **Perda de objeto**) está no catálogo e no fallback da ficha. O motor não recomenda. O select da ficha mostra a opção só nos status 1 e 5. No 5, **Elaborar despacho** abre o modal quando há processo e vínculo. No 8 o select segue oculto.
+
+Sem `despacho_suplic_perda_objeto.html` em `Z:\SUPGDP\...\templates-sei`, **Visualizar** e **Incluir no SEI** respondem `O teor do despacho de perda de objeto ainda não está cadastrado.` Não chamam o SEI e não mudam o status. Ranking, requerimento, ficha e início do gozo não bloqueiam esse modelo.
+
+Com o arquivo, a inclusão aceita só nos status 1 e 5. A leitura fecha antes do SEI. O sucesso grava `evento_despacho_perda_objeto`, `status_id` 13 e histórico `acao = despacho_perda_objeto` no mesmo commit. Não grava bloco nem `evento_despacho_suplic`. Chave já preenchida recusa com 409 antes do SEI. Falha do SEI não muda o status. O sucesso volta à listagem.
+
 ## Fora de escopo (features futuras)
 
 - Despacho conclusivo SGDP (status 10): [despacho-sgdp.md](despacho-sgdp.md)
