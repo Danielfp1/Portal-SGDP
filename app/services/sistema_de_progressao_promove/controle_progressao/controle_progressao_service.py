@@ -1904,6 +1904,8 @@ def concluir_progressoes_solicitadas_service(id_unidade: int, portaria: int, nro
                         time.sleep(1)
                     else:
                         tentativa = 5
+            else:
+                page = page + 1
 
     except Exception as e:
         logging.error("Service error: concluir_progressoes_solicitadas-02. Error: %s", e)
