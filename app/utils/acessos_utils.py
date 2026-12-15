@@ -300,6 +300,23 @@ def _get_menu_module(blueprint):
         return None
 
 
+def _get_menus() -> dict:
+    """
+    Busca, entre os blueprints registrados, os menus que declaram SISTEMA no menu.py.
+
+    Returns:
+        dict: Módulo menu.py de cada sistema, pelo nome do sistema no banco.
+    """
+
+    menus = {}
+    for blueprint in current_app.blueprints.values():
+        modulo = _get_menu_module(blueprint)
+        if hasattr(modulo, "SISTEMA"):
+            menus[modulo.SISTEMA] = modulo
+
+    return menus
+
+
 def _get_cartoes_permitidos(sistema: str, rota: str) -> list:
     """
     Busca na API os cartões liberados para o usuário no sistema e guarda na sessão, para não repetir a chamada.
@@ -411,15 +428,12 @@ def get_navbar_sistemas() -> list[dict]:
     """
 
     navbar = []
+    menus = _get_menus()
     for sistema in get_sistemas_do_usuario():
 
-        # Sistema sem rota registrada no portal não aparece, para não levar a uma página inexistente
+        # O menu vem do SISTEMA declarado no menu.py ou, nos sistemas que ainda não o declaram, da rota inicial "/"
         blueprint = _get_blueprint_sistema(sistema["url"])
-        if not blueprint:
-            logging.debug(f"Sistema sem rota registrada no portal: {sistema['nome']} ({sistema['url']})")
-            continue
-
-        modulo = _get_menu_module(blueprint)
+        modulo = menus.get(sistema["nome"]) or (_get_menu_module(blueprint) if blueprint else None)
         sistema["ativo"] = request.path.startswith(sistema["url"])
         sistema["icone"] = getattr(modulo, "ICONE", "bi-window")
 
@@ -428,6 +442,12 @@ def get_navbar_sistemas() -> list[dict]:
 
         # Páginas do submenu
         paginas = _montar_paginas(modulo, sistema) if modulo else []
+
+        # Sem submenu, o link da sidebar é a rota inicial; sem ela, o sistema não aparece, para não levar a uma página inexistente
+        if not paginas and not blueprint:
+            logging.debug(f"Sistema sem rota registrada no portal: {sistema['nome']} ({sistema['url']})")
+            continue
+
         if paginas:
             sistema["paginas"] = paginas
 
