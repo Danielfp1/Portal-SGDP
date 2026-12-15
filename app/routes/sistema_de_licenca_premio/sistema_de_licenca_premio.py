@@ -28,8 +28,6 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
     acesso_card_lancar_comunicar_lp,
-    acesso_card_ocorrencia_gefop_lp,
-    acesso_card_ocorrencia_gevan_lp,
     acesso_consulta_processo_lp,
     acesso_despachos_concessorios_lp,
     acesso_exclusivo_lp,
@@ -220,32 +218,6 @@ def _responder_pdf_inline(pdf_bytes: bytes, download_name: str):
     return response
 
 
-@sistema_de_licenca_premio_blueprint.route("/", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do sistema de licenca_premio.
-
-    - / (GET) - Rota para a página inicial do sistema de licenca_premio.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de licenca_premio.
-    """
-    return render_template(
-        "sistema_de_licenca_premio/home/home.html",
-        pode_atribuir=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
-        pode_consulta_processo=acesso_consulta_processo_lp(),
-        pode_ficha_analise=acesso_acoes_despacho_suplic_lp(),
-        pode_atribuidos_a_mim=acesso_processos_atribuidos_a_mim_lp(),
-        pode_analise_final=acesso_analise_final_lp(),
-        pode_despachos_concessorios=acesso_despachos_concessorios_lp(),
-        pode_gevan=acesso_card_ocorrencia_gevan_lp(),
-        pode_gefop=acesso_card_ocorrencia_gefop_lp(),
-        pode_lancar_comunicar=acesso_card_lancar_comunicar_lp(),
-    )
-
-
 def _url_fila_processos_atribuidos(analista_id: str = "") -> str:
     """Listagem. Com id numérico, o endereço mantém a pessoa da fila."""
     texto = (analista_id or "").strip()
@@ -272,7 +244,7 @@ def ficha_de_analise_page():
     cpf = (request.args.get("cpf") or "").strip()
     nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
 
-    voltar_href = url_for("sistema_de_licenca_premio.home_page")
+    voltar_href = url_for("home_page.home")
     if processo:
         voltar_href = _url_fila_processos_atribuidos(
             request.args.get("analista_id") or ""
@@ -400,7 +372,7 @@ def _resposta_atribuir_processo_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo", methods=["GET"])
@@ -417,7 +389,7 @@ def atribuir_processo():
         url_atribuir=url_for("sistema_de_licenca_premio.atribuir_processo_atribuir"),
         url_marcar_nao_lp=url_for("sistema_de_licenca_premio.atribuir_processo_marcar_nao_lp"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
     )
 
 
@@ -448,7 +420,7 @@ def _resposta_consulta_processo_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _resposta_acoes_despacho_negada(json_response: bool):
@@ -456,7 +428,7 @@ def _resposta_acoes_despacho_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _resposta_acoes_ficha_negada(json_response: bool):
@@ -465,7 +437,7 @@ def _resposta_acoes_ficha_negada(json_response: bool):
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _resposta_acoes_gemos_negada(json_response: bool):
@@ -474,7 +446,7 @@ def _resposta_acoes_gemos_negada(json_response: bool):
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/consulta_processo", methods=["GET"])
@@ -498,7 +470,7 @@ def consulta_processo():
         url_marcar_nao_lp=url_for(
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
         detalhes_requerimento=detalhes_requerimento
     )
 
@@ -633,7 +605,7 @@ def _resposta_despachos_concessorios_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _responder_flash_despacho(resultado: dict, mensagem_padrao: str):
@@ -699,7 +671,7 @@ def despachos_concessorios():
         url_enviar_sei=url_for("sistema_de_licenca_premio.despachos_concessorios_enviar_sei"),
         url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_popular=url_for("sistema_de_licenca_premio.popular_processos_sei"),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
     )
 
 
@@ -1064,7 +1036,7 @@ def _resposta_processos_atribuidos_a_mim_negada(json_response: bool):
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
@@ -1094,7 +1066,7 @@ def processos_atribuidos_a_mim():
         ),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
         url_relatorio_de_modulacao=url_for("sistema_de_licenca_premio.relatorio_de_modulacao_page"),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
         secretaria_da_educacao=SECRETARIA_DA_EDUCACAO,
         gerente_gevan=GERENTE_GEVAN,
         superintendente_sgdp=SUPERINTENDENTE_SGDP,
@@ -1144,9 +1116,9 @@ def _resposta_analise_final_negada(json_response: bool):
             "status": "error",
             "message": mensagem,
             "reload": True,
-            "redirect": url_for("sistema_de_licenca_premio.home_page"),
+            "redirect": url_for("home_page.home"),
         }), 403
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _http_bff_lp(resultado: dict) -> int:
@@ -1240,7 +1212,7 @@ def analise_final_processo():
     linha, mensagem, http = _linha_analise_final(processo, processo_lp_id)
     if http == 403:
         flash(mensagem, "error")
-        return redirect(url_for("sistema_de_licenca_premio.home_page"))
+        return redirect(url_for("home_page.home"))
     if http == 409:
         flash(mensagem, "warning")
         return redirect(url_for("sistema_de_licenca_premio.analise_final"))
@@ -2754,7 +2726,7 @@ def _resposta_lancar_comunicar_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET", "POST"])
@@ -2836,7 +2808,7 @@ def automacoes_page():
 
     if response["status"] != "success":
         flash(response["message"], response["status"])
-        return redirect(url_for('sistema_de_licenca_premio.home_page', **request.args))
+        return redirect(url_for('home_page.home'))
 
     processos = response["processos"]
 
@@ -2905,13 +2877,13 @@ def analise_sgdp_page():
         response = lista_filtros_requerimentos_lp_service()
         if response.get("status") != "success":
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+            return redirect(url_for("home_page.home"))
         lista_filtros = response.get("data")
 
         response = lista_requerimentos_analise_sgdp_service(pagina_requerimentos=pagina_requerimentos, filtros_query=filtros_query, nro_processo=nro_processo)
         if response.get("status") != "success":
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+            return redirect(url_for("home_page.home"))
         response = response.get("data")
         paginas_totais = response.get("paginas_totais")
         pagina_atual = response.get("pagina")
@@ -2920,7 +2892,7 @@ def analise_sgdp_page():
         response = listar_blocos_assinaturas_service()
         if response.get("status") != "success":
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+            return redirect(url_for("home_page.home"))
         lista_blocos_assinaturas = response.get("data")
         for ui, _ in enumerate(lista_blocos_assinaturas["blocos_origem"]):
             lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"].replace("(Disponibilizado) ", "")

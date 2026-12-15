@@ -92,7 +92,7 @@ def solicitacao_page():
         if data["status"] == "error":
             logging.error(f"{data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         vinculos_usuario = data.get("data")
             
@@ -102,7 +102,7 @@ def solicitacao_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         todas_solicitacoes = dados.get("data", [])
         todas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
@@ -125,7 +125,7 @@ def solicitacao_page():
     except Exception as e:
         flash('Erro ao buscar solicitações de atestado.', 'error')
         logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
-        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        return redirect(url_for('home_page.home'))
 
 @sistema_de_atestados_blueprint.route("/solicitacoes_unidade", methods=["GET"])
 @login_requerido()
@@ -150,7 +150,7 @@ def solicitacoes_unidade_page():
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
-            return redirect(url_for("sistema_de_atestados.home_page"))
+            return redirect(url_for("home_page.home"))
 
         unidades = response["unidades"]
 
@@ -160,7 +160,7 @@ def solicitacoes_unidade_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         todas_solicitacoes = dados.get("data", [])
         todas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
@@ -177,7 +177,7 @@ def solicitacoes_unidade_page():
     except Exception as e:
         flash("Erro ao buscar solicitações de atestado.", "error")
         logging.error(f"Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}")
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 def _para_date(valor) -> date | None:
     if valor is None:
@@ -920,7 +920,7 @@ def solicitacao_analise_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         linhas_solicitacoes = dados.get("data")
         linhas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
@@ -936,7 +936,7 @@ def solicitacao_analise_page():
         logging.error(
             f"Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_atestados_blueprint.route("/analisar_solicitacao", methods=["GET", "POST"])
 @login_requerido()
@@ -1065,7 +1065,7 @@ def solicitacao_analise_folha_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         linhas_solicitacoes = dados.get("data")
         linhas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
@@ -1081,7 +1081,7 @@ def solicitacao_analise_folha_page():
         logging.error(
             f"Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
         
 @sistema_de_atestados_blueprint.route("/analisar_solicitacao_folha", methods=["GET", "POST"])
 @login_requerido()
@@ -1220,7 +1220,7 @@ def aguardando_lancamento_folha_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         linhas_solicitacoes = dados.get("data")
         linhas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
@@ -1236,7 +1236,7 @@ def aguardando_lancamento_folha_page():
         logging.error(
             f"Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
     
 @sistema_de_atestados_blueprint.route("/lancar_rhnet", methods=["POST"])
 @login_requerido()

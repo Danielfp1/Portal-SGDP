@@ -26,22 +26,6 @@ sistema_de_fcs_e_grat_blueprint= Blueprint('sistema_de_fcs_e_grat', __name__)
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_fcs_e_grat_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def menu():
-    """
-    Página inicial do sistema de gratificação formação avançada.
-    """
-
-    # Busca o nivel de acesso do usuário
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
-
-    # Renderiza a página
-    return render_template("sistema_de_fcs_e_grat/menu/home.html", nivel_acesso=nivel_acesso)
-
-
-
 @sistema_de_fcs_e_grat_blueprint.route("/gerenciar_gerais")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")

@@ -10,7 +10,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 from sqlalchemy.exc import DBAPIError
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.services.sistema_de_frequencia.sistema_de_frequencia import executar_alteracoes_sfr
 
@@ -23,21 +23,6 @@ sistema_de_frequencia_blueprint = Blueprint('sistema_de_frequencia', __name__)
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
-
-@sistema_de_frequencia_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do sistema de frequência.
-    """
-
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Frequência")
-
-    # Renderiza a página
-    return render_template("sistema_de_frequencia/home/home.html", nivel_acesso=nivel_acesso)
-
 
 @sistema_de_frequencia_blueprint.route("/consultar_servidor")
 @login_requerido()

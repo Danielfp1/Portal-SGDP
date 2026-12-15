@@ -14,7 +14,7 @@ from flask import Blueprint, flash, redirect, render_template, jsonify, request,
 # Imports locais
 from app.config.requests import requests_session
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import assinar_processo_service, enviar_processo_analise_service, enviar_processo_assinaturas_service, get_unidades_destino_service
-from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_API import gerar_parecer
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao_via_API import gerar_concessao
@@ -31,19 +31,6 @@ sistema_de_gratificacao_de_formacao_avancada_blueprint = Blueprint('sistema_de_g
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
-
-@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
-def menu():
-    """
-    Página inicial do sistema de gratificação formação avançada.
-    """
-
-    # Busca o nivel de acesso do usuário
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Gratificação de Formação Avançada")
-
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/menu/menu.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/consultar_processos")
 @login_requerido()
@@ -65,7 +52,7 @@ def consultar_processos_page():
         if data['status'] == "error":
             flash(data['message'], data['status'])
             logging.error(f"{data['message']} - traceback: {data['traceback']}")
-            return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.menu', **request.args))
+            return redirect(url_for('home_page.home'))
 
         return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
                                processos=data['processos'],
@@ -82,7 +69,7 @@ def consultar_processos_page():
         
         flash(str(e), "error")
         
-        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.menu', **request.args))
+        return redirect(url_for('home_page.home'))
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
 @login_requerido()
@@ -330,7 +317,7 @@ def analisar_processos_page():
 
     if data['status'] == "error":
         flash(data['message'], 'error')
-        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+        return redirect(url_for("home_page.home"))
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data['processos'])
 
@@ -347,7 +334,7 @@ def automatizar_gevan_page():
     if data['status'] == "error":
         flash(data['message'], 'error')
         logging.error(f"{data['message']} - Traceback: {data['traceback']}")
-        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+        return redirect(url_for("home_page.home"))
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data['processos'])
 
@@ -583,7 +570,7 @@ def automatizar_sgdp_page():
     
     if data['status'] == "error":
         flash(data['messege'], 'error')
-        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+        return redirect(url_for("home_page.home"))
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_sgdp/automatizar_sgdp.html", processos=data['processos'])
 

@@ -47,7 +47,7 @@ def aguardando_analise_devolucao_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         linhas_devolucoes = dict(
             sorted(dados.get("data").items(), key=lambda item: item[1]["nome"].upper())
@@ -66,7 +66,7 @@ def aguardando_analise_devolucao_page():
         logging.error(
             f"Erro ao buscar os dados das devoluções de rubricas: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
     
 @sistema_de_atestados_blueprint.route("/analisar_devolucao", methods=["POST"])
 @login_requerido()
@@ -119,7 +119,7 @@ def aguardando_lancamento_devolucao_page():
             if dados["status"] == "error":
                 logging.error(f"{dados['message']} - {dados['traceback']}")
                 flash(dados["message"], dados["status"])
-                return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+                return redirect(url_for("home_page.home"))
 
             linhas_devolucoes = dict(
                 sorted(dados.get("data").items(), key=lambda item: item[1]["nome"].upper())
@@ -151,7 +151,7 @@ def aguardando_lancamento_devolucao_page():
         logging.error(
             f"Erro ao buscar os dados das devoluções de rubricas: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_atestados_blueprint.route("/lancar_devolucao", methods=["POST"])
 @login_requerido()
