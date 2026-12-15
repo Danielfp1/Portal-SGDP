@@ -447,7 +447,7 @@ def get_navbar_sistemas() -> list[dict]:
         # Nome exibido na sidebar, sem o "Sistema de" / "Sistema do"
         sistema["nome_menu"] = sistema["nome"].removeprefix("Sistema de ").removeprefix("Sistema do ")
 
-        # Páginas do submenu
+        # Páginas do sistema que o usuário pode ver
         paginas = _montar_paginas(modulo, sistema)
 
         # Sem submenu, o link da sidebar é a rota inicial; sem ela, o sistema não aparece, para não levar a uma página inexistente
