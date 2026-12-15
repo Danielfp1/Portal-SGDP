@@ -91,7 +91,9 @@ Negação de acesso à fila: `O usuário não possui permissão para a Análise 
 
 ## Chegada na fila
 
-O envio da ficha aceito pelo SEI (`enviar_ficha_de_analise`) grava `evento_ficha_analise` e, no mesmo commit, passa `status_id` de 5 (Ficha de análise) para 6. Vale no primeiro envio e na substituição. Se o SEI recusar, a linha fica no 5. Se a ficha antiga for excluída e a nova não entrar, o número é limpo e o status continua 5. Emitir PDF e salvar os campos da ficha não mudam o status. No 6 esta rota de envio recusa. Linha devolvida ao 5 pelo modal de Despachos Concessórios pode ser enviada de novo; o SEI aceito leva outra vez ao 6. Linhas que já estavam no 5 com ficha gravada continuam no 5 até um novo envio aceito.
+O envio da ficha aceito pelo SEI (`enviar_ficha_de_analise`) grava `evento_ficha_analise` e, no mesmo commit, passa `status_id` de 5 (Ficha de análise) para 6. Vale no primeiro envio e na substituição. Se o SEI recusar, a linha fica no 5. Se a ficha antiga for excluída e a nova não entrar, o número é limpo e o status continua 5. Emitir PDF e salvar os campos da ficha não mudam o status. No 6 esta rota de envio recusa. Linha devolvida ao 5 pelo **Retornar p/ Análise** da Análise SGDP pode ser enviada de novo; o SEI aceito leva outra vez ao 6. Esse retorno continua gravando o status 5. Linhas que já estavam no 5 com ficha gravada continuam no 5 até um novo envio aceito.
+
+A certidão com NADA CONSTA também grava o 6 quando o processo está no status 2 ou quando a linha nasce agora. CONSTA grava o 3. Processo que já está no 4, 5, 6, 7 ou 8: a certidão atualiza `evento_certidao_corset` e o status fica. Detalhe: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
 
 ## Fora desta tela
 
