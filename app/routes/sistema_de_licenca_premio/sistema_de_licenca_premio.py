@@ -44,11 +44,14 @@ from app.services.sistema_de_licenca_premio.utils import (
 )
 from ...forms.configs import SECRETARIA_DA_EDUCACAO, GERENTE_GEVAN, SUPERINTENDENTE_SGDP, SECRETARIA
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
+    ID_PERDA_OBJETO,
+    MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE,
     MontagemDespachoSuplicError,
     conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
     montar_preview_despacho_concessorio,
     resolver_template_preview_despacho,
+    teor_despacho_perda_objeto_cadastrado,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
@@ -1482,6 +1485,13 @@ def preview_despacho():
             "message": "Processo não informado.",
         }), 400
 
+    template_pedido = str(dados.get("template_id") or "").strip()
+    if template_pedido == ID_PERDA_OBJETO and not teor_despacho_perda_objeto_cadastrado():
+        return jsonify({
+            "status": "error",
+            "message": MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE,
+        }), 400
+
     try:
         template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
         nome_analista = (session.get("servidor") or {}).get("nome")
@@ -1532,8 +1542,15 @@ def salvar_dados_despacho():
             "message": "Selecione um vínculo.",
         }), 400
 
+    template_pedido = str(dados.get("template_id") or "").strip()
+    if template_pedido == ID_PERDA_OBJETO and not teor_despacho_perda_objeto_cadastrado():
+        return jsonify({
+            "status": "error",
+            "message": MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE,
+        }), 400
+
     evento_requerimento = (dados.get("evento_requerimento") or "").strip()
-    if not evento_requerimento:
+    if template_pedido != ID_PERDA_OBJETO and not evento_requerimento:
         return jsonify({
             "status": "error",
             "message": "Selecione ou informe o documento de requerimento.",
@@ -1545,6 +1562,11 @@ def salvar_dados_despacho():
         template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
         dados["template_id"] = template_id
         secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
+        if template_id == ID_PERDA_OBJETO and secoes_editadas is None:
+            return jsonify({
+                "status": "error",
+                "message": "Revise o endereçamento e o corpo do despacho antes de incluir no SEI.",
+            }), 400
         if secoes_editadas is not None:
             dados["conteudo_secoes"] = secoes_editadas
         else:

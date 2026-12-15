@@ -1862,7 +1862,9 @@
             if (rotulo) rotulo.textContent = rotuloVinculo(numeroVinculo, vinculoEscolhido !== '');
             preencherSelectEdicao(
                 document.getElementById('lp-editar-status'),
-                (state.statusOpcoes || []).map(function(opcao) {
+                (state.statusOpcoes || []).filter(function(opcao) {
+                    return opcao && Number(opcao.id) !== 13;
+                }).map(function(opcao) {
                     return { valor: opcao.id, texto: opcao.status };
                 }),
                 edicaoOriginal.status_id,

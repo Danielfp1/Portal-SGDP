@@ -31,7 +31,7 @@ A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`Pro
 
 O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado = false`, `max(id)` por número de processo) e `SGDP_SISTEMA_LP_PROCESSOS_STATUS`. Sem linha vigente, `status_id` e `status` ficam nulos; a coluna mostra **—**. O join não duplica a linha SEI.
 
-Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado = true`, **não entra** na lista. O select de status **não** oferece o id 0. O id 12 (Finalizado Indeferido) entra no select depois do seed `app/scripts/licença_premio/seed_status_nao_lp_e_finalizado_indeferido.sql`. Encaminhar indeferido continua gravando o status 11.
+Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado = true`, **não entra** na lista. O select de status **não** oferece o id 0 nem o 13 (Perda de objeto). Se a linha vigente (maior `id`, `invalidado` falso) está em 13, o número sai desta lista. O id 12 (Finalizado Indeferido) entra no select depois do seed `app/scripts/licença_premio/seed_status_nao_lp_e_finalizado_indeferido.sql`. Encaminhar indeferido continua gravando o status 11.
 
 ## Filtros (combinam entre si)
 

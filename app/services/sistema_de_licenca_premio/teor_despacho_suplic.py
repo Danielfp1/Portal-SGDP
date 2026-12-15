@@ -783,6 +783,180 @@ def texto_discriminacao_quinquenios(quinquenios: Any) -> str:
     return "; ".join(texto for _ordem, texto in itens)
 
 
+def _quinquenio_implementado_aposentadoria(item: dict[str, Any]) -> bool:
+    """Usufruído ou adquirido, inclusive suspenso já adquirido. Interrompido fica de fora."""
+    if _quinquenio_interrompido(item.get("status_q")):
+        return False
+    if item.get("usufruida"):
+        return True
+    return "adquirido" in str(item.get("status_q") or "").casefold()
+
+
+def _frase_quinquenios_contados(quantidade: int) -> str:
+    """Número por extenso. Um fica no singular; zero e o restante, no plural."""
+    if quantidade == 1:
+        return "1 (um) quinquênio"
+    return f"{quantidade} ({numero_extenso(quantidade)}) quinquênios"
+
+
+def _frase_integralmente_usufruidos_perda(quantidade: int) -> str:
+    """Oração dos quais. Zero devolve string vazia para a oração sair."""
+    if quantidade <= 0:
+        return ""
+    if quantidade == 1:
+        return ", dos quais 1 (um) integralmente usufruído"
+    return (
+        f", dos quais {quantidade} ({numero_extenso(quantidade)}) "
+        "integralmente usufruídos"
+    )
+
+
+def _frase_remanescente_perda(meses: int) -> str:
+    """Meses ainda não gozados. Zero é a palavra nenhum, sem travar o incluir."""
+    if meses <= 0:
+        return "nenhum"
+    if meses == 1:
+        return "1 (um) mês de afastamento remunerado"
+    return f"{meses} ({numero_extenso(meses)}) meses de afastamento remunerado"
+
+
+def _meses_remanescentes_quinquenio(item: dict[str, Any]) -> int:
+    """3 menos o que já foi gozado. Usufruto integral não deixa saldo."""
+    if item.get("usufruida"):
+        return 0
+    meses = _meses_usufruidos_quinquenio(item)
+    if meses < 0:
+        meses = 0
+    if meses > 3:
+        meses = 3
+    return 3 - meses
+
+
+def _quinquenio_usufruido_integral(item: Any) -> bool:
+    """Licença-prêmio inteira. Interrompido e mês parcial ficam de fora."""
+    if not isinstance(item, dict):
+        return False
+    if _quinquenio_interrompido(item.get("status_q")):
+        return False
+    return bool(item.get("usufruida"))
+
+
+def frase_periodos_usufruidos_perda(quinquenios: Any) -> str:
+    """
+    Períodos usufruídos e os meses correspondentes (3 por período).
+
+    Zero escreve nenhum. O mês parcial não entra.
+    """
+    quantidade = 0
+    if isinstance(quinquenios, list):
+        quantidade = sum(1 for item in quinquenios if _quinquenio_usufruido_integral(item))
+    if quantidade == 0:
+        return "nenhum período, correspondente a nenhum mês de afastamento remunerado,"
+    meses = quantidade * 3
+    if quantidade == 1:
+        return (
+            "1 (um) período, correspondente a "
+            f"{meses_concessao_extenso(meses)} de afastamento remunerado,"
+        )
+    return (
+        f"{quantidade} ({numero_extenso(quantidade)}) períodos, correspondentes a "
+        f"{meses_concessao_extenso(meses)} de afastamento remunerado,"
+    )
+
+
+def _situacao_topico_perda(item: dict[str, Any]) -> str:
+    """
+    Integral, parcial, não usufruído ou interrompido.
+
+    Parcial é 1 ou 2 meses. Zero meses, sem interrupção, é não usufruído.
+    Status fora da conta não entra na lista.
+    """
+    if _quinquenio_interrompido(item.get("status_q")):
+        return "interrompido"
+    meses = _meses_usufruidos_quinquenio(item)
+    if item.get("usufruida") or meses >= 3:
+        return "integralmente usufruído"
+    status = str(item.get("status_q") or "").casefold()
+    if "adquirido" not in status and "suspens" not in status:
+        return ""
+    if meses in (1, 2):
+        return "parcialmente usufruído"
+    return "não usufruído"
+
+
+def html_lista_discriminacao_perda(quinquenios: Any) -> str:
+    """
+    Tópicos do quinquênio, no mesmo desenho da lista do concessório.
+
+    Sem item completo, string vazia — o colchete fica no HTML.
+    """
+    if not isinstance(quinquenios, list):
+        return ""
+    linhas: list[tuple[int, str]] = []
+    for item in quinquenios:
+        if not isinstance(item, dict):
+            continue
+        ordem = _ordem_quinquenio_gozo(item)
+        if ordem is None:
+            continue
+        inicio = formatar_data_br(item.get("inicio"))
+        fim = formatar_data_br(item.get("fim"))
+        situacao = _situacao_topico_perda(item)
+        if not inicio or not fim or not situacao:
+            continue
+        if len(inicio) != 10 or inicio[2] != "/" or len(fim) != 10 or fim[2] != "/":
+            continue
+        linhas.append((ordem, f"o {_ordinal(ordem)}, de {inicio} a {fim}, {situacao}"))
+    linhas.sort(key=lambda par: par[0])
+    total = len(linhas)
+    if total == 0:
+        return ""
+    partes: list[str] = []
+    for indice, (_ordem, texto) in enumerate(linhas):
+        miolo = (
+            '<span class="lp-revisao-sistema">'
+            f"{html.escape(texto, quote=True)}</span>"
+        )
+        partes.append(
+            '<p class="Texto_Justificado_Recuo_Primeira_Linha">'
+            f"- {miolo}{_sufixo_lista(indice, total)}</p>"
+        )
+    return "".join(partes)
+
+
+def fecho_conta_perda_objeto(trecho_usufruidos: str, remanescente: str) -> str:
+    """Fecha a lista: dos quais, quando houver, e o remanescente."""
+    if trecho_usufruidos.startswith(", "):
+        return f"{trecho_usufruidos[2:]}, remanescendo {remanescente}."
+    return f"Remanescendo {remanescente}."
+
+
+def contas_texto_perda_objeto(quinquenios: Any) -> dict[str, str]:
+    """
+    Conta da minuta de perda de objeto por aposentadoria.
+
+    Soma usufruído por completo e adquirido ainda não usufruído.
+    Interrompido não entra. Remanescente é a soma de 3 menos os meses já gozados.
+    """
+    implementados = 0
+    integrais = 0
+    remanescente = 0
+    if isinstance(quinquenios, list):
+        for item in quinquenios:
+            if not isinstance(item, dict):
+                continue
+            if not _quinquenio_implementado_aposentadoria(item):
+                continue
+            implementados += 1
+            integrais += 1 if item.get("usufruida") else 0
+            remanescente += _meses_remanescentes_quinquenio(item)
+    return {
+        "conta_implementados": _frase_quinquenios_contados(implementados),
+        "trecho_usufruidos": _frase_integralmente_usufruidos_perda(integrais),
+        "conta_remanescente": _frase_remanescente_perda(remanescente),
+    }
+
+
 def _frase_ordinal_gozo(ordens: Optional[list[int]]) -> str:
     if not ordens:
         return ""
@@ -1098,7 +1272,7 @@ def _quadro_afastamentos(itens: list[dict[str, Any]]) -> dict[str, str]:
 def _modo_legitimidade(itens: list[dict[str, Any]]) -> str:
     """
     A frase das licenças médicas só cabe quando toda suspensão ou interrupção é LMA ou LMB.
-    Outro tipo conhecido tira o parêntese. Sigla ausente deixa o colchete.
+    Outro tipo, mistura ou sigla ausente tiram o parêntese.
     """
     alvos = [item for item in itens if _com_afastamento(item)]
     if not alvos:
