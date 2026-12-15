@@ -22,7 +22,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 
 | Item | Valor |
 |------|--------|
-| Catálogo SUPLIC (select) | `encaminhamento_gemos_corset`, `prorrogacao_sem_saldo` (rótulo **Sem período aquisitivo a usufruir**), `ciencia_sem_direito` (rótulo **Ciência à CRE (sem licença a usufruir)**), `concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`, `indeferido_professor`, `indeferido_administrativo`. Conclusivo SGDP (`despacho_sgdp_conclusivo.html`, unidade `15916`) **não** entra neste modal |
+| Catálogo SUPLIC (select) | `encaminhamento_gemos_corset`, `prorrogacao_sem_saldo` (rótulo **Sem período aquisitivo a usufruir**), `ciencia_sem_direito` (rótulo **Ciência à CRE (sem licença a usufruir)**), `concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`, `indeferido_professor`, `indeferido_administrativo`, `perda_objeto`, `perda_objeto_aposentadoria` (rótulo **Perda de objeto por aposentadoria**). Conclusivo SGDP (`despacho_sgdp_conclusivo.html`, unidade `15916`) **não** entra neste modal |
 | Recomendação | `POST /api/sistema_de_licenca_premio/recomendar_template_despacho` — spec: [`recomendar-template-despacho.md`](../../../sgdp/docs/licenca-premio/recomendar-template-despacho.md) |
 | Tokens do teor | `POST /api/sistema_de_licenca_premio/tokens_teor_despacho` — spec: [`tokens-teor-despacho.md`](../../../sgdp/docs/licenca-premio/tokens-teor-despacho.md). Sem HTML. Chamado no **Visualizar**, não ao abrir o modal |
 | Template (runtime) | `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\` + arquivo do `template_id` (`ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC` em `despacho_suplic.py`) |
@@ -34,6 +34,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Template concessório de prorrogação | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_prorrogacao.html`. Git: [`templates/despacho_suplic_concessorio_prorrogacao.html`](templates/despacho_suplic_concessorio_prorrogacao.html). `id`: `concessorio_prorrogacao` |
 | Template indeferido professor | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_professor.html`. Git: [`templates/despacho_suplic_indeferido_professor.html`](templates/despacho_suplic_indeferido_professor.html). `id`: `indeferido_professor` |
 | Template indeferido administrativo | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_administrativo.html`. Git: [`templates/despacho_suplic_indeferido_administrativo.html`](templates/despacho_suplic_indeferido_administrativo.html). `id`: `indeferido_administrativo` |
+| Template perda de objeto por aposentadoria | Runtime: `Z:\...\templates-sei\despacho_suplic_perda_objeto_aposentadoria.html`. Git: [`templates/despacho_suplic_perda_objeto_aposentadoria.html`](templates/despacho_suplic_perda_objeto_aposentadoria.html). `id`: `perda_objeto_aposentadoria`. Rótulo do select: **Perda de objeto por aposentadoria**. O motor não recomenda. Fora dos concessórios: sem início do gozo e sem bloco de assinatura |
 | Template conclusivo SGDP (unidade `15916`; **não** é SUPLIC) | Runtime: `Z:\...\templates-sei\despacho_sgdp_conclusivo.html`. Git: [`templates/despacho_sgdp_conclusivo.html`](templates/despacho_sgdp_conclusivo.html). Spec: [despacho-sgdp.md](despacho-sgdp.md) |
 | Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` (replace `@…@`) + `teor_despacho_suplic.py` (listas `<p>…</p>`) |
 | Quem lê Z: | **Só o Portal** — a API não tem acesso à pasta Z |
@@ -45,9 +46,9 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `IdUnidade` | `12479` (SEDUC/SUPLIC-12479) |
 | `IdSerie` | `291` (Despacho) |
 | `NivelAcesso` | `0` (público) |
-| `NomeArvore` | Nos três concessórios (`concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`): `Concessório`. A série continua **Despacho**, e a árvore mostra **Despacho Concessório**. Nos demais modelos deste modal o campo fica omitido e a árvore mostra só **Despacho** |
+| `NomeArvore` | Nos três concessórios (`concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`): `Concessório`. A série continua **Despacho**, e a árvore mostra **Despacho Concessório**. Em `perda_objeto_aposentadoria`: `Perda de objeto` (a árvore mostra **Despacho Perda de objeto**). Nos demais modelos deste modal o campo fica omitido e a árvore mostra só **Despacho** |
 | Seções | `Endereçamento-assunto` (placeholders) + `Corpo do Texto` (template em Z: com tokens preenchidos no Visualizar); `Data do Documento` e `Nome e cargo/função do servidor` vazios (SEI preenche assinatura) |
-| Chave em `eventos_json` | Modelos que não são concessórios: `evento_despacho_suplic` fora dos status 7 e 8, `evento_despacho_indeferido` no 7, `evento_despacho_concessorio` no 8. Nos três concessórios o número novo entra em `evento_despacho_concessorio` e, fora dos status 7 e 8, também em `evento_despacho_suplic`. Valor = `DocumentoFormatado` retornado pelo SEI |
+| Chave em `eventos_json` | Modelos que não são concessórios: `evento_despacho_suplic` fora dos status 7 e 8, `evento_despacho_indeferido` no 7, `evento_despacho_concessorio` no 8. `perda_objeto_aposentadoria` grava só `evento_despacho_perda_objeto` e não preenche a chave da etapa. Nos três concessórios o número novo entra em `evento_despacho_concessorio` e, fora dos status 7 e 8, também em `evento_despacho_suplic`. Valor = `DocumentoFormatado` retornado pelo SEI |
 
 ### Placeholders do template (Endereçamento-assunto)
 
@@ -82,7 +83,7 @@ Há o HTML de **ciência à CRE sem licença a usufruir** (`despacho_suplic_cien
 
 A casca é a do concessório de prorrogação: classes do SEI, sem `font-family` e sem estilo inline. Endereçamento na ordem CPF, Cargo, Função (o parágrafo sai se vier vazio), Vínculo, CRE, Lotação e Assunto. O negrito que permanece é `<b>`: CPF, lotação (endereço e corpo), assunto e **DECIDO INDEFERIR**, mais **indeferimento** na conclusão. Nome e cargo da autoridade sem negrito. A ordem do corpo é RELATÓRIO, MANIFESTAÇÃO, CONCLUSÃO, Goiânia, Jaqueline, Hudson, DECISÃO, Aparecida de Fátima Gavioli Soares Pereira e ENCAMINHAMENTO. Não leva Ciente nem Data. Não leva `NomeArvore` Concessório nem bloco de assinatura.
 
-O relato, as contas e a conclusão saem dos quinquênios e de `meses_usufruidos` (o do ranking, não o saldo `qtd_meses`). Número por extenso, plural de verdade. Zero de meses se escreve. Pendência zero nesta minuta é “nenhum quinquênio adquirido pendente de gozo”. CRE de cidade: “Coordenação Regional de Educação de {município}”, um span azul, sem negrito na cidade. Centralizada: “unidade de lotação” com o nome em negrito e o span por fora. A mesma frase entra no relatório e no encaminhamento. Concordância (servidora, lotada, jurisdicionada) fica na cor do texto. Sem sexo, a forma é com (a). Nomeação ausente sai da frase. Quinquênio incompleto fica em colchete vermelho e trava Incluir no SEI. Tempo de serviço, prestação ao Estado e averbação entram em azul quando há data de nomeação e os dias das averbações marcadas na lista (`dias_averbacao`). Sem escolha gravada, entra só a mais antiga, que a lista já mostra marcada. Lista vazia conta como nenhuma. Sem a data, o colchete inteiro fica. Com a data e sem o total, só a averbação fica vermelha. A legitimidade das licenças médicas entra quando toda suspensão ou interrupção tem sigla LMA ou LMB na `justificativa` do quinquênio; outro tipo conhecido tira o parêntese; sigla ausente deixa o colchete. O parágrafo dos afastamentos sai quando não houve suspensão nem interrupção. Suspensão sai pelo status. Interrupção com sigla conhecida descreve o afastamento; sem sigla, o colchete fica. A contagem reiniciada (dia seguinte ao fim da última interrupção) entra quando esse prazo de cinco anos alcança 28/04/2020, ou quando o reinício já cai nesse marco ou depois, e nenhum período posterior fechou antes da lei. Fora isso, a frase sai da manifestação e da conclusão. Cargo que não é professor também trava: a minuta jurídica é a do magistério. Azul só no que o sistema preencheu. A concordância fica fora do azul.
+O relato, as contas e a conclusão saem dos quinquênios e de `meses_usufruidos` (o do ranking, não o saldo `qtd_meses`). Número por extenso, plural de verdade. Zero de meses se escreve. Pendência zero nesta minuta é “nenhum quinquênio adquirido pendente de gozo”. CRE de cidade: “Coordenação Regional de Educação de {município}”, um span azul, sem negrito na cidade. Centralizada: “unidade de lotação” com o nome em negrito e o span por fora. A mesma frase entra no relatório e no encaminhamento. Concordância (servidora, lotada, jurisdicionada) fica na cor do texto. Sem sexo, a forma é com (a). Nomeação ausente sai da frase. Quinquênio incompleto fica em colchete vermelho e trava Incluir no SEI. Tempo de serviço, prestação ao Estado e averbação entram em azul quando há data de nomeação e os dias das averbações marcadas na lista (`dias_averbacao`). Sem escolha gravada, entra só a mais antiga, que a lista já mostra marcada. Lista vazia conta como nenhuma. Sem a data, o colchete inteiro fica. Com a data e sem o total, só a averbação fica vermelha. A legitimidade das licenças médicas entra quando toda suspensão ou interrupção tem sigla LMA ou LMB na `justificativa` do quinquênio. Outro tipo, mistura ou sigla ausente tiram o parêntese. O colchete `[legitimidade dos afastamentos]` não entra. O parágrafo dos afastamentos sai quando não houve suspensão nem interrupção. Suspensão sai pelo status. Interrupção com sigla conhecida descreve o afastamento; sem sigla, o colchete fica. A contagem reiniciada (dia seguinte ao fim da última interrupção) entra quando esse prazo de cinco anos alcança 28/04/2020, ou quando o reinício já cai nesse marco ou depois, e nenhum período posterior fechou antes da lei. Fora isso, a frase sai da manifestação e da conclusão. Cargo que não é professor também trava: a minuta jurídica é a do magistério. Azul só no que o sistema preencheu. A concordância fica fora do azul.
 
 No HTML **sem licença a usufruir**, o primeiro parágrafo troca “usufruiu todas” por “não possui Licença-prêmio a usufruir nesta Pasta”. Tokens: `@link_acesso@`, `@evento_requerimento@`, `@nome_cre@` (nome curto da regional) e `@nome_analista@`. **Não** usa os tokens do relato de quem já usufruiu todas. A casca continua Times 12 pt. `inicio_gozo` fica oculto (não é concessório).
 
@@ -144,7 +145,7 @@ O assunto vivo da API é o mesmo `@assunto@` dos outros concessórios (`Licença
 
 ### Casca de revisão no concessório
 
-A casca (Inter, interruptor, azul `#1e3a5f`) vale para `concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`, `encaminhamento_gemos_corset` e `prorrogacao_sem_saldo`. Os outros modelos deste modal continuam Times 12 pt, com o link `#0563c1` e sem o interruptor. O bloco de assinatura e o `NomeArvore` `Concessório` continuam só nos três concessórios. O colchete vermelho trava o Incluir nos três concessórios e em `prorrogacao_sem_saldo`.
+A casca (Inter, interruptor, azul `#1e3a5f`) vale para `concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`, `encaminhamento_gemos_corset`, `prorrogacao_sem_saldo` e `perda_objeto_aposentadoria`. Os outros modelos deste modal continuam Times 12 pt, com o link `#0563c1` e sem o interruptor. O bloco de assinatura e o `NomeArvore` `Concessório` continuam só nos três concessórios. O colchete vermelho trava o Incluir nos três concessórios, em `prorrogacao_sem_saldo` e em `perda_objeto_aposentadoria`.
 
 Tipografia desses três HTML e das listas `@quinquenios@` / `@periodos@`: Inter, 11 pt, peso 300. O corpo justificado leva recuo de 2 cm no preview. Assinaturas no estilo centralizado (`Tabela_Texto_Centralizado`), sem negrito no nome da autoridade. No professor e no administrativo, o negrito que permanece no HTML — e portanto no SEI — é o de **ACATO**, **CONCEDO**, nome do servidor e valor do assunto. Na prorrogação, o negrito que permanece é o do nome, do CPF, da lotação e de **DEFIRO**; o assunto continua em negrito. A concordância da prorrogação fica na cor do texto.
 
@@ -226,6 +227,38 @@ flowchart LR
 
 O Portal monta flash `success` com link clicável a partir de `link_documento`.
 
+## Perda de objeto
+
+O id `perda_objeto` (rótulo **Perda de objeto**) está no catálogo e no fallback da ficha. O motor não recomenda. O select da ficha mostra a opção só nos status 1 e 5. No 5, **Elaborar despacho** abre o modal quando há processo e vínculo. No 8 o select segue oculto.
+
+Sem `despacho_suplic_perda_objeto.html` em `Z:\SUPGDP\...\templates-sei`, **Visualizar** e **Incluir no SEI** respondem `O teor do despacho de perda de objeto ainda não está cadastrado.` Não chamam o SEI e não mudam o status. Ranking, requerimento, ficha e início do gozo não bloqueiam esse modelo.
+
+Com o arquivo, a inclusão aceita só nos status 1 e 5. A leitura fecha antes do SEI. O sucesso grava `evento_despacho_perda_objeto`, `status_id` 13 e histórico `acao = despacho_perda_objeto` no mesmo commit. Não grava bloco nem `evento_despacho_suplic`. Chave já preenchida recusa com 409 antes do SEI. Falha do SEI não muda o status. O sucesso volta à listagem.
+
+## Perda de objeto por aposentadoria
+
+O id `perda_objeto_aposentadoria` (rótulo **Perda de objeto por aposentadoria**) está no catálogo e no fallback da ficha. `decidir_template_despacho` não devolve esse id. O select mostra a opção fora do status 8. No status 8 o select segue oculto e o Portal descarta o `template_id` do browser. Não entra nos concessórios: sem início do gozo e sem bloco de assinatura.
+
+O HTML é `despacho_suplic_perda_objeto_aposentadoria.html` (unidade `12479`, série `291`). `NomeArvore` é `Perda de objeto`. A inclusão grava só `evento_despacho_perda_objeto`, não muda `status_id` e não preenche `evento_despacho_suplic` nem `evento_despacho_indeferido`. 409 só quando `evento_despacho_perda_objeto` já está preenchida. Um indeferido já gravado não impede esta inclusão. O rótulo da chave no mapa de eventos é **Perda de objeto**.
+
+Sem nome, CPF, cargo, vínculo ou requerimento, **Visualizar** para e diz qual falta. Sem data de nomeação, a oração sai. Sem `evento_ficha_analise`, a data da ficha permanece no texto e o número do evento não entra; essa ausência não trava o **Incluir**. Colchete vermelho (`lp-revisao-pendente`) trava o Incluir, no mesmo mecanismo de `prorrogacao_sem_saldo`.
+
+Nascem em colchete: manifestações e juntada ao processo de aposentadoria. O pedido de períodos conta quinquênio com `usufruida` que não esteja interrompido: “N (extenso) períodos, correspondentes a M meses de afastamento remunerado,”, com M = N × 3. Zero escreve “nenhum período, correspondente a nenhum mês de afastamento remunerado,”. O trecho sai em azul e não trava o Incluir. Mês parcial não entra. Processo e portaria vêm de `Vinculo.processo_goiasprev` (`processo_aposentadoria` e `portaria` em `tokens_teor_despacho`), em azul e sem link. Sem a linha, os dois ficam em colchete. A portaria entra como está gravada.
+
+Número e data do DOE usam `data_publicacao_aposentadoria` (ISO, `SGDP_PROCESSOS_GOIASPREV.data_publicacao`, a mesma data da ficha). O Portal consulta `https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/AAAA-MM-DD.json`. O número é `itens[].numero`, com ponto de milhar (24873 vira 24.873). Cadernos do mesmo dia repetem esse número. Números diferentes no mesmo dia não escolhem um. Com um único número, número e data saem em azul (a data em DD/MM/AAAA) e a inatividade sai no dia seguinte. Sem a data, sem edição nesse dia, ou se a consulta falhar, número, data e inatividade ficam em colchete e o Visualizar abre. `data_retroativa` não entra.
+
+A data da portaria sai da busca do DOE, no mesmo dia da publicação, pelo primeiro grupo de dígitos da portaria. Publicação em 30/09/2026 e portaria 2271 viram:
+
+`https://diariooficial.abc.go.gov.br/busca/busca/buscar/query/0/di:2026-09-30/df:2026-09-30/?1=1&q=%22PORTARIA%20N%C2%BA%202271%22`
+
+`di` é a data inicial e `df` é a data final, as duas em `AAAA-MM-DD` e iguais à publicação, então a busca fica só nesse caderno. `?1=1` não filtra: o site começa a query assim para emendar o parâmetro seguinte com `&`. `q` é a frase exata `"PORTARIA Nº 2271"`. Na URL, `%22` é aspas, `%20` é espaço e `%C2%BA` é `º`. As aspas pedem a frase inteira, nessa ordem.
+
+O trecho precisa trazer `PORTARIA Nº n, DE …`. Uma data só entra em azul. Se o processo de aposentadoria aparecer no trecho, fica esse trecho. Duas datas, trecho cortado ou falha da busca deixam o colchete. Essa busca não depende de o catálogo ter devolvido a edição.
+
+Gozo em curso hoje (`gozo_em_curso_inicio` preenchido) deixa em colchete a frase “antes da decisão do requerimento” e o parágrafo da concessão de ofício. Sem gozo hoje, inclusive quando o início ainda está no futuro, os dois saem definitivos. Professor e administrativo trocam só `@fundamento_legal@`. Sem sexo, a flexão fica com (a), inclusive `@foi_aposentado@`. “então ocupante” não flexiona.
+
+“Implementou” soma usufruído por completo e adquirido ainda não usufruído, inclusive suspenso já adquirido. A discriminação sai em tópicos (`- o 1º, de … a …, …`), em azul, com o mesmo `;`, `; e` e ponto da lista do concessório. Usufruído por completo (`usufruida` ou 3 meses) escreve “integralmente usufruído”. 1 ou 2 meses escrevem “parcialmente usufruído”. Zero meses, sem interrupção, escreve “não usufruído”. Interrompido escreve “interrompido”, aparece na lista e fica fora da conta. “Integralmente usufruídos” no fecho só entra se a conta for maior que zero. Remanescente é `3 − meses já usufruídos` em cada implementado que não está integral; saldo zero escreve “nenhum”, em azul, e não trava. Discriminação vazia deixa o colchete e trava o Incluir.
+
 ## Fora de escopo (features futuras)
 
 - Despacho conclusivo SGDP (status 10): [despacho-sgdp.md](despacho-sgdp.md)
@@ -238,6 +271,7 @@ O Portal monta flash `success` com link clicável a partir de `link_documento`.
 | Repositório | Arquivo |
 |-------------|---------|
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/despacho_suplic.py` |
+| Portal-SGDP | `app/services/sistema_de_licenca_premio/edicao_doe_goias.py` |
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/teor_despacho_suplic.py` |
 | Portal-SGDP | `app/routes/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 | sgdp | `app/services/api/sistema_de_licenca_premio/tokens_teor_despacho.py` |

@@ -116,7 +116,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema de Relatório de Faltas'] = '2.0.0'
+    app.config['Sistema de Relatório de Faltas'] = '2.1.0'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
@@ -527,6 +527,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RevisaoComparativo import RevisaoComparativo
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
+    from app.models.sistema_de_relatorio_de_faltas.FaltasDataLimite import FaltasDataLimite
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
@@ -541,10 +542,18 @@ def initialize_models():
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
     from app.models.base.AcertoTipos import AcertoTipos
+    from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
     from app.models.sistema_de_progressao_e_promocao.PessoaExterna import PessoaExternaProgressaoPromocao
     from app.models.sistema_de_progressao_e_promocao.ProcessoProgressaoPromocao import ProcessoProgressaoPromocao
     from app.models.sistema_de_progressao_e_promocao.ProgressaoHorizontal import ProgressaoHorizontalMagisterio
     from app.models.sistema_de_progressao_e_promocao.PromocaoVertical import PromocaoVertical
+    from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
+    from app.models.sistema_de_progressao_e_promocao.OcorrenciaPessoaExterna import (
+        OcorrenciaPessoaExternaProgressaoPromocao,
+    )
+    from app.models.sistema_de_progressao_e_promocao.ParecerProcesso import (
+        ParecerProcessoProgressaoPromocao,
+    )
 
 def configure_db(app) -> None:
     """
