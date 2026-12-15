@@ -105,6 +105,7 @@ def solicitacao_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         todas_solicitacoes = dados.get("data", [])
+        todas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
         
         solicitacoes_gerais = [
             s for s in todas_solicitacoes if s["status"] != "RHNet"
@@ -162,6 +163,7 @@ def solicitacoes_unidade_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         todas_solicitacoes = dados.get("data", [])
+        todas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
 
         return render_template(
             "sistema_de_atestados/solicitacao/consulta_solicitacoes_unidade.html",
@@ -716,14 +718,19 @@ def editar_solicitacao_page():
             feriados = [data.strftime("%Y-%m-%d") for data in feriados_list]
             
             # Verifica se existe comprovante de parentesco
-            cpf_servidor = session["servidor"]["cpf"]
+            cpf_servidor = dados_editar.get("cpf") or session["servidor"]["cpf"]
             solicitacao_id = dados_editar["solicitacao_id"]
             
+            # Verifica se existe comprovante de parentesco
             res_verificacao = verificar_arquivos(cpf_servidor, solicitacao_id)
+            tem_comprovante_parentesco = (
+                res_verificacao.json().get("tem_comprovante_parentesco", False)
+                if hasattr(res_verificacao, "status_code") and res_verificacao.status_code == 200
+                else False
+            )
 
-            tem_comprovante_parentesco = False
-            if res_verificacao.status_code == 200:
-                tem_comprovante_parentesco = res_verificacao.json().get("tem_comprovante_parentesco", False)
+            # Busca arquivos obsoletos com URLs montadas
+            arquivos_obsoletos = _buscar_arquivos_obsoletos_portal(cpf_servidor, solicitacao_id)
 
             # Arquivos de atestado e comprovante de parentesco
             url_atestado = url_for(
@@ -747,6 +754,12 @@ def editar_solicitacao_page():
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
                 tem_comprovante_parentesco=tem_comprovante_parentesco,
+                arquivos_obsoletos=arquivos_obsoletos,
+                voltar_href=url_for(
+                    "sistema_de_atestados.solicitacao_page"
+                    if not cadastro_terceirizado
+                    else "sistema_de_atestados.solicitacoes_unidade_page"
+                ),
             )
 
         if request.method == "POST":
@@ -854,6 +867,15 @@ def visualizar_comprovante_de_parentesco(cpf, solicitacao_id):
 
     return visualizar_arquivo(cpf, solicitacao_id, "comprovante_de_parentesco.pdf")
 
+@sistema_de_atestados_blueprint.route("/arquivo_obsoleto/<cpf>/<int:solicitacao_id>/<nome_arquivo>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def visualizar_arquivo_obsoleto(cpf, solicitacao_id, nome_arquivo):
+    if not (nome_arquivo.startswith("atestado_obsoleto_") or nome_arquivo.startswith("comprovante_de_parentesco_obsoleto_")) or not nome_arquivo.endswith(".pdf"):
+        return "Arquivo inválido.", 400
+
+    return visualizar_arquivo(cpf, solicitacao_id, nome_arquivo)
+
 @sistema_de_atestados_blueprint.route('/deletar_solicitacao', methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário")
@@ -901,6 +923,7 @@ def solicitacao_analise_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         linhas_solicitacoes = dados.get("data")
+        linhas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
 
         return render_template(
             "sistema_de_atestados/solicitacao/consulta_solicitacao_analise.html",
@@ -980,11 +1003,17 @@ def analisar_solicitacao_page():
                 solicitacao_id=dados["solicitacao_id"][0],
             )
 
+            arquivos_obsoletos = _buscar_arquivos_obsoletos_portal(
+                dados["cpf"][0],
+                dados["solicitacao_id"][0],
+            )
+
             return render_template(
                 "sistema_de_atestados/solicitacao/analisar_solicitacao.html",
                 dados_analisar=dados,
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
+                arquivos_obsoletos=arquivos_obsoletos,
             )
 
         if request.method == "POST":
@@ -1039,6 +1068,7 @@ def solicitacao_analise_folha_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         linhas_solicitacoes = dados.get("data")
+        linhas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
 
         return render_template(
             "sistema_de_atestados/solicitacao/consulta_solicitacao_analise_folha.html",
@@ -1118,11 +1148,17 @@ def analisar_solicitacao_folha_page():
                 solicitacao_id=dados["solicitacao_id"][0],
             )
 
+            arquivos_obsoletos = _buscar_arquivos_obsoletos_portal(
+                dados["cpf"][0],
+                dados["solicitacao_id"][0],
+            )
+
             return render_template(
                 "sistema_de_atestados/solicitacao/analisar_solicitacao_folha.html",
                 dados_analisar=dados,
                 url_atestado=url_atestado,
                 url_comprovante_de_parentesco=url_comprovante_de_parentesco,
+                arquivos_obsoletos=arquivos_obsoletos,
             )
 
         if request.method == "POST":
@@ -1187,6 +1223,7 @@ def aguardando_lancamento_folha_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         linhas_solicitacoes = dados.get("data")
+        linhas_solicitacoes = _anexar_urls_arquivos_obsoletos(dados.get("data", []))
 
         return render_template(
             "sistema_de_atestados/solicitacao/lancar_rhnet.html",
@@ -1231,3 +1268,34 @@ def lancar_rhnet():
         logging.error(f"Erro ao lançar no RHNet: {str(e)}\n{traceback.format_exc()}")
 
         return redirect(url_for("sistema_de_atestados.aguardando_lancamento_folha_page", **request.args))
+
+def _anexar_urls_arquivos_obsoletos(solicitacoes):
+    for s in solicitacoes:
+        arquivos = s.get("arquivos_obsoletos") or []
+        for arq in arquivos:
+            arq["url"] = url_for(
+                "sistema_de_atestados.visualizar_arquivo_obsoleto",
+                cpf=s["cpf"],
+                solicitacao_id=s["id"],
+                nome_arquivo=arq["nome"],
+            )
+    return solicitacoes
+
+def _buscar_arquivos_obsoletos_portal(cpf, solicitacao_id):
+    res_verificacao = verificar_arquivos(cpf, solicitacao_id)
+    arquivos_obsoletos = []
+
+    if hasattr(res_verificacao, "status_code") and res_verificacao.status_code == 200:
+        dados_arquivos = res_verificacao.json()
+        for arq in dados_arquivos.get("arquivos_obsoletos", []):
+            arquivos_obsoletos.append({
+                **arq,
+                "url": url_for(
+                    "sistema_de_atestados.visualizar_arquivo_obsoleto",
+                    cpf=cpf,
+                    solicitacao_id=solicitacao_id,
+                    nome_arquivo=arq["nome"],
+                ),
+            })
+
+    return arquivos_obsoletos
