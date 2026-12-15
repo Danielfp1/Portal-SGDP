@@ -177,8 +177,7 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ hoje }}"
-                        max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ hoje }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -207,7 +206,7 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional da Saúde</label>
-                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" required>
+                    <input type="text" id="nome_profissional" name="nome_profissional" maxlength="250" class="form-control form-control-lg fs-6" required>
 
                     <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
                         <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
@@ -219,7 +218,7 @@
             
                 <div class="col-12 col-md-6">
                     <label for="registro_profissional" class="form-label fw-bold text-secondary">Número do Registro no Conselho (CRM, CRO...)</label>
-                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" required>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" maxlength="45" required>
 
                     <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
                         <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
@@ -231,7 +230,7 @@
             
                 <div class="col-12 col-md-6">
                     <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
-                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" required>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" maxlength="45" required>
 
                     <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
                         <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
@@ -297,8 +296,7 @@
             <div class="mt-4 mb-2">
                 <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
                 <div id="div_justificativa"></div>
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3"
-                    placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
+                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" maxlength="450" placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
             </div>
 
         </div>

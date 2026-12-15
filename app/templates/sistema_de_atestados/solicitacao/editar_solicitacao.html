@@ -301,7 +301,7 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional da Saúde</label>
-                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}" required>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}" maxlength="250" required>
                 
                     <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
                         <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
@@ -313,7 +313,7 @@
 
                 <div class="col-12 col-md-6">
                     <label for="registro_profissional" class="form-label fw-bold text-secondary">Número do Registro no Conselho (CRM, CRO...)</label>
-                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}" required>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}" maxlength="45" required>
                 
                     <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
                         <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
@@ -325,7 +325,7 @@
 
                 <div class="col-12 col-md-6">
                     <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
-                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" value="{{ dados_editar.especialidade }}" required>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" value="{{ dados_editar.especialidade }}" maxlength="45" required>
             
                     <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
                         <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
@@ -430,6 +430,34 @@
                     </div>
                 </div>
             </div>
+
+            {% if arquivos_obsoletos %}
+            <div class="mb-3 mb-md-4">
+                <label class="form-label fw-bold text-secondary mb-2">
+                    <i class="bi bi-archive me-1"></i> Histórico de Documentos Anexados Anteriormente (Obsoletos)
+                </label>
+                <div class="row g-3">
+                    {% for arq in arquivos_obsoletos %}
+                    <div class="col-12 col-md-6">
+                        <div class="d-flex align-items-center p-3 border rounded bg-light shadow-sm">
+                            <i class="bi bi-file-earmark-pdf text-secondary fs-2 me-3"></i>
+                            <div class="overflow-hidden me-2">
+                                <span class="d-block text-truncate fw-semibold small text-dark" title="{{ arq.nome }}">{{ arq.nome }}</span>
+                                <small class="text-muted d-block">{{ arq.tipo }}</small>
+                                <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                    <i class="bi bi-clock-history"></i> Substituído em {{ arq.data_modificacao }}
+                                </small>
+                            </div>
+                            <a href="{{ arq.url }}" data-title="{{ arq.nome }}"
+                                class="btn btn-sm btn-outline-secondary ms-auto flex-shrink-0 btn-ver-arquivo-obsoleto">
+                                <i class="bi bi-eye"></i> Visualizar
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
             
             <!-- Observações -->
             <div class="mt-4 mb-2">
@@ -442,7 +470,7 @@
                     </div>
                 </div>
 
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações adicionais sobre a solicitação..." required></textarea>
+                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" maxlength="450" placeholder="Digite aqui informações adicionais sobre a solicitação..." required></textarea>
 
                 <div class="mt-3">
                     <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
