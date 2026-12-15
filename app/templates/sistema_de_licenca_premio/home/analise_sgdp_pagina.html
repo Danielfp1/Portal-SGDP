@@ -569,7 +569,7 @@
         {# Formulário de filtros #}
         <form id="form-filtros-requerimentos" method="GET" action="{{ url_for('sistema_de_licenca_premio.analise_sgdp_page') }}"></form>
 
-        <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: 67vh; max-height: 67vh; max-width: 100%;">
+        <div class="lp-processo-table-scroll mx-auto d-flex flex-column" style="min-height: calc(6vh + 11 * 58px + 7.5rem); max-height: calc(6vh + 11 * 58px + 7.5rem); max-width: 100%;">
             <div class="lp-filtros-toolbar mb-3 d-flex align-items-end" style="min-height: 6vh; max-height: 6vh;">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center" style="margin-bottom: 4px !important;">
                     <button id="btn-filtro-status" {% if status_filtro_ativo %}class="btn btn-sm btn-outline-success text-nowrap btn-lp-filtros-modal"{% else %}class="btn btn-sm btn-outline-secondary text-nowrap btn-lp-filtros-modal"{% endif %}>Status</button>

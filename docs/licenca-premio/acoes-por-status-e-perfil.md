@@ -22,10 +22,10 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 |-----------|--------|-------------|--------------------|---------------|
 | 0 | Não é LP | — | fora do fluxo (CSV do popular ou botão na Atribuir); não aparece na listagem | — |
 | 1 | Análise SUPLIC | SUPLIC 2 e 3 | Analisar → Recalcular, ficha e Emitir PDF (página) → Elaborar despacho → Assinar despacho → Encaminhar | sim |
-| 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
+| 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão: NADA CONSTA vai ao 6; CONSTA vai ao 3. Sem botão para a GEMOS | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
 | 4 | Análise GEMOS | GEMOS 8 | Analisar (PDF) → Gerar despacho → Assinar → Encaminhar | Analisar abre a tela; Gerar despacho e Encaminhar só avisam |
-| 5 | Ficha de análise | SUPLIC | Gerar ficha de análise (ficha + Emitir PDF; envio no modal). Com processo e vínculo, Elaborar despacho na página, inclusive Perda de objeto | sim |
+| 5 | Ficha de análise | SUPLIC | Gerar ficha de análise (ficha + Emitir PDF; envio no modal). Enviar ao SEI aceito leva ao 6. Com processo e vínculo, Elaborar despacho na página, inclusive Perda de objeto | sim |
 | 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → Gerar despacho concessório → Incluir no bloco → Aguardando assinatura | sim |
@@ -143,4 +143,4 @@ Antes de incluir o **Despacho Concessório** no SEI, a API confere `eventos_json
 
 ## Fora de escopo
 
-Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. Destino Gabinete no concessório de professor e CRE no indeferido. Passagem do status 5 para o 6. Certidão continua no fluxo atual até a entrega CORSET.
+Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. Destino Gabinete no concessório de professor e CRE no indeferido. Quem já está no 4 ou no 5 não é movido pela certidão.

@@ -2260,7 +2260,7 @@ def read_detalhes_requerimento_indefericao_doc_service(id_requerimento: int, nro
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": dados_requerimento}
 
 
-def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_query: list = [], nro_processo: int = None, tamanho_per_page: int = 8) -> dict:
+def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_query: list = [], nro_processo: int = None, tamanho_per_page: int = 11) -> dict:
     try:
         pagina_requerimentos = int(pagina_requerimentos)
         tamanho_per_page = int(tamanho_per_page)
