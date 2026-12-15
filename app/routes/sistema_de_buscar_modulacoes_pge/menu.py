@@ -1,3 +1,6 @@
+# Nome do sistema no banco: a sidebar acha este menu por ele, sem precisar da rota inicial "/"
+SISTEMA = "Sistema de Buscar Modulações PGE"
+
 ICONE = "bi-file-earmark-plus"
 
 MENU_PAGINAS = [

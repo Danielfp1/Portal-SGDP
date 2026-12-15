@@ -41,7 +41,7 @@ def controle_permissoes_page():
 
         if response["status"] == "error":
             flash(response["message"], response["status"])
-            return redirect(url_for("sistema_de_atestados.home_page"))
+            return redirect(url_for("home_page.home"))
         
         unidades = response["unidades"]
 
@@ -53,7 +53,7 @@ def controle_permissoes_page():
         
         if response["status"] == "error":
             flash(response["message"], response["status"])
-            return redirect(url_for("sistema_de_atestados.home_page"))
+            return redirect(url_for("home_page.home"))
 
         servidores_unidade = response["dados"]
 
@@ -79,7 +79,7 @@ def controle_permissoes_page():
 
     except Exception as e:
         flash(f"Não foi possível carregar página - {str(e)}", "error")
-        return redirect(url_for("sistema_de_atestados.home_page"))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_atestados_blueprint.route("/autorizar_cadastro_terceiros", methods=["POST"])
 @login_requerido()

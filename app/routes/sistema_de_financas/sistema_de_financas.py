@@ -17,7 +17,6 @@ from datetime import datetime
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
-from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service, verificar_cmdf_service
 from app.scripts.gerof.verificar_cmdf import gerar_excel_cmdf
 ################################################################################################################################################################################################
@@ -39,20 +38,6 @@ CAMINHO_PLANILHA_MODELO_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Planilhas
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_financas_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-def menu():
-    try:
-        # Busca o nível de acesso do usuário para esse sistema
-        nivel_acesso = get_nivel_acesso_usuario("Sistema de Finanças")
-
-        # Renderiza a página
-        return render_template("sistema_de_financas/home/home.html", nivel_acesso=nivel_acesso)
-    
-    except Exception as e:
-        return render_template("base/home/home.html", nivel_acesso=nivel_acesso)
-    
 ##################################
 # Rotas Gerar Dare Ressarcimento
 ##################################

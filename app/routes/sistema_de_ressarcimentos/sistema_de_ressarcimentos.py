@@ -83,7 +83,7 @@ sistema_de_ressarcimentos_blueprint = Blueprint('sistema_de_ressarcimentos', __n
 def nivel_acesso_requerido(niveis_permitidos):
     """
     Restringe o acesso às rotas conforme o nível do usuário.
-    Sem o nível, avisa pelo modal de mensagens e volta para a página inicial do sistema.
+    Sem o nível, avisa pelo modal de mensagens e volta para a home do Portal.
     """
 
     def decorator(funcao):
@@ -96,7 +96,7 @@ def nivel_acesso_requerido(niveis_permitidos):
             if nivel_acesso not in niveis_permitidos:
 
                 flash("Você não tem permissão para acessar esta parte do Sistema de Ressarcimentos.", "error")
-                return redirect(url_for("sistema_de_ressarcimentos.menu"))
+                return redirect(url_for("home_page.home"))
 
             return funcao(*args, **kwargs)
 
@@ -108,42 +108,6 @@ def nivel_acesso_requerido(niveis_permitidos):
 # ==================================================================================================
 # Rotas
 # ==================================================================================================
-
-
-@sistema_de_ressarcimentos_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(
-    sistema="Sistema de Ressarcimentos",
-    descricao_nivel_minimo="Usuário"
-)
-def menu():
-    """
-    Exibe o dashboard inicial do sistema.
-    """
-
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
-
-    return render_template("sistema_de_ressarcimentos/servidores_disposicao/servidores_disposicao.html", nivel_acesso=nivel_acesso)
-    
-# @sistema_de_ressarcimentos_blueprint.route("/")
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def menu():
-    
-#     """
-#     Exibe a página inicial do Sistema de Ressarcimentos.
-
-#     Busca o nível de acesso do usuário autenticado no sistema
-#     e renderiza a tela principal do módulo.
-
-#     Returns:
-#         HTML: Template do menu principal.
-#     """
-
-#     # Busca o nivel de acesso do usuário
-#     nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
-
-#     return render_template("sistema_de_ressarcimentos/menu/menu.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao",methods=["GET"])

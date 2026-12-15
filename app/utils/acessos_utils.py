@@ -264,23 +264,23 @@ def get_sistemas_do_usuario() -> list[dict]:
 # Sidebar
 # =================================================================================================================================================================
 
-def _get_blueprint_sistema(url: str):
+def _tem_rota_inicial(url: str) -> bool:
     """
-    Retorna o blueprint que atende a rota inicial do sistema.
+    Diz se a rota inicial do sistema ("/") está registrada no portal.
 
     Args:
         url (str): URL inicial do sistema.
 
     Returns:
-        Blueprint | None: Blueprint do sistema, ou None se a URL não tiver rota registrada no portal.
+        bool: True se a rota existe.
     """
 
     try:
-        endpoint, _ = current_app.url_map.bind_to_environ(request.environ).match(url, method="GET")
+        current_app.url_map.bind_to_environ(request.environ).match(url, method="GET")
     except HTTPException:
-        return None
+        return False
 
-    return current_app.blueprints.get(endpoint.rsplit(".", 1)[0])
+    return True
 
 
 def _get_menu_module(blueprint):
@@ -320,6 +320,7 @@ def _get_menus() -> dict:
 def _get_cartoes_permitidos(sistema: str, rota: str) -> list:
     """
     Busca na API os cartões liberados para o usuário no sistema e guarda na sessão, para não repetir a chamada.
+    Uma falha da API não é guardada, para a página seguinte tentar de novo.
 
     Args:
         sistema (str): Nome do sistema.
@@ -329,7 +330,7 @@ def _get_cartoes_permitidos(sistema: str, rota: str) -> list:
         list: Nomes dos cartões liberados.
     """
 
-    cartoes = session.setdefault("cartoes_permitidos", {})
+    cartoes = session.get("cartoes_permitidos", {})
 
     if sistema not in cartoes:
         try:
@@ -338,16 +339,19 @@ def _get_cartoes_permitidos(sistema: str, rota: str) -> list:
             logging.error(f"Erro ao buscar os cartões do {sistema}: {e}")
             data = {}
 
-        # Sem sucesso na API, nenhum cartão é liberado, como nos cards da home do sistema
-        cartoes[sistema] = data.get("cartoes", []) if data.get("status") == "success" else []
-        session.modified = True
+        # Sem sucesso na API, nenhum cartão é liberado e nada vai para a sessão, senão o sistema sumiria da sidebar até o próximo login
+        if data.get("status") != "success":
+            return []
+
+        cartoes[sistema] = data.get("cartoes", [])
+        session["cartoes_permitidos"] = cartoes
 
     return cartoes[sistema]
 
 
 def _pagina_permitida(pagina: dict, sistema: dict, cartoes: list) -> bool:
     """
-    Verifica se o usuário pode ver a página no menu, com as mesmas regras dos cards da home do sistema.
+    Verifica se o usuário pode ver a página no menu, pelo nível de acesso, pelo cartão liberado e pelos argumentos da URL.
 
     Os critérios de nível são alternativos (basta um): nivel_acesso (inteiro = nível mínimo, lista = níveis exatos,
     ver nivel_permitido) e nivel_acesso_id (ids do nível de acesso). O cartão e os argumentos, quando definidos, são obrigatórios.
@@ -421,7 +425,7 @@ def _montar_paginas(modulo, sistema: dict) -> list[dict]:
 
 def get_navbar_sistemas() -> list[dict]:
     """
-    Monta os sistemas da sidebar e dos cards da home, com as páginas de cada um já filtradas pelo acesso do usuário.
+    Monta os sistemas da sidebar, com as páginas de cada um já filtradas pelo acesso do usuário.
 
     Returns:
         list[dict]: Sistemas com "nome", "nome_menu", "url", "icone", "ativo" e, quando houver, "paginas".
@@ -431,9 +435,12 @@ def get_navbar_sistemas() -> list[dict]:
     menus = _get_menus()
     for sistema in get_sistemas_do_usuario():
 
-        # O menu vem do SISTEMA declarado no menu.py ou, nos sistemas que ainda não o declaram, da rota inicial "/"
-        blueprint = _get_blueprint_sistema(sistema["url"])
-        modulo = menus.get(sistema["nome"]) or (_get_menu_module(blueprint) if blueprint else None)
+        # Sistema sem menu.py entre os blueprints registrados não aparece
+        modulo = menus.get(sistema["nome"])
+        if not modulo:
+            logging.debug(f"Sistema sem menu registrado no portal: {sistema['nome']}")
+            continue
+
         sistema["ativo"] = request.path.startswith(sistema["url"])
         sistema["icone"] = getattr(modulo, "ICONE", "bi-window")
 
@@ -441,10 +448,10 @@ def get_navbar_sistemas() -> list[dict]:
         sistema["nome_menu"] = sistema["nome"].removeprefix("Sistema de ").removeprefix("Sistema do ")
 
         # Páginas do submenu
-        paginas = _montar_paginas(modulo, sistema) if modulo else []
+        paginas = _montar_paginas(modulo, sistema)
 
         # Sem submenu, o link da sidebar é a rota inicial; sem ela, o sistema não aparece, para não levar a uma página inexistente
-        if not paginas and not blueprint:
+        if not paginas and not _tem_rota_inicial(sistema["url"]):
             logging.debug(f"Sistema sem rota registrada no portal: {sistema['nome']} ({sistema['url']})")
             continue
 
