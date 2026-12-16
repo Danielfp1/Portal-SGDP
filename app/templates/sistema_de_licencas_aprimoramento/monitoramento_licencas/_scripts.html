@@ -1,0 +1,75 @@
+<script>
+    const paginacao_atual_aprimoramento = document.getElementById("paginacao-atual-aprimoramento");
+    const paginacao_total_aprimoramento = document.getElementById("paginacao-total-aprimoramento");
+    var detalhes_expandidos;
+    var btn_detalhes_expandir;
+    var btn_detalhes_retrair;
+
+    const btn_proxima_pagina = document.getElementById("btn-proxima-pagina");
+    btn_proxima_pagina.addEventListener("click", async () => {
+        try {
+            travarPagina();
+            const paginacao = parseInt(paginacao_atual_aprimoramento.value) >= parseInt(paginacao_total_aprimoramento.value) ? parseInt(paginacao_total_aprimoramento.value) : parseInt(paginacao_atual_aprimoramento.value) + 1;
+            paginacao_atual_aprimoramento.value = paginacao;
+            return;
+        }
+        catch (error) {
+            console.log(error.message);
+            modalAviso("error", "Erro", error.message);
+            destravarPagina();
+            return;
+        }
+    })
+
+    const btn_anterior_pagina = document.getElementById("btn-anterior-pagina");
+    btn_anterior_pagina.addEventListener("click", async () => {
+        try {
+            travarPagina();
+            const paginacao = parseInt(paginacao_atual_aprimoramento.value) > 1 ? parseInt(paginacao_atual_aprimoramento.value) - 1 : 1;
+            paginacao_atual_aprimoramento.value = paginacao;
+            return;
+        }
+        catch (error) {
+            console.log(error.message);
+            modalAviso("error", "Erro", error.message);
+            destravarPagina();
+            return;
+        }
+    })
+
+    const btn_expandir_detalhes = document.querySelectorAll(".btn-expandir-detalhes");
+    btn_expandir_detalhes.forEach((btn) => {
+        btn.addEventListener("click", (event) => {
+            const btn_target = event.currentTarget;
+            if (detalhes_expandidos != undefined) {
+                detalhes_expandidos.hidden = true;
+                btn_detalhes_expandir.hidden = false;
+                btn_detalhes_retrair.hidden = true;
+            }
+
+            Array.from(btn_target.parentElement.children).forEach((el) => {
+                if (el.hidden === true) {
+                    btn_detalhes_retrair = el;
+                }
+                else {
+                    btn_detalhes_expandir = el;
+                }
+            })
+            detalhes_expandidos = btn_target.parentElement.parentElement.nextElementSibling;
+
+            btn_detalhes_expandir.hidden = true;
+            btn_detalhes_retrair.hidden = false;
+            detalhes_expandidos.hidden = false;
+        })
+    })
+
+    const btn_retrair_detalhes = document.querySelectorAll(".btn-retrair-detalhes");
+    btn_retrair_detalhes.forEach((btn) => {
+        btn.addEventListener("click", (event) => {
+            detalhes_expandidos.hidden = true;
+            detalhes_expandidos.hidden = true;
+            btn_detalhes_expandir.hidden = false;
+            btn_detalhes_retrair.hidden = true;
+        })
+    })
+</script>

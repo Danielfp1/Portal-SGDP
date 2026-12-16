@@ -73,6 +73,7 @@ class Servidor(db.Model, UserMixin):
     cadastro_terceirizado:  Mapped["CadastroTerceirizado"] = db.relationship("CadastroTerceirizado", back_populates='servidor')
     membro_comissao:        Mapped["MembroComissao"] = db.relationship("MembroComissao", back_populates='servidor')
 
+
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================

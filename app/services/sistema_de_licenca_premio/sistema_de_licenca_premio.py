@@ -2830,7 +2830,7 @@ def read_analistas_requerimento_service():
         data = response.get("data")
 
     except Exception as e:
-        logging.error("Service error: read_analista_requerimento_service. Erro: %s", e)
+        logging.error("Service error: read_analistas_requerimento_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Analista do requerimento buscado com sucesso!", "data": data}
