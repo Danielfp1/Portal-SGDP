@@ -2307,6 +2307,9 @@ function mostrarDescontos(dados){
         const nome = document.getElementById("selectNome").value;
         const cpf = document.getElementById("inputCpf").value;
         const vinculo = getVinculoSelecionado().vinculo;
+        // ID da tabela Vinculo: usado para buscar as férias no PDF
+        // (vínculo externo não tem, então vai null)
+        const vinculo_id = getVinculoSelecionado().vinculo_id || null;
         const cargo = document.getElementById("visualizarCargoInternoCadastro").value;
         const lotacao = document.getElementById("visualizarLotacaoInternaCadastro").value;
         const origem = document.getElementById("visualizarOrigem").value;
@@ -2384,6 +2387,7 @@ function mostrarDescontos(dados){
             nome,
             cpf,
             vinculo,
+            vinculo_id,
             cargo,
             lotacao,
             origem,

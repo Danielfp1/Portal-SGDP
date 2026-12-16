@@ -1,0 +1,729 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+/* =====================================================
+   ROOT
+===================================================== */
+:root {
+    --primary: #14b31c;
+    --primary-dark: #0c832a;
+
+    --background: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border: #e2e8f0;
+
+    --text: #0f172a;
+    --text-light: #64748b;
+    --text-muted: #94a3b8;
+
+    --hover-bg: #f3f8f4;
+
+    --grafite-gradient:
+        radial-gradient(circle at 85% -40%, rgba(255, 255, 255, .18), transparent 55%),
+        linear-gradient(135deg, #0d9b09 0%, #20a914 55%, #34b314 100%);
+    --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    --titulo-secao: #218b1b;
+
+    /* cores da planilha */
+    --pl-grupo: #e8f5e3;
+    --pl-total: #d9ead3;
+    --pl-valor: #fff8dc;
+}
+
+/* =====================================================
+   DARK MODE
+===================================================== */
+body.dark-mode {
+    --background: #0f172a;
+    --surface: #111827;
+    --surface-soft: #1e293b;
+    --border: #1f2937;
+
+    --text: #f8fafc;
+    --text-light: #94a3b8;
+    --text-muted: #64748b;
+
+    --hover-bg: #1e293b;
+
+    --titulo-secao: #4ade80;
+
+    --pl-grupo: #17301f;
+    --pl-total: #1d3b26;
+    --pl-valor: #2b2a1a;
+}
+
+/* =====================================================
+   GLOBAL
+===================================================== */
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", sans-serif;
+    overflow-x: hidden;
+}
+
+.sr-mono { font-family: var(--mono); letter-spacing: .3px; }
+
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.main { padding: 30px; }
+
+.container {
+    max-width: 95% !important;
+    margin-left: 10px !important;
+    margin-right: auto !important;
+}
+
+/* =====================================================
+   CARDS
+===================================================== */
+.card-sgdp {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    overflow: visible;
+}
+
+.card-body-sgdp { padding: 24px; }
+
+.sr-secao-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.sr-secao-topo > div { flex: 1 1 320px; }
+
+.sr-secao-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.sr-secao-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-light);
+}
+
+.sr-chip {
+    padding: 5px 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: rgba(20,179,28,.10);
+    border: 1px solid rgba(20,179,28,.25);
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+/* =====================================================
+   HERO
+===================================================== */
+.sr-hero {
+    border: 0;
+    border-radius: 18px;
+    color: #fff;
+    background: var(--grafite-gradient);
+    overflow: hidden;
+}
+
+.sr-hero .row { min-height: 150px; }
+
+.sr-hero-icon {
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+    font-size: 26px;
+    color: #fff;
+}
+
+.sr-hero-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.sr-hero-title { font-size: 32px; font-weight: 700; margin: 2px 0 4px; }
+.sr-hero-sub { font-size: 15px; opacity: .85; margin: 0; }
+.sr-hero-bg { margin-right: 30px; font-size: 90px; opacity: .15; }
+
+/* =====================================================
+   KPI
+===================================================== */
+.kpi-card {
+    height: 100%;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+
+.kpi-body { padding: 20px; }
+
+.kpi-label { font-size: 15px; font-weight: 600; color: var(--text-light); }
+
+.kpi-number {
+    margin-top: 10px;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-dica {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--text-light);
+}
+
+/* =====================================================
+   FILTROS
+===================================================== */
+.form-select,
+.form-control {
+    border-color: var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.form-select:focus,
+.form-control:focus {
+    border-color: rgba(20,179,28,.60);
+    box-shadow: 0 0 0 .22rem rgba(20,179,28,.15);
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.sr-filtros-linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+}
+
+.sr-filtro-ano { flex: 0 0 130px; }
+.sr-filtro-mes { flex: 0 0 190px; }
+.sr-filtro-tipo { flex: 0 0 300px; }
+.sr-filtro-servidores { flex: 1 1 280px; min-width: 0; }
+
+.sr-filtros-linha .form-select,
+.sr-filtros-linha .form-control,
+.sr-btn-servidores,
+.sr-btn-buscar,
+.sr-btn-limpar { height: 40px; }
+
+.sr-btn-buscar,
+.sr-btn-buscar:hover {
+    flex: 0 0 auto;
+    color: #fff;
+    background: #188514;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.sr-btn-buscar:hover { background: #126b0f; }
+
+.sr-btn-limpar,
+.sr-btn-exportar,
+.sr-btn-servidores {
+    flex: 0 0 auto;
+    color: var(--text);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.sr-btn-limpar:hover,
+.sr-btn-exportar:hover,
+.sr-btn-servidores:hover { color: var(--text); background: var(--hover-bg); }
+
+/* Escolha dos servidores */
+.sr-btn-servidores {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+}
+
+.sr-lista-servidores {
+    width: 100%;
+    min-width: 320px;
+    padding: 10px;
+    border-color: var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 16px 35px rgba(15,23,42,.10);
+}
+
+.sr-lista-servidores-itens {
+    max-height: 300px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #21a51b transparent;
+}
+
+.sr-opcao-servidor {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.sr-opcao-servidor:hover { background: var(--hover-bg); }
+
+.sr-opcao-servidor small { margin-left: auto; color: var(--text-light); }
+
+.sr-opcao-todos {
+    margin-bottom: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+    font-weight: 700;
+}
+
+.sr-opcao-servidor .form-check-input:checked {
+    background-color: #188514;
+    border-color: #188514;
+}
+
+/* =====================================================
+   TABELA
+===================================================== */
+.sr-tabela-wrap {
+    max-height: 70vh;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #21a51b transparent;
+}
+
+#tabelaPlanilha {
+    margin: 0;
+    min-width: 1300px;
+    color: var(--text);
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text);
+}
+
+#tabelaPlanilha thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+#tabelaPlanilha thead th {
+    padding: 8px 10px;
+    background: #e5f4e4;
+    color: #1a6b16;
+    border-color: var(--border);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* Segunda linha: mês de inclusão na folha */
+#tabelaPlanilha thead tr + tr th {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #3f7d3b;
+}
+
+body.dark-mode #tabelaPlanilha thead th { background: #17301f; color: #86efac; }
+
+#tabelaPlanilha tbody td,
+#tabelaPlanilha tfoot td {
+    padding: 7px 8px;
+    font-size: 13.5px;
+    border-color: var(--border);
+    white-space: nowrap;
+}
+
+#tabelaPlanilha .pl-valor {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+#tabelaPlanilha .pl-valor.pl-preenchido { background: var(--pl-valor); }
+
+/* Órgão - processo de ressarcimento */
+#tabelaPlanilha tr.pl-grupo td {
+    background: var(--pl-grupo);
+    color: var(--titulo-secao);
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+#tabelaPlanilha td.pl-nome { font-weight: 700; text-transform: uppercase; }
+#tabelaPlanilha td.pl-cpf { font-family: var(--mono); font-size: 12.5px; }
+
+/* Total do órgão */
+#tabelaPlanilha tr.pl-total td {
+    background: var(--pl-total);
+    font-weight: 700;
+}
+
+/* Total geral de cada mês */
+#tabelaPlanilha tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: #188514;
+    color: #fff;
+    font-weight: 700;
+}
+
+.sr-vazio {
+    display: none;
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+.sr-vazio i { display: block; font-size: 36px; color: var(--text-muted); margin-bottom: 6px; }
+.sr-vazio strong { display: block; color: var(--text); }
+.sr-vazio.ativo { display: block; }
+
+/* =====================================================
+   AJUDA
+===================================================== */
+.ajuda-tela {
+    padding: 10px 16px;
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid #0ea5e9;
+    border-radius: 14px;
+    color: var(--text);
+}
+
+.ajuda-tela summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--titulo-secao);
+    list-style-position: inside;
+}
+
+.ajuda-tela-corpo { margin-top: 10px; }
+.ajuda-tela-corpo ul { margin: 6px 0 10px; padding-left: 18px; }
+
+/* =====================================================
+   RESPONSIVO
+===================================================== */
+@media (max-width: 767.98px) {
+    .main { padding: 12px; }
+    .sr-filtros-linha { flex-direction: column; align-items: stretch; }
+    .sr-filtro-ano,
+    .sr-filtro-mes,
+    .sr-filtro-tipo,
+    .sr-filtro-servidores { flex: 0 0 auto; }
+    .sr-hero-title { font-size: 24px; }
+}
+</style>
+
+
+<div class="content">
+    <main class="main">
+
+        <!-- =====================================================
+             HERO
+        ===================================================== -->
+        <section class="row mb-4">
+            <div class="col-12">
+                <article class="card-sgdp sr-hero">
+                    <div class="card-body-sgdp">
+                        <div class="row align-items-center">
+
+                            <div class="col-lg-8">
+                                <header class="d-flex align-items-center gap-3">
+                                    <span class="sr-hero-icon" aria-hidden="true">
+                                        <i class="bi bi-table"></i>
+                                    </span>
+                                    <div>
+                                        <span class="sr-hero-kicker">SGDP · Ressarcimentos</span>
+                                        <h2 class="sr-hero-title">Planilha Anual de Ressarcimentos</h2>
+                                        <p class="sr-hero-sub">
+                                            Valor de cada mês por servidor, total do ano e total geral de cada mês.
+                                        </p>
+                                    </div>
+                                </header>
+                            </div>
+
+                            <div class="col-lg-4 text-end d-none d-lg-block">
+                                <i class="bi bi-calendar3 sr-hero-bg" aria-hidden="true"></i>
+                            </div>
+
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             PARA QUE SERVE ESTA TELA
+        ===================================================== -->
+        <section class="mb-4">
+            <details class="ajuda-tela">
+                <summary>
+                    <i class="bi bi-question-circle me-2"></i>
+                    Para que serve esta tela?
+                </summary>
+
+                <div class="ajuda-tela-corpo">
+                    <p>
+                        Monta a planilha dos <b>ressarcimentos</b>: quanto cada servidor deu em cada mês,
+                        o <b>total do servidor no ano</b> e o <b>total geral de cada mês</b>.
+                    </p>
+                    <ul>
+                        <li>Só entram cessões com ônus <b>Ressarcimento</b>. Use o filtro <b>Tipo de cessão</b> para separar as duas planilhas:
+                            <ul>
+                                <li><b>Saída</b>: nossos servidores cedidos (órgão de origem SEDUC, cessionário qualquer outro, até a própria SEDUC).</li>
+                                <li><b>Entrada</b>: servidores de outros órgãos que estão com a gente (cessionário SEDUC).</li>
+                            </ul>
+                        </li>
+                        <li>O valor de cada mês é o <b>TOTAL</b> gravado no cálculo do ressarcimento (tela <b>Calcular</b>).</li>
+                        <li>Os servidores ficam agrupados pelo <b>órgão</b> e pelo <b>processo de ressarcimento</b>: na Saída é o órgão cessionário, na Entrada é o órgão de origem.</li>
+                        <li>O <b>mês de inclusão na folha</b> é o mês seguinte ao mês do ressarcimento.</li>
+                        <li>Escolha o <b>ano</b> e, se quiser, um <b>mês</b>. Em <b>Servidores</b>, marque só quem deve entrar ou deixe <b>Marcar todos</b>.</li>
+                        <li>O <b>Exportar Excel</b> baixa a planilha com os mesmos filtros da tela.</li>
+                    </ul>
+                </div>
+            </details>
+        </section>
+
+        <!-- =====================================================
+             KPI
+        ===================================================== -->
+        <div class="row g-4 mb-4">
+
+            <div class="col-xl-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-body">
+                        <div class="kpi-label">Servidores</div>
+                        <div id="kpiServidores" class="kpi-number">0</div>
+                        <span class="kpi-dica">Servidores na planilha</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-body">
+                        <div class="kpi-label">Órgãos</div>
+                        <div id="kpiOrgaos" class="kpi-number">0</div>
+                        <span class="kpi-dica">Órgão e processo de ressarcimento</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-md-12">
+                <div class="kpi-card">
+                    <div class="kpi-body">
+                        <div class="kpi-label">Total Geral</div>
+                        <div id="kpiTotalGeral" class="kpi-number text-success">R$ 0,00</div>
+                        <span class="kpi-dica" id="kpiPeriodo">No ano</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- =====================================================
+             FILTROS
+        ===================================================== -->
+        <div class="card-sgdp mb-4">
+            <div class="sr-filtros-linha">
+
+                <div class="sr-filtro-ano">
+                    <label for="selectAno" class="visually-hidden">Ano</label>
+                    <input
+                        type="text"
+                        id="selectAno"
+                        class="form-control sr-mono"
+                        list="listaAnos"
+                        value=""
+                        placeholder="Ano"
+                        autocomplete="off"
+                        inputmode="numeric"
+                        maxlength="4"
+                    >
+                    <!-- Os anos vindos do banco são inseridos aqui pelo JavaScript. -->
+                    <datalist id="listaAnos"></datalist>
+                </div>
+
+                <div class="sr-filtro-mes">
+                    <label for="selectMes" class="visually-hidden">Mês</label>
+                    <select id="selectMes" class="form-select">
+                        <option value="">Todos os meses</option>
+                        <option value="1">Janeiro</option>
+                        <option value="2">Fevereiro</option>
+                        <option value="3">Março</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Maio</option>
+                        <option value="6">Junho</option>
+                        <option value="7">Julho</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Setembro</option>
+                        <option value="10">Outubro</option>
+                        <option value="11">Novembro</option>
+                        <option value="12">Dezembro</option>
+                    </select>
+                </div>
+
+                <!-- Saída: servidores nossos cedidos (origem SEDUC)
+                     Entrada: servidores de outros órgãos na SEDUC (cessionário SEDUC) -->
+                <div class="sr-filtro-tipo">
+                    <label for="selectTipoCessao" class="visually-hidden">Tipo de cessão</label>
+                    <select id="selectTipoCessao" class="form-select">
+                        <option value="Saída">Saída · nossos servidores cedidos</option>
+                        <option value="Entrada">Entrada · servidores de outros órgãos</option>
+                        <option value="">Entrada e saída</option>
+                    </select>
+                </div>
+
+                <!-- Servidores do ano: marcar todos ou escolher -->
+                <div class="sr-filtro-servidores dropdown">
+                    <button
+                        type="button"
+                        id="btnServidores"
+                        class="btn sr-btn-servidores dropdown-toggle"
+                        data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside"
+                        aria-expanded="false"
+                    >
+                        <span>
+                            <i class="bi bi-people me-1"></i>
+                            <span id="lblServidores">Todos os servidores</span>
+                        </span>
+                    </button>
+
+                    <div class="dropdown-menu sr-lista-servidores">
+
+                        <input
+                            type="text"
+                            id="txtFiltrarServidor"
+                            class="form-control form-control-sm mb-2"
+                            placeholder="Procurar por nome ou CPF"
+                            autocomplete="off"
+                        >
+
+                        <label class="sr-opcao-servidor sr-opcao-todos">
+                            <input type="checkbox" id="chkTodosServidores" class="form-check-input mt-0" checked>
+                            Marcar todos
+                        </label>
+
+                        <div id="listaServidores" class="sr-lista-servidores-itens">
+                            <!-- Preenchido pelo JavaScript -->
+                        </div>
+
+                    </div>
+                </div>
+
+                <button type="button" id="btnPesquisar" class="btn sr-btn-buscar">
+                    <i class="bi bi-search me-1"></i>
+                    Buscar
+                </button>
+
+                <button type="button" id="btnLimpar" class="btn sr-btn-limpar">
+                    <i class="bi bi-eraser me-1"></i>
+                    Limpar
+                </button>
+
+            </div>
+        </div>
+
+        <!-- =====================================================
+             PLANILHA
+        ===================================================== -->
+        <div class="card-sgdp">
+
+            <div class="sr-secao-topo">
+                <div>
+                    <h5 class="sr-secao-titulo">
+                        Planilha de Ressarcimentos
+                        <span class="sr-chip" id="badgeAno">-</span>
+                    </h5>
+                    <small class="sr-secao-sub">
+                        Valor TOTAL do ressarcimento de cada mês. Embaixo do mês de ressarcimento
+                        está o mês de inclusão na folha.
+                    </small>
+                </div>
+
+                <button type="button" id="btnExportar" class="btn sr-btn-exportar">
+                    <i class="bi bi-file-earmark-excel me-1"></i>
+                    Exportar Excel
+                </button>
+            </div>
+
+            <div class="table-responsive sr-tabela-wrap">
+                <table id="tabelaPlanilha" class="table table-bordered align-middle">
+
+                    <thead id="theadPlanilha">
+                        <!-- Preenchido pelo JavaScript (as colunas mudam com o mês escolhido) -->
+                    </thead>
+
+                    <tbody id="tbodyPlanilha">
+                        <!-- Preenchido pelo JavaScript -->
+                    </tbody>
+
+                    <tfoot id="tfootPlanilha">
+                        <!-- Total geral de cada mês -->
+                    </tfoot>
+
+                </table>
+
+                <div class="sr-vazio" id="srTabelaVazia">
+                    <i class="bi bi-inbox"></i>
+                    <strong>Nenhum ressarcimento encontrado</strong>
+                    <span>Ajuste os filtros e clique em “Buscar”.</span>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+</div>
+
+
+<!-- =========================================================
+     SCRIPTS
+========================================================= -->
+{% include 'sistema_de_ressarcimentos/relatorios/planilha_anual/_scripts.html' %}
+
+{% endblock %}
