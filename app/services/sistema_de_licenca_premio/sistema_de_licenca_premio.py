@@ -1170,6 +1170,30 @@ def sync_processos_sei_lp_service(payload: Dict[str, Any] | None = None) -> Dict
     }
 
 
+def aplicar_reconciliacao_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha uma resposta do relatório ou do Reabrir da Consulta."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/aplicar_reconciliacao",
+        json=payload or {},
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao aplicar a reconciliação (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def popular_processos_sei_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
     """Encaminha uma etapa do popular da SUPLIC para a API SGDP."""
     response = requests_session.post(
