@@ -10,7 +10,7 @@
             </div>
         </div>
         <div class="rounded-5 overflow-hidden" style="box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.4);">
-            <div class="h-100 overflow-y-auto" style="max-height: 75vh;">
+            <div class="h-100 overflow-y-auto" style="max-height: 73vh;">
                 <table class="table table-borderless mb-0">
                     <colgroup>
                         <col style="width: 37%;">
@@ -91,15 +91,15 @@
         </div>   
         <form id="form-paginacao-aprimoramento" method="get" action="{{ url_for('sistema_de_licencas_aprimoramento.monitoramento_licencas') }}"></form>
         <div class="position-absolute bottom-0 d-flex justify-content-center w-100 align-items-center" style="margin-bottom: 3rem;">
-            <button id="btn-anterior-pagina" form="form-paginacao-aprimoramento" type="submit" class="me-3 btn btn-outline-secondary">Anterior</button>
+            <button id="btn-anterior-pagina" form="form-paginacao-aprimoramento" type="submit" class="me-3 btn btn-outline-secondary" {% if lista_servidores_aprimoramento["pagina_anterior"] == 1 %}disabled{% endif %}>Anterior</button>
             <div class="d-flex flex-rows p-0 m-0 ms-2 me-2">
                 <span class="d-flex flex-rows align-items-center">
                     <p class="small text-muted p-0 m-0 me-2" style="width: fit-content;">Página&nbsp;</p>
-                    <input name="page" id="paginacao-atual-aprimoramento" form="form-paginacao-aprimoramento" class="small text-muted form-control text-center" style="width: 2.5rem;" value='{{ lista_servidores_aprimoramento["pagina"] or 1 }}'>
+                    <input name="page" id="paginacao-atual-aprimoramento" form="form-paginacao-aprimoramento" class="small text-muted form-control text-center" style="width: 3rem;" value='{{ lista_servidores_aprimoramento["pagina"] or 1 }}'>
                 </span>
             </div>
             <p hidden><span id="paginacao-total-aprimoramento">{{ lista_servidores_aprimoramento["total_paginas"] or 1 }}</span></p>
-            <button id="btn-proxima-pagina" form="form-paginacao-aprimoramento" type="submit" class="ms-3 btn btn-outline-secondary">Próxima</button>
+            <button id="btn-proxima-pagina" form="form-paginacao-aprimoramento" type="submit" class="ms-3 btn btn-outline-secondary" {% if lista_servidores_aprimoramento["pagina_proxima"] == 1 %}disabled{% endif %}>Próxima</button>
         </div>
     </div>
 
