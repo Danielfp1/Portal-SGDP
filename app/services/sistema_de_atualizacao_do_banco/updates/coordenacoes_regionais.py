@@ -25,10 +25,18 @@ def _obter_dados_banco():
     query = str(CoordenacaoRegional.query.statement)
     return pd.read_sql(query, db.engine, dtype="str")
 
+MAPA_CRE = {
+    "CRE-ÁGUAS LINDAS": "CRE-ÁGUAS LINDAS DE GOIÁS",
+    "CRE-PALMEIRAS": "CRE-PALMEIRAS DE GOIÁS",
+    "CRE-PLANALTINA": "CRE-PLANALTINA DE GOIÁS",
+    "CRE-SANTA HELENA": "CRE-SANTA HELENA DE GOIÁS",
+}
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos da fonte de dados."""
-    return pd.read_excel(PATH_COORDENACOES_REGIONAIS_ANALITICO, dtype="str")
+    df = pd.read_excel(PATH_COORDENACOES_REGIONAIS_ANALITICO, dtype="str")
+    df["nome"] = df["nome"].replace(MAPA_CRE)
+    return df.drop_duplicates(subset=["nome"])
 
 
 def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
