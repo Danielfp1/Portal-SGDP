@@ -6,7 +6,7 @@ import base64
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import String
+from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.config.db import db
@@ -48,6 +48,16 @@ class InstituicaoEmec(db.Model):
     url_emec: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em: Mapped[datetime] = mapped_column(default=datetime.now)
+
+    # Colunas legadas/importação direta do CSV e-MEC
+    CODIGO_DA_IES: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    NOME_DA_IES: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    CATEGORIA_DA_IES: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    COMUNITARIA: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    CONFESSIONAL: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    FILANTROPICA: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    CODIGO_MUNICIPIO_IBGE: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    SITUACAO_IES: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
     def to_dict(self) -> dict:
         return {

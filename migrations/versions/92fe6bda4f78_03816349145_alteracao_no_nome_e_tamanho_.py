@@ -108,10 +108,99 @@ def upgrade():
                 unique=False,
             )
 
+    if not inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIAS'):
+        op.create_table(
+            'SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIAS',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('tipo', sa.Unicode(length=20), nullable=False),
+            sa.Column('numero_portaria', sa.Unicode(length=50), nullable=True),
+            sa.Column('processo_sei', sa.Unicode(length=40), nullable=False),
+            sa.Column('id_unidade_sei', sa.Unicode(length=20), nullable=False),
+            sa.Column('data_efeitos', sa.Unicode(length=80), nullable=False),
+            sa.Column('qtd_servidores', sa.Integer(), nullable=False),
+            sa.Column('documento_sei', sa.Unicode(length=40), nullable=True),
+            sa.Column('link_acesso_sei', sa.Unicode(length=500), nullable=True),
+            sa.Column('status', sa.Unicode(length=30), nullable=False),
+            sa.Column('ultimo_erro', sa.UnicodeText(), nullable=True),
+            sa.Column('usuario_id', sa.Integer(), nullable=True),
+            sa.Column('criado_em', sa.DateTime(), nullable=False),
+            sa.PrimaryKeyConstraint('id'),
+        )
+
+    if not inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIA_ITENS'):
+        op.create_table(
+            'SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIA_ITENS',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('portaria_id', sa.Integer(), nullable=False),
+            sa.Column('processo_id', sa.Integer(), nullable=False),
+            sa.Column('tipo', sa.Unicode(length=20), nullable=False),
+            sa.Column('cpf_mascarado', sa.Unicode(length=25), nullable=True),
+            sa.Column('vinculo_numero', sa.Unicode(length=40), nullable=True),
+            sa.Column('nome', sa.Unicode(length=250), nullable=True),
+            sa.Column('processo', sa.Unicode(length=40), nullable=True),
+            sa.Column('classe_atual', sa.Unicode(length=15), nullable=True),
+            sa.Column('classe_destino', sa.Unicode(length=15), nullable=True),
+            sa.Column('nivel_atual', sa.Unicode(length=15), nullable=True),
+            sa.Column('nivel_destino', sa.Unicode(length=15), nullable=True),
+            sa.Column('criado_em', sa.DateTime(), nullable=False),
+            sa.ForeignKeyConstraint(['portaria_id'], ['SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIAS.id']),
+            sa.PrimaryKeyConstraint('id'),
+        )
+        with op.batch_alter_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIA_ITENS', schema=None) as batch_op:
+            batch_op.create_index('IX_PORTARIA_ITENS_PROC_TIPO', ['processo_id', 'tipo'], unique=False)
+
+    if not inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_ASSINATURAS_PARECER'):
+        op.create_table(
+            'SGDP_SISTEMA_PROGRESSAO_PROMOCAO_ASSINATURAS_PARECER',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('tipo', sa.Unicode(length=30), nullable=False),
+            sa.Column('nome', sa.Unicode(length=200), nullable=False),
+            sa.Column('cargo', sa.Unicode(length=200), nullable=False),
+            sa.Column('ordem', sa.Integer(), nullable=False),
+            sa.Column('atualizado_em', sa.DateTime(), nullable=False),
+            sa.PrimaryKeyConstraint('id'),
+        )
+
+    if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC'):
+        cols_emec = {c['name'] for c in inspector.get_columns('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC')}
+        novas_cols_emec = (
+            ('CODIGO_MUNICIPIO_IBGE', sa.Integer()),
+            ('FILANTROPICA', sa.String(length=50)),
+            ('SITUACAO_IES', sa.String(length=50)),
+            ('CATEGORIA_DA_IES', sa.String(length=50)),
+            ('COMUNITARIA', sa.String(length=50)),
+            ('CONFESSIONAL', sa.String(length=50)),
+            ('CODIGO_DA_IES', sa.Integer()),
+            ('NOME_DA_IES', sa.String(length=128)),
+        )
+        with op.batch_alter_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC', schema=None) as batch_op:
+            for col_name, col_type in novas_cols_emec:
+                if col_name not in cols_emec:
+                    batch_op.add_column(sa.Column(col_name, col_type, nullable=True))
+
 
 def downgrade():
     bind = op.get_bind()
     inspector = sa.inspect(bind)
+
+    if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC'):
+        cols_emec = {c['name'] for c in inspector.get_columns('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC')}
+        with op.batch_alter_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC', schema=None) as batch_op:
+            for col_name in (
+                'NOME_DA_IES', 'CODIGO_DA_IES', 'CONFESSIONAL', 'COMUNITARIA',
+                'CATEGORIA_DA_IES', 'SITUACAO_IES', 'FILANTROPICA', 'CODIGO_MUNICIPIO_IBGE',
+            ):
+                if col_name in cols_emec:
+                    batch_op.drop_column(col_name)
+
+    if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_ASSINATURAS_PARECER'):
+        op.drop_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_ASSINATURAS_PARECER')
+
+    if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIA_ITENS'):
+        op.drop_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIA_ITENS')
+
+    if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIAS'):
+        op.drop_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PORTARIAS')
 
     if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PARECERES'):
         op.drop_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PARECERES')

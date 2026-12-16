@@ -88,16 +88,6 @@ bot_status['atualizar_impedidos'] = {
     'total': 0
 }
 
-@sistema_de_progressao_horizontal_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
-def home():
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
-
-    # Renderiza a página
-    return render_template("sistema_de_progressao_horizontal/home.html", nivel_acesso=nivel_acesso)
-
 @sistema_de_progressao_horizontal_blueprint.route("/criar_planilha")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
@@ -128,7 +118,7 @@ def baixar_planilha_inicial():
     except:
         flash("Erro ao criar planilha.", "error")
 
-    return redirect(url_for('sistema_de_progressao_horizontal.home'))
+    return redirect(url_for('home_page.home'))
 
 @sistema_de_progressao_horizontal_blueprint.route("/menu_portaria")
 @login_requerido()
@@ -154,7 +144,7 @@ def criar_portaria_sei_word():
     except:
         flash("Erro ao criar portaria.", "error")
 
-    return redirect(url_for('sistema_de_progressao_horizontal.home'))
+    return redirect(url_for('home_page.home'))
 
 @sistema_de_progressao_horizontal_blueprint.route("/menu_envio_portaria")
 @login_requerido()
@@ -184,7 +174,7 @@ def enviar_portaria_sei():
         flash("Erro ao enviar portaria.", "error")
         print("Erro ao executar enviar_portaria:")
         traceback.print_exc()
-    return redirect(url_for('sistema_de_progressao_horizontal.home'))
+    return redirect(url_for('home_page.home'))
 
 @sistema_de_progressao_horizontal_blueprint.route("/menu_planilha_sead")
 @login_requerido()
@@ -205,7 +195,7 @@ def menu_planilha_sead():
 #     except:
 #         flash("Erro ao criar planilha SEAD.", "error")
 
-#     return redirect(url_for('sistema_de_progressao_horizontal.home'))
+#     return redirect(url_for('home_page.home'))
 
 def criar_planilha_formatada_sead():
     try:
@@ -226,7 +216,7 @@ def criar_planilha_formatada_sead():
             # Add validation for other date fields here
         except ValueError as e:
             flash(f"Invalid date format: {str(e)}. Use DD/MM/YYYY", "error")
-            return redirect(url_for('sistema_de_progressao_horizontal.home'))
+            return redirect(url_for('home_page.home'))
 
 
        # If validation passes, proceed
@@ -247,7 +237,7 @@ def criar_planilha_formatada_sead():
     except Exception as e:
         flash(f"Error: {str(e)}", "error")
 
-    return redirect(url_for('sistema_de_progressao_horizontal.home'))
+    return redirect(url_for('home_page.home'))
 
 @sistema_de_progressao_horizontal_blueprint.route("/previsao_progressao")
 @login_requerido()
@@ -292,7 +282,7 @@ def baixar_previsao_progressao():
     except Exception as e:
         flash(f"Erro ao criar planilha: {str(e)}", "error")
 
-    return redirect(url_for('sistema_de_progressao_horizontal.home'))
+    return redirect(url_for('home_page.home'))
 
 @sistema_de_progressao_horizontal_blueprint.route("/busca_manual", methods=["POST"])
 @login_requerido()

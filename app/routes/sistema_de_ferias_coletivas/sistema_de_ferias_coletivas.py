@@ -14,7 +14,6 @@ from flask import Blueprint, flash, jsonify, make_response, redirect, request, u
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
-from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import (
     buscar_ferias_coletivas,
     buscar_dados_por_vinculo_id,
@@ -40,28 +39,6 @@ sistema_de_ferias_coletivas_blueprint = Blueprint('sistema_de_ferias_coletivas',
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
-
-@sistema_de_ferias_coletivas_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do sistema de férias coletivas.
-
-    - /home (GET) - Rota para a página inicial do sistema de férias coletivas.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de férias coletivas.
-    """
-
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Férias Coletivas")
-
-    # Registra o log de acesso ao sistema
-    registrar_log(tipo="info", mensagem=f"Usuário {session['servidor']['nome']} acessou o sistema de férias coletivas")
-
-    # Renderiza a página
-    return render_template("sistema_de_ferias_coletivas/home/home.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_ferias_coletivas_blueprint.route("/selecionar_escola", methods=['GET', 'POST'])
 @login_requerido()
@@ -100,7 +77,7 @@ def selecionar_escola_page():
     except Exception as e:
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_ferias_coletivas_blueprint.route("/consultar_ferias")
 @login_requerido()
@@ -156,7 +133,7 @@ def consultar_ferias_page():
     except Exception as e:
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_ferias_coletivas_blueprint.route('/consultar_ferias/validar_ferias/<int:vinculo_id>', methods=['GET', 'POST'])
 @login_requerido()
@@ -318,7 +295,7 @@ def selecionar_regional_page():
     except Exception as e:
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
     
 @sistema_de_ferias_coletivas_blueprint.route("/consultar_ferias_reanalise")
 @login_requerido()
@@ -476,7 +453,7 @@ def selecionar_criterio_page():
             if data["status"] == "error":
                 logging.error(f"{data['message']} - {data['traceback']}")
                 flash(data["message"], data["status"])
-                return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+                return redirect(url_for("home_page.home"))
 
             # Armazena os dados
             regionais = data.get("regionais")
@@ -500,7 +477,7 @@ def selecionar_criterio_page():
     except Exception as e:
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
     
 @sistema_de_ferias_coletivas_blueprint.route('/buscar_vinculos', methods=['POST'])
@@ -1007,7 +984,7 @@ def relatorios_page():
     if( dados["status"] == "error"):
         logging.error(f"{dados['message']} - {dados['traceback']}")
         flash(dados["message"], dados["status"])
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
     
     # Armazena os dados na variavel
     dados_grafico_1 = dados.get("data", [])

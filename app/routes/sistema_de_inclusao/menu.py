@@ -1,3 +1,6 @@
+# Nome do sistema no banco: a sidebar acha este menu por ele, sem precisar da rota inicial "/"
+SISTEMA = "Sistema de Inclusão"
+
 ICONE = "bi-person-plus"
 
 MENU_PAGINAS = [

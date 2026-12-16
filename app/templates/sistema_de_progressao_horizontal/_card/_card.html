@@ -1,9 +1,0 @@
-{% macro option(text='', href='') %}
-<a href="{{ href }}" class="p-5 border border-black rounded-2 text-decoration-none text-black d-flex flex-column justify-content-center align-content-center" style="width: 300px; height: 300px;">
-  <img src="{{ url_for('static', filename='base/home/_card/card.svg') }}" class="m-3" height=50 alt="card.svg">
-  <span class="fw-semibold fs-3 text-center">
-    {{ text }}
-  </span>
-</a>
-
-{%- endmacro %}

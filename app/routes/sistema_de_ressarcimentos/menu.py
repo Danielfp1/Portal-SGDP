@@ -1,3 +1,6 @@
+# Nome do sistema no banco: a sidebar acha este menu por ele, sem precisar da rota inicial "/"
+SISTEMA = "Sistema de Ressarcimentos"
+
 ICONE = "bi-arrow-left-right"
 
 # Os níveis seguem o nivel_acesso_requerido de cada rota (o mesmo que o menu próprio do sistema mostrava)

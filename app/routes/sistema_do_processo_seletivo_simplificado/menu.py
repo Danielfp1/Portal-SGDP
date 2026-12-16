@@ -1,3 +1,6 @@
+# Nome do sistema no banco: a sidebar acha este menu por ele, sem precisar da rota inicial "/"
+SISTEMA = "Sistema do Processo Seletivo Simplificado"
+
 ICONE = "bi-people"
 
 # As páginas do processo só aparecem depois que um processo é selecionado (processo_id na URL)

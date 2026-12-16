@@ -1170,6 +1170,30 @@ def sync_processos_sei_lp_service(payload: Dict[str, Any] | None = None) -> Dict
     }
 
 
+def aplicar_reconciliacao_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha uma resposta do relatório ou do Reabrir da Consulta."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/aplicar_reconciliacao",
+        json=payload or {},
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao aplicar a reconciliação (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def popular_processos_sei_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
     """Encaminha uma etapa do popular da SUPLIC para a API SGDP."""
     response = requests_session.post(
@@ -2260,7 +2284,7 @@ def read_detalhes_requerimento_indefericao_doc_service(id_requerimento: int, nro
         return {"status": "success", "message": "Despacho de indeferimento do requerimento incluído no processo com sucesso!", "data": dados_requerimento}
 
 
-def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_query: list = [], nro_processo: int = None, tamanho_per_page: int = 8) -> dict:
+def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_query: list = [], nro_processo: int = None, tamanho_per_page: int = 11) -> dict:
     try:
         pagina_requerimentos = int(pagina_requerimentos)
         tamanho_per_page = int(tamanho_per_page)
@@ -2830,7 +2854,7 @@ def read_analistas_requerimento_service():
         data = response.get("data")
 
     except Exception as e:
-        logging.error("Service error: read_analista_requerimento_service. Erro: %s", e)
+        logging.error("Service error: read_analistas_requerimento_service. Erro: %s", e)
         return {"status": "error", "message": f"{str(e)}", "data": ""}
     else:
         return {"status": "success", "message": "Analista do requerimento buscado com sucesso!", "data": data}

@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy import and_
 
 # Imports locais
-from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
 from app.config.db import db
@@ -30,21 +30,6 @@ sistema_de_inclusao_blueprint = Blueprint('sistema_de_inclusao', __name__)
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
-
-@sistema_de_inclusao_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do sistema de inclusão.
-    """
-
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Inclusão")
-
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/home/home.html", nivel_acesso=nivel_acesso)
-
 
 @sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["GET"])
 @login_requerido()
