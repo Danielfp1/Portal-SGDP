@@ -50,6 +50,8 @@ class ProcessoLP(db.Model):
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))  # Referência de folha (SGDP_REFERENCIAS).
     tipo_documento:                 Mapped[Optional[str]] = mapped_column(String(100))  # Tipo de documento associado ao processo.
     tipo_processo:                  Mapped[Optional[str]] = mapped_column(String(20))  # Natureza do pedido na ficha: administrativo ou judicial.
+    motivo_reabertura:              Mapped[Optional[str]] = mapped_column(String(20))  # retificacao ou prorrogacao; nulo quando a linha nao nasceu de um reabrir.
+    motivo_ajuste:                  Mapped[Optional[str]] = mapped_column(String(500))  # ultimo texto de retorno desta linha a ficha; nulo enquanto ninguem devolveu.
     gera_contrato:                  Mapped[bool] = mapped_column(default=False, server_default=db.false())  # Checkbox Gera Contrato da ficha.
     data_inicial_gozo:              Mapped[Optional[date]] = mapped_column()  # Data inicial do gozo informada na ficha.
     habilitacao:                    Mapped[Optional[str]] = mapped_column(String(255))  # Habilitação informada pelo analista na ficha.
