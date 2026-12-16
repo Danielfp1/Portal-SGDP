@@ -31,4 +31,4 @@ def monitoramento_licencas():
 
         return render_template("sistema_de_licencas_aprimoramento/monitoramento_licencas/monitoramento_licencas.html",
                             lista_servidores_aprimoramento=lista_servidores_aprimoramento,
-                            page_title="Monitoramento de Licenças Aprimoramento")
+                            page_title="Monitoramento de Licenças de Aprimoramento")
