@@ -8,16 +8,16 @@ sistema_de_licencas_aprimoramento_blueprint = Blueprint('sistema_de_licencas_apr
 
 
 
-@sistema_de_licencas_aprimoramento_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Aprimoramento", descricao_nivel_minimo="Usuário")
-def home_page():
-    pass
+# @sistema_de_licencas_aprimoramento_blueprint.route("/")
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Licença Aprimoramento", descricao_nivel_minimo="Usuário")
+# def home_page():
+    # pass
 
 
 @sistema_de_licencas_aprimoramento_blueprint.route("/monitoramento_licencas", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licenças Aprimoramento", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licenças de Aprimoramento", descricao_nivel_minimo="Usuário")
 def monitoramento_licencas():
     if request.method == "GET":
         request_data = request.args

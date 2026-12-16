@@ -16,10 +16,8 @@
         catch (error) {
             console.log(error.message);
             modalAviso("error", "Erro", error.message);
-            return;
-        }
-        finally {
             destravarPagina();
+            return;
         }
     })
 
@@ -34,10 +32,8 @@
         catch (error) {
             console.log(error.message);
             modalAviso("error", "Erro", error.message);
-            return;
-        }
-        finally {
             destravarPagina();
+            return;
         }
     })
 

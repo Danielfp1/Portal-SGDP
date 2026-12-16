@@ -1,3 +1,5 @@
+SISTEMA = "Sistema de Licenças de Aprimoramento"
+
 ICONE = "bi-graph-up-arrow"
 
 MENU_PAGINAS = [
