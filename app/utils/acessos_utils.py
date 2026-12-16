@@ -277,7 +277,8 @@ def _tem_rota_inicial(url: str) -> bool:
 
     try:
         current_app.url_map.bind_to_environ(request.environ).match(url, method="GET")
-    except HTTPException:
+    except HTTPException as e:
+        logging.error("Service error: _get_blueprint_sistema. Erro: %s", e)
         return False
 
     return True
