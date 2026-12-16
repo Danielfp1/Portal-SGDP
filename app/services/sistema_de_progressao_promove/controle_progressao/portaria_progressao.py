@@ -1,7 +1,103 @@
 from ....forms.configs import SECRETARIA, SECRETARIA_DA_EDUCACAO
 
-PORTARIA_INICIO = """<body contenteditable='true' class='cke_editable cke_editable_themed cke_contents_ltr' spellcheck='true' style='height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;'><style>p {margin-bottom: 0; margin-top: 0;}table {width: 50%; border-collapse: collapse; margin-left: auto; margin-right: auto; font-family: Calibri; font-size: 10pt;}td {padding: 3px 3px 3px 3px;}body {font-family: Calibri; font-size: 10pt;}.centered-paragraph {width: 100%; margin-left: auto; margin-right: auto;}th:nth-child(1), td:nth-child(1) { width: 1%; text-align: center; }  th:nth-child(2), td:nth-child(2) { width: 12%; text-align: center; } th:nth-child(3), td:nth-child(3) { width: 5%; text-align: center; }  th:nth-child(4), td:nth-child(4) { width: 40%; } th:nth-child(5), td:nth-child(5) { width: 8%; text-align: center; }  th:nth-child(6), td:nth-child(6) { width: 5%; text-align: center; }  th:nth-child(7), td:nth-child(7) { width: 14%; text-align: center; } th:nth-child(8), td:nth-child(8) { width: 15%; text-align: center; } @media print {thead { display: table-row-group; }table { page-break-inside: auto; }tbody { page-break-before: auto; }}</style><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: right; font-family: Calibri; font-size: 10pt;'><b>Concede evolução funcional aos servidores que especifica.</b></p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt;'>A SECRETÁRIA DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais, considerando o disposto na Lei nº 22.493, de 22 de dezembro de 2023, que dispõe sobre o Plano de Carreira e Remuneração do Quadro Permanente dos Servidores Administrativos da Secretaria de Estado da Educação, bem como no Decreto nº 10.802, de 22 de outubro de 2025, que dispõe sobre os critérios e os procedimentos gerais para a evolução funcional dos servidores nos órgãos e nas entidades da administração direta, autárquica e fundacional do Poder Executivo do Estado de Goiás, e tendo em vista o que consta do Processo nº 202600006088069,</p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt;'><b>RESOLVE:</b></p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 1º Conceder evolução funcional aos servidores abaixo relacionados, por terem atingido a pontuação necessária e cumprido <b>os requisitos estabelecidos no Decreto nº 10.802, de 22 de outubro de 2025, conforme especificado a seguir:</b></p><br><br/><p style='text-align: center; font-family: Calibri; font-size: 12pt; margin-top: 1.5pt; margin-bottom: 1.5pt;'><b>Cargo: AGENTE ADMINISTRATIVO EDUCACIONAL TÉCNICO - AAET</b></p><br/><table border='1' style='border: 1px solid black; width: 90%; table-layout: fixed'><colgroup><col style='width: 5%;'><col style='width: 14%;'><col style='width: 23%;'><col style='width: 12%;'><col style='width: 8%;'><col style='width: 7%;'><col style='width: 7%;'><col style='width: 12%;'><col style='width: 12%;'></colgroup><thead><tr style='background-color: #d4d4d4; color: black;'><th>Nº DE ORDEM</th><th>PROCESSO</th><th>SERVIDOR</th><th>CPF</th><th>VÍNCULO</th><th>NÍVEL ATUAL</th><th>NÍVEL PREVISTO</th><th>DATA DE OBTENÇÃO DA PONTUAÇÃO</th><th>DATA DE IMPLEMENTAÇÃO</th></tr></thead><tbody>""" if SECRETARIA else """<body contenteditable='true' class='cke_editable cke_editable_themed cke_contents_ltr' spellcheck='true' style='height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;'><style>p {margin-bottom: 0; margin-top: 0;}table {width: 50%; border-collapse: collapse; margin-left: auto; margin-right: auto; font-family: Calibri; font-size: 10pt;}td {padding: 3px 3px 3px 3px;}body {font-family: Calibri; font-size: 10pt;}.centered-paragraph {width: 100%; margin-left: auto; margin-right: auto;}th:nth-child(1), td:nth-child(1) { width: 1%; text-align: center; }  th:nth-child(2), td:nth-child(2) { width: 12%; text-align: center; } th:nth-child(3), td:nth-child(3) { width: 5%; text-align: center; }  th:nth-child(4), td:nth-child(4) { width: 40%; } th:nth-child(5), td:nth-child(5) { width: 8%; text-align: center; }  th:nth-child(6), td:nth-child(6) { width: 5%; text-align: center; }  th:nth-child(7), td:nth-child(7) { width: 14%; text-align: center; } th:nth-child(8), td:nth-child(8) { width: 15%; text-align: center; } @media print {thead { display: table-row-group; }table { page-break-inside: auto; }tbody { page-break-before: auto; }}</style><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: right; font-family: Calibri; font-size: 10pt;'><b>Concede evolução funcional aos servidores que especifica.</b></p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify;  font-family: Calibri; font-size:12pt;'>O SECRETÁRIO DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais, considerando o disposto na Lei nº 22.493, de 22 de dezembro de 2023, que dispõe sobre o Plano de Carreira e Remuneração do Quadro Permanente dos Servidores Administrativos da Secretaria de Estado da Educação, bem como no Decreto nº 10.802, de 22 de outubro de 2025, que dispõe sobre os critérios e os procedimentos gerais para a evolução funcional dos servidores nos órgãos e nas entidades da administração direta, autárquica e fundacional do Poder Executivo do Estado de Goiás, e tendo em vista o que consta do Processo nº 202600006088069,</p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt;'><b>RESOLVE:</b></p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 1º Conceder evolução funcional aos servidores abaixo relacionados, por terem atingido a pontuação necessária e cumprido <b>os requisitos estabelecidos no Decreto nº 10.802, de 22 de outubro de 2025, conforme especificado a seguir:</b></p><br><br/><p style="text-align: center; font-family: Calibri; font-size: 12pt; margin-top: 1.5pt; margin-bottom: 1.5pt;"><b>Cargo: AGENTE ADMINISTRATIVO EDUCACIONAL TÉCNICO - AAET</b></p><br/><table border='1' style='border: 1px solid black; width: 90%; table-layout: fixed'><colgroup><col style='width: 5%;'><col style='width: 14%;'><col style='width: 23%;'><col style='width: 12%;'><col style='width: 8%;'><col style='width: 7%;'><col style='width: 7%;'><col style='width: 12%;'><col style='width: 12%;'></colgroup><thead><tr style='background-color: #d4d4d4; color: black;'><th>Nº DE ORDEM</th><th>PROCESSO</th><th>SERVIDOR</th><th>CPF</th><th>VÍNCULO</th><th>NÍVEL ATUAL</th><th>NÍVEL PREVISTO</th><th>DATA DE OBTENÇÃO DA PONTUAÇÃO</th><th>DATA DE IMPLEMENTAÇÃO</th></tr></thead><tbody>"""
+_ARTIGO_SECRETARIA = "A" if SECRETARIA else "O"
+_TITULO_SECRETARIA = "SECRETÁRIA DE ESTADO DA EDUCAÇÃO" if SECRETARIA else "SECRETÁRIO DE ESTADO DA EDUCAÇÃO"
+_CARGO_SECRETARIA = "Secretária de Estado de Educação" if SECRETARIA else "Secretário de Estado de Educação"
 
-PORTARIA_LINHA_TABELA = """<tr><td style='text-align: center; border: 1px solid black;'>@nro_ordem@</td><td style='text-align: center; border: 1px solid black;'>@nro_processo@</td><td style='border: 1px solid black;'><p style='margin: 0; padding: 0px 0px 0px 5px; text-align: left;'>@nome_servidor@<p></td><td style='text-align: center; border: 1px solid black;'>@cpf_servidor@</td><td style='text-align: center; border: 1px solid black;'>@vinculo_servidor@</td><td style='text-align: center; border: 1px solid black;'>@nivel_atual@</td><td style='text-align: center; border: 1px solid black;'>@nivel_previsto@</td><td style='text-align: center; border: 1px solid black;'>@dt_obtencao@</td><td style='text-align: center; border: 1px solid black;'>@dt_implementacao@</td></tr>"""
+_ESTILO_PORTARIA = """<style>
+    p {
+        margin-bottom: 0;
+        margin-top: 0;
+    }
+    body {
+        font-family: Calibri, Arial, sans-serif;
+        font-size: 12pt;
+    }
+    table.tabela-anexo {
+        width: 100%;
+        border-collapse: collapse;
+        margin-left: auto;
+        margin-right: auto;
+        font-family: Calibri, Arial, sans-serif;
+        table-layout: fixed;
+    }
+    table.tabela-anexo th {
+        font-size: 8.5pt;
+        font-weight: bold;
+        padding: 4px 2px;
+        border: 1px solid black;
+        text-align: center;
+        vertical-align: middle;
+        line-height: 1.15;
+    }
+    table.tabela-anexo td {
+        font-size: 8.5pt;
+        padding: 3px 2px;
+        border: 1px solid black;
+        vertical-align: middle;
+        word-wrap: break-word;
+    }
+    @media print {
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        table { page-break-inside: auto; }
+    }
+</style>"""
 
-PORTARIA_FIM = f"""</tbody></table><br/><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 2º A evolução funcional de que trata o artigo anterior, produzirá efeitos financeiros sob a remuneração, a partir de 1º de @mes_implementacao@.</p><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 3º Esta Portaria inicia sua vigência consoante a data estipulada no Art. 2º do presente.</p><br><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt'><b>REGISTRE-SE, PUBLIQUE-SE E CUMPRA-SE.</b></p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt'>Gabinete da secretaria de estado da educação, em Goiânia, <b>data da assinatura eletrônica.</b></p><br><p style='text-align: center; font-family: Calibri; font-size:12pt'>{SECRETARIA_DA_EDUCACAO}</p><p style='text-align: center;'>Secretária de Estado de Educação</p><br></body>""" if SECRETARIA else f"""</tbody></table><br/><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 2º A evolução funcional de que trata o artigo anterior, produzirá efeitos financeiros sob a remuneração, a partir de 1º de @mes_implementacao@.</p><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 3º Esta Portaria inicia sua vigência consoante a data estipulada no Art. 2º do presente.</p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt'><b>REGISTRE-SE, PUBLIQUE-SE E CUMPRA-SE.</b></p><br><p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15' style='font-family: Calibri; font-size:12pt'>Gabinete do secretario de estado da educação, em Goiânia, <b>data da assinatura eletrônica.</b></p><br><p style='text-align: center; font-family: Calibri; font-size:12pt'>{SECRETARIA_DA_EDUCACAO}</p><p style='text-align: center;'>Secretário de Estado de Educação</p><br></body>"""
+_THEAD_PORTARIA = """<thead>
+    <tr style="background-color: #ffffff; color: black;">
+        <th colspan="9" style="font-size: 9.5pt; text-align: center; font-weight: bold; padding: 5px; border: 1px solid black;">
+            CARGO: AGENTE ADMINISTRATIVO EDUCACIONAL TÉCNICO - 22.493
+        </th>
+    </tr>
+    <tr style="background-color: #d4d4d4; color: black;">
+        <th width="7%"  style="width: 7%;">Nº de<br>ORDEM</th>
+        <th width="27%" style="width: 27%;">SERVIDOR</th>
+        <th width="11%" style="width: 11%;">CPF</th>
+        <th width="7%"  style="width: 7%;">VÍNCULO</th>
+        <th width="14%" style="width: 14%;">PROCESSO SEI</th>
+        <th width="7%"  style="width: 7%;">NÍVEL<br>ATUAL</th>
+        <th width="7%"  style="width: 7%;">NÍVEL<br>PREVISTO</th>
+        <th width="10%" style="width: 10%;">PONTUAÇÃO<br>TOTAL</th>
+        <th width="10%" style="width: 10%;">PONTUAÇÃO<br>EXCEDENTE</th>
+    </tr>
+</thead>"""
+
+PORTARIA_INICIO = f"""<body contenteditable="true" class="cke_editable cke_editable_themed cke_contents_ltr" spellcheck="true" style="height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;">
+    {_ESTILO_PORTARIA}
+    <p class="Texto_Citação" style="text-align: right;">Dispõe sobre a concessão de evolução funcional por nível aos servidores que especifica, no âmbito do programa Promove.</p>
+    <p><br>&nbsp;</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15" style="font-family: Calibri; font-size: 12pt;">{_ARTIGO_SECRETARIA} <strong>{_TITULO_SECRETARIA}</strong>, no uso de suas atribuições legais e nos termos do art. 53 do Decreto nº 10.802, de 22 de outubro de 2025, resolve:</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15" style="font-family: Calibri; font-size: 12pt;">Art. 1º Conceder evolução funcional por nível aos servidores relacionados no Anexo Único desta Portaria, mediante verificação, pela Comissão Setorial de Evolução Funcional desta pasta, do cumprimento dos requisitos estabelecidos no Decreto nº 10.802, de 22 de outubro de 2025, conforme Consolidação Mensal @mes_ano_consolidacao@, em @dt_consolidacao@.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15" style="font-family: Calibri; font-size: 12pt;">Art. 2º Esta Portaria entra em vigor na data de sua publicação e produz efeitos funcionais e financeiros a partir do primeiro dia do mês subsequente.</p>
+    <p>&nbsp;</p>
+    <p>&nbsp;</p>
+    <p>&nbsp;</p>
+    <p class="Tabela_Texto_Centralizado" style="text-align: center;">{SECRETARIA_DA_EDUCACAO}</p>
+    <p class="Tabela_Texto_Centralizado" style="text-align: center;">{_CARGO_SECRETARIA}</p>
+    <p style="text-align: center;">&nbsp;</p>
+    <p style="text-align: center;">&nbsp;</p>
+    <p class="Tabela_Texto_Centralizado" style="text-align: center;"><strong>ANEXO ÚNICO</strong></p>
+    <br>
+    <table class="tabela-anexo" border="1" width="100%" style="border: 1px solid black; width: 100%; table-layout: fixed; border-collapse: collapse;">
+        {_THEAD_PORTARIA}
+        <tbody>"""
+
+PORTARIA_LINHA_TABELA = """
+            <tr>
+                <td width="7%"  style="width: 7%;  text-align: center; border: 1px solid black;">@nro_ordem@</td>
+                <td width="27%" style="width: 27%; text-align: left;   border: 1px solid black; padding-left: 4px;">@nome_servidor@</td>
+                <td width="11%" style="width: 11%; text-align: center; border: 1px solid black;">@cpf_servidor@</td>
+                <td width="7%"  style="width: 7%;  text-align: center; border: 1px solid black;">@vinculo_servidor@</td>
+                <td width="14%" style="width: 14%; text-align: center; border: 1px solid black;">@nro_processo@</td>
+                <td width="7%"  style="width: 7%;  text-align: center; border: 1px solid black;">@nivel_atual@</td>
+                <td width="7%"  style="width: 7%;  text-align: center; border: 1px solid black;">@nivel_previsto@</td>
+                <td width="10%" style="width: 10%; text-align: center; border: 1px solid black;">@pontuacao_total@</td>
+                <td width="10%" style="width: 10%; text-align: center; border: 1px solid black;">@pontuacao_excedente@</td>
+            </tr>"""
+
+PORTARIA_FIM = """
+        </tbody>
+    </table>
+    <br>
+</body>"""
