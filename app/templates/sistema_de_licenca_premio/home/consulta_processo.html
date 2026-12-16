@@ -487,6 +487,8 @@
      data-url-associar="{{ url_associar }}"
      data-url-preencher="{{ url_preencher_vazios }}"
      data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
+     data-url-reconciliar="{{ url_reconciliar }}"
+     data-pode-reabrir="{{ '1' if pode_reabrir_ciclo else '0' }}"
      hidden></div>
 
 <div class="lp-processo-outer">
@@ -570,6 +572,8 @@
                                 <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-start" scope="col">Observação</th>
                                 <th class="text-start" scope="col">Atribuição</th>
+                                <th class="text-start" scope="col">Ciclo</th>
+                                <th class="text-center" scope="col">Início do gozo</th>
                                 <th class="text-start" scope="col">Ações</th>
                             </tr>
                         </thead>
@@ -577,7 +581,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(11) %}
+                                {% for j in range(13) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -633,6 +637,8 @@
         <td class="text-center lp-cell-vinculo small"></td>
         <td class="text-start lp-cell-observacao small"></td>
         <td class="text-start lp-cell-atribuir"></td>
+        <td class="text-start lp-cell-ciclo small"></td>
+        <td class="text-center lp-cell-gozo"></td>
         <td class="text-start">
             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" onclick="detalhes_requerimento(event)">Detalhes</button>
         </td>
@@ -914,6 +920,33 @@
     </div>
 
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
+<div class="modal fade" id="lp-reabrir-modal" tabindex="-1" data-bs-backdrop="static" aria-labelledby="lp-reabrir-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-reabrir-titulo">Reabrir ciclo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2" id="lp-reabrir-processo"></p>
+                <label class="form-label small" for="lp-reabrir-motivo">Motivo</label>
+                <select class="form-select form-select-sm mb-2" id="lp-reabrir-motivo">
+                    <option value="">Motivo</option>
+                    <option value="retificacao">Retificação</option>
+                    <option value="prorrogacao">Prorrogação</option>
+                </select>
+                <label class="form-label small" for="lp-reabrir-analista">Analista</label>
+                <select class="form-select form-select-sm" id="lp-reabrir-analista"></select>
+                <div class="small text-danger mt-2 d-none" id="lp-reabrir-erro"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="lp-reabrir-confirmar">Reabrir</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% include 'utils/_scripts_datas.html' %}
 {% set url_busca_servidor = url_for('sistema_de_licenca_premio.buscar_servidor_por_termo') %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
@@ -941,6 +974,12 @@
         var urlMarcarNaoLp = boot ?
             (boot.getAttribute('data-url-marcar-nao-lp') || '') :
             '';
+        var urlReconciliar = boot ?
+            (boot.getAttribute('data-url-reconciliar') || '') :
+            '';
+        var podeReabrirCiclo = boot ?
+            boot.getAttribute('data-pode-reabrir') === '1' :
+            false;
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
         var btnNext = document.getElementById('lp-processo-btn-proximo');
@@ -963,7 +1002,8 @@
         var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 11;
+        var NUM_COLS_TABELA = 13;
+        var usuariosAtribuicao = [];
         var listaSeq = 0;
         var processoEmEdicao = '';
         var processoLpEmEdicao = '';
@@ -2227,10 +2267,10 @@
                 var tds = tr.querySelectorAll('td');
 
                 // Status id
-                tds[12].textContent = parseInt(r.status_id);
+                tds[14].textContent = parseInt(r.status_id);
 
                 // Id
-                tds[11].textContent = parseInt(r.processo_lp_id);
+                tds[13].textContent = parseInt(r.processo_lp_id);
 
                 // Data Autuação
                 tds[0].textContent = formatarDataIsoParaBr(r.data_autuacao != null ? String(r.data_autuacao) : '');
@@ -2316,10 +2356,26 @@
                     tdAtrib.appendChild(spanAtrib);
                 }
 
+                tds[10].textContent = r.rotulo_ciclo ? String(r.rotulo_ciclo) : '';
+                tds[11].textContent = formatarDataIsoParaBr(
+                    r.data_inicial_gozo != null ? String(r.data_inicial_gozo) : ''
+                );
+
+                var tdAcoes = tds[12];
                 if (parseInt(r.status_id) === 11) {
-                    const btn_detalhes = tds[10].children[0]
+                    const btn_detalhes = tdAcoes.children[0]
                     btn_detalhes.hidden = true;
                     btn_detalhes.disabled = true;
+                }
+                if (podeReabrirCiclo && r.pode_reabrir) {
+                    var btnReabrir = document.createElement('button');
+                    btnReabrir.type = 'button';
+                    btnReabrir.className = 'btn btn-sm btn-outline-primary ms-1';
+                    btnReabrir.textContent = 'Reabrir';
+                    btnReabrir.addEventListener('click', function() {
+                        abrirReabrirCiclo(r);
+                    });
+                    tdAcoes.appendChild(btnReabrir);
                 }
 
                 tbody.appendChild(tr);
@@ -2376,6 +2432,7 @@
             }
 
             limparErro();
+            usuariosAtribuicao = data.usuarios_atribuicao || [];
 
             preencherSelectStatus(data.status_opcoes);
             preencherSelectFiltroAtribuicao(data.atribuicao_opcoes);
@@ -2603,6 +2660,91 @@
             btnLimparFiltros.addEventListener('click', limparFiltros);
         }
 
+        var reabrirAtual = null;
+
+        function mostrarErroReabrir(texto) {
+            var erro = document.getElementById('lp-reabrir-erro');
+            if (!erro) return;
+            erro.textContent = texto || '';
+            erro.classList.toggle('d-none', !texto);
+        }
+
+        function abrirReabrirCiclo(row) {
+            reabrirAtual = row || {};
+            var motivo = document.getElementById('lp-reabrir-motivo');
+            var analista = document.getElementById('lp-reabrir-analista');
+            var processo = document.getElementById('lp-reabrir-processo');
+            var modalEl = document.getElementById('lp-reabrir-modal');
+            if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+            mostrarErroReabrir('');
+            if (motivo) motivo.value = '';
+            if (processo) processo.textContent = reabrirAtual.processo ? String(reabrirAtual.processo) : '';
+            if (analista) {
+                analista.replaceChildren();
+                var vazio = document.createElement('option');
+                vazio.value = '';
+                vazio.textContent = 'Analista';
+                analista.appendChild(vazio);
+                (usuariosAtribuicao || []).forEach(function(pessoa) {
+                    if (!pessoa || !pessoa.elegivel_para_atribuicao || !pessoa.usuario_id) return;
+                    var opcao = document.createElement('option');
+                    opcao.value = String(pessoa.usuario_id);
+                    opcao.textContent = pessoa.nome || '';
+                    if (reabrirAtual.analista_id != null && String(pessoa.usuario_id) === String(reabrirAtual.analista_id)) {
+                        opcao.selected = true;
+                    }
+                    analista.appendChild(opcao);
+                });
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        var btnConfirmarReabrir = document.getElementById('lp-reabrir-confirmar');
+        if (btnConfirmarReabrir) {
+            btnConfirmarReabrir.addEventListener('click', function() {
+                if (!reabrirAtual || !urlReconciliar) return;
+                var motivo = document.getElementById('lp-reabrir-motivo');
+                var analista = document.getElementById('lp-reabrir-analista');
+                if (!motivo || !motivo.value) {
+                    mostrarErroReabrir('Informe retificação ou prorrogação.');
+                    return;
+                }
+                if (!analista || !analista.value) {
+                    mostrarErroReabrir('Escolha o analista.');
+                    return;
+                }
+                btnConfirmarReabrir.disabled = true;
+                fetch(urlReconciliar, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        acao: 'reabrir',
+                        processo_lp_id: reabrirAtual.processo_lp_id,
+                        motivo: motivo.value,
+                        analista_id: Number(analista.value)
+                    })
+                }).then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    }).catch(function() {
+                        return { ok: false, data: {} };
+                    });
+                }).then(function(result) {
+                    var data = result.data || {};
+                    if (result.ok && data.status === 'success') {
+                        window.location.reload();
+                        return;
+                    }
+                    mostrarErroReabrir(data.message || 'Não foi possível reabrir.');
+                    btnConfirmarReabrir.disabled = false;
+                }).catch(function() {
+                    mostrarErroReabrir('Não foi possível reabrir.');
+                    btnConfirmarReabrir.disabled = false;
+                });
+            });
+        }
+
         recarregarDoServidor();
 
     })();
@@ -2611,7 +2753,7 @@
         const clicked_row = event.target.parentElement.parentElement;
         const nro_processo_servidor = clicked_row.children[2].textContent;
         const vinculo_servidor = clicked_row.children[7].textContent;
-        const id_requerimento_processo = clicked_row.children[11].textContent;
+        const id_requerimento_processo = clicked_row.children[13].textContent;
 
         const params = new URLSearchParams({vinculo_servidor: vinculo_servidor, nro_processo_servidor: nro_processo_servidor})
         const response = await fetch(`/sistema_de_licenca_premio/read_analise_sgdp_detalhes?${params}`, {

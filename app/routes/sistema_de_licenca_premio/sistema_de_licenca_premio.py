@@ -82,6 +82,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     recomendar_template_despacho_lp_bff_service,
     associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
+    aplicar_reconciliacao_lp_bff_service,
     popular_processos_sei_lp_bff_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
@@ -386,6 +387,7 @@ def atribuir_processo():
         "sistema_de_licenca_premio/home/atribuir_processo.html",
         url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
         url_sync=url_for("sistema_de_licenca_premio.sync_processos_sei"),
+        url_reconciliar=url_for("sistema_de_licenca_premio.aplicar_reconciliacao"),
         url_atribuir=url_for("sistema_de_licenca_premio.atribuir_processo_atribuir"),
         url_marcar_nao_lp=url_for("sistema_de_licenca_premio.atribuir_processo_marcar_nao_lp"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
@@ -470,6 +472,8 @@ def consulta_processo():
         url_marcar_nao_lp=url_for(
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
+        url_reconciliar=url_for("sistema_de_licenca_premio.aplicar_reconciliacao"),
+        pode_reabrir_ciclo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
         voltar_href=url_for("home_page.home"),
         detalhes_requerimento=detalhes_requerimento
     )
@@ -2086,7 +2090,37 @@ def sync_processos_sei():
 
     mensagem = _mensagem_fim_sync(payload, resultado, lista_vazia)
     flash(mensagem, "success")
+    reconciliacao = resultado.get("reconciliacao") or {}
+    tem_relatorio = any(
+        reconciliacao.get(chave)
+        for chave in ("criados", "reabrir", "fechar")
+    )
+    if etapa == "concluir" and tem_relatorio:
+        return jsonify({**resultado, "message": mensagem}), 200
     return jsonify({**resultado, "message": mensagem, "reload": True}), 200
+
+
+@sistema_de_licenca_premio_blueprint.route("/aplicar_reconciliacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def aplicar_reconciliacao():
+    """Proxy de uma resposta do relatório do sync ou do Reabrir da Consulta."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return jsonify({
+            "status": "error",
+            "message": "O usuário não possui permissão para reabrir ou fechar o ciclo.",
+        }), 403
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = aplicar_reconciliacao_lp_bff_service(payload)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+    if resultado.get("status") != "success":
+        status_code = resultado.get("http_status") or 400
+        if status_code < 400:
+            status_code = 400
+        return jsonify(resultado), status_code
+    return jsonify(resultado), 200
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])

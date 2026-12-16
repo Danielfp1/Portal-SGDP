@@ -22,6 +22,8 @@ A busca pelo processo e os filtros de atribuído, coordenação, status e cargo 
 
 **Retornar p/ Análise** grava o status 5 (Ficha de análise). O campo do formulário manda `status_requerimento = 5`. Quem está no 5 segue saindo pelo Enviar ao SEI aceito, que leva ao 6.
 
+`motivo_ajuste` é o texto desse retorno, na mesma linha: 500 caracteres, nulo. O botão grava só o status, então a coluna permanece nula. Um retorno que passe a gravar o texto substitui o anterior. A tela não mostra a coluna.
+
 ## Fora desta tela
 
 Consultar o SEI para validar o despacho concessório. Tamanho de página das outras listagens. Parecer da Análise Final, concessório e indeferimento.
