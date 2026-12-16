@@ -26,7 +26,7 @@ A tela **Consulta de Processo** lista cada linha ativa de `SGDP_SISTEMA_LP_PROCE
 | Nível-alvo | 2, 3, 5, 6, 8, 9, 10 + 11 (`LP_LIBERADO_PARA_UNIDADES = True`) |
 | Quem acessa hoje | Todos menos GEFOP (7) |
 
-Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_processo_lp()`. A listagem e o histórico na API aceitam Desenvolvedor (11) sempre e, com a flag, Atribuidor (3) e Analista Final (9).
+Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_processo_lp()`. A listagem e o histórico na API usam o mesmo conjunto: 2, 3, 5, 6, 8, 9, 10 e Desenvolvedor (11). GEFOP (7) continua de fora.
 
 ## Fonte da listagem
 
@@ -83,6 +83,12 @@ O modal abre com o que a linha já tem e deixa trocar, mesmo preenchido:
 O número do processo, no topo do modal, abre o SEI (`get_link_processo` + `window.open`), o mesmo clique da coluna Processo.
 
 **Não é LP**, no rodapé, abre um Alerta por cima do Editar, no visual do flash. A frase é a mesma: o processo sai da Consulta e de Atribuir Processo, e o Atualizar do SEI deixa de consultar o número. Cancelar, o X ou Fechar voltam ao formulário sem chamar a API. Confirmar fecha o Alerta e chama `POST /sistema_de_licenca_premio/consulta_processo/marcar_nao_lp` com `{ "processo": "<número>", "processo_lp_id": <id> }`. Só essa linha passa a `status_id = 0`, `invalidado = true` e `motivo_invalidacao = Não é LP`. O histórico usa `acao = marcar_nao_lp`. Sucesso usa `flash` e recarrega a página. Falha sem campo para corrigir abre o Erro por cima do formulário. O select de status do modal continua sem o id 0 e sem o 13, e continua oferecendo 11 e 12. Linha já em 13 não se altera por aqui, e **Não é LP** não a invalida.
+
+## Ciclo e reabrir
+
+A coluna **Ciclo** mostra Retificação ou Prorrogação quando `motivo_reabertura` está preenchido. Linha antiga fica vazia. **Início do gozo** mostra `data_inicial_gozo` daquela linha. As duas linhas ativas continuam na lista. `motivo_ajuste` não aparece nesta tela.
+
+O botão **Reabrir** aparece na linha de status 11 ou 12, com vínculo, quando aquele par não tem ciclo fora de 11, 12 e 13. Status 13 não tem botão. Uma linha 11 do mesmo vínculo ainda pode reabrir. Sem `vinculo_id`, não há botão. Só Atribuidor (3) e Desenvolvedor (11) veem o botão. Os outros papéis da Consulta veem as linhas. O diálogo pede o motivo e o analista; o analista da linha já vem selecionado quando é elegível. O POST é o mesmo `aplicar_reconciliacao` com `acao = reabrir`. Outro perfil responde sem permissão. A linha nova fica no status 5 e aparece na fila do analista; a finalizada (11 ou 12) continua fora dessa fila.
 
 ## Histórico
 
