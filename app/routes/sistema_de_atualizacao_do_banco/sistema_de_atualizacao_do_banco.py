@@ -67,6 +67,7 @@ from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_escola_quan
 from app.services.sistema_de_atualizacao_do_banco.updates.escola_estrutura import atualizar_escola_estrutura
 from app.services.sistema_de_atualizacao_do_banco.updates.escola_quantitativo import atualizar_escola_quantitativo
 from app.services.sistema_de_atualizacao_do_banco.updates.turma import atualizar_turma
+from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_faltas_e_atrasos import buscar_faltas_e_atrasos
 
 ################################################################################################################################################################################################
 # Blueprint
