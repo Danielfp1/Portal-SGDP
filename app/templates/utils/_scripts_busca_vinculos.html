@@ -28,6 +28,8 @@
       let servidorSelecionado = {};
       let vinculosDoServidor = [];
       let modoBusca = null;
+      let indiceVinculoPermitido = 0;
+      const filtrarCargoLicencaPremio = {{ 'true' if filtrar_cargo_licenca_premio else 'false' }};
 
       if (!form || !inputCpf || !selectVinculo || !blocoVinculo || !btnLimpar || !btnRelatorio) {
           return;
@@ -59,13 +61,39 @@
           return 'Nenhum vínculo inativo encontrado.';
       }
 
+      function cargoForaDaLicencaPremio(vinculo) {
+          return filtrarCargoLicencaPremio && vinculo && vinculo.cargo_faz_parte_da_licenca === false;
+      }
+
+      function opcaoCargoForaDaLicenca(opt) {
+          return !!(opt && opt.getAttribute('data-cargo-fora-licenca') === '1');
+      }
+
       function textoOpcaoVinculo(vinculo, dataInicio, cargoDesc, numeroVinculo) {
+          let texto;
           if (checkboxAtivos && !checkboxAtivos.checked) {
               const exclusao = formatarDataIsoParaBr(vinculo.data_exclusao);
               const fim = exclusao === '-' ? '' : exclusao;
-              return `${dataInicio} a ${fim} - ${cargoDesc} - [${numeroVinculo}]`;
+              texto = `${dataInicio} a ${fim} - ${cargoDesc} - [${numeroVinculo}]`;
+          } else {
+              texto = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
           }
-          return `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
+          if (cargoForaDaLicencaPremio(vinculo)) {
+              texto += ' (Cargo não faz parte da licença)';
+          }
+          return texto;
+      }
+
+      function manterVinculoPermitido() {
+          if (!filtrarCargoLicencaPremio) return;
+          const opt = selectVinculo.options[selectVinculo.selectedIndex];
+          if (!opcaoCargoForaDaLicenca(opt)) {
+              indiceVinculoPermitido = selectVinculo.selectedIndex;
+              return;
+          }
+          if (selectVinculo.selectedIndex !== indiceVinculoPermitido) {
+              selectVinculo.selectedIndex = indiceVinculoPermitido;
+          }
       }
 
       function buscarDeNovoSeCpfCompleto() {
@@ -325,6 +353,7 @@
               return;
           }
 
+          let indicePrimeiroPermitido = -1;
           vinculos.forEach(function(v, index) {
               const opt = document.createElement('option');
               const dtIniV = parseDataIsoLocal(v.data_inicio);
@@ -334,18 +363,34 @@
               const cargoDesc = v.nome_cargo;
               const numeroVinculo = v.vinculo_num;
               const vinculoId = v.vinculo_id;
+              const fora = cargoForaDaLicencaPremio(v);
 
               opt.textContent = textoOpcaoVinculo(v, dataInicio, cargoDesc, numeroVinculo);
               opt.value = numeroVinculo;
               opt.setAttribute('data-data-inicio', dataInicio || '');
               opt.setAttribute('data-vinculo-id', vinculoId || '');
-
-              if (index === 0) {
-                  opt.selected = true;
+              if (fora) {
+                  opt.setAttribute('data-cargo-fora-licenca', '1');
+                  opt.style.color = '#dc3545';
+              } else if (indicePrimeiroPermitido < 0) {
+                  indicePrimeiroPermitido = index;
               }
 
               selectVinculo.appendChild(opt);
           });
+
+          if (filtrarCargoLicencaPremio && indicePrimeiroPermitido < 0) {
+              const placeholder = document.createElement('option');
+              placeholder.value = '';
+              placeholder.textContent = 'Selecione o vínculo';
+              placeholder.setAttribute('data-placeholder-troca', '1');
+              selectVinculo.insertBefore(placeholder, selectVinculo.firstChild);
+              selectVinculo.selectedIndex = 0;
+              indiceVinculoPermitido = 0;
+          } else if (indicePrimeiroPermitido >= 0) {
+              selectVinculo.selectedIndex = indicePrimeiroPermitido;
+              indiceVinculoPermitido = indicePrimeiroPermitido;
+          }
 
           blocoVinculo.style.display = 'block';
           preencherDatasPorVinculoSelecionado();
@@ -463,6 +508,7 @@
       }
 
       selectVinculo.addEventListener('change', function() {
+          manterVinculoPermitido();
           preencherDatasPorVinculoSelecionado();
           atualizarDetalhesDoVinculoSelecionado();
       });
@@ -532,6 +578,7 @@
           opt.value = '';
           opt.textContent = 'Digite o CPF ou nome e clique em Procurar';
           selectVinculo.appendChild(opt);
+          indiceVinculoPermitido = 0;
           blocoVinculo.style.display = 'none';
           selectVinculo.dispatchEvent(new Event('change', { bubbles: true }));
       });

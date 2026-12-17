@@ -949,6 +949,7 @@
 
 {% include 'utils/_scripts_datas.html' %}
 {% set url_busca_servidor = url_for('sistema_de_licenca_premio.buscar_servidor_por_termo') %}
+{% set filtrar_cargo_licenca_premio = true %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
 <script>
@@ -2052,7 +2053,7 @@
             var select = document.getElementById('select-vinculo');
             var opt = select ? select.options[select.selectedIndex] : null;
             var vinculoId = opt ? String(opt.getAttribute('data-vinculo-id') || '').trim() : '';
-            if (!vinculoId) {
+            if (!vinculoId || (opt && opt.getAttribute('data-cargo-fora-licenca') === '1')) {
                 mostrarAvisoBusca('Selecione um vínculo.');
                 return;
             }
