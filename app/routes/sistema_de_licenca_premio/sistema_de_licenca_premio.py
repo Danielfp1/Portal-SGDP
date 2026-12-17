@@ -43,13 +43,13 @@ from app.services.sistema_de_licenca_premio.utils import (
 from ...forms.configs import SECRETARIA_DA_EDUCACAO, GERENTE_GEVAN, SUPERINTENDENTE_SGDP, SECRETARIA
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
     ID_PERDA_OBJETO,
-    MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE,
+    IDS_RECUSADOS_DESPACHO,
+    MENSAGEM_MODELO_DESPACHO_INDISPONIVEL,
     MontagemDespachoSuplicError,
     conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
     montar_preview_despacho_concessorio,
     resolver_template_preview_despacho,
-    teor_despacho_perda_objeto_cadastrado,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
@@ -1464,14 +1464,20 @@ def preview_despacho():
         }), 400
 
     template_pedido = str(dados.get("template_id") or "").strip()
-    if template_pedido == ID_PERDA_OBJETO and not teor_despacho_perda_objeto_cadastrado():
+    if template_pedido in IDS_RECUSADOS_DESPACHO:
         return jsonify({
             "status": "error",
-            "message": MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE,
+            "message": MENSAGEM_MODELO_DESPACHO_INDISPONIVEL,
         }), 400
 
     try:
-        template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
+        (
+            template_id,
+            inicio_gozo,
+            usar_gozo_do_processo,
+            meses_modal,
+            priorizar_modal,
+        ) = resolver_template_preview_despacho(dados)
         nome_analista = (session.get("servidor") or {}).get("nome")
         conteudo_secoes = montar_conteudo_secoes_despacho_suplic(
             vinculo_id,
@@ -1487,6 +1493,8 @@ def preview_despacho():
             processo=processo,
             inicio_gozo=inicio_gozo,
             usar_gozo_do_processo=usar_gozo_do_processo,
+            meses_modal=meses_modal,
+            priorizar_modal=priorizar_modal,
         )
         return jsonify({
             "status": "success",
@@ -1521,10 +1529,10 @@ def salvar_dados_despacho():
         }), 400
 
     template_pedido = str(dados.get("template_id") or "").strip()
-    if template_pedido == ID_PERDA_OBJETO and not teor_despacho_perda_objeto_cadastrado():
+    if template_pedido in IDS_RECUSADOS_DESPACHO:
         return jsonify({
             "status": "error",
-            "message": MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE,
+            "message": MENSAGEM_MODELO_DESPACHO_INDISPONIVEL,
         }), 400
 
     evento_requerimento = (dados.get("evento_requerimento") or "").strip()
@@ -1537,7 +1545,13 @@ def salvar_dados_despacho():
     evento_ficha = str(dados.get("evento_ficha") or "").strip() or None
 
     try:
-        template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
+        (
+            template_id,
+            inicio_gozo,
+            usar_gozo_do_processo,
+            meses_modal,
+            priorizar_modal,
+        ) = resolver_template_preview_despacho(dados)
         dados["template_id"] = template_id
         secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
         if template_id == ID_PERDA_OBJETO and secoes_editadas is None:
@@ -1563,6 +1577,8 @@ def salvar_dados_despacho():
                 processo=str(dados.get("processo") or "").strip() or None,
                 inicio_gozo=inicio_gozo,
                 usar_gozo_do_processo=usar_gozo_do_processo,
+                meses_modal=meses_modal,
+                priorizar_modal=priorizar_modal,
             )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
@@ -2568,7 +2584,7 @@ def incluir_afastamento_lp_manual():
 
 
 def _mensagem_meses_concedidos_ficha(valor) -> str:
-    """Vazio é permitido. Número presente precisa ser inteiro maior que zero."""
+    """Vazio e zero são permitidos. Negativo, decimal e texto recusam."""
     if valor in (None, ""):
         return ""
     if isinstance(valor, bool) or isinstance(valor, float):
@@ -2578,30 +2594,36 @@ def _mensagem_meses_concedidos_ficha(valor) -> str:
         return ""
     if not texto.isdigit():
         return "Meses concedidos inválidos."
-    if int(texto) <= 0:
-        return "Meses concedidos deve ser um número maior que zero."
+    return ""
+
+
+def _mensagem_data_e_tipo_ficha(payload: dict) -> str:
+    """Com processo, data e tipo são obrigatórios. Sem processo, só valor inválido recusa."""
+    tem_processo = bool(str(payload.get("processo") or payload.get("numero_processo") or "").strip())
+    data = str(payload.get("data_inicial_licenca") or "").strip()
+    tipo = str(payload.get("tipo") or "").strip().lower()
+    if tem_processo and not data and not tipo:
+        return "Informe a data inicial do gozo e o tipo (Administrativo ou Judicial)."
+    if tem_processo and not data:
+        return "Informe a data inicial do gozo."
+    if tem_processo and not tipo:
+        return "Informe o tipo (Administrativo ou Judicial)."
+    if tipo and tipo not in ("administrativo", "judicial"):
+        return "Tipo deve ser administrativo ou judicial."
+    if not data:
+        return ""
+    try:
+        date.fromisoformat(data[:10])
+    except ValueError:
+        return "Data inválida."
     return ""
 
 
 def _recusar_campos_obrigatorios_ficha(payload: dict):
-    """Recusa emitir ou enviar sem data inicial do gozo ou sem tipo, antes do PDF."""
-    data = str(payload.get("data_inicial_licenca") or "").strip()
-    tipo = str(payload.get("tipo") or "").strip().lower()
-    if not data and not tipo:
-        mensagem = "Informe a data inicial do gozo e o tipo (Administrativo ou Judicial)."
-    elif not data:
-        mensagem = "Informe a data inicial do gozo."
-    elif not tipo:
-        mensagem = "Informe o tipo (Administrativo ou Judicial)."
-    elif tipo not in ("administrativo", "judicial"):
-        mensagem = "Tipo deve ser administrativo ou judicial."
-    else:
-        try:
-            date.fromisoformat(data[:10])
-        except ValueError:
-            mensagem = "Data inválida."
-        else:
-            mensagem = _mensagem_meses_concedidos_ficha(payload.get("qtd_meses_concedido"))
+    """Recusa emitir ou enviar quando data, tipo ou meses vêm inválidos."""
+    mensagem = _mensagem_data_e_tipo_ficha(payload)
+    if not mensagem:
+        mensagem = _mensagem_meses_concedidos_ficha(payload.get("qtd_meses_concedido"))
     if not mensagem:
         return None
     return jsonify({"status": "error", "message": mensagem}), 400
@@ -3016,11 +3038,16 @@ def read_analise_sgdp_detalhes():
         request_data = request.args
         nro_processo_servidor = request_data.get("nro_processo_servidor")
         vinculo_servidor = request_data.get("vinculo_servidor")
+        processo_lp_id = request_data.get("processo_lp_id")
 
-        if not nro_processo_servidor or not vinculo_servidor:
+        if not processo_lp_id and (not nro_processo_servidor or not vinculo_servidor):
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = read_analise_sgdp_detalhes_service(nro_processo_servidor=nro_processo_servidor, vinculo_servidor=vinculo_servidor)
+        response = read_analise_sgdp_detalhes_service(
+            nro_processo_servidor=nro_processo_servidor,
+            vinculo_servidor=vinculo_servidor,
+            processo_lp_id=processo_lp_id,
+        )
 
         if response.get("status") == "success":
             return response, 200

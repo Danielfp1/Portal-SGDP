@@ -2928,13 +2928,22 @@
 
     })();
 
+    function textoDetalhe(valor) {
+        return valor == null ? '' : String(valor);
+    }
+
     async function detalhes_requerimento(event) {
         const clicked_row = event.target.parentElement.parentElement;
-        const nro_processo_servidor = clicked_row.children[2].textContent;
-        const vinculo_servidor = clicked_row.children[7].textContent;
+        const btn = event.currentTarget || event.target;
+        const nro_processo_servidor = (btn.dataset.processo || clicked_row.children[2].textContent || '').trim();
+        const vinculo_servidor = (clicked_row.children[7].textContent || '').trim();
+        const processo_lp_id = (btn.dataset.processoLpId || '').trim();
         const id_requerimento_processo = clicked_row.children[11].textContent;
 
-        const params = new URLSearchParams({vinculo_servidor: vinculo_servidor, nro_processo_servidor: nro_processo_servidor})
+        const params = new URLSearchParams();
+        if (processo_lp_id) params.set('processo_lp_id', processo_lp_id);
+        if (nro_processo_servidor) params.set('nro_processo_servidor', nro_processo_servidor);
+        if (vinculo_servidor) params.set('vinculo_servidor', vinculo_servidor);
         const response = await fetch(`/sistema_de_licenca_premio/read_analise_sgdp_detalhes?${params}`, {
             method: 'GET',
             headers: {'Accept': 'application/json'}
@@ -2950,31 +2959,30 @@
 
             document.getElementById("id_requerimento").value = id_requerimento_processo;
             document.getElementById("nro_processo_requerimento").value = requerimento_data.nro_processo;
-            document.getElementById("cpf_servidor").value = requerimento_data.cpf_servidor;
-            document.getElementById("nome_servidor").value = requerimento_data.nome_servidor;
+            document.getElementById("cpf_servidor").value = textoDetalhe(requerimento_data.cpf_servidor);
+            document.getElementById("nome_servidor").value = textoDetalhe(requerimento_data.nome_servidor);
             var campoObservacao = document.getElementById("lp-detalhe-observacao");
             if (campoObservacao) {
                 campoObservacao.value = (event.currentTarget || event.target).dataset.observacao || '';
             }
-            document.getElementById("cargo_servidor").value = requerimento_data.cargo_servidor;
-            document.getElementById("dt_inicio_gozo").value = requerimento_data.dt_inicio_gozo;
-            document.getElementById("qt_meses_gozo").value = requerimento_data.meses_concedidos;
-            document.getElementById("funcao_servidor").value = requerimento_data.funcao_servidor;
+            document.getElementById("cargo_servidor").value = textoDetalhe(requerimento_data.cargo_servidor);
+            document.getElementById("dt_inicio_gozo").value = textoDetalhe(requerimento_data.dt_inicio_gozo);
+            document.getElementById("qt_meses_gozo").value = textoDetalhe(requerimento_data.meses_concedidos);
+            document.getElementById("funcao_servidor").value = textoDetalhe(requerimento_data.funcao_servidor);
             document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
             document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
-            document.getElementById("vinculo_servidor").value = requerimento_data.vinculo_servidor;
-            document.getElementById("status_requerimento").value = requerimento_data.id_status_requerimento;
-            document.getElementById("analista_id").value = requerimento_data.analista_id_requerimento;
-            document.getElementById("evento_ficha_analise").value = requerimento_data.eventos_json.evento_ficha_analise;
-            document.getElementById("evento_requerimento_lp").value = requerimento_data.eventos_json.evento_requerimento;
-            document.getElementById("evento_despacho_suplic").value = requerimento_data.eventos_json.evento_despacho_suplic;
-            document.getElementById("evento_despacho_corset").value = requerimento_data.eventos_json.evento_certidao_corset;
-            document.getElementById("evento_despacho_gemos").value = requerimento_data.eventos_json.evento_despacho_gemos;
-            document.getElementById("evento_despacho_modulacao").value = requerimento_data.eventos_json.evento_anexo_gemos;
-            document.getElementById("evento_despacho_indeferido").value = requerimento_data.eventos_json.evento_despacho_indeferido;
-            document.getElementById("evento_despacho_concessorio").value = requerimento_data.eventos_json.evento_despacho_concessorio;
-
-            const btn = event.currentTarget || event.target;
+            document.getElementById("vinculo_servidor").value = textoDetalhe(requerimento_data.vinculo_servidor);
+            document.getElementById("status_requerimento").value = textoDetalhe(requerimento_data.id_status_requerimento);
+            document.getElementById("analista_id").value = textoDetalhe(requerimento_data.analista_id_requerimento);
+            var eventos = requerimento_data.eventos_json || {};
+            document.getElementById("evento_ficha_analise").value = textoDetalhe(eventos.evento_ficha_analise);
+            document.getElementById("evento_requerimento_lp").value = textoDetalhe(eventos.evento_requerimento);
+            document.getElementById("evento_despacho_suplic").value = textoDetalhe(eventos.evento_despacho_suplic);
+            document.getElementById("evento_despacho_corset").value = textoDetalhe(eventos.evento_certidao_corset);
+            document.getElementById("evento_despacho_gemos").value = textoDetalhe(eventos.evento_despacho_gemos);
+            document.getElementById("evento_despacho_modulacao").value = textoDetalhe(eventos.evento_anexo_gemos);
+            document.getElementById("evento_despacho_indeferido").value = textoDetalhe(eventos.evento_despacho_indeferido);
+            document.getElementById("evento_despacho_concessorio").value = textoDetalhe(eventos.evento_despacho_concessorio);
             document.dispatchEvent(new CustomEvent('lp-detalhe-aberto', {
                 detail: {
                     processo_lp_id: btn.dataset.processoLpId || '',
