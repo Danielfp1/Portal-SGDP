@@ -1,0 +1,562 @@
+<script>
+
+    // Resposta da última busca (meses, servidores, grupos e totais)
+    let planilhaGlobal = null;
+
+    // CPFs marcados na lista de servidores
+    let cpfsSelecionados = new Set();
+
+
+    // ============================================================
+    // DOM READY
+    // ============================================================
+
+    document.addEventListener("DOMContentLoaded", () => {
+
+        document
+            .getElementById("btnPesquisar")
+            .addEventListener("click", pesquisar);
+
+        document
+            .getElementById("btnLimpar")
+            .addEventListener("click", limparFiltros);
+
+        document
+            .getElementById("btnExportar")
+            .addEventListener("click", exportarExcel);
+
+        // Trocar o mês ou o tipo de cessão já refaz a pesquisa
+        document
+            .getElementById("selectMes")
+            .addEventListener("change", pesquisar);
+
+        document
+            .getElementById("selectTipoCessao")
+            .addEventListener("change", pesquisar);
+
+        // Enter no ano também busca
+        document
+            .getElementById("selectAno")
+            .addEventListener("keypress", e => {
+
+                if (e.key === "Enter")
+                    pesquisar();
+
+            });
+
+        // Lista de servidores
+        document
+            .getElementById("chkTodosServidores")
+            .addEventListener("change", marcarTodosServidores);
+
+        document
+            .getElementById("listaServidores")
+            .addEventListener("change", alterarServidor);
+
+        document
+            .getElementById("txtFiltrarServidor")
+            .addEventListener("input", filtrarListaServidores);
+
+        // Abre sempre no ano atual
+        document.getElementById("selectAno").value = String(new Date().getFullYear());
+
+        pesquisar();
+
+    });
+
+
+    // ============================================================
+    // PESQUISAR
+    // ============================================================
+
+    async function pesquisar() {
+        try {
+
+            const campoAno = document.getElementById("selectAno");
+            const ano = campoAno.value.trim();
+            const mes = document.getElementById("selectMes").value;
+            const tipoCessao = document.getElementById("selectTipoCessao").value;
+
+            if (!/^\d{4}$/.test(ano)) {
+                alert("Informe um ano válido com 4 dígitos.");
+                campoAno.focus();
+                return;
+            }
+
+            const params = new URLSearchParams({
+                ano,
+                mes,
+                tipo_cessao: tipoCessao
+            });
+
+            const resposta = await fetch(
+                `/sistema_de_ressarcimentos/buscar_planilha_anual?${params}`
+            );
+
+            if (!resposta.ok) {
+                throw new Error(`Erro HTTP ${resposta.status}`);
+            }
+
+            const retorno = await resposta.json();
+
+            if (!retorno || retorno.sucesso === false) {
+                throw new Error(retorno?.erro || "Resposta inválida.");
+            }
+
+            // =========================================================================
+            // ANOS DISPONÍVEIS
+            // =========================================================================
+
+            const listaAnos = document.getElementById("listaAnos");
+
+            listaAnos.innerHTML = "";
+
+            (retorno.anos_disponiveis || []).forEach(anoDisponivel => {
+
+                const option = document.createElement("option");
+
+                option.value = anoDisponivel;
+
+                listaAnos.appendChild(option);
+            });
+
+            // =========================================================================
+            // NOVA BUSCA: começa com todos os servidores marcados
+            // =========================================================================
+
+            planilhaGlobal = retorno;
+
+            cpfsSelecionados = new Set(
+                (retorno.servidores || []).map(servidor => servidor.cpf)
+            );
+
+            montarListaServidores();
+            montarTabela();
+
+        } catch (erro) {
+
+            console.error("Erro ao buscar a planilha:", erro);
+
+            planilhaGlobal = null;
+            cpfsSelecionados = new Set();
+
+            montarListaServidores();
+            montarTabela();
+
+            alert(erro.message || "Não foi possível carregar a planilha.");
+        }
+    }
+
+
+    // ============================================================
+    // LISTA DE SERVIDORES
+    // ============================================================
+
+    function montarListaServidores() {
+
+        const lista = document.getElementById("listaServidores");
+        const servidores = planilhaGlobal?.servidores || [];
+
+        lista.innerHTML = "";
+
+        if (!servidores.length) {
+            lista.innerHTML = `<small class="d-block p-2 text-muted">Nenhum servidor no período.</small>`;
+        }
+
+        servidores.forEach(servidor => {
+
+            lista.insertAdjacentHTML("beforeend", `
+
+                <label class="sr-opcao-servidor" data-busca="${servidor.nome.toLowerCase()} ${servidor.cpf}">
+
+                    <input
+                        type="checkbox"
+                        class="form-check-input mt-0"
+                        value="${servidor.cpf}"
+                        ${cpfsSelecionados.has(servidor.cpf) ? "checked" : ""}
+                    >
+
+                    ${servidor.nome}
+
+                    <small class="sr-mono">${formatarCpf(servidor.cpf)}</small>
+
+                </label>
+
+            `);
+        });
+
+        document.getElementById("txtFiltrarServidor").value = "";
+
+        atualizarRotuloServidores();
+    }
+
+
+    // Marca ou desmarca um servidor da lista
+    function alterarServidor(e) {
+
+        const caixa = e.target;
+
+        if (caixa.type !== "checkbox")
+            return;
+
+        if (caixa.checked) {
+            cpfsSelecionados.add(caixa.value);
+        } else {
+            cpfsSelecionados.delete(caixa.value);
+        }
+
+        atualizarRotuloServidores();
+        montarTabela();
+    }
+
+
+    // "Marcar todos"
+    function marcarTodosServidores(e) {
+
+        const marcar = e.target.checked;
+        const servidores = planilhaGlobal?.servidores || [];
+
+        cpfsSelecionados = marcar
+            ? new Set(servidores.map(servidor => servidor.cpf))
+            : new Set();
+
+        document
+            .querySelectorAll("#listaServidores input[type='checkbox']")
+            .forEach(caixa => caixa.checked = marcar);
+
+        atualizarRotuloServidores();
+        montarTabela();
+    }
+
+
+    // Texto do botão: "Todos os servidores" ou "3 de 12 servidores"
+    function atualizarRotuloServidores() {
+
+        const total = planilhaGlobal?.servidores?.length || 0;
+        const marcados = cpfsSelecionados.size;
+
+        const chkTodos = document.getElementById("chkTodosServidores");
+
+        chkTodos.checked = total > 0 && marcados === total;
+        chkTodos.indeterminate = marcados > 0 && marcados < total;
+
+        let texto = "Todos os servidores";
+
+        if (total && marcados === 0) {
+            texto = "Nenhum servidor marcado";
+        } else if (marcados < total) {
+            texto = `${marcados} de ${total} servidores`;
+        }
+
+        document.getElementById("lblServidores").textContent = texto;
+    }
+
+
+    // Procura na lista por nome ou CPF (com ou sem pontuação)
+    function filtrarListaServidores() {
+
+        const termo = document.getElementById("txtFiltrarServidor").value.trim().toLowerCase();
+        const termoNumeros = termo.replace(/\D/g, "");
+
+        document
+            .querySelectorAll("#listaServidores .sr-opcao-servidor")
+            .forEach(opcao => {
+
+                const busca = opcao.dataset.busca || "";
+
+                const aparece =
+                    !termo ||
+                    busca.includes(termo) ||
+                    (termoNumeros && busca.includes(termoNumeros));
+
+                opcao.classList.toggle("d-none", !aparece);
+            });
+    }
+
+
+    // ============================================================
+    // MONTAR TABELA
+    // ============================================================
+
+    function montarTabela() {
+
+        const thead = document.getElementById("theadPlanilha");
+        const tbody = document.getElementById("tbodyPlanilha");
+        const tfoot = document.getElementById("tfootPlanilha");
+
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+
+        const meses = planilhaGlobal?.meses || [];
+        const grupos = planilhaGlobal?.grupos || [];
+
+        // Os totais são refeitos aqui, só com os servidores marcados
+        const totaisMes = {};
+        const cpfsNaTabela = new Set();
+
+        let totalGeral = 0;
+        let quantidadeGrupos = 0;
+
+        // ========================================================
+        // CABEÇALHO: mês de ressarcimento e mês de inclusão na folha
+        // ========================================================
+
+        thead.innerHTML = `
+
+            <tr>
+                <th>MÊS DE RESSARCIMENTO</th>
+                <th rowspan="2" class="align-middle">CPF</th>
+                ${meses.map(mes => `<th>${mes.nome}</th>`).join("")}
+                <th rowspan="2" class="align-middle">TOTAL</th>
+            </tr>
+
+            <tr>
+                <th>MÊS DE INCLUSÃO NA FOLHA</th>
+                ${meses.map(mes => `<th>${mes.folha}</th>`).join("")}
+            </tr>
+
+        `;
+
+        // ========================================================
+        // ÓRGÃOS E SERVIDORES
+        // ========================================================
+
+        grupos.forEach(grupo => {
+
+            const servidores = grupo.servidores.filter(
+                servidor => cpfsSelecionados.has(servidor.cpf)
+            );
+
+            // Órgão sem nenhum servidor marcado não aparece
+            if (!servidores.length)
+                return;
+
+            quantidadeGrupos++;
+
+            const totaisGrupo = {};
+            let totalGrupo = 0;
+
+            // Órgão - processo de ressarcimento
+            let linhas = `
+                <tr class="pl-grupo">
+                    <td colspan="${meses.length + 3}">${grupo.titulo}</td>
+                </tr>
+            `;
+
+            servidores.forEach(servidor => {
+
+                cpfsNaTabela.add(servidor.cpf);
+
+                let celulasMeses = "";
+
+                meses.forEach(mes => {
+
+                    const valor = servidor.meses[mes.numero];
+
+                    // Mês sem ressarcimento fica em branco
+                    if (valor === undefined) {
+                        celulasMeses += `<td class="pl-valor"></td>`;
+                        return;
+                    }
+
+                    totaisGrupo[mes.numero] = (totaisGrupo[mes.numero] || 0) + valor;
+                    totaisMes[mes.numero] = (totaisMes[mes.numero] || 0) + valor;
+
+                    celulasMeses += `<td class="pl-valor pl-preenchido">${formatarMoeda(valor)}</td>`;
+                });
+
+                totalGrupo += servidor.total;
+
+                linhas += `
+                    <tr>
+                        <td class="pl-nome">${servidor.nome}</td>
+                        <td class="pl-cpf">${servidor.cpf_formatado || "-"}</td>
+                        ${celulasMeses}
+                        <td class="pl-valor"><b>${formatarMoeda(servidor.total)}</b></td>
+                    </tr>
+                `;
+            });
+
+            totalGeral += totalGrupo;
+
+            // Total do órgão
+            linhas += `
+                <tr class="pl-total">
+                    <td colspan="2">TOTAL</td>
+                    ${meses.map(mes => `<td class="pl-valor">${valorOuVazio(totaisGrupo[mes.numero])}</td>`).join("")}
+                    <td class="pl-valor">${formatarMoeda(totalGrupo)}</td>
+                </tr>
+            `;
+
+            tbody.insertAdjacentHTML("beforeend", linhas);
+        });
+
+        // ========================================================
+        // TOTAL GERAL DE CADA MÊS
+        // ========================================================
+
+        if (quantidadeGrupos) {
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="2">TOTAL GERAL</td>
+                    ${meses.map(mes => `<td class="pl-valor">${valorOuVazio(totaisMes[mes.numero])}</td>`).join("")}
+                    <td class="pl-valor">${formatarMoeda(totalGeral)}</td>
+                </tr>
+            `;
+        }
+
+        // ========================================================
+        // INDICADORES
+        // ========================================================
+
+        let periodo = "-";
+
+        if (planilhaGlobal) {
+            periodo = planilhaGlobal.mes
+                ? `${meses[0].nome} de ${planilhaGlobal.ano}`
+                : `Ano de ${planilhaGlobal.ano}`;
+        }
+
+        document.getElementById("kpiServidores").textContent = cpfsNaTabela.size;
+        document.getElementById("kpiOrgaos").textContent = quantidadeGrupos;
+        document.getElementById("kpiTotalGeral").textContent = formatarMoeda(totalGeral);
+        document.getElementById("kpiPeriodo").textContent = periodo;
+
+        // Mostra qual das planilhas está na tela (Saída ou Entrada)
+        document.getElementById("badgeAno").textContent = planilhaGlobal?.tipo_cessao
+            ? `${planilhaGlobal.tipo_cessao} · ${periodo}`
+            : periodo;
+
+        // Sem nada para mostrar, esconde a tabela e mostra o aviso
+        document.getElementById("tabelaPlanilha").classList.toggle("d-none", quantidadeGrupos === 0);
+        document.getElementById("srTabelaVazia").classList.toggle("ativo", quantidadeGrupos === 0);
+    }
+
+
+    // ============================================================
+    // LIMPAR FILTROS
+    // ============================================================
+
+    function limparFiltros() {
+
+        document
+            .getElementById("selectAno")
+            .value = String(new Date().getFullYear());
+
+        document
+            .getElementById("selectMes")
+            .value = "";
+
+        document
+            .getElementById("selectTipoCessao")
+            .value = "Saída";
+
+        pesquisar();
+    }
+
+
+    // ============================================================
+    // EXPORTAR
+    // ============================================================
+
+    // Baixa o Excel do ano e mês que estão na tela, só com os
+    // servidores marcados
+    async function exportarExcel() {
+
+        if (!planilhaGlobal || !cpfsSelecionados.size) {
+            alert("Não há servidores na planilha para exportar.");
+            return;
+        }
+
+        const ano = planilhaGlobal.ano;
+        const mes = planilhaGlobal.mes ?? "";
+        const tipoCessao = planilhaGlobal.tipo_cessao ?? "";
+
+        // Com todos marcados vai vazio, e a rota entende como todos
+        const todosMarcados = cpfsSelecionados.size === planilhaGlobal.servidores.length;
+
+        const params = new URLSearchParams({
+            ano,
+            mes,
+            tipo_cessao: tipoCessao,
+            servidores: todosMarcados ? "" : [...cpfsSelecionados].join(",")
+        });
+
+        const botao = document.getElementById("btnExportar");
+        const htmlOriginal = botao.innerHTML;
+
+        botao.disabled = true;
+        botao.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>Exportando...';
+
+        try {
+
+            const resposta = await fetch(
+                `/sistema_de_ressarcimentos/exportar_planilha_anual?${params}`
+            );
+
+            if (!resposta.ok) {
+                let mensagem = `Erro HTTP ${resposta.status}`;
+                try {
+                    const erro = await resposta.json();
+                    mensagem = erro.erro || erro.mensagem || mensagem;
+                } catch (_) { /* resposta não é JSON */ }
+                throw new Error(mensagem);
+            }
+
+            const blob = await resposta.blob();
+            const url = URL.createObjectURL(blob);
+
+            // Mesmo nome que a rota devolve: planilha_ressarcimentos_saida_2026_03.xlsx
+            let nomeArquivo = "planilha_ressarcimentos";
+
+            if (tipoCessao === "Saída") nomeArquivo += "_saida";
+            if (tipoCessao === "Entrada") nomeArquivo += "_entrada";
+
+            nomeArquivo += `_${ano}`;
+
+            if (mes) nomeArquivo += `_${String(mes).padStart(2, "0")}`;
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `${nomeArquivo}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        } catch (erro) {
+            console.error("Erro ao exportar:", erro);
+            alert(erro.message || "Não foi possível exportar a planilha.");
+
+        } finally {
+            botao.disabled = false;
+            botao.innerHTML = htmlOriginal;
+        }
+    }
+
+
+    // ============================================================
+    // FORMATAÇÃO
+    // ============================================================
+
+    function formatarMoeda(valor) {
+        return Number(valor).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    }
+
+    // Total de mês sem nenhum valor fica em branco, como na planilha
+    function valorOuVazio(valor) {
+        return valor === undefined ? "" : formatarMoeda(valor);
+    }
+
+    function formatarCpf(cpf) {
+        return String(cpf ?? "").replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+    }
+
+</script>

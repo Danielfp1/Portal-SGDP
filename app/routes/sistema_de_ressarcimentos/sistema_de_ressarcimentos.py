@@ -71,7 +71,9 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     autocomplete_service,
     sugestoes_cargo_lotacao_service,
     exportar_servidores_excel_service,
-    exportar_servidores_ressarcidos_excel_service
+    exportar_servidores_ressarcidos_excel_service,
+    buscar_planilha_anual_service,
+    exportar_planilha_anual_excel_service
 )
 
 # ==================================================================================================
@@ -1250,6 +1252,68 @@ def exportar_servidores_ressarcidos_route():
         situacao=situacao,
         pesquisa=pesquisa,
         tipo_cessao=tipo_cessao
+    )
+
+
+@sistema_de_ressarcimentos_blueprint.route("/planilha_anual", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def planilha_anual_page():
+    """
+    Exibe a Planilha Anual de Ressarcimentos.
+
+    A tela abre vazia: os valores são buscados pelo JavaScript.
+    """
+
+    return render_template("sistema_de_ressarcimentos/relatorios/planilha_anual/planilha_anual.html")
+
+
+@sistema_de_ressarcimentos_blueprint.route("/buscar_planilha_anual", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def buscar_planilha_anual_route():
+    """
+    Valor mensal de cada servidor com ressarcimento no ano (ou no mês)
+    escolhido, com os totais.
+    """
+    try:
+        ano = request.args.get("ano", "").strip()
+        mes = request.args.get("mes", "").strip()
+        tipo_cessao = request.args.get("tipo_cessao", "").strip()
+
+        resultado = buscar_planilha_anual_service(
+            ano=ano,
+            mes=mes,
+            tipo_cessao=tipo_cessao
+        )
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
+        }), 500
+
+
+@sistema_de_ressarcimentos_blueprint.route("/exportar_planilha_anual", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def exportar_planilha_anual_route():
+    """
+    Botão "Exportar Excel" da Planilha Anual: baixa o Excel com o ano,
+    o mês, o tipo de cessão e os servidores escolhidos na tela.
+    """
+    ano = request.args.get("ano", "").strip()
+    mes = request.args.get("mes", "").strip()
+    tipo_cessao = request.args.get("tipo_cessao", "").strip()
+    servidores = request.args.get("servidores", "").strip()
+
+    return exportar_planilha_anual_excel_service(
+        ano=ano,
+        mes=mes,
+        tipo_cessao=tipo_cessao,
+        servidores=servidores
     )
 
 

@@ -2779,7 +2779,9 @@
             var processo = modalEl ? (modalEl.dataset.processo || '') : '';
             var selectVinculo = document.getElementById('select-vinculo');
             var opt = selectVinculo ? selectVinculo.options[selectVinculo.selectedIndex] : null;
-            var vinculoId = opt ? (opt.getAttribute('data-vinculo-id') || '') : '';
+            var vinculoId = opt && opt.getAttribute('data-cargo-fora-licenca') === '1'
+                ? ''
+                : (opt ? (opt.getAttribute('data-vinculo-id') || '') : '');
             var mesesResultado = obterQtdMesesSolicitado();
             var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
 
@@ -3571,6 +3573,7 @@
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
 {% set url_busca_servidor = url_for("sistema_de_licenca_premio.buscar_servidor_por_termo") %}
+{% set filtrar_cargo_licenca_premio = true %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
 {% endblock %}

@@ -75,7 +75,7 @@ O modal abre com o que a linha já tem e deixa trocar, mesmo preenchido:
 | Atribuição | Select das pessoas elegíveis. Grava o `analista_id` em todas as linhas ativas daquele número e o espelho em `ProcessosSEI.atribuicao` da última linha da SUPLIC. Com uma linha só, os dois continuam. Não chama o SEI |
 | Meses concedidos | Inteiro maior que zero. Campo vazio limpa. Zero não grava |
 | Data de início do gozo | Data. Campo vazio limpa. Data inválida não grava |
-| Vínculo | **Buscar servidor**. **Usar este vínculo** só escolhe; **Confirmar** grava, também por cima de um vínculo já preenchido |
+| Vínculo | **Buscar servidor**. **Usar este vínculo** só escolhe; **Confirmar** grava, também por cima de um vínculo já preenchido. Cargo com `cargo_faz_parte_da_licenca` falso fica em vermelho, com `(Cargo não faz parte da licença)`, e não é gravado. A lista é a da [busca de servidor](../../../sgdp/docs/licenca-premio/buscar-servidor-por-termo.md) |
 | Eventos | Um campo por chave conhecida (`evento_requerimento`, despachos, ficha, certidão, relatório). Vazio limpa a chave |
 
 **Confirmar** manda só o que mudou para `POST /sistema_de_licenca_premio/consulta_processo/preencher_vazios`. Sucesso e erro usam `flash` (`success` ou `error`) e recarregam a página. Sem mudança, o aviso fica no modal.

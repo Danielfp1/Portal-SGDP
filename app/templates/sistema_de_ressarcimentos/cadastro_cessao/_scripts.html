@@ -1747,11 +1747,12 @@ camposNumericos.forEach(id => {
 });
 
 // Avisa e devolve o cursor ao CPF para tentar outro.
+// Sem vínculo ativo, ou só com vínculo em situação bloqueada.
 function avisarServidorNaoEfetivo(mensagem) {
 
     Swal.fire({
         icon: "warning",
-        title: "Servidor não efetivo",
+        title: "Sem vínculo para cessão",
         text: mensagem,
         confirmButtonText: "Entendi",
         didClose: () => document.getElementById("inputCpf").focus()
