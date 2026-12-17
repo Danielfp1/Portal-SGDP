@@ -118,7 +118,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
     app.config['Sistema de Relatório de Faltas'] = '2.1.1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Ressarcimentos'] = '1.0.0'
+    app.config['Sistema de Ressarcimentos'] = '1.0.1'
     app.config['Sistema de Relatório Goiasprev'] = '1.0.0'
 
 def configure_blueprints(app) -> None:
