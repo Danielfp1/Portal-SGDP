@@ -75,13 +75,13 @@ def buscar_filtros_cessoes_service():
 
     return data["data"]
 
-def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_page:int=10) -> dict:
-    
+def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_page:int=10, tipo_cessao: str=None, onus: str=None) -> dict:
+
     """
     Consulta cessões cadastradas na API do Sistema de Ressarcimentos.
 
     Realiza uma requisição HTTP para a API externa aplicando filtros
-    opcionais por ano, mês e texto pesquisado.
+    opcionais por ano, mês, tipo de cessão, ônus e texto pesquisado.
 
     Args:
         ano (str):
@@ -98,6 +98,12 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
 
         per_page (int, optional):
             Quantidade de itens por página.
+
+        tipo_cessao (str, optional):
+            "Saída" ou "Entrada". Vazio traz as duas.
+
+        onus (str, optional):
+            "RESSARCIMENTO" ou "REQUISITANTE". Vazio traz todos.
 
     Returns:
         dict:
@@ -121,6 +127,8 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
                                     params={
                                         "filtro_ano": ano,
                                         "filtro_mes": mes,
+                                        "filtro_tipo_cessao": tipo_cessao or None,
+                                        "filtro_onus": onus or None,
                                         "query": query,
                                         "page": page,
                                         "per_page": per_page

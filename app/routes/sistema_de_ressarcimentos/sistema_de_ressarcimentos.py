@@ -536,6 +536,8 @@ def consultar_cessoes_page():
     Permite filtragem por:
         - ano
         - mês
+        - tipo de cessão (Saída ou Entrada)
+        - ônus (Ressarcimento ou Requisitante)
         - texto livre
 
     Também realiza paginação dos resultados.
@@ -551,6 +553,8 @@ def consultar_cessoes_page():
     page = request.args.get("page", 1,type=int)
     filtro_ano = request.args.get("opcao_anos", "0")
     filtro_mes = request.args.get("opcao_meses", "0")
+    filtro_tipo_cessao = request.args.get("opcao_tipo_cessao", "").strip()
+    filtro_onus = request.args.get("opcao_onus", "").strip()
     query = request.args.get("query","").strip()
 
     # ==========================================
@@ -568,7 +572,9 @@ def consultar_cessoes_page():
         ano=filtro_ano,
         mes=filtro_mes,
         query=query,
-        page=page
+        page=page,
+        tipo_cessao=filtro_tipo_cessao,
+        onus=filtro_onus
     )
 
     cessoes = resultado["items"]
