@@ -870,7 +870,7 @@
         function valorFiltroStatus() {
             if (!selFiltroStatus || !selFiltroStatus.value) return 'todos';
             var fs = String(selFiltroStatus.value).trim();
-            if (!fs || fs === '11' || fs === '12') return 'todos';
+            if (!fs || fs === '0' || fs === '11' || fs === '12') return 'todos';
             return fs;
         }
 
@@ -929,7 +929,7 @@
             var filtradas = (state.rowsAll || []).filter(function(row) {
                 var r = row || {};
                 var statusId = String(r.status_id == null ? '' : r.status_id);
-                if (statusId === '11' || statusId === '12') return false;
+                if (statusId === '0' || statusId === '11' || statusId === '12') return false;
                 if (fs !== 'todos') {
                     if (String(r.status_id) !== fs) return false;
                 }
@@ -950,7 +950,7 @@
                 var r = row || {};
                 if (r.status_id == null) return;
                 var id = String(r.status_id);
-                if (id === '11' || id === '12' || porId[id]) return;
+                if (id === '0' || id === '11' || id === '12' || porId[id]) return;
                 porId[id] = r.status != null ? String(r.status) : id;
             });
 

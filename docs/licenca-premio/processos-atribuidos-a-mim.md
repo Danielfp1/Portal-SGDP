@@ -6,7 +6,7 @@
 
 A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio a partir de `SGDP_SISTEMA_LP_PROCESSOS`. Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11). Sem `analista_id` no endereço, a fila é a de quem está logado. Atribuidor SUPLIC (3) e Desenvolvedor (11) podem abrir a fila de outra pessoa. Analista SUPLIC (2), GEVAN (6) e GEMOS (8) ignoram esse parâmetro. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-**Analisar** (status 1), **Gerar ficha de análise** (status 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
+**Analisar** (status 1 e 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
 
 ## Acesso
 
@@ -150,7 +150,7 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 
 ### Colunas da tabela
 
-Processo (abre no SEI), Status, **Posição**, Data início, Interessados, **Cargo**, CPF, **Vínculo**, Observação, **Ação**. **Posição** fica na largura do número. O JSON ainda traz `assunto`; a tabela não mostra essa coluna. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. Datas, processo, CPF, vínculo e posição ficam centralizados. O restante da linha e do cabeçalho fica à esquerda. Cada linha ativa do analista entra, mesmo com número repetido, exceto status 11, 12 e 13. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. Ao lado do número, duas marcas calculadas em todas as linhas ativas, fora do filtro desta tela: triângulo de aviso quando o número tem mais de um vínculo (`Este número de processo tem mais de um vínculo.`); ícone de arquivos vermelho quando outro processo válido, ainda não finalizado, tem o mesmo vínculo (`Há outro processo válido, ainda não finalizado, com este vínculo.`). O triângulo continua amarelo. Sem vínculo, a segunda não aparece. A célula do número chama `anexarMarcasNumeroProcesso` no mesmo ponto em que o botão do SEI entra na célula. Atribuir Processo não tem essas marcas. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar.
+Processo (abre no SEI), Status, **Posição**, Data início, Interessados, **Cargo**, CPF, **Vínculo**, Observação, **Ação**. **Posição** fica na largura do número. O JSON ainda traz `assunto`; a tabela não mostra essa coluna. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. Datas, processo, CPF, vínculo e posição ficam centralizados. O restante da linha e do cabeçalho fica à esquerda. Cada linha ativa do analista entra, mesmo com número repetido, exceto status 0, 11, 12 e 13. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. Ao lado do número, duas marcas calculadas em todas as linhas ativas, fora do filtro desta tela: triângulo de aviso quando o número tem mais de um vínculo (`Este número de processo tem mais de um vínculo.`); ícone de arquivos vermelho quando outro processo válido, ainda não finalizado, tem o mesmo vínculo (`Há outro processo válido, ainda não finalizado, com este vínculo.`). O triângulo continua amarelo. Sem vínculo, a segunda não aparece. A célula do número chama `anexarMarcasNumeroProcesso` no mesmo ponto em que o botão do SEI entra na célula. Atribuir Processo não tem essas marcas. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar.
 
 **Interessados**, **Cargo** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome, cargo e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados`, o CPF fica vazio e o cargo mostra **—**. Nome e cargo longos ficam em duas linhas, com **ver mais** e **ver menos**. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
 
@@ -160,11 +160,11 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 ### Filtros (cliente)
 
-A API devolve os processos do analista, sem status 11, 12 nem 13 (`POST /processos_atribuidos_a_mim/listar`). O recorte é no browser, sem novo fetch:
+A API devolve os processos do analista, sem status 0, 11, 12 nem 13 (`POST /processos_atribuidos_a_mim/listar`). O recorte é no browser, sem novo fetch:
 
 | Controle | Critério |
 |----------|----------|
-| Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id), sem 11 e sem 12. Valor 11 ou 12 cai em Todos. Sem “Sem status LP”. |
+| Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id), sem 0, sem 11 e sem 12. Valor 0, 11 ou 12 cai em Todos. Sem “Sem status LP”. |
 | Processo, nome ou CPF | Em `rowsVisiveisFromAll`. Com letra, trecho do nome exibido (minúsculas, sem acento), no texto digitado. Só com dígito, o processo ou o CPF contém o trecho. O que não é letra nem dígito não conta na classificação. Cargo não entra. Vazio ou sem letra e sem dígito não filtra. Uma lupa, 400 ms, Enter na hora. Não grava na URL. Combina em E com o status. |
 
 **Atualizar**, na mesma barra, recarrega a página.
@@ -175,7 +175,7 @@ A busca combina com o status. Select **Todos** + campo vazio restaura a lista co
 
 Select **Atribuído a**, à esquerda do Status. Só o Atribuidor SUPLIC (3) e o Desenvolvedor (11) veem (`pode_escolher_fila`). Analista SUPLIC (2), GEVAN (6) e GEMOS (8) não veem o select. O endereço com id de outra pessoa não muda a lista deles.
 
-Opções: você e quem tem pelo menos um processo na fila (mesma regra da tela, fora status 11, 12 e 13). Nome de A a Z. O rótulo é só o nome; nomes iguais se repetem. O valor é o id. Você entra mesmo sem processo. A resposta traz `opcoes_atribuidos` e `pessoa` (`id`, `nome`, `eu`).
+Opções: você e quem tem pelo menos um processo na fila (mesma regra da tela, fora status 0, 11, 12 e 13). Nome de A a Z. O rótulo é só o nome; nomes iguais se repetem. O valor é o id. Você entra mesmo sem processo. A resposta traz `opcoes_atribuidos` e `pessoa` (`id`, `nome`, `eu`).
 
 A tela abre em você, no endereço limpo, sem id. Outra pessoa entra como `?analista_id=`. Escolher você de novo tira o parâmetro. Trocar a pessoa recarrega na hora, zera Status, a busca e a ordenação por posição, e abre a fila inteira. Esses filtros valem só enquanto a pessoa não muda e não entram no endereço.
 
@@ -252,9 +252,9 @@ Status 5 (SUPLIC 2 e 3, ou 11):
 
 | `id` | Condição | Botão |
 |------|----------|-------|
-| `gerar_ficha` | sempre, com ou sem `evento_ficha_analise` e `vinculo_id` | **Gerar ficha de análise** |
+| `analisar` | sempre, com ou sem `motivo_ajuste`, `evento_ficha_analise` e `vinculo_id` | **Analisar** |
 
-Clique em **Gerar ficha de análise** (status 5) abre `GET /ficha_de_analise?vinculo_id=&processo=`. Clique em **Analisar** (status 1) abre `GET /ficha_de_analise?processo=&cpf=` e inclui `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular**, os cards da ficha, **Emitir PDF** e **Elaborar despacho** ficam na página Análise (status 1, com vínculo). No status 5: **Gerar ficha de análise** continua na coluna mesmo com a ficha já no SEI (linhas que ainda não foram reenviadas). Na página: **Recalcular**, **Confirmar** e cards da ficha. O envio fica no modal do PDF (com alerta para substituir a ficha já incluída). O envio aceito pelo SEI passa a linha para o status 6. Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
+Clique em **Analisar** (status 1 ou 5) abre `GET /ficha_de_analise`. No status 1 a query leva `processo`, `cpf` e `vinculo_id` se a row tiver. No status 5 leva `vinculo_id` e `processo`. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular**, os cards da ficha, **Emitir PDF** e **Elaborar despacho** ficam na página Análise (status 1, com vínculo). No status 5: **Analisar** continua na coluna mesmo com a ficha já no SEI (linhas que ainda não foram reenviadas). Na página: **Recalcular**, **Confirmar** e cards da ficha. Com motivo gravado, o texto aparece no topo, só leitura. O envio fica no modal do PDF (com alerta para substituir a ficha já incluída). O envio aceito pelo SEI passa a linha para o status 6. Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
 
 Status 4 (GEMOS 8 ou 11):
 
@@ -416,7 +416,7 @@ Não há operação SOAP de assinar: a assinatura continua na tela do SEI. A lis
 1. Clique abre um modal no visual do flash (borda amarela, título **Alerta**, backdrop static): “Tem certeza que deseja encaminhar este processo para {siglas}?”. Duas siglas unidas por “e”. Sem sigla, a pergunta fica genérica. **Cancelar** (ou fechar) não chama a API. **Encaminhar** fecha o modal e dispara `POST verificar_encaminhar_processo` com `{ "processo": "..." }`. As siglas vêm de `unidades_destino` da row (`data-unidades-destino` no botão).
 2. API valida `status_id = 1` e `evento_despacho_suplic` no banco; consulta assinaturas no SEI de novo (unidade **12479**).
 3. **Não assinado** (listagem desatualizada): flash `warning` com link para o documento + reload (sem `enviar_processo`).
-4. **Assinado:** `enviar_processo` SUPLIC (`12479`) → **SGDP** (`15916`, teste), `SinManterAbertoUnidade = N`; `status_id` → **2** (*Análise CORSET*); flash `success` + reload.
+4. **Assinado:** `enviar_processo` SUPLIC (`12479`) → **SGDP** (`15916`, teste), `SinManterAbertoUnidade = S`; `status_id` → **2** (*Análise CORSET*); flash `success` + reload.
 5. Após encaminhamento, o processo sai de **Análise SUPLIC** — coluna Ação mostra `—`.
 
 Detalhes e constantes: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md). Produção futura: destino CORSET (`16095`).
@@ -503,7 +503,7 @@ Outros `status_id` receberão botões em entregas futuras.
 6. Entrar com Desenvolvedor sem processos — mensagem *"Nenhum processo atribuído a você."*
 7. Network: Portal → `/api/sistema_de_licenca_premio/get_link_processo` (não `/api/sei_api` no browser).
 8. Em **Atribuir Processo**, o clique no número do processo comporta-se igual (abre SEI).
-9. Processo com status **Análise SUPLIC** (`status_id = 1`) sem despacho: coluna Ação mostra **Analisar** (com ou sem vínculo); status **Ficha de análise** (`status_id = 5`) mostra **Gerar ficha de análise**; status **Consta PAD** (`3`) mostra **Despacho de Indeferição**; status **Indeferido** (`7`) sem `evento_despacho_indeferido` mostra **Despacho de Indeferição**; status **Despacho Concessório** (`8`) sem `evento_despacho_concessorio` mostra **Gerar despacho concessório**; demais status mostram `—`. Clique em **Despacho de Indeferição** (3 ou 7): `alert("INDEFERIDO")`. Perfil não-SUPLIC: `—` nos status 3, 7 e 8.
+9. Processo com status **Análise SUPLIC** (`status_id = 1`) sem despacho: coluna Ação mostra **Analisar** (com ou sem vínculo); status **Correção** (`status_id = 5`) mostra **Analisar**; status **Consta PAD** (`3`) mostra **Despacho de Indeferição**; status **Indeferido** (`7`) sem `evento_despacho_indeferido` mostra **Despacho de Indeferição**; status **Despacho Concessório** (`8`) sem `evento_despacho_concessorio` mostra **Gerar despacho concessório**; demais status mostram `—`. Clique em **Despacho de Indeferição** (3 ou 7): `alert("INDEFERIDO")`. Perfil não-SUPLIC: `—` nos status 3, 7 e 8.
 10. Clicar **Analisar** (status 1) abre a página Análise; com vínculo na row, as tabelas já carregam, junto com os cards da ficha e **Emitir PDF**. Sem vínculo, a página pede o servidor. **Recalcular** atualiza quinquênios e LPs daquele vínculo. **Elaborar despacho** abre o modal **Despacho**. Com `evento_requerimento` no JSON, só o link; senão, select ou **Informar número…**. **Não** há campo Documento da CRE. **Não** há botão **Enviar ao SEI** na página.
 11. Escolher (ou informar) o documento de requerimento → **Incluir no SEI** → flash success com **link clicável** para o documento e volta à listagem; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic` e **sem** `evento_cre`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
 12. No SEI: documento na árvore como **Despacho** (série 291), placeholders corretos no Endereçamento e `@nome_analista@` com o nome do analista logado.
@@ -527,7 +527,7 @@ Outros `status_id` receberão botões em entregas futuras.
 30. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
 31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
-32. Status **Ficha de análise** (`status_id = 5`) → **Gerar ficha de análise**, com ou sem ficha no SEI e com ou sem vínculo.
+32. Status **Correção** (`status_id = 5`) → **Analisar**, o mesmo botão do status 1, com ou sem ficha no SEI e com ou sem vínculo.
 33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. Com vínculo, a página mostra os cards da ficha e **Emitir PDF**, sem botão **Enviar ao SEI** na página. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
 34. **Emitir PDF** só abre o preview e não muda o status. **Baixar** grava o arquivo e permanece na ficha. No status 5, **Enviar ao SEI** do modal, aceito pelo SEI, inclui o PDF, recarrega a ficha com flash e o link, grava `evento_ficha_analise` e passa `status_id` de 5 para 6. A volta à listagem é pelo link **Voltar**. Recusa do SEI deixa a linha no 5 e a ficha aberta. No status 1 o envio aceito grava a ficha, mantém o status e recarrega a mesma página.
 35. Após o envio aceito, a linha sai do status 5: em Processos Atribuídos a Mim a coluna Ação mostra `—` e a linha aparece na Análise Final.

@@ -91,6 +91,8 @@ MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE = (
 ARQUIVO_TEOR_PERDA_OBJETO = "despacho_suplic_perda_objeto.html"
 ID_CONCESSORIO_PRORROGACAO = "concessorio_prorrogacao"
 ID_USUFRUIU_TODAS = "prorrogacao_sem_saldo"
+IDS_RECUSADOS_DESPACHO = frozenset({"ciencia_sem_direito", "perda_objeto"})
+MENSAGEM_MODELO_DESPACHO_INDISPONIVEL = "Esse modelo de despacho não está disponível."
 NOME_GEMOS = "Gerência de Modulação dos Servidores"
 STATUS_DESPACHO_CONCESSORIO = 8
 MENSAGEM_SEM_RANKING_CONCESSORIO = (
@@ -551,13 +553,39 @@ def montar_preview_despacho_concessorio(
     return secoes, template_id
 
 
-def resolver_template_preview_despacho(dados: dict[str, Any]) -> tuple[str, str | None, bool]:
-    """
-    Devolve template, início do gozo informado no modal e se o gozo sai do processo.
+def _interpretar_meses_modal(valor: Any) -> tuple[int | None, str | None]:
+    """None quando em branco. Zero permanece zero. Inválido devolve a mensagem."""
+    if valor in (None, ""):
+        return None, None
+    if isinstance(valor, bool) or isinstance(valor, float):
+        return None, "Meses concedidos inválidos."
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if not texto:
+            return None, None
+        if not texto.isdigit():
+            return None, "Meses concedidos inválidos."
+        valor = int(texto)
+    if not isinstance(valor, int) or valor < 0:
+        return None, "Meses concedidos inválidos."
+    return valor, None
 
-    No status 8 o template é o recomendado pela API e a data não vem do modal.
-    Nos demais status vale o template enviado pelo browser.
+
+def resolver_template_preview_despacho(
+    dados: dict[str, Any],
+) -> tuple[str, str | None, bool, int | None, bool]:
     """
+    Devolve template, início do gozo, se o gozo sai do processo, meses do modal
+    e se o texto deve usar esses meses em vez da coluna.
+
+    No status 8 vale o modal: zero vira sem período e não volta ao concessório
+    recomendado. Fora dele, o template é o do browser, salvo zero gravado
+    num concessório, que também vira sem período.
+    """
+    template_pedido = str(dados.get("template_id") or "").strip()
+    if template_pedido in IDS_RECUSADOS_DESPACHO:
+        raise MontagemDespachoSuplicError(MENSAGEM_MODELO_DESPACHO_INDISPONIVEL)
+
     resposta = recomendar_template_despacho_lp_bff_service({
         "processo": str(dados.get("processo") or "").strip(),
         "vinculo_id": dados.get("vinculo_id"),
@@ -570,21 +598,57 @@ def resolver_template_preview_despacho(dados: dict[str, Any]) -> tuple[str, str 
         except (TypeError, ValueError):
             status_id = None
 
-    if (
-        isinstance(resposta, dict)
-        and resposta.get("status") == "success"
-        and status_id == STATUS_DESPACHO_CONCESSORIO
-    ):
-        recomendado = str(resposta.get("recomendado") or "").strip()
-        if recomendado not in IDS_CONCESSORIO:
-            raise MontagemDespachoSuplicError(MENSAGEM_SEM_RANKING_CONCESSORIO)
-        return recomendado, None, True
-
-    template_id = str(dados.get("template_id") or "").strip()
-    if not template_id:
-        raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
     inicio = str(dados.get("inicio_gozo") or "").strip() or None
-    return template_id, inicio, False
+    sucesso = isinstance(resposta, dict) and resposta.get("status") == "success"
+    if sucesso and status_id == STATUS_DESPACHO_CONCESSORIO:
+        coluna = resposta.get("qtd_meses_concedido")
+        if dados.get("gravar_meses_concedido") is True:
+            meses_modal, erro_meses = _interpretar_meses_modal(dados.get("qtd_meses_concedido"))
+            if erro_meses:
+                raise MontagemDespachoSuplicError(erro_meses)
+            zero = meses_modal == 0
+        else:
+            meses_modal = None
+            zero = coluna == 0
+        if zero:
+            return ID_USUFRUIU_TODAS, inicio, False, None, False
+        concessorio = str(resposta.get("template_concessorio") or "").strip()
+        if concessorio not in IDS_CONCESSORIO:
+            raise MontagemDespachoSuplicError(MENSAGEM_SEM_RANKING_CONCESSORIO)
+        return concessorio, inicio, False, meses_modal, True
+
+    if not template_pedido:
+        raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
+    if (
+        sucesso
+        and template_pedido in IDS_CONCESSORIO
+        and resposta.get("qtd_meses_concedido") == 0
+    ):
+        return ID_USUFRUIU_TODAS, inicio, False, None, False
+    return template_pedido, inicio, False, None, False
+
+
+def _meses_do_texto_concessorio(
+    tokens: dict[str, Any],
+    *,
+    meses_modal: int | None,
+    priorizar_modal: bool,
+) -> Any:
+    """
+    Meses do teor. O saldo do ranking só entra com a coluna vazia, ou quando
+    o modal do status 8 veio em branco.
+    """
+    if priorizar_modal:
+        if meses_modal and meses_modal > 0:
+            return meses_modal
+        return tokens.get("qtd_meses")
+    coluna = tokens.get("qtd_meses_concedido")
+    if coluna == 0:
+        return 0
+    gravados = _meses_positivos(coluna)
+    if gravados:
+        return gravados
+    return tokens.get("qtd_meses")
 
 
 def _aplicar_gozo_concessorio(
@@ -594,12 +658,15 @@ def _aplicar_gozo_concessorio(
     do_processo: bool,
     inicio_informado: str | None,
     revisao: bool,
+    meses_modal: int | None = None,
+    priorizar_modal: bool = False,
 ) -> None:
     """
     Preenche início, meses e períodos do concessório.
 
     Com dados do processo, chave ausente permanece no HTML para virar colchete vermelho.
     Fora do status 8, meses gravados na ficha substituem o saldo; a data continua a do modal.
+    No status 8, data e meses saem do modal. Campo de meses em branco usa o saldo.
     """
     if do_processo:
         inicio_br = formatar_data_br(tokens.get("data_inicial_gozo"))
@@ -618,8 +685,11 @@ def _aplicar_gozo_concessorio(
         return
 
     valores["inicio_gozo"] = formatar_data_br(inicio_informado)
-    meses_gravados = _meses_positivos(tokens.get("qtd_meses_concedido"))
-    meses = meses_gravados if meses_gravados else tokens.get("qtd_meses")
+    meses = _meses_do_texto_concessorio(
+        tokens,
+        meses_modal=meses_modal,
+        priorizar_modal=priorizar_modal,
+    )
     valores["qtd_meses"] = _qtd_meses_texto(meses)
     valores["periodos"] = html_lista_periodos(
         inicio_informado,
@@ -1808,6 +1878,8 @@ def montar_conteudo_secoes_despacho_suplic(
     processo: str | None = None,
     inicio_gozo: str | None = None,
     usar_gozo_do_processo: bool = False,
+    meses_modal: int | None = None,
+    priorizar_modal: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Lê o template em Z:, substitui placeholders e retorna ConteudoSecoes para a API LP.
@@ -1924,7 +1996,17 @@ def montar_conteudo_secoes_despacho_suplic(
         do_processo=usar_gozo_do_processo and eh_concessorio,
         inicio_informado=inicio_gozo,
         revisao=eh_concessorio,
+        meses_modal=meses_modal,
+        priorizar_modal=priorizar_modal and eh_concessorio,
     )
+    if (
+        eh_concessorio
+        and not usar_gozo_do_processo
+        and _meses_positivos(valores.get("qtd_meses")) <= 0
+    ):
+        raise MontagemDespachoSuplicError(
+            "Informe a quantidade de meses antes de gerar o despacho."
+        )
     funcao_despacho = str(dados.get("funcao") or "").strip()
     if funcao_despacho:
         valores["funcao"] = funcao_despacho

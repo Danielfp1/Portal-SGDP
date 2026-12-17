@@ -30,7 +30,7 @@ Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_L
 2. **Análise CORSET** — verifica PAD e gera certidão. NADA CONSTA grava Análise Final (6). CONSTA grava Consta PAD (3). Nos outros status, a certidão só atualiza o número  
 3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise final desfavorável), despacho de indeferimento e fim  
 4. **Análise GEMOS** — quem já está neste status permanece. A certidão não envia mais para cá  
-5. **Ficha de análise** — preenche a ficha, emite o PDF e, no Enviar ao SEI aceito, vai para Análise Final (6)  
+5. **Correção** — preenche a ficha, emite o PDF e, no Enviar ao SEI aceito, volta ao status de onde veio pelo Voltar para correção. Sem esse retorno, inclusive reabertura, vai para Análise Final (6). Despacho concessório ainda no bloco sai dele nesse envio; as chaves saem do JSON e o documento continua no processo  
 6. **Análise Final** — tela Análise Final: parecer favorável segue para Despacho Concessório (8); desfavorável vai para Indeferido (7). Sem documento no SEI. Ver [analise-final.md](analise-final.md)  
 7. **Despacho Concessório** — despacho com anexo da Ficha  
 8. **RH NET** — lançamento e captura de tela  
