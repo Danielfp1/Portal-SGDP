@@ -78,6 +78,15 @@ function carregarDados() {
             document.getElementById("kpiVencidos").textContent = data.vencidos ?? 0;
             document.getElementById("kpiTotal").textContent = data.total_geral ?? 0;
 
+            // Divisão de cada card: Ressarcimento e Requisitante,
+            // em entrada e saída. Vem da API, contada junto com o card
+            const divisao = data.divisao_kpis || {};
+
+            preencherDivisaoKpi("divisaoNoPrazo", divisao.processos_ativos);
+            preencherDivisaoKpi("divisaoVencendo", divisao.vencendo);
+            preencherDivisaoKpi("divisaoVencidos", divisao.vencidos);
+            preencherDivisaoKpi("divisaoTotal", divisao.total_geral);
+
 
             // ======================
             // INDICADORES
@@ -157,6 +166,36 @@ function carregarDados() {
         .catch(err =>
             console.error("Erro no fetch:", err)
         );
+}
+
+
+// ==============================
+// DIVISÃO DOS CARDS
+// ==============================
+
+function preencherDivisaoKpi(id, quantidades) {
+
+    const elemento = document.getElementById(id);
+
+    if (!elemento)
+        return;
+
+    // API ainda sem a divisão: o card fica só com o número
+    if (!quantidades) {
+        elemento.innerHTML = "";
+        return;
+    }
+
+    // Ex.: Ressarcimento   Entrada 3   Saída 12
+    const linha = (rotulo, chave) => `
+        <span class="pe-kpi-divisao-onus">${rotulo}</span>
+        <span title="Servidores de outros órgãos na SEDUC">Entrada <b>${quantidades[`${chave}_entrada`] ?? 0}</b></span>
+        <span title="Servidores da SEDUC cedidos">Saída <b>${quantidades[`${chave}_saida`] ?? 0}</b></span>
+    `;
+
+    elemento.innerHTML =
+        linha("Ressarcimento", "ressarcimento") +
+        linha("Requisitante", "requisitante");
 }
 
 

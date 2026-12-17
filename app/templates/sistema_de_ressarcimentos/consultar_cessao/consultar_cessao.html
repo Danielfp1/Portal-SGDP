@@ -9,6 +9,8 @@
         page=p,
         opcao_meses=request.args.get('opcao_meses', 0),
         opcao_anos=request.args.get('opcao_anos', 0),
+        opcao_tipo_cessao=request.args.get('opcao_tipo_cessao', ''),
+        opcao_onus=request.args.get('opcao_onus', ''),
         query=request.args.get('query', '')
     ) }}
 {%- endmacro %}
@@ -114,6 +116,27 @@
                                     </select>
                                 </div>
 
+                                <!-- TIPO DE CESSÃO
+                                     Saída: servidor nosso cedido / Entrada: servidor de outro órgão com a gente -->
+                                <div class="cs-filtro-tipo">
+                                    <label for="opcao_tipo_cessao" class="visually-hidden">Tipo de cessão</label>
+                                    <select name="opcao_tipo_cessao" id="opcao_tipo_cessao" class="form-select res-input">
+                                        <option value="">Entrada e saída</option>
+                                        <option value="Saída" {% if request.args.get('opcao_tipo_cessao') == 'Saída' %}selected{% endif %}>Saída</option>
+                                        <option value="Entrada" {% if request.args.get('opcao_tipo_cessao') == 'Entrada' %}selected{% endif %}>Entrada</option>
+                                    </select>
+                                </div>
+
+                                <!-- ÔNUS (mesmos valores do cadastro) -->
+                                <div class="cs-filtro-onus">
+                                    <label for="opcao_onus" class="visually-hidden">Ônus</label>
+                                    <select name="opcao_onus" id="opcao_onus" class="form-select res-input">
+                                        <option value="">Todos os ônus</option>
+                                        <option value="RESSARCIMENTO" {% if request.args.get('opcao_onus') == 'RESSARCIMENTO' %}selected{% endif %}>Ressarcimento</option>
+                                        <option value="REQUISITANTE" {% if request.args.get('opcao_onus') == 'REQUISITANTE' %}selected{% endif %}>Requisitante</option>
+                                    </select>
+                                </div>
+
                                 <!-- BOTÕES -->
                                 <div class="cs-filtro-botoes">
                                     <div class="d-flex gap-2">
@@ -135,6 +158,12 @@
                             {% endfor %}
                             {% if request.args.get('opcao_anos')|int %}
                                 {% set _ = filtros_ativos.append('ano ' ~ request.args.get('opcao_anos')) %}
+                            {% endif %}
+                            {% if request.args.get('opcao_tipo_cessao') %}
+                                {% set _ = filtros_ativos.append(request.args.get('opcao_tipo_cessao')|lower) %}
+                            {% endif %}
+                            {% if request.args.get('opcao_onus') %}
+                                {% set _ = filtros_ativos.append('ônus ' ~ request.args.get('opcao_onus')|lower) %}
                             {% endif %}
                             {% if request.args.get('query') %}
                                 {% set _ = filtros_ativos.append('busca "' ~ request.args.get('query') ~ '"') %}
@@ -584,6 +613,8 @@ body.dark-mode .cs-page .res-badge.cs-inativo {
 
 .cs-page .cs-filtro-mes { flex: 0 0 180px; }
 .cs-page .cs-filtro-ano { flex: 0 0 170px; }
+.cs-page .cs-filtro-tipo { flex: 0 0 170px; }
+.cs-page .cs-filtro-onus { flex: 0 0 190px; }
 .cs-page .cs-filtro-busca { flex: 1 1 auto; min-width: 0; }
 .cs-page .cs-filtro-botoes { flex: 0 0 auto; }
 
@@ -892,9 +923,13 @@ body.dark-mode .cs-page .res-badge.cs-inativo {
 }
 
 @media (min-width: 768px) and (max-width: 1150px) {
-    .cs-page .cs-filtros-linha { gap: 8px; }
+    /* Com os filtros de tipo e ônus, a busca fica sozinha na primeira linha */
+    .cs-page .cs-filtros-linha { gap: 8px; flex-wrap: wrap; }
+    .cs-page .cs-filtro-busca { flex-basis: 100%; }
     .cs-page .cs-filtro-mes { flex-basis: 152px; }
     .cs-page .cs-filtro-ano { flex-basis: 142px; }
+    .cs-page .cs-filtro-tipo { flex-basis: 150px; }
+    .cs-page .cs-filtro-onus { flex-basis: 170px; }
     .cs-page .cs-filtros-linha .cs-btn i { display: none; }
     .cs-page .cs-filtros-linha .cs-btn { padding: 8px 10px; }
     .cs-page .cs-filtros-linha .form-select.res-input { font-size: 14px; padding-right: 30px; }
@@ -907,7 +942,9 @@ body.dark-mode .cs-page .res-badge.cs-inativo {
     .cs-page .cs-rodape-tabela { flex-direction: column; }
     .cs-page .cs-filtros-linha { flex-direction: column; align-items: stretch; }
     .cs-page .cs-filtro-mes,
-    .cs-page .cs-filtro-ano { flex: 0 0 auto; }
+    .cs-page .cs-filtro-ano,
+    .cs-page .cs-filtro-tipo,
+    .cs-page .cs-filtro-onus { flex: 0 0 auto; }
     .cs-page .cs-filtros-linha .cs-btn { flex: 1; }
     .cs-modal .cs-tag { display: none; }
 }
