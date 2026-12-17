@@ -18,6 +18,10 @@ Os outros status aparecem sem esse evento.
 
 A busca pelo processo e os filtros de atribuído, coordenação, status e cargo respeitam a mesma regra. Filtros marcados juntos continuam em OU, dentro dos processos válidos (`invalidado = 0`).
 
+## Detalhes
+
+O botão **Detalhes** usa `read_analise_sgdp_detalhes`, o mesmo da Consulta. Fora de produção (`AMBIENTE` diferente de `PROD`), a falha da consulta ao SEI não impede o modal: o link do processo fica vazio. Em produção, essa falha continua no erro 03.
+
 ## Retornar para a ficha
 
 **Retornar p/ Análise** grava o status 5 (Ficha de análise). O campo do formulário manda `status_requerimento = 5`. Quem está no 5 segue saindo pelo Enviar ao SEI aceito, que leva ao 6.

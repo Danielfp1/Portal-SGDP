@@ -26,7 +26,7 @@ Constantes em `sgdp/app/services/api/sistema_de_licenca_premio/constantes_lp.py`
 |-----------|--------------------------------------------|-------------------------------|----------|----------|
 | Origem `IdUnidade` | SUPLIC — `12479` | idem | idem | idem |
 | `UnidadesDestino` | SGDP — `15916` | CORSET `16095` e GEMOS `10994` | SGDP `15916` | SUCA `6627` |
-| `SinManterAbertoUnidade` | `N` | `N` | `N` | `N` |
+| `SinManterAbertoUnidade` | `S` | `S` | `S` | `S` |
 | Consulta assinatura | `consultar_documento` com `IdUnidade` **12479** | idem | idem | idem |
 | Pós-sucesso banco | `status_id` → **2** (*Análise CORSET*) — **provisório** | idem | `status_id` → **9** (RH NET) | `status_id` → **11** (Finalizado) |
 

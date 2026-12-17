@@ -488,6 +488,7 @@
      data-url-preencher="{{ url_preencher_vazios }}"
      data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
      data-url-reconciliar="{{ url_reconciliar }}"
+     data-url-correcao="{{ url_correcao }}"
      data-pode-reabrir="{{ '1' if pode_reabrir_ciclo else '0' }}"
      hidden></div>
 
@@ -555,9 +556,9 @@
                             <col class="lp-col-cargo" style="width: 10% !important;">
                             <col class="lp-col-cpf" style="width: 11rem !important;">
                             <col class="lp-col-vinculo" style="width: 8rem !important;">
-                            <col class="lp-col-observacao" style="width: 10% !important;">
-                            <col class="lp-col-atribuir" style="width: 15% !important;">
-                            <col class="lp-col-acoes" style="width: 6% !important;">
+                            <col class="lp-col-atribuir" style="width: 12% !important;">
+                            <col class="lp-col-gozo" style="width: 8rem !important;">
+                            <col class="lp-col-acoes" style="width: 7rem !important;">
                         </colgroup>
 
                         <thead class="table-light">
@@ -570,9 +571,7 @@
                                 <th class="text-start" scope="col">Cargo</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Vínculo</th>
-                                <th class="text-start" scope="col">Observação</th>
                                 <th class="text-start" scope="col">Atribuição</th>
-                                <th class="text-start" scope="col">Ciclo</th>
                                 <th class="text-center" scope="col">Início do gozo</th>
                                 <th class="text-start" scope="col">Ações</th>
                             </tr>
@@ -581,7 +580,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(13) %}
+                                {% for j in range(11) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -635,12 +634,10 @@
         <td class="text-start lp-cell-cargo"></td>
         <td class="text-center lp-cell-cpf"></td>
         <td class="text-center lp-cell-vinculo small"></td>
-        <td class="text-start lp-cell-observacao small"></td>
         <td class="text-start lp-cell-atribuir"></td>
-        <td class="text-start lp-cell-ciclo small"></td>
         <td class="text-center lp-cell-gozo"></td>
-        <td class="text-start">
-            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" onclick="detalhes_requerimento(event)">Detalhes</button>
+        <td class="text-start text-nowrap lp-cell-acoes">
+            <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="detalhes_requerimento(event)">Detalhes</button>
         </td>
         <td hidden></td>
         <td hidden></td>
@@ -815,6 +812,10 @@
                                 {{ detalhes_requerimento.funcao_servidor(class="form-control pe-none bg-light") }}
                             </div>
                         </div>
+                        <div class="ms-2 me-3">
+                            <label class="ms-1" for="lp-detalhe-observacao">Observação</label>
+                            <textarea id="lp-detalhe-observacao" class="form-control bg-light" rows="3" readonly></textarea>
+                        </div>
                         <div class="d-flex flex-row ms-2 me-3">
                             <div class="w-50">
                                 <div class="ms-1">{{ detalhes_requerimento.dt_inicio_gozo.label }}</div>
@@ -911,6 +912,10 @@
                         {# </div> #}
                     </div>
                     <div class="modal-footer">
+                        <div class="me-auto d-flex gap-2">
+                            <button type="button" class="btn btn-warning" id="btn-voltar-correcao" hidden>Voltar para correção</button>
+                            <button type="button" class="btn btn-outline-primary" id="btn-reabrir-no-detalhe" hidden>Reabrir</button>
+                        </div>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                         <button id="btn-confirmar-detalhes-requerimento" type="submit" class="btn btn-primary bg-custom-green-1 border-0">Salvar</button>
                     </div>
@@ -942,6 +947,36 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-primary" id="lp-reabrir-confirmar">Reabrir</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="lp-correcao-modal" tabindex="-1" data-bs-backdrop="static" aria-labelledby="lp-correcao-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-correcao-titulo">Voltar para correção</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-correcao-passo-documento">
+                    <p class="mb-3">Qual documento está com inconsistência?</p>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary" id="lp-correcao-escolhe-despacho">Despacho</button>
+                        <button type="button" class="btn btn-outline-primary" id="lp-correcao-escolhe-ficha">Ficha de análise</button>
+                    </div>
+                </div>
+                <div id="lp-correcao-passo-motivo" class="d-none">
+                    <p class="mb-2" id="lp-correcao-documento-escolhido"></p>
+                    <label class="form-label small" for="lp-correcao-motivo">Motivo</label>
+                    <textarea class="form-control" id="lp-correcao-motivo" rows="4" maxlength="500"></textarea>
+                    <div class="small text-danger mt-2 d-none" id="lp-correcao-erro"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary me-auto d-none" id="lp-correcao-voltar">Voltar</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary d-none" id="lp-correcao-confirmar">Confirmar</button>
             </div>
         </div>
     </div>
@@ -978,6 +1013,9 @@
         var urlReconciliar = boot ?
             (boot.getAttribute('data-url-reconciliar') || '') :
             '';
+        var urlCorrecao = boot ?
+            (boot.getAttribute('data-url-correcao') || '') :
+            '';
         var podeReabrirCiclo = boot ?
             boot.getAttribute('data-pode-reabrir') === '1' :
             false;
@@ -1003,7 +1041,7 @@
         var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 13;
+        var NUM_COLS_TABELA = 11;
         var usuariosAtribuicao = [];
         var listaSeq = 0;
         var processoEmEdicao = '';
@@ -2268,10 +2306,10 @@
                 var tds = tr.querySelectorAll('td');
 
                 // Status id
-                tds[14].textContent = parseInt(r.status_id);
+                tds[12].textContent = parseInt(r.status_id);
 
                 // Id
-                tds[13].textContent = parseInt(r.processo_lp_id);
+                tds[11].textContent = parseInt(r.processo_lp_id);
 
                 // Data Autuação
                 tds[0].textContent = formatarDataIsoParaBr(r.data_autuacao != null ? String(r.data_autuacao) : '');
@@ -2339,11 +2377,8 @@
                 // Vínculo da linha (Vinculo.vinculo). Sem vinculo_id, fica vazio.
                 tds[7].textContent = r.numero_vinculo != null ? String(r.numero_vinculo) : '';
 
-                // Observação
-                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
-
                 // Atribuição
-                var tdAtrib = tds[9];
+                var tdAtrib = tds[8];
                 var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
                     ? String(r.atribuicao_nome).trim()
                     : '';
@@ -2357,26 +2392,19 @@
                     tdAtrib.appendChild(spanAtrib);
                 }
 
-                tds[10].textContent = r.rotulo_ciclo ? String(r.rotulo_ciclo) : '';
-                tds[11].textContent = formatarDataIsoParaBr(
+                tds[9].textContent = formatarDataIsoParaBr(
                     r.data_inicial_gozo != null ? String(r.data_inicial_gozo) : ''
                 );
 
-                var tdAcoes = tds[12];
-                if (parseInt(r.status_id) === 11) {
-                    const btn_detalhes = tdAcoes.children[0]
-                    btn_detalhes.hidden = true;
-                    btn_detalhes.disabled = true;
-                }
-                if (podeReabrirCiclo && r.pode_reabrir) {
-                    var btnReabrir = document.createElement('button');
-                    btnReabrir.type = 'button';
-                    btnReabrir.className = 'btn btn-sm btn-outline-primary ms-1';
-                    btnReabrir.textContent = 'Reabrir';
-                    btnReabrir.addEventListener('click', function() {
-                        abrirReabrirCiclo(r);
-                    });
-                    tdAcoes.appendChild(btnReabrir);
+                var tdAcoes = tds[10];
+                var btnDetalhes = tdAcoes.querySelector('button');
+                if (btnDetalhes) {
+                    btnDetalhes.dataset.processoLpId = r.processo_lp_id != null ? String(r.processo_lp_id) : '';
+                    btnDetalhes.dataset.statusId = r.status_id != null ? String(r.status_id) : '';
+                    btnDetalhes.dataset.podeReabrir = r.pode_reabrir ? '1' : '0';
+                    btnDetalhes.dataset.processo = r.processo != null ? String(r.processo) : '';
+                    btnDetalhes.dataset.analistaId = r.analista_id != null ? String(r.analista_id) : '';
+                    btnDetalhes.dataset.observacao = r.observacao != null ? String(r.observacao) : '';
                 }
 
                 tbody.appendChild(tr);
@@ -2697,7 +2725,21 @@
                     analista.appendChild(opcao);
                 });
             }
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            mostrarModalSobreOutro(modalEl);
+        }
+
+        function mostrarModalSobreOutro(el) {
+            if (!el || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+            el.addEventListener('shown.bs.modal', function ajustar() {
+                var abertos = document.querySelectorAll('.modal.show').length;
+                var z = 1055 + (10 * Math.max(0, abertos - 1));
+                el.style.zIndex = String(z);
+                var backs = document.querySelectorAll('.modal-backdrop');
+                if (backs.length) {
+                    backs[backs.length - 1].style.zIndex = String(z - 1);
+                }
+            }, { once: true });
+            bootstrap.Modal.getOrCreateInstance(el).show();
         }
 
         var btnConfirmarReabrir = document.getElementById('lp-reabrir-confirmar');
@@ -2746,17 +2788,162 @@
             });
         }
 
+        var detalheAberto = null;
+        var documentoCorrecao = '';
+
+        document.addEventListener('lp-detalhe-aberto', function(ev) {
+            detalheAberto = ev.detail || {};
+            var btnCorrecao = document.getElementById('btn-voltar-correcao');
+            var btnReabrir = document.getElementById('btn-reabrir-no-detalhe');
+            var statusId = parseInt(detalheAberto.status_id, 10);
+            var temLinha = !!detalheAberto.processo_lp_id;
+            var statusSemCorrecao = statusId === 5 || statusId === 11 || statusId === 12 || statusId === 13;
+            if (btnCorrecao) {
+                btnCorrecao.hidden = !(podeReabrirCiclo && temLinha && !statusSemCorrecao);
+            }
+            if (btnReabrir) {
+                btnReabrir.hidden = !(podeReabrirCiclo && detalheAberto.pode_reabrir === '1');
+            }
+        });
+
+        var btnReabrirDetalhe = document.getElementById('btn-reabrir-no-detalhe');
+        if (btnReabrirDetalhe) {
+            btnReabrirDetalhe.addEventListener('click', function() {
+                if (!detalheAberto) return;
+                abrirReabrirCiclo({
+                    processo_lp_id: detalheAberto.processo_lp_id,
+                    processo: detalheAberto.processo,
+                    analista_id: detalheAberto.analista_id
+                });
+            });
+        }
+
+        function mostrarErroCorrecao(texto) {
+            var erro = document.getElementById('lp-correcao-erro');
+            if (!erro) return;
+            erro.textContent = texto || '';
+            erro.classList.toggle('d-none', !texto);
+        }
+
+        function mostrarPassoCorrecao(passo) {
+            var documento = document.getElementById('lp-correcao-passo-documento');
+            var motivo = document.getElementById('lp-correcao-passo-motivo');
+            var voltar = document.getElementById('lp-correcao-voltar');
+            var confirmar = document.getElementById('lp-correcao-confirmar');
+            var noMotivo = passo === 'motivo';
+            if (documento) documento.classList.toggle('d-none', noMotivo);
+            if (motivo) motivo.classList.toggle('d-none', !noMotivo);
+            if (voltar) voltar.classList.toggle('d-none', !noMotivo);
+            if (confirmar) confirmar.classList.toggle('d-none', !noMotivo);
+        }
+
+        function abrirCorrecao() {
+            documentoCorrecao = '';
+            mostrarErroCorrecao('');
+            var campo = document.getElementById('lp-correcao-motivo');
+            if (campo) campo.value = '';
+            mostrarPassoCorrecao('documento');
+            mostrarModalSobreOutro(document.getElementById('lp-correcao-modal'));
+        }
+
+        function escolherDocumentoCorrecao(valor) {
+            documentoCorrecao = valor;
+            var rotulo = document.getElementById('lp-correcao-documento-escolhido');
+            if (rotulo) {
+                rotulo.textContent = valor === 'despacho' ? 'Despacho' : 'Ficha de análise';
+            }
+            mostrarErroCorrecao('');
+            mostrarPassoCorrecao('motivo');
+        }
+
+        var btnVoltarCorrecao = document.getElementById('btn-voltar-correcao');
+        if (btnVoltarCorrecao) {
+            btnVoltarCorrecao.addEventListener('click', abrirCorrecao);
+        }
+        var btnEscolheDespacho = document.getElementById('lp-correcao-escolhe-despacho');
+        if (btnEscolheDespacho) {
+            btnEscolheDespacho.addEventListener('click', function() {
+                escolherDocumentoCorrecao('despacho');
+            });
+        }
+        var btnEscolheFicha = document.getElementById('lp-correcao-escolhe-ficha');
+        if (btnEscolheFicha) {
+            btnEscolheFicha.addEventListener('click', function() {
+                escolherDocumentoCorrecao('ficha');
+            });
+        }
+        var btnPassoAnterior = document.getElementById('lp-correcao-voltar');
+        if (btnPassoAnterior) {
+            btnPassoAnterior.addEventListener('click', function() {
+                mostrarErroCorrecao('');
+                mostrarPassoCorrecao('documento');
+            });
+        }
+        var btnConfirmarCorrecao = document.getElementById('lp-correcao-confirmar');
+        if (btnConfirmarCorrecao) {
+            btnConfirmarCorrecao.addEventListener('click', function() {
+                if (!detalheAberto || !urlCorrecao) return;
+                var campo = document.getElementById('lp-correcao-motivo');
+                var motivo = campo ? campo.value.trim() : '';
+                if (!documentoCorrecao) {
+                    mostrarErroCorrecao('Escolha o despacho ou a ficha de análise.');
+                    return;
+                }
+                if (!motivo) {
+                    mostrarErroCorrecao('Escreva o motivo.');
+                    return;
+                }
+                btnConfirmarCorrecao.disabled = true;
+                fetch(urlCorrecao, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        processo_lp_id: Number(detalheAberto.processo_lp_id),
+                        documento: documentoCorrecao,
+                        motivo: motivo
+                    })
+                }).then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    }).catch(function() {
+                        return { ok: false, data: {} };
+                    });
+                }).then(function(result) {
+                    var data = result.data || {};
+                    if (result.ok && data.status === 'success') {
+                        window.location.reload();
+                        return;
+                    }
+                    mostrarErroCorrecao(data.message || 'Não foi possível voltar para correção.');
+                    btnConfirmarCorrecao.disabled = false;
+                }).catch(function() {
+                    mostrarErroCorrecao('Não foi possível voltar para correção.');
+                    btnConfirmarCorrecao.disabled = false;
+                });
+            });
+        }
+
         recarregarDoServidor();
 
     })();
 
+    function textoDetalhe(valor) {
+        return valor == null ? '' : String(valor);
+    }
+
     async function detalhes_requerimento(event) {
         const clicked_row = event.target.parentElement.parentElement;
-        const nro_processo_servidor = clicked_row.children[2].textContent;
-        const vinculo_servidor = clicked_row.children[7].textContent;
-        const id_requerimento_processo = clicked_row.children[13].textContent;
+        const btn = event.currentTarget || event.target;
+        const nro_processo_servidor = (btn.dataset.processo || clicked_row.children[2].textContent || '').trim();
+        const vinculo_servidor = (clicked_row.children[7].textContent || '').trim();
+        const processo_lp_id = (btn.dataset.processoLpId || '').trim();
+        const id_requerimento_processo = clicked_row.children[11].textContent;
 
-        const params = new URLSearchParams({vinculo_servidor: vinculo_servidor, nro_processo_servidor: nro_processo_servidor})
+        const params = new URLSearchParams();
+        if (processo_lp_id) params.set('processo_lp_id', processo_lp_id);
+        if (nro_processo_servidor) params.set('nro_processo_servidor', nro_processo_servidor);
+        if (vinculo_servidor) params.set('vinculo_servidor', vinculo_servidor);
         const response = await fetch(`/sistema_de_licenca_premio/read_analise_sgdp_detalhes?${params}`, {
             method: 'GET',
             headers: {'Accept': 'application/json'}
@@ -2772,25 +2959,39 @@
 
             document.getElementById("id_requerimento").value = id_requerimento_processo;
             document.getElementById("nro_processo_requerimento").value = requerimento_data.nro_processo;
-            document.getElementById("cpf_servidor").value = requerimento_data.cpf_servidor;
-            document.getElementById("nome_servidor").value = requerimento_data.nome_servidor;
-            document.getElementById("cargo_servidor").value = requerimento_data.cargo_servidor;
-            document.getElementById("dt_inicio_gozo").value = requerimento_data.dt_inicio_gozo;
-            document.getElementById("qt_meses_gozo").value = requerimento_data.meses_concedidos;
-            document.getElementById("funcao_servidor").value = requerimento_data.funcao_servidor;
+            document.getElementById("cpf_servidor").value = textoDetalhe(requerimento_data.cpf_servidor);
+            document.getElementById("nome_servidor").value = textoDetalhe(requerimento_data.nome_servidor);
+            var campoObservacao = document.getElementById("lp-detalhe-observacao");
+            if (campoObservacao) {
+                campoObservacao.value = (event.currentTarget || event.target).dataset.observacao || '';
+            }
+            document.getElementById("cargo_servidor").value = textoDetalhe(requerimento_data.cargo_servidor);
+            document.getElementById("dt_inicio_gozo").value = textoDetalhe(requerimento_data.dt_inicio_gozo);
+            document.getElementById("qt_meses_gozo").value = textoDetalhe(requerimento_data.meses_concedidos);
+            document.getElementById("funcao_servidor").value = textoDetalhe(requerimento_data.funcao_servidor);
             document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
             document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
-            document.getElementById("vinculo_servidor").value = requerimento_data.vinculo_servidor;
-            document.getElementById("status_requerimento").value = requerimento_data.id_status_requerimento;
-            document.getElementById("analista_id").value = requerimento_data.analista_id_requerimento;
-            document.getElementById("evento_ficha_analise").value = requerimento_data.eventos_json.evento_ficha_analise;
-            document.getElementById("evento_requerimento_lp").value = requerimento_data.eventos_json.evento_requerimento;
-            document.getElementById("evento_despacho_suplic").value = requerimento_data.eventos_json.evento_despacho_suplic;
-            document.getElementById("evento_despacho_corset").value = requerimento_data.eventos_json.evento_certidao_corset;
-            document.getElementById("evento_despacho_gemos").value = requerimento_data.eventos_json.evento_despacho_gemos;
-            document.getElementById("evento_despacho_modulacao").value = requerimento_data.eventos_json.evento_anexo_gemos;
-            document.getElementById("evento_despacho_indeferido").value = requerimento_data.eventos_json.evento_despacho_indeferido;
-            document.getElementById("evento_despacho_concessorio").value = requerimento_data.eventos_json.evento_despacho_concessorio;
+            document.getElementById("vinculo_servidor").value = textoDetalhe(requerimento_data.vinculo_servidor);
+            document.getElementById("status_requerimento").value = textoDetalhe(requerimento_data.id_status_requerimento);
+            document.getElementById("analista_id").value = textoDetalhe(requerimento_data.analista_id_requerimento);
+            var eventos = requerimento_data.eventos_json || {};
+            document.getElementById("evento_ficha_analise").value = textoDetalhe(eventos.evento_ficha_analise);
+            document.getElementById("evento_requerimento_lp").value = textoDetalhe(eventos.evento_requerimento);
+            document.getElementById("evento_despacho_suplic").value = textoDetalhe(eventos.evento_despacho_suplic);
+            document.getElementById("evento_despacho_corset").value = textoDetalhe(eventos.evento_certidao_corset);
+            document.getElementById("evento_despacho_gemos").value = textoDetalhe(eventos.evento_despacho_gemos);
+            document.getElementById("evento_despacho_modulacao").value = textoDetalhe(eventos.evento_anexo_gemos);
+            document.getElementById("evento_despacho_indeferido").value = textoDetalhe(eventos.evento_despacho_indeferido);
+            document.getElementById("evento_despacho_concessorio").value = textoDetalhe(eventos.evento_despacho_concessorio);
+            document.dispatchEvent(new CustomEvent('lp-detalhe-aberto', {
+                detail: {
+                    processo_lp_id: btn.dataset.processoLpId || '',
+                    status_id: btn.dataset.statusId || '',
+                    pode_reabrir: btn.dataset.podeReabrir || '0',
+                    processo: btn.dataset.processo || '',
+                    analista_id: btn.dataset.analistaId || ''
+                }
+            }));
 
             const element_modal_detalhes = document.getElementById("detalhes-requerimento-modal");
             const modal_detalhes = bootstrap.Modal.getOrCreateInstance(element_modal_detalhes);
