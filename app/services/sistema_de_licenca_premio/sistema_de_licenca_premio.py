@@ -1194,6 +1194,30 @@ def aplicar_reconciliacao_lp_bff_service(payload: Dict[str, Any] | None = None) 
     return dados or {"status": "success"}
 
 
+def voltar_para_correcao_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha a volta da linha para correção."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/voltar_para_correcao",
+        json=payload or {},
+        timeout=180,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao voltar para correção (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def popular_processos_sei_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
     """Encaminha uma etapa do popular da SUPLIC para a API SGDP."""
     response = requests_session.post(
@@ -2321,6 +2345,23 @@ def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_
         return {"status": "success", "message": "Lista de requerimentos aguardando análise da SGDP buscada com sucesso!", "data": data}
 
 
+def _gozo_para_campo(valor) -> str:
+    """Converte a data de gozo da API para o input date. Vazio permanece vazio."""
+    if not valor:
+        return ""
+    if isinstance(valor, datetime):
+        return valor.strftime("%Y-%m-%d")
+    texto = str(valor).strip()
+    for formato in ("%a, %d %b %Y %H:%M:%S %Z", "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return datetime.strptime(texto, formato).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    if len(texto) >= 10 and texto[4] == "-" and texto[7] == "-":
+        return texto[:10]
+    return ""
+
+
 def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo_servidor: int | str) -> dict:
     try:
         nro_processo_servidor = int(nro_processo_servidor)
@@ -2343,16 +2384,29 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
             raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
         data["usuario_atribuido"] = response.get("data")
 
-        response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
-        response = response.json()
-        if response.get("status") != "success":
-            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 03.")
-        request_data = response.get("data")
+        corpo_sei = {}
+        try:
+            response = requisicao_consultar_processo(
+                idUnidade=UNIDADE_SUPLIC,
+                protocoloProcedimento=nro_processo_servidor,
+            )
+            parsed = response.json()
+            if isinstance(parsed, dict) and parsed.get("status") == "success":
+                corpo_sei = parsed
+        except Exception:
+            corpo_sei = {}
+        if not corpo_sei:
+            if (os.getenv("AMBIENTE") or "").strip().upper() == "PROD":
+                raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 03.")
+            logging.warning(
+                "Consulta do processo %s no SEI falhou fora de produção. O detalhe abre sem o link.",
+                nro_processo_servidor,
+            )
 
-        data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
+        request_data = corpo_sei.get("data") if isinstance(corpo_sei.get("data"), dict) else {}
+        data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso") or ""
         data["nro_processo"] = nro_processo_servidor
-        data["dt_inicio_gozo"] = datetime.strptime(data["dt_inicio_gozo"], "%a, %d %b %Y %H:%M:%S %Z")
-        data["dt_inicio_gozo"] = data["dt_inicio_gozo"].strftime("%Y-%m-%d")
+        data["dt_inicio_gozo"] = _gozo_para_campo(data.get("dt_inicio_gozo"))
 
     except Exception as e:
         logging.error("Service error: read_analise_sgdp_detalhes_service. Erro: %s", e)

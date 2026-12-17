@@ -83,6 +83,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
     aplicar_reconciliacao_lp_bff_service,
+    voltar_para_correcao_lp_bff_service,
     popular_processos_sei_lp_bff_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
@@ -473,6 +474,7 @@ def consulta_processo():
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
         url_reconciliar=url_for("sistema_de_licenca_premio.aplicar_reconciliacao"),
+        url_correcao=url_for("sistema_de_licenca_premio.voltar_para_correcao"),
         pode_reabrir_ciclo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
         voltar_href=url_for("home_page.home"),
         detalhes_requerimento=detalhes_requerimento
@@ -2121,6 +2123,30 @@ def aplicar_reconciliacao():
             status_code = 400
         return jsonify(resultado), status_code
     return jsonify(resultado), 200
+
+
+@sistema_de_licenca_premio_blueprint.route("/voltar_para_correcao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def voltar_para_correcao():
+    """Devolve a linha da Consulta ao status Correção."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return jsonify({
+            "status": "error",
+            "message": "O usuário não possui permissão para voltar o processo para correção.",
+        }), 403
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = voltar_para_correcao_lp_bff_service(payload)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+    if resultado.get("status") != "success":
+        status_code = resultado.get("http_status") or 400
+        if status_code < 400:
+            status_code = 400
+        return jsonify(resultado), status_code
+    flash(resultado.get("message") or "O processo voltou para correção.", "success")
+    return jsonify({**resultado, "reload": True}), 200
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])

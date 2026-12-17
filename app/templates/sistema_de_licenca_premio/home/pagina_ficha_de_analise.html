@@ -307,6 +307,10 @@
     <p id="lp-analise-subtitulo" class="text-muted mb-4" style="font-size:0.82rem;">
         Confira o cálculo do servidor após selecionar o vínculo.
     </p>
+    <div id="lp-motivo-correcao" class="alert alert-warning py-2 px-3 d-none mb-4" role="status">
+        <div class="fw-semibold small mb-1">Motivo da correção</div>
+        <div id="lp-motivo-correcao-texto" class="small mb-0"></div>
+    </div>
 
     {# ── Card 1: Servidor ── #}
     <div class="ficha-card" id="lp-ficha-card-servidor">
@@ -1305,6 +1309,17 @@
         if (instancia) instancia.hide();
     }
 
+    function mostrarMotivoCorrecao(data) {
+        var bloco = document.getElementById('lp-motivo-correcao');
+        var texto = document.getElementById('lp-motivo-correcao-texto');
+        if (!bloco || !texto) return;
+        var motivo = data && data.motivo_ajuste != null ? String(data.motivo_ajuste).trim() : '';
+        var status = data ? Number(data.status_id) : NaN;
+        var mostra = status === 5 && motivo !== '';
+        texto.textContent = mostra ? motivo : '';
+        bloco.classList.toggle('d-none', !mostra);
+    }
+
     function atualizarBotaoEnviarSei(statusId) {
         if (statusId !== undefined) fichaStatusId = statusId;
         var status = Number(fichaStatusId);
@@ -1474,6 +1489,7 @@
                     '</div>';
             }
             atualizarBotaoEnviarSei(null);
+            mostrarMotivoCorrecao(null);
             eventosFicha = [];
             return;
         }
@@ -1491,6 +1507,7 @@
                 return;
             }
             if (resp.status !== 'success') {
+                mostrarMotivoCorrecao(null);
                 if (gridServidor) {
                     gridServidor.innerHTML =
                         '<div style="font-size:0.85rem;color:#842029;">' +
@@ -1505,6 +1522,7 @@
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             acaoDespachoFicha = resp.data && resp.data.acao_despacho ? resp.data.acao_despacho : null;
+            mostrarMotivoCorrecao(resp.data);
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
             if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
                 window.licencaPremioDefinirConfirmadosDoProcesso(
