@@ -53,6 +53,7 @@ PATH_SALARIO_MINIMO = rf"{RELATIVE_PATH}\rhnet_salario_minimo.xlsx"
 PATH_CARGOS_COMISSAO = rf"{RELATIVE_PATH}\rhnet_cargos_comissao.xlsx"
 PATH_TURMA = rf"{RELATIVE_PATH}\turma.xlsx"
 PATH_ESCOLA_QUANTITATIVO = rf"{RELATIVE_PATH}\escola_quantitativo.xlsx"
+PATH_FALTAS_ATRASOS = rf"{RELATIVE_PATH}\sfr_faltas_e_atrasos_consolidados.xls"
 
 WEBSCRAPING_INFO = [
     {"nome": "Referências", "descricao": "Busca as referências de fechamento da folha de pagamento do RHNet.", "id": "buscar_referencias", "action": "buscar_referencias", "path": PATH_REFERENCIAS, "sistema": "Expresso", "atualizacao_automatica": True },
@@ -69,7 +70,8 @@ WEBSCRAPING_INFO = [
     {"nome": "Ocorrências - Faltas", "descricao": "Busca os detalhes das ocorrências de faltas.", "id": "buscar_ocorrencias_faltas", "action": "atualizar_detalhes_faltas", "path": "", "sistema": "Expresso", "atualizacao_automatica": False},
     {"nome": "Cargos Comissionados", "descricao": "Busca as ocorrências de cargos comissionados no RH Net", "id": "buscar_cargos_comissionados", "action": "buscar_cargos_comissionados", "path": PATH_CARGOS_COMISSAO, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Turma", "descricao": "Baixa Turma.xlsx no Goiás 360.", "id": "buscar_turma", "action": "buscar_turma", "path": PATH_TURMA, "sistema": "Goias360", "atualizacao_automatica": True },
-    {"nome": "Escola Quantitativo", "descricao": "Baixa Escola Quantitativo.xlsx no Goiás 360.", "id": "buscar_escola_quantitativo", "action": "buscar_escola_quantitativo", "path": PATH_ESCOLA_QUANTITATIVO, "sistema": "Goias360", "atualizacao_automatica": True }
+    {"nome": "Escola Quantitativo", "descricao": "Baixa Escola Quantitativo.xlsx no Goiás 360.", "id": "buscar_escola_quantitativo", "action": "buscar_escola_quantitativo", "path": PATH_ESCOLA_QUANTITATIVO, "sistema": "Goias360", "atualizacao_automatica": True },
+    {"nome": "Faltas e Atrasos Consolidados", "descricao": "Baixa o relatório consolidado de faltas e atrasos do mês atual no SFR.", "id": "buscar_faltas_e_atrasos", "action": "buscar_faltas_e_atrasos", "path": PATH_FALTAS_ATRASOS, "sistema": "Expresso", "atualizacao_automatica": True }
 ]
 
 
