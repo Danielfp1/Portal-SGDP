@@ -25,7 +25,7 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 | 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão: NADA CONSTA vai ao 6; CONSTA vai ao 3. Sem botão para a GEMOS | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
 | 4 | Análise GEMOS | GEMOS 8 | Analisar (PDF) → Gerar despacho → Assinar → Encaminhar | Analisar abre a tela; Gerar despacho e Encaminhar só avisam |
-| 5 | Ficha de análise | SUPLIC | Gerar ficha de análise (ficha + Emitir PDF; envio no modal). Enviar ao SEI aceito leva ao 6. Com processo e vínculo, Elaborar despacho na página, inclusive Perda de objeto | sim |
+| 5 | Correção | SUPLIC | Analisar (ficha + Emitir PDF; envio no modal). Enviar ao SEI aceito leva ao 6. Com processo e vínculo, Elaborar despacho na página, inclusive Perda de objeto | sim |
 | 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → Gerar despacho concessório → Incluir no bloco → Aguardando assinatura | sim |
@@ -84,9 +84,9 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 | Condição | `id` | Rótulo |
 |----------|------|--------|
-| sempre | `gerar_ficha` | Gerar ficha de análise |
+| sempre | `analisar` | Analisar |
 
-Clique em **Analisar** (status 1) ou **Gerar ficha de análise** (status 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** (botão amarelo com lápis) abre a busca; a troca é no `change` (`associar_vinculo`). Cargo fora da licença não entra nessa escolha. **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha e **Emitir PDF** no status 1 (com vínculo) e no status 5. **Enviar ao SEI** fica no modal do PDF quando há processo. Com ficha já no SEI, o envio confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
+Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** (botão amarelo com lápis) abre a busca; a troca é no `change` (`associar_vinculo`). Cargo fora da licença não entra nessa escolha. **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha e **Emitir PDF** no status 1 (com vínculo) e no status 5. **Enviar ao SEI** fica no modal do PDF quando há processo. Com ficha já no SEI, o envio confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
 
 ## Status 4 (implementado — análise e avisos)
 ## Status 4 (implementado — análise e avisos)

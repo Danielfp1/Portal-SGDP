@@ -307,6 +307,10 @@
     <p id="lp-analise-subtitulo" class="text-muted mb-4" style="font-size:0.82rem;">
         Confira o cálculo do servidor após selecionar o vínculo.
     </p>
+    <div id="lp-motivo-correcao" class="alert alert-warning py-2 px-3 d-none mb-4" role="status">
+        <div class="fw-semibold small mb-1">Motivo da correção</div>
+        <div id="lp-motivo-correcao-texto" class="small mb-0"></div>
+    </div>
 
     {# ── Card 1: Servidor ── #}
     <div class="ficha-card" id="lp-ficha-card-servidor">
@@ -395,7 +399,7 @@
 
                 <div class="col-sm-3">
                     <label class="ficha-label" for="qtd_meses_concedido">Meses concedidos</label>
-                    <input id="qtd_meses_concedido" name="qtd_meses_concedido" type="number" min="1"
+                    <input id="qtd_meses_concedido" name="qtd_meses_concedido" type="number" min="0"
                            class="form-control form-control-sm"
                            placeholder="—">
                 </div>
@@ -524,16 +528,16 @@
                     </div>
                     <div class="mb-3 d-none" id="lp-analise-despacho-modelo-fixo">
                         <p class="form-label mb-1">Modelo do despacho</p>
-                        <p id="lp-analise-despacho-modelo-fixo-nome" class="mb-2 small">Carregando…</p>
-                        <p class="form-label mb-1">Início do gozo</p>
-                        <p id="lp-analise-despacho-gozo-data" class="mb-2 small">não informado</p>
-                        <p class="form-label mb-1">Meses concedidos</p>
-                        <p id="lp-analise-despacho-gozo-meses" class="mb-0 small">não informado</p>
+                        <p id="lp-analise-despacho-modelo-fixo-nome" class="mb-0 small">Carregando…</p>
                     </div>
                     <div class="mb-3 d-none" id="lp-analise-despacho-inicio-gozo-wrap">
                         <label for="lp-analise-despacho-inicio-gozo" class="form-label mb-1">Início do gozo</label>
-                        <input id="lp-analise-despacho-inicio-gozo" type="date" class="form-control form-control-sm" required>
+                        <input id="lp-analise-despacho-inicio-gozo" type="date" class="form-control form-control-sm">
                         <p class="form-text small mb-0">Obrigatório nos concessórios.</p>
+                    </div>
+                    <div class="mb-3 d-none" id="lp-analise-despacho-meses-wrap">
+                        <label for="lp-analise-despacho-meses" class="form-label mb-1">Meses concedidos</label>
+                        <input id="lp-analise-despacho-meses" type="number" min="0" class="form-control form-control-sm">
                     </div>
                     <div class="row g-3 mb-1 align-items-start">
                         <div class="col-md-7">
@@ -827,6 +831,7 @@
     var STATUS_INDEFERIDO = 7;
     var STATUS_DESPACHO_CONCESSORIO = 8;
     var fichaStatusId = null;
+    var nomeVoltaCorrecao = '';
     var buscaAberta = false;
     var VAL_INFORMAR_NUMERO = '__outro__';
     var TAMANHO_LOTE_DETALHAR = 12;
@@ -846,13 +851,11 @@
     var OPCOES_MODELO_DESPACHO_FALLBACK = [
         { id: 'encaminhamento_gemos_corset', rotulo: 'Encaminhamento GEMOS e CORSET' },
         { id: 'prorrogacao_sem_saldo', rotulo: 'Sem período aquisitivo a usufruir' },
-        { id: 'ciencia_sem_direito', rotulo: 'Ciência à CRE (sem licença a usufruir)' },
         { id: 'concessorio_professor', rotulo: 'Concessório professor' },
         { id: 'concessorio_administrativo', rotulo: 'Concessório administrativo' },
         { id: 'concessorio_prorrogacao', rotulo: 'Concessório de prorrogação' },
         { id: 'indeferido_professor', rotulo: 'Indeferido professor' },
         { id: 'indeferido_administrativo', rotulo: 'Indeferido administrativo' },
-        { id: 'perda_objeto', rotulo: 'Perda de objeto' },
         { id: 'perda_objeto_aposentadoria', rotulo: 'Perda de objeto por aposentadoria' }
     ];
     var IDS_CONCESSORIO_DESPACHO = {
@@ -880,15 +883,17 @@
     var wrapEscolhaModeloDespacho = document.getElementById('lp-analise-despacho-modelo-escolha');
     var wrapModeloFixoDespacho = document.getElementById('lp-analise-despacho-modelo-fixo');
     var nomeModeloFixoDespacho = document.getElementById('lp-analise-despacho-modelo-fixo-nome');
-    var dataGozoFixaDespacho = document.getElementById('lp-analise-despacho-gozo-data');
-    var mesesGozoFixosDespacho = document.getElementById('lp-analise-despacho-gozo-meses');
     var avisoPendenteDespacho = document.getElementById('lp-analise-despacho-aviso-pendente');
     var opcoesModeloDespacho = [];
     var dataInicialGozoProcesso = '';
     var qtdMesesConcedidoProcesso = null;
+    var idConcessorioStatus8 = '';
+    var gozoModalPreenchido = false;
     var recomendacaoDespachoOk = false;
     var wrapInicioGozoDespacho = document.getElementById('lp-analise-despacho-inicio-gozo-wrap');
     var inputInicioGozoDespacho = document.getElementById('lp-analise-despacho-inicio-gozo');
+    var wrapMesesDespacho = document.getElementById('lp-analise-despacho-meses-wrap');
+    var inputMesesDespacho = document.getElementById('lp-analise-despacho-meses');
     var selectEventoReq = document.getElementById('lp-analise-despacho-select-requerimento');
     var inputEventoReq = document.getElementById('lp-analise-despacho-evento-requerimento');
     var feedbackEventoReq = document.getElementById('lp-analise-despacho-feedback-requerimento');
@@ -1087,21 +1092,35 @@
     // ── Pré-preenche campos do processo ───────────────────────────────────
 
     function mesesConcedidosParaAbrir(data) {
-        var gravado = Number(data && data.qtd_meses_concedido);
-        if (Number.isFinite(gravado) && gravado > 0) return String(gravado);
-        var saldo = Number(data && data.saldo_meses);
-        if (Number.isFinite(saldo) && saldo > 0) return String(saldo);
+        if (!data || data.qtd_meses_concedido == null || data.qtd_meses_concedido === '') {
+            var saldo = Number(data && data.saldo_meses);
+            if (Number.isFinite(saldo) && saldo > 0) return String(saldo);
+            return '';
+        }
+        var gravado = Number(data.qtd_meses_concedido);
+        if (Number.isFinite(gravado) && gravado >= 0) return String(gravado);
         return '';
     }
 
     function mensagemCamposObrigatoriosFicha(payload) {
         var data = String((payload && payload.data_inicial_licenca) || '').trim();
-        var tipo = String((payload && payload.tipo) || '').trim();
-        if (!data && !tipo) {
+        var tipo = String((payload && payload.tipo) || '').trim().toLowerCase();
+        var temProcesso = !!String(
+            (payload && (payload.processo || payload.numero_processo)) || ''
+        ).trim();
+        if (temProcesso && !data && !tipo) {
             return 'Informe a data inicial do gozo e o tipo (Administrativo ou Judicial).';
         }
-        if (!data) return 'Informe a data inicial do gozo.';
-        if (!tipo) return 'Informe o tipo (Administrativo ou Judicial).';
+        if (temProcesso && !data) return 'Informe a data inicial do gozo.';
+        if (temProcesso && !tipo) return 'Informe o tipo (Administrativo ou Judicial).';
+        if (tipo && tipo !== 'administrativo' && tipo !== 'judicial') {
+            return 'Tipo deve ser administrativo ou judicial.';
+        }
+        if (data && !/^\d{4}-\d{2}-\d{2}$/.test(data)) return 'Data inválida.';
+        var meses = payload ? payload.qtd_meses_concedido : '';
+        if (meses != null && String(meses).trim() !== '' && !/^\d+$/.test(String(meses).trim())) {
+            return 'Meses concedidos inválidos.';
+        }
         return '';
     }
 
@@ -1305,6 +1324,23 @@
         if (instancia) instancia.hide();
     }
 
+    function guardarDestinoCorrecao(data) {
+        var destino = data && data.status_destino_correcao;
+        var nome = destino && destino.nome != null ? String(destino.nome).trim() : '';
+        nomeVoltaCorrecao = nome;
+    }
+
+    function mostrarMotivoCorrecao(data) {
+        var bloco = document.getElementById('lp-motivo-correcao');
+        var texto = document.getElementById('lp-motivo-correcao-texto');
+        if (!bloco || !texto) return;
+        var motivo = data && data.motivo_ajuste != null ? String(data.motivo_ajuste).trim() : '';
+        var status = data ? Number(data.status_id) : NaN;
+        var mostra = status === 5 && motivo !== '';
+        texto.textContent = mostra ? motivo : '';
+        bloco.classList.toggle('d-none', !mostra);
+    }
+
     function atualizarBotaoEnviarSei(statusId) {
         if (statusId !== undefined) fichaStatusId = statusId;
         var status = Number(fichaStatusId);
@@ -1474,6 +1510,8 @@
                     '</div>';
             }
             atualizarBotaoEnviarSei(null);
+            mostrarMotivoCorrecao(null);
+            guardarDestinoCorrecao(null);
             eventosFicha = [];
             return;
         }
@@ -1491,6 +1529,8 @@
                 return;
             }
             if (resp.status !== 'success') {
+                mostrarMotivoCorrecao(null);
+                guardarDestinoCorrecao(null);
                 if (gridServidor) {
                     gridServidor.innerHTML =
                         '<div style="font-size:0.85rem;color:#842029;">' +
@@ -1505,6 +1545,8 @@
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             acaoDespachoFicha = resp.data && resp.data.acao_despacho ? resp.data.acao_despacho : null;
+            mostrarMotivoCorrecao(resp.data);
+            guardarDestinoCorrecao(resp.data);
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
             if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
                 window.licencaPremioDefinirConfirmadosDoProcesso(
@@ -1513,6 +1555,7 @@
             }
         })
         .catch(function () {
+            guardarDestinoCorrecao(null);
             if (gridServidor) {
                 gridServidor.innerHTML =
                     '<div style="font-size:0.85rem;color:#842029;">Erro de conexão ao carregar dados do servidor.</div>';
@@ -1605,9 +1648,12 @@
         }
         opcoesEnvioFichaPendente = opcoes;
         if (texto) {
-            var fraseFinal = Number(fichaStatusId) === STATUS_ATRIBUIDO
-                ? 'O processo continua em Análise SUPLIC.'
-                : 'Se o SEI aceitar, o processo vai para a Análise Final.';
+            var fraseFinal = 'Se o SEI aceitar, o processo vai para a Análise Final.';
+            if (Number(fichaStatusId) === STATUS_ATRIBUIDO) {
+                fraseFinal = 'O processo continua em Análise SUPLIC.';
+            } else if (nomeVoltaCorrecao) {
+                fraseFinal = 'Se o SEI aceitar, o processo volta para ' + nomeVoltaCorrecao + '.';
+            }
             texto.textContent =
                 'A ficha ' + numero + ' já está no processo. Ela será excluída do SEI e a nova ficha entra no lugar. ' + fraseFinal;
         }
@@ -1764,19 +1810,6 @@
         return Number(fichaStatusId) === STATUS_DESPACHO_CONCESSORIO;
     }
 
-    function formatarDataGozoDespacho(iso) {
-        var texto = String(iso || '').trim();
-        var partes = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (!partes) return '';
-        return partes[3] + '/' + partes[2] + '/' + partes[1];
-    }
-
-    function textoMesesConcedidosDespacho(valor) {
-        var meses = Number(valor);
-        if (!Number.isFinite(meses) || meses <= 0) return 'não informado';
-        return String(meses);
-    }
-
     function rotuloModeloDespacho(id) {
         var lista = opcoesModeloDespacho.length ? opcoesModeloDespacho : OPCOES_MODELO_DESPACHO_FALLBACK;
         for (var i = 0; i < lista.length; i++) {
@@ -1795,22 +1828,17 @@
         if (wrapModeloFixoDespacho) {
             wrapModeloFixoDespacho.classList.toggle('d-none', !automatico);
         }
-        if (!automatico) return;
-        if (nomeModeloFixoDespacho) {
-            if (IDS_CONCESSORIO_DESPACHO[idModeloRecomendado]) {
-                nomeModeloFixoDespacho.textContent = rotuloModeloDespacho(idModeloRecomendado);
-            } else if (!idModeloRecomendado && !recomendacaoDespachoOk) {
-                nomeModeloFixoDespacho.textContent = 'Carregando…';
-            } else {
-                nomeModeloFixoDespacho.textContent = 'não informado';
-            }
+        if (!automatico || !nomeModeloFixoDespacho) return;
+        var modelo = templateDespachoAtual();
+        if (modelo === 'prorrogacao_sem_saldo' || IDS_CONCESSORIO_DESPACHO[modelo]) {
+            nomeModeloFixoDespacho.textContent = rotuloModeloDespacho(modelo);
+            return;
         }
-        if (dataGozoFixaDespacho) {
-            dataGozoFixaDespacho.textContent = formatarDataGozoDespacho(dataInicialGozoProcesso) || 'não informado';
+        if (!idModeloRecomendado && !recomendacaoDespachoOk) {
+            nomeModeloFixoDespacho.textContent = 'Carregando…';
+            return;
         }
-        if (mesesGozoFixosDespacho) {
-            mesesGozoFixosDespacho.textContent = textoMesesConcedidosDespacho(qtdMesesConcedidoProcesso);
-        }
+        nomeModeloFixoDespacho.textContent = 'não informado';
     }
 
     function atualizarAlertaMotivoDespacho() {
@@ -1818,26 +1846,42 @@
         atualizarPainelModeloDespacho();
     }
 
-    function atualizarCampoInicioGozoDespacho() {
-        if (!wrapInicioGozoDespacho) return;
-        if (ehDespachoConcessorioAutomatico()) {
-            wrapInicioGozoDespacho.classList.add('d-none');
-            return;
+    function lerMesesDespacho() {
+        var texto = inputMesesDespacho ? String(inputMesesDespacho.value || '').trim() : '';
+        if (!texto) return { ok: true, vazio: true, numero: null, texto: '' };
+        if (!/^\d+$/.test(texto)) {
+            return { ok: false, mensagem: 'Meses concedidos inválidos.' };
         }
-        var atual = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
-        wrapInicioGozoDespacho.classList.toggle('d-none', !IDS_CONCESSORIO_DESPACHO[atual]);
+        return { ok: true, vazio: false, numero: Number(texto), texto: texto };
     }
 
-    function statusAceitaPerdaObjeto() {
-        var status = Number(fichaStatusId);
-        return status === STATUS_ATRIBUIDO || status === STATUS_CALCULO;
+    function templateDespachoAtual() {
+        if (ehDespachoConcessorioAutomatico()) {
+            var meses = lerMesesDespacho();
+            if (meses.ok && meses.numero === 0) return 'prorrogacao_sem_saldo';
+            return idConcessorioStatus8 || '';
+        }
+        return selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
+    }
+
+    function atualizarCampoInicioGozoDespacho() {
+        var atual = templateDespachoAtual();
+        if (wrapInicioGozoDespacho) {
+            wrapInicioGozoDespacho.classList.toggle('d-none', !IDS_CONCESSORIO_DESPACHO[atual]);
+        }
+        if (wrapMesesDespacho) {
+            wrapMesesDespacho.classList.toggle('d-none', !ehDespachoConcessorioAutomatico());
+        }
     }
 
     function listaModelosDespacho(opcoes) {
         var lista = Array.isArray(opcoes) && opcoes.length ? opcoes : OPCOES_MODELO_DESPACHO_FALLBACK;
-        if (statusAceitaPerdaObjeto()) return lista;
+        var semConcessorio = qtdMesesConcedidoProcesso === 0 || qtdMesesConcedidoProcesso === '0';
         return lista.filter(function (item) {
-            return !item || item.id !== 'perda_objeto';
+            if (!item || !item.id) return false;
+            if (item.id === 'ciencia_sem_direito' || item.id === 'perda_objeto') return false;
+            if (semConcessorio && IDS_CONCESSORIO_DESPACHO[item.id]) return false;
+            return true;
         });
     }
 
@@ -1911,8 +1955,19 @@
         return inputEventoConcessorio ? String(inputEventoConcessorio.value || '').trim() : '';
     }
 
-    function templateDespachoAtual() {
-        return selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
+    function preencherCamposGozoDespacho() {
+        if (gozoModalPreenchido) return;
+        gozoModalPreenchido = true;
+        if (inputInicioGozoDespacho) {
+            inputInicioGozoDespacho.value = dataInicialGozoProcesso || '';
+        }
+        if (inputMesesDespacho) {
+            if (qtdMesesConcedidoProcesso == null || qtdMesesConcedidoProcesso === '') {
+                inputMesesDespacho.value = '';
+            } else {
+                inputMesesDespacho.value = String(qtdMesesConcedidoProcesso);
+            }
+        }
     }
 
     function precisaSelectRequerimento() {
@@ -2020,6 +2075,7 @@
         recomendacaoDespachoOk = false;
         idModeloRecomendado = '';
         motivoModeloRecomendado = '';
+        idConcessorioStatus8 = '';
         dataInicialGozoProcesso = '';
         qtdMesesConcedidoProcesso = null;
         atualizarAlertaMotivoDespacho();
@@ -2053,9 +2109,11 @@
             recomendacaoDespachoOk = true;
             idModeloRecomendado = String(data.recomendado || '').trim();
             motivoModeloRecomendado = String(data.motivo || '').trim();
+            idConcessorioStatus8 = String(data.template_concessorio || '').trim();
             opcoesModeloDespacho = Array.isArray(data.opcoes) ? data.opcoes : [];
             dataInicialGozoProcesso = data.data_inicial_gozo || '';
             qtdMesesConcedidoProcesso = data.qtd_meses_concedido;
+            preencherCamposGozoDespacho();
             preencherSelectModelosDespacho(data.opcoes, idModeloRecomendado);
             atualizarAlertaMotivoDespacho();
         })
@@ -2776,8 +2834,7 @@
         if (btnVisualizarDespacho) btnVisualizarDespacho.classList.toggle('d-none', ehPreview);
         if (btnVoltarDespacho) btnVoltarDespacho.classList.toggle('d-none', !ehPreview);
         if (btnIncluirDespacho) {
-            var incluirNoCampos = !ehPreview && templateDespachoAtual() === 'perda_objeto';
-            btnIncluirDespacho.classList.toggle('d-none', !ehPreview && !incluirNoCampos);
+            btnIncluirDespacho.classList.toggle('d-none', !ehPreview);
         }
         if (rodapeCoresRevisaoDespacho) {
             rodapeCoresRevisaoDespacho.classList.toggle(
@@ -3086,15 +3143,18 @@
             }
         }
         var eventoReq = protocoloEscolhidoAtual() || numeroEventoPorChave('evento_requerimento');
-        var templateId = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
-        var ehPerdaObjeto = templateId === 'perda_objeto';
+        var mesesEstado = ehDespachoConcessorioAutomatico() ? lerMesesDespacho() : null;
+        var templateId = templateDespachoAtual();
+        if (templateId === 'ciencia_sem_direito' || templateId === 'perda_objeto') {
+            return { ok: false, mensagem: 'Esse modelo de despacho não está disponível.' };
+        }
         if (!processo) {
             return { ok: false, mensagem: 'Processo não informado.' };
         }
         if (!vinculoId) {
             return { ok: false, mensagem: 'Selecione um vínculo.' };
         }
-        if (!ehPerdaObjeto && !eventoReq) {
+        if (!eventoReq) {
             return { ok: false, mensagem: 'Selecione ou informe o documento de requerimento.' };
         }
         if (ehDespachoConcessorioAutomatico()) {
@@ -3104,18 +3164,19 @@
                     mensagem: motivoModeloRecomendado || 'Não foi possível obter o modelo do despacho.',
                 };
             }
-            if (!IDS_CONCESSORIO_DESPACHO[idModeloRecomendado]) {
+            if (!mesesEstado.ok) {
+                return { ok: false, mensagem: mesesEstado.mensagem };
+            }
+            if (templateId !== 'prorrogacao_sem_saldo' && !IDS_CONCESSORIO_DESPACHO[templateId]) {
                 return {
                     ok: false,
                     mensagem: 'Ranking LP não encontrado para o vínculo. Corrija o vínculo antes de gerar o despacho concessório.',
                 };
             }
-            templateId = idModeloRecomendado;
         } else if (!templateId) {
             return { ok: false, mensagem: 'Selecione o modelo do despacho.' };
         }
         if (
-            !ehPerdaObjeto &&
             precisaSelectRequerimento() && (
                 (inputEventoReq && inputEventoReq.classList.contains('is-invalid')) ||
                 (selectEventoReq && selectEventoReq.classList.contains('is-invalid'))
@@ -3124,25 +3185,19 @@
             return { ok: false, mensagem: 'Corrija o documento de requerimento antes de continuar.' };
         }
         var inicioGozo = inputInicioGozoDespacho ? String(inputInicioGozoDespacho.value || '').trim() : '';
-        if (
-            !ehPerdaObjeto
-            && !ehDespachoConcessorioAutomatico()
-            && IDS_CONCESSORIO_DESPACHO[templateId]
-            && !inicioGozo
-        ) {
+        if (IDS_CONCESSORIO_DESPACHO[templateId] && !inicioGozo) {
             return { ok: false, mensagem: 'Informe a data de início do gozo.' };
         }
-        if (ehDespachoConcessorioAutomatico()) inicioGozo = '';
         var eventoFicha = numeroFichaAtual();
         var eventoConcessorio = numeroConcessorioAtual();
-        if (!ehPerdaObjeto && Number(fichaStatusId) === STATUS_DESPACHO_CONCESSORIO && !eventoFicha) {
+        if (Number(fichaStatusId) === STATUS_DESPACHO_CONCESSORIO && !eventoFicha) {
             atualizarCamposEventosFaltantes();
             return {
                 ok: false,
                 mensagem: 'Informe o número da ficha de análise antes de continuar.',
             };
         }
-        if (!ehPerdaObjeto && templateId === 'concessorio_prorrogacao' && !eventoConcessorio) {
+        if (templateId === 'concessorio_prorrogacao' && !eventoConcessorio) {
             atualizarCamposEventosFaltantes();
             return {
                 ok: false,
@@ -3150,11 +3205,9 @@
             };
         }
         if (
-            !ehPerdaObjeto && (
-                (inputEventoFicha && inputEventoFicha.classList.contains('is-invalid')) ||
-                (selectEventoFicha && selectEventoFicha.classList.contains('is-invalid')) ||
-                (inputEventoConcessorio && inputEventoConcessorio.classList.contains('is-invalid'))
-            )
+            (inputEventoFicha && inputEventoFicha.classList.contains('is-invalid')) ||
+            (selectEventoFicha && selectEventoFicha.classList.contains('is-invalid')) ||
+            (inputEventoConcessorio && inputEventoConcessorio.classList.contains('is-invalid'))
         ) {
             return { ok: false, mensagem: 'Corrija os números dos documentos antes de continuar.' };
         }
@@ -3163,6 +3216,7 @@
             evento: eventoReq,
             template_id: templateId,
             inicio_gozo: inicioGozo,
+            qtd_meses_concedido: mesesEstado ? mesesEstado.texto : '',
             evento_ficha: eventoFicha,
             evento_concessorio: eventoConcessorio,
         };
@@ -3177,7 +3231,9 @@
         if (!modalDespacho || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
         setAlertaModalDespacho('');
         mostrarPassoDespacho('campos');
+        gozoModalPreenchido = false;
         if (inputInicioGozoDespacho) inputInicioGozoDespacho.value = '';
+        if (inputMesesDespacho) inputMesesDespacho.value = '';
         if (inputEventoConcessorio) inputEventoConcessorio.value = '';
         estadoValidacaoConcessorio = { valor: '', valido: null };
         atualizarCampoInicioGozoDespacho();
@@ -3219,6 +3275,8 @@
                 evento_ficha: campos.evento_ficha || '',
                 evento_concessorio: campos.evento_concessorio || '',
                 inicio_gozo: campos.inicio_gozo || '',
+                qtd_meses_concedido: campos.qtd_meses_concedido || '',
+                gravar_meses_concedido: ehDespachoConcessorioAutomatico(),
             }),
         })
         .then(function (resp) {
@@ -3277,10 +3335,9 @@
             atualizarBotaoIncluirDespacho();
             return;
         }
-        var ehPerdaObjeto = campos.template_id === 'perda_objeto';
         var enderecamento = editorEnderecamento ? String(editorEnderecamento.innerHTML || '').trim() : '';
         var corpo = editorCorpo ? String(editorCorpo.innerHTML || '').trim() : '';
-        if (!ehPerdaObjeto && (!enderecamento || !corpo)) {
+        if (!enderecamento || !corpo) {
             setAlertaModalDespacho('Revise o endereçamento e o corpo do despacho antes de incluir no SEI.');
             return;
         }
@@ -3306,6 +3363,8 @@
             evento_concessorio: campos.evento_concessorio || '',
             evento_despacho_concessorio: campos.evento_concessorio || '',
             inicio_gozo: campos.inicio_gozo || '',
+            qtd_meses_concedido: campos.qtd_meses_concedido || '',
+            gravar_meses_concedido: ehDespachoConcessorioAutomatico(),
             id_bloco: idBloco,
         };
         var noPreview = passoPreviewDespacho && !passoPreviewDespacho.classList.contains('d-none');
@@ -3431,9 +3490,12 @@
         selectModeloDespacho.addEventListener('change', function () {
             atualizarAlertaMotivoDespacho();
             atualizarCamposEventosFaltantes();
-            if (passoPreviewDespacho && passoPreviewDespacho.classList.contains('d-none') && btnIncluirDespacho) {
-                btnIncluirDespacho.classList.toggle('d-none', templateDespachoAtual() !== 'perda_objeto');
-            }
+        });
+    }
+    if (inputMesesDespacho) {
+        inputMesesDespacho.addEventListener('input', function () {
+            atualizarAlertaMotivoDespacho();
+            atualizarCamposEventosFaltantes();
         });
     }
     if (inputEventoReq) {

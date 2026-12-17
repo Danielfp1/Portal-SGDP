@@ -838,8 +838,9 @@
 
                 </div>
 
-                <!-- DATA DE INÍCIO -->
+                <!-- DATA DE INÍCIO: nomeação. Sem data, o quadro sai da linha. -->
 
+                {% if dados.nomeia %}
                 <div class="campo col-20" style="flex: 13 1 0;">
 
                     <span class="rotulo">
@@ -851,6 +852,7 @@
                     </span>
 
                 </div>
+                {% endif %}
 
                 <!-- CARGO ATUAL -->
 

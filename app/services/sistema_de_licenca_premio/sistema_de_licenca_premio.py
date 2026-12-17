@@ -512,10 +512,15 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(mov, dict):
         mov = {}
     qtd = dados.get("qtd_meses_concedido")
-    try:
-        qtd_int = int(qtd)
-    except (TypeError, ValueError):
-        qtd_int = 0
+    if qtd in (None, ""):
+        qtd_gravada = ""
+    else:
+        try:
+            qtd_int = int(qtd)
+        except (TypeError, ValueError):
+            qtd_gravada = ""
+        else:
+            qtd_gravada = qtd_int if qtd_int >= 0 else ""
     return {
         "numero_processo": dados.get("numero_processo") or "",
         "processo": dados.get("numero_processo") or "",
@@ -525,7 +530,7 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
         "idade": dados.get("idade") or "",
         "tipo": dados.get("tipo_processo") or "",
         "data_inicial_licenca": dados.get("data_inicial_gozo") or "",
-        "qtd_meses_concedido": "" if qtd_int <= 0 else qtd_int,
+        "qtd_meses_concedido": qtd_gravada,
         "motivacao": dados.get("observacao") or "",
         "processo_aposentadoria": dados.get("processo_aposentadoria") or "",
         "gera_contrato": bool(dados.get("gera_contrato")),
@@ -1194,6 +1199,30 @@ def aplicar_reconciliacao_lp_bff_service(payload: Dict[str, Any] | None = None) 
     return dados or {"status": "success"}
 
 
+def voltar_para_correcao_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha a volta da linha para correção."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/voltar_para_correcao",
+        json=payload or {},
+        timeout=180,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao voltar para correção (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def popular_processos_sei_lp_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
     """Encaminha uma etapa do popular da SUPLIC para a API SGDP."""
     response = requests_session.post(
@@ -1535,6 +1564,16 @@ def incluir_afastamento_lp_manual_calculo_service(
         return dados
     return dados or {"status": "success"}
 
+def _qtd_licencas_da_ficha(form_data: Dict[str, Any]):
+    """Zero permanece zero. Em branco cai no outro campo, se houver."""
+    informado = form_data.get("qtd_meses_concedido")
+    if informado in (None, ""):
+        informado = form_data.get("qtd_licencas")
+    if informado in (None, ""):
+        return ""
+    return informado
+
+
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
     """Gera os bytes do PDF da ficha de análise."""
     return build_ficha_de_analise_pdf(montar_dados_ficha_de_analise(form_data, vinculo_id))
@@ -1659,7 +1698,7 @@ def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | s
         ),
         "tipo": form_data.get("tipo") or "",
         "data_inicial_licenca": form_data.get("data_inicial_licenca") or "",
-        "qtd_licencas": form_data.get("qtd_meses_concedido") or form_data.get("qtd_licencas") or "",
+        "qtd_licencas": _qtd_licencas_da_ficha(form_data),
         # Campos do analista
         "motivacao": form_data.get("motivacao"),
         "processo_aposentadoria": form_data.get("processo_aposentadoria"),
@@ -2321,16 +2360,40 @@ def lista_requerimentos_analise_sgdp_service(pagina_requerimentos: int, filtros_
         return {"status": "success", "message": "Lista de requerimentos aguardando análise da SGDP buscada com sucesso!", "data": data}
 
 
-def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo_servidor: int | str) -> dict:
+def _gozo_para_campo(valor) -> str:
+    """Converte a data de gozo da API para o input date. Vazio permanece vazio."""
+    if not valor:
+        return ""
+    if isinstance(valor, datetime):
+        return valor.strftime("%Y-%m-%d")
+    texto = str(valor).strip()
+    for formato in ("%a, %d %b %Y %H:%M:%S %Z", "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return datetime.strptime(texto, formato).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    if len(texto) >= 10 and texto[4] == "-" and texto[7] == "-":
+        return texto[:10]
+    return ""
+
+
+def read_analise_sgdp_detalhes_service(
+    nro_processo_servidor: int | str = None,
+    vinculo_servidor: int | str = None,
+    processo_lp_id: int | str = None,
+) -> dict:
     try:
-        nro_processo_servidor = int(nro_processo_servidor)
-        vinculo_servidor = int(vinculo_servidor)
+        params = {}
+        if processo_lp_id not in (None, ""):
+            params["processo_lp_id"] = int(processo_lp_id)
+        else:
+            params["nro_processo_servidor"] = int(nro_processo_servidor)
+            params["vinculo_servidor"] = int(vinculo_servidor)
+        if nro_processo_servidor not in (None, ""):
+            nro_processo_servidor = int(nro_processo_servidor)
 
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_licenca_premio/analise_sgdp_detalhes",
-                                        params={
-                                            "nro_processo_servidor": nro_processo_servidor,
-                                            "vinculo_servidor": vinculo_servidor
-                                        },
+                                        params=params,
                                         timeout=300
                                     )
         response = response.json()
@@ -2343,16 +2406,29 @@ def read_analise_sgdp_detalhes_service(nro_processo_servidor: int | str, vinculo
             raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 02.")
         data["usuario_atribuido"] = response.get("data")
 
-        response = requisicao_consultar_processo(idUnidade=UNIDADE_SUPLIC, protocoloProcedimento=nro_processo_servidor)
-        response = response.json()
-        if response.get("status") != "success":
-            raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 03.")
-        request_data = response.get("data")
+        corpo_sei = {}
+        try:
+            response = requisicao_consultar_processo(
+                idUnidade=UNIDADE_SUPLIC,
+                protocoloProcedimento=nro_processo_servidor,
+            )
+            parsed = response.json()
+            if isinstance(parsed, dict) and parsed.get("status") == "success":
+                corpo_sei = parsed
+        except Exception:
+            corpo_sei = {}
+        if not corpo_sei:
+            if (os.getenv("AMBIENTE") or "").strip().upper() == "PROD":
+                raise ConnectionError("Não foi possível buscar os detalhes do requerimento em questão - 03.")
+            logging.warning(
+                "Consulta do processo %s no SEI falhou fora de produção. O detalhe abre sem o link.",
+                nro_processo_servidor,
+            )
 
-        data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso")
+        request_data = corpo_sei.get("data") if isinstance(corpo_sei.get("data"), dict) else {}
+        data["link_acesso_sei_nro_processo"] = request_data.get("LinkAcesso") or ""
         data["nro_processo"] = nro_processo_servidor
-        data["dt_inicio_gozo"] = datetime.strptime(data["dt_inicio_gozo"], "%a, %d %b %Y %H:%M:%S %Z")
-        data["dt_inicio_gozo"] = data["dt_inicio_gozo"].strftime("%Y-%m-%d")
+        data["dt_inicio_gozo"] = _gozo_para_campo(data.get("dt_inicio_gozo"))
 
     except Exception as e:
         logging.error("Service error: read_analise_sgdp_detalhes_service. Erro: %s", e)
