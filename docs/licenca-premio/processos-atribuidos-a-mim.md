@@ -22,6 +22,7 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio a 
 | Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/listar` |
+| Rota POST (buscar novos) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/buscar_novos_sei` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` (BFF Portal) |
 | Rota POST (salvar despacho) | `/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal) |
 | Rota POST (validar número documento) | `/sistema_de_licenca_premio/validar_evento_documento` (BFF Portal) |
@@ -65,7 +66,27 @@ flowchart LR
     JWT --> Query[ProcessoLP.analista_id\n= fila pedida]
 ```
 
-A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuir-processo.md](atribuir-processo.md); papéis em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)).
+A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuir-processo.md](atribuir-processo.md); papéis em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)) ou pelo botão **Buscar novos no SEI** desta tela.
+
+## Buscar novos no SEI
+
+O botão fica ao lado de **Atualizar**. A listagem devolve `pode_buscar_novos`. O HTML só mostra o botão quando isso é verdadeiro.
+
+| Quem está logado | Fila em que o botão aparece |
+|------------------|-----------------------------|
+| Analista SUPLIC (2) | A própria |
+| Atribuidor (3) e Desenvolvedor (11) | Pessoa da fila é analista SUPLIC (2), atribuidor (3) ou desenvolvedor (11) |
+| GEVAN (6) e GEMOS (8) | Nunca, inclusive quando o desenvolvedor abre a fila deles |
+
+A API recusa os mesmos casos. A cadeia é Portal → `POST /api/sistema_de_licenca_premio/processos_atribuidos_a_mim/buscar_novos_sei` → `sei_api`. O Portal não chama SOAP.
+
+O navegador manda `listar`, depois `lote` até acabar, depois `fim`. O overlay mostra `N de M`. Cada etapa cabe no mesmo teto do sync (10s para começar outra consulta, timeout de consulta 15s, timeout da listagem 20s).
+
+`listar` pede a unidade 12479 e tira todo número que já tem linha em `ProcessoLP`, inclusive invalidada, finalizada ou status 0. `lote` consulta o resto. Assunto que não é licença-prêmio é descartado. A linha nova só nasce quando o analista resolvido é o `Usuario.id` da pessoa da fila. Outra pessoa, ou resolução ambígua, não cria linha. A linha é a do sync: status Análise SUPLIC (1), vínculo do interessado quando houver, histórico `incluir_pelo_sync`.
+
+O retrato em `ProcessosSEI` desse número usa `max(ProcessosSEI.data)` da SUPLIC. Sem essa data, a primeira carga pode usar hoje. A data máxima da unidade não avança por causa de um número novo, e ninguém é marcado como concluído.
+
+Falha da listagem: flash `error`, nada gravado, a lista recarrega. Consulta que falha num número segue nos outros. Sem falha, flash `success` com a quantidade incluída. Zero também é `success`: não havia processo novo dessa pessoa. Com falha de consulta, flash `warning` com quantos entraram e quantos falharam. O **Atualizar do SEI** de Atribuir Processo não muda.
 
 ## Critérios de listagem (API)
 
@@ -134,7 +155,7 @@ Erro de permissão (sem acesso ao sistema LP):
 
 HTTP **403**.
 
-Para o 3 e o 11, o sucesso também traz `pode_escolher_fila`, `pessoa` (`id`, `nome`, `eu`) e `opcoes_atribuidos`. Id que não é usuário:
+Para o 3 e o 11, o sucesso também traz `pode_escolher_fila`, `pessoa` (`id`, `nome`, `eu`) e `opcoes_atribuidos`. Toda listagem com pessoa traz `pode_buscar_novos` (verdadeiro só na fila em que **Buscar novos no SEI** aparece). Id que não é usuário:
 
 ```json
 {
@@ -477,7 +498,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 - Paginação no cliente (10 por página)
 - Skeleton loading na carga inicial
-- Sem botão **Atualizar do SEI**
+- Sem botão **Atualizar do SEI**. **Buscar novos no SEI** aparece ao lado de **Atualizar** quando `pode_buscar_novos` é verdadeiro
 - Clique no número do processo → abre o SEI (BFF SGDP + flash em erro)
 
 ## Arquivos principais
@@ -485,6 +506,7 @@ Outros `status_id` receberão botões em entregas futuras.
 | Repositório | Arquivo |
 |-------------|---------|
 | sgdp | `app/services/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
+| sgdp | `app/services/api/sistema_de_licenca_premio/buscar_novos_sei_fila.py` |
 | sgdp | `app/routes/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/despacho_suplic.py` |
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |

@@ -1144,6 +1144,35 @@ def gerar_relatorio_de_modulacao_pdf_bytes(
     return build_relatorio_de_modulacao_pdf(payload)
 
 
+def buscar_novos_sei_fila_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha uma etapa da busca de processos novos da fila para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/processos_atribuidos_a_mim/buscar_novos_sei",
+        json=payload or {},
+        timeout=40,
+    )
+    try:
+        corpo = response.json()
+    except ValueError:
+        corpo = {}
+
+    if response.ok and isinstance(corpo, dict):
+        return corpo or {}
+
+    mensagem = ""
+    if isinstance(corpo, dict):
+        mensagem = corpo.get("message") or ""
+    if not mensagem:
+        mensagem = (
+            f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+        )
+    return {
+        "status": "error",
+        "message": mensagem,
+        "http_status": response.status_code,
+    }
+
+
 def sync_processos_sei_lp_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
     """
     Encaminha uma etapa do sync read-only da unidade SUPLIC (LP) para a API SGDP.

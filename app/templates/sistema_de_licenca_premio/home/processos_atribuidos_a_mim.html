@@ -318,14 +318,46 @@
         margin: 6pt;
     }
 
+    .lp-meus-sync-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.35);
+        pointer-events: auto;
+    }
+
+    .lp-meus-sync-overlay-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.5rem;
+        padding: 1.5rem 2rem;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        max-width: min(90vw, 22rem);
+    }
+
 </style>
 {% endblock %}
 
 {% block lp_content %}
 
-<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-limpar-evento-despacho="{{ url_limpar_evento_despacho }}" data-url-substituir-evento-despacho="{{ url_substituir_evento_despacho }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
+<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-buscar-novos="{{ url_buscar_novos }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-limpar-evento-despacho="{{ url_limpar_evento_despacho }}" data-url-substituir-evento-despacho="{{ url_substituir_evento_despacho }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
 
 <p id="genero-secretaria" hidden>{% if secretaria %}f{% else %}m{% endif %}</p>
+
+<div id="lp-meus-sync-overlay" class="lp-meus-sync-overlay d-none" role="alertdialog" aria-modal="true" aria-labelledby="lp-meus-sync-overlay-msg" aria-busy="true">
+    <div class="lp-meus-sync-overlay-panel">
+        <span class="spinner-border text-primary" role="status" aria-hidden="true"></span>
+        <p id="lp-meus-sync-overlay-msg" class="mb-0 mt-3 fw-semibold">Por favor, aguarde...</p>
+        <p id="lp-meus-sync-overlay-detalhe" class="mb-0 mt-1 small text-muted">Buscando processos novos no SEI.</p>
+    </div>
+</div>
 
 <div class="lp-meus-outer">
     <div class="lp-meus-layout">
@@ -359,7 +391,13 @@
                         </button>
                     </div>
                 </div>
-                {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
+                <div class="d-flex align-items-end gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary d-none text-nowrap" id="lp-meus-btn-buscar-novos">
+                        <span class="lp-sync-label">Buscar novos no SEI</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-1" id="lp-meus-buscar-novos-spinner" role="status" aria-hidden="true"></span>
+                    </button>
+                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
+                </div>
             </div>
 
             <div class="lp-meus-table-scroll">
@@ -734,6 +772,7 @@
     (function() {
         var boot = document.getElementById('lp-meus-boot');
         var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
+        var urlBuscarNovos = boot ? (boot.getAttribute('data-url-buscar-novos') || '') : '';
         var urlLinkProcesso = boot ? (boot.getAttribute('data-url-link-processo') || '') : '';
         var urlSalvarDespacho = boot ? (boot.getAttribute('data-url-salvar-despacho') || '') : '';
         var urlValidarEvento = boot ? (boot.getAttribute('data-url-validar-evento') || '') : '';
@@ -3047,6 +3086,7 @@
             }
 
             limparErro();
+            atualizarBotaoBuscarNovos(data);
             atualizarCabecalho(data.pessoa);
             preencherSelectAtribuido(data);
             limparEnderecoSeForEu(data);
@@ -3208,6 +3248,145 @@
                 if (ev.key !== 'Enter') return;
                 ev.preventDefault();
                 aplicarProcessoSandbox(inputSandboxProcesso.value);
+            });
+        }
+
+        var btnBuscarNovos = document.getElementById('lp-meus-btn-buscar-novos');
+        var spinnerBuscarNovos = document.getElementById('lp-meus-buscar-novos-spinner');
+        var overlayBuscarNovos = document.getElementById('lp-meus-sync-overlay');
+        var overlayBuscarNovosMsg = document.getElementById('lp-meus-sync-overlay-msg');
+        var overlayBuscarNovosDetalhe = document.getElementById('lp-meus-sync-overlay-detalhe');
+        var buscaNovosEmAndamento = false;
+
+        if (overlayBuscarNovos && overlayBuscarNovos.parentElement !== document.body) {
+            document.body.appendChild(overlayBuscarNovos);
+        }
+
+        function atualizarBotaoBuscarNovos(data) {
+            if (!btnBuscarNovos) return;
+            var pode = !!(data && data.pode_buscar_novos);
+            btnBuscarNovos.classList.toggle('d-none', !pode);
+        }
+
+        function mostrarOverlayBusca(mensagem, detalhe) {
+            if (overlayBuscarNovosMsg && mensagem) {
+                overlayBuscarNovosMsg.textContent = mensagem;
+            }
+            if (overlayBuscarNovosDetalhe && detalhe) {
+                overlayBuscarNovosDetalhe.textContent = detalhe;
+            }
+            if (overlayBuscarNovos) {
+                overlayBuscarNovos.classList.remove('d-none');
+            }
+            if (typeof travarPagina === 'function') {
+                travarPagina();
+                document.body.classList.remove('opacity-50');
+            }
+        }
+
+        function ocultarOverlayBusca() {
+            if (overlayBuscarNovos) {
+                overlayBuscarNovos.classList.add('d-none');
+            }
+            if (typeof destravarPagina === 'function') {
+                destravarPagina();
+            }
+        }
+
+        function postBuscaNovos(extra) {
+            var corpo = extra || {};
+            var idUrl = analistaIdDoEndereco();
+            if (idUrl) corpo.analista_id = idUrl;
+            return fetch(urlBuscarNovos, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(corpo)
+            }).then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                }).catch(function() {
+                    return { ok: false, data: {} };
+                });
+            });
+        }
+
+        if (btnBuscarNovos && urlBuscarNovos) {
+            btnBuscarNovos.addEventListener('click', function() {
+                if (buscaNovosEmAndamento) return;
+
+                buscaNovosEmAndamento = true;
+                var vaiReload = false;
+                var incluidos = 0;
+                var falhas = 0;
+                var total = 0;
+
+                mostrarOverlayBusca('Por favor, aguarde...', 'Buscando processos novos no SEI.');
+                if (spinnerBuscarNovos) spinnerBuscarNovos.classList.remove('d-none');
+                btnBuscarNovos.disabled = true;
+
+                function recarregarComFlash() {
+                    vaiReload = true;
+                    window.location.reload();
+                }
+
+                function finalizar() {
+                    return postBuscaNovos({
+                        etapa: 'fim',
+                        incluidos: incluidos,
+                        falhas: falhas
+                    }).then(function() {
+                        recarregarComFlash();
+                    });
+                }
+
+                function processar(pendentes) {
+                    var feitos = total - pendentes.length;
+                    mostrarOverlayBusca('Por favor, aguarde...', feitos + ' de ' + total);
+                    return postBuscaNovos({ etapa: 'lote', protocolos: pendentes }).then(function(result) {
+                        var data = result.data || {};
+                        if (!result.ok || data.status === 'error' || data.reload) {
+                            recarregarComFlash();
+                            return;
+                        }
+                        incluidos += Number(data.incluidos) || 0;
+                        falhas += Number(data.falhas) || 0;
+                        var restantes = data.restantes || [];
+                        if (restantes.length && restantes.length >= pendentes.length) {
+                            recarregarComFlash();
+                            return;
+                        }
+                        if (restantes.length) {
+                            return processar(restantes);
+                        }
+                        return finalizar();
+                    });
+                }
+
+                postBuscaNovos({ etapa: 'listar' })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status === 'error' || data.reload) {
+                        recarregarComFlash();
+                        return;
+                    }
+                    var pendentes = data.protocolos || [];
+                    total = data.total || pendentes.length;
+                    if (!pendentes.length) {
+                        return finalizar();
+                    }
+                    return processar(pendentes);
+                })
+                .catch(function() {
+                    recarregarComFlash();
+                })
+                .finally(function() {
+                    if (!vaiReload) {
+                        ocultarOverlayBusca();
+                        if (spinnerBuscarNovos) spinnerBuscarNovos.classList.add('d-none');
+                        btnBuscarNovos.disabled = false;
+                        buscaNovosEmAndamento = false;
+                    }
+                });
             });
         }
 

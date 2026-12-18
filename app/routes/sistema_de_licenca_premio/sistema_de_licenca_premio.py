@@ -60,6 +60,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_lp_averbacoes_calculo_service,
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
+    buscar_novos_sei_fila_bff_service,
     listar_analise_final_service,
     decidir_analise_final_service,
     montar_dados_ficha_de_analise,
@@ -1057,6 +1058,7 @@ def processos_atribuidos_a_mim():
     return render_template(
         "sistema_de_licenca_premio/home/processos_atribuidos_a_mim.html",
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
+        url_buscar_novos=url_for("sistema_de_licenca_premio.buscar_novos_sei_fila"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
         url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
@@ -1112,6 +1114,62 @@ def processos_atribuidos_a_mim_listar():
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
+
+
+def _mensagem_busca_novos_sei(incluidos: int, falhas: int) -> tuple[str, str]:
+    """Texto e categoria do flash ao terminar a busca de processos novos."""
+    if falhas > 0:
+        if incluidos == 0:
+            entrou = "Nenhum entrou"
+        elif incluidos == 1:
+            entrou = "1 entrou"
+        else:
+            entrou = f"{incluidos} entraram"
+        falhou = "1 falhou" if falhas == 1 else f"{falhas} falharam"
+        return f"{entrou} e {falhou}.", "warning"
+    if incluidos == 0:
+        return "Não há novos processos de Licença-Prêmio atribuídos a você", "success"
+    if incluidos == 1:
+        return "1 processo novo incluído.", "success"
+    return f"{incluidos} processos novos incluídos.", "success"
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/processos_atribuidos_a_mim/buscar_novos_sei",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_novos_sei_fila():
+    """Proxy de uma etapa da busca de processos novos da fila. Flash no fim."""
+    if not acesso_processos_atribuidos_a_mim_lp():
+        return _resposta_processos_atribuidos_a_mim_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_novos_sei_fila_bff_service(payload)
+    except Exception as error:
+        mensagem = str(error)
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+    if resultado.get("status") != "success":
+        mensagem = resultado.get("message") or "Erro ao buscar processos novos no SEI."
+        flash(mensagem, "error")
+        status_code = resultado.get("http_status") or 500
+        if status_code < 400:
+            status_code = 500
+        return jsonify({**resultado, "message": mensagem, "reload": True}), status_code
+
+    etapa = str(payload.get("etapa") or "listar").strip()
+    if etapa != "fim":
+        return jsonify(resultado), 200
+
+    mensagem, categoria = _mensagem_busca_novos_sei(
+        _contador_sync(resultado.get("incluidos")),
+        _contador_sync(resultado.get("falhas")),
+    )
+    flash(mensagem, categoria)
+    return jsonify({**resultado, "message": mensagem, "reload": True}), 200
 
 
 def _resposta_analise_final_negada(json_response: bool):
