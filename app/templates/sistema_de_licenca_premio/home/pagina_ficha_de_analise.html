@@ -437,9 +437,9 @@
                 </div>
 
                 <div class="col-12">
-                    <label class="ficha-label" for="motivacao">Motivação / Observação</label>
+                    <label class="ficha-label" for="motivacao">Motivação</label>
                     <textarea id="motivacao" name="motivacao" class="form-control form-control-sm"
-                              rows="3" placeholder="Observações do analista sobre este processo..."></textarea>
+                              rows="3" placeholder="Motivação deste processo."></textarea>
                 </div>
 
             </div>
@@ -1163,7 +1163,7 @@
 
         setInputVal('data_inicial_licenca', data.data_inicial_gozo);
         setInputVal('habilitacao', data.habilitacao);
-        setInputVal('motivacao', data.observacao);
+        setInputVal('motivacao', data.motivacao);
 
         var movs = data.movimentacoes_json;
         if (movs && typeof movs === 'object') {

@@ -102,6 +102,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     consulta_processo_lp_service,
     preencher_vazios_consulta_lp_bff_service,
     marcar_nao_lp_consulta_lp_bff_service,
+    editar_observacao_consulta_lp_bff_service,
     listar_despachos_concessorios_lp_bff_service,
     preparar_despacho_concessorio_lp_bff_service,
     gravar_numeros_despacho_concessorio_lp_bff_service,
@@ -474,9 +475,13 @@ def consulta_processo():
         url_marcar_nao_lp=url_for(
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
+        url_editar_observacao=url_for(
+            "sistema_de_licenca_premio.consulta_processo_editar_observacao"
+        ),
         url_reconciliar=url_for("sistema_de_licenca_premio.aplicar_reconciliacao"),
         url_correcao=url_for("sistema_de_licenca_premio.voltar_para_correcao"),
         pode_reabrir_ciclo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
+        pode_ver_detalhes=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
         voltar_href=url_for("home_page.home"),
         detalhes_requerimento=detalhes_requerimento
     )
@@ -596,6 +601,48 @@ def consulta_processo_marcar_nao_lp():
     if http is None:
         http = 200 if resultado.get("status") == "success" else 500
     mensagem = resultado.get("message") or "Erro ao marcar processo como não é LP."
+    if resultado.get("status") == "success":
+        flash(mensagem, "success")
+    else:
+        flash(mensagem, "error")
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+    }), http
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/consulta_processo/editar_observacao",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def consulta_processo_editar_observacao():
+    """Grava só a nota interna. O mesmo gate de quem abre a Consulta."""
+    if not acesso_consulta_processo_lp():
+        mensagem = "O usuário não possui permissão para consultar processos."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = editar_observacao_consulta_lp_bff_service(
+            payload.get("processo"),
+            payload.get("processo_lp_id"),
+            payload.get("observacao"),
+        )
+    except Exception:
+        flash("Erro ao gravar a observação.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao gravar a observação.",
+            "reload": True,
+        }), 500
+
+    http = resultado.pop("http_status", None)
+    if http is None:
+        http = 200 if resultado.get("status") == "success" else 500
+    mensagem = resultado.get("message") or "Erro ao gravar a observação."
     if resultado.get("status") == "success":
         flash(mensagem, "success")
     else:
@@ -1074,6 +1121,9 @@ def processos_atribuidos_a_mim():
         ),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
         url_relatorio_de_modulacao=url_for("sistema_de_licenca_premio.relatorio_de_modulacao_page"),
+        url_editar_observacao=url_for(
+            "sistema_de_licenca_premio.consulta_processo_editar_observacao"
+        ),
         voltar_href=url_for("home_page.home"),
         secretaria_da_educacao=SECRETARIA_DA_EDUCACAO,
         gerente_gevan=GERENTE_GEVAN,
@@ -3163,6 +3213,9 @@ def tramitar_sgdp():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def editar_detalhes_consulta():
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        flash("O usuário não possui permissão para editar os detalhes do processo.", "error")
+        return redirect(url_for("sistema_de_licenca_premio.consulta_processo"))
     if request.method == "POST":
         detalhes_requerimento = Detalhes_requerimento_consulta()
 

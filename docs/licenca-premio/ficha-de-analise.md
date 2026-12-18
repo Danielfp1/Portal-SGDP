@@ -101,13 +101,13 @@ O input editável **Processo de Aposentadoria nº** saiu deste card. O número c
 | Tipo (Adm./Judicial) | `ProcessoLP.tipo_processo` (`administrativo` ou `judicial`) | Sim — radio manual. Com processo, obrigatório no **Emitir PDF** e no **Enviar ao SEI**. Sem processo, sem marcação não bloqueia o PDF. Não altera `RankingLP.tipo_cargo` |
 | Gera Contrato | `ProcessoLP.gera_contrato` | Sim — checkbox |
 | Habilitação | `ProcessoLP.habilitacao` | Sim — texto livre do analista |
-| Motivação / Observação | `ProcessoLP.observacao` | Sim — observação livre do analista |
+| Motivação | Chave `motivacao` de `ProcessoLP.movimentacoes_json`. Vazia abre em branco. Não lê `observacao` | Sim. O rótulo é **Motivação** e o placeholder é `Motivação deste processo.` O save grava a chave e não altera `observacao` |
 
 > **Nº Evento**: se `evento_requerimento` estiver nulo no `ProcessoLP.eventos_json`, um aviso amarelo aparece solicitando que o analista preencha. O número é necessário para o **Despacho Concessório**.
 
 ### Card 3 — Movimentações (status 1 com vínculo, status 5 e ficha sem processo)
 
-Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enquadra, Opção, Cancela Opção. Com processo, ficam em `ProcessoLP.movimentacoes_json` (chaves `contrata`, `nomeia`, `exonera`, `rescinde`, `enquadra`, `opcao`, `cancela_opcao`; valor `YYYY-MM-DD` ou `null`). A chave `nomeia` é o input `mov_nomeia`.
+Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enquadra, Opção, Cancela Opção. Com processo, ficam em `ProcessoLP.movimentacoes_json` (chaves `contrata`, `nomeia`, `exonera`, `rescinde`, `enquadra`, `opcao`, `cancela_opcao`; valor `YYYY-MM-DD` ou `null`). A chave `nomeia` é o input `mov_nomeia`. O mesmo JSON guarda `motivacao` (texto da ficha, ou `null`). Não é uma data deste card.
 
 **Nomeia** é pré-preenchido com `Vinculo.data_inicio` só enquanto o JSON ainda não foi gravado (editável). Depois do primeiro **Emitir PDF** ou **Enviar ao SEI**, reabre o valor salvo — inclusive vazio. No PDF, Contrata, Nomeia, Exonera, Rescinde, Enquadra, Opção e Cancela Opção saem em `DD/MM/YYYY` (`formatar_data_br`).
 

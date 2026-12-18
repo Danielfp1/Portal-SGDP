@@ -488,6 +488,7 @@
      data-url-associar="{{ url_associar }}"
      data-url-preencher="{{ url_preencher_vazios }}"
      data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
+     data-url-editar-observacao="{{ url_editar_observacao }}"
      data-url-reconciliar="{{ url_reconciliar }}"
      data-url-correcao="{{ url_correcao }}"
      data-pode-reabrir="{{ '1' if pode_reabrir_ciclo else '0' }}"
@@ -559,7 +560,8 @@
                             <col class="lp-col-vinculo" style="width: 8rem !important;">
                             <col class="lp-col-atribuir" style="width: 12% !important;">
                             <col class="lp-col-gozo" style="width: 8rem !important;">
-                            <col class="lp-col-acoes" style="width: 7rem !important;">
+                            <col class="lp-col-observacao" style="width: 12% !important;">
+                            <col class="lp-col-acoes" style="width: 9rem !important;">
                         </colgroup>
 
                         <thead class="table-light">
@@ -574,6 +576,7 @@
                                 <th class="text-center" scope="col">Vínculo</th>
                                 <th class="text-start" scope="col">Atribuição</th>
                                 <th class="text-center" scope="col">Início do gozo</th>
+                                <th class="text-start" scope="col">Observação</th>
                                 <th class="text-start" scope="col">Ações</th>
                             </tr>
                         </thead>
@@ -581,7 +584,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(11) %}
+                                {% for j in range(12) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -637,8 +640,11 @@
         <td class="text-center lp-cell-vinculo small"></td>
         <td class="text-start lp-cell-atribuir"></td>
         <td class="text-center lp-cell-gozo"></td>
+        <td class="text-start small lp-cell-observacao"></td>
         <td class="text-start text-nowrap lp-cell-acoes">
-            <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" onclick="detalhes_requerimento(event)">Detalhes</button>
+            {% if pode_ver_detalhes %}
+            <button type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0 lp-btn-detalhes" onclick="detalhes_requerimento(event)">Detalhes</button>
+            {% endif %}
         </td>
         <td hidden></td>
         <td hidden></td>
@@ -991,6 +997,7 @@
 {% set filtrar_cargo_licenca_premio = true %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
+{% include 'sistema_de_licenca_premio/home/_modal_editar_observacao.html' %}
 <script>
     (function() {
 
@@ -1045,7 +1052,7 @@
         var btnLimparFiltros = document.getElementById('lp-processo-btn-limpar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 11;
+        var NUM_COLS_TABELA = 12;
         var usuariosAtribuicao = [];
         var listaSeq = 0;
         var processoEmEdicao = '';
@@ -2318,11 +2325,9 @@
                 var tr = tplLinha.cloneNode(true).querySelector('tr');
                 var tds = tr.querySelectorAll('td');
 
-                // Status id
+                // Status id e id da linha ficam nas células ocultas. A coluna Ações é a 11.
                 tds[12].textContent = parseInt(r.status_id);
-
-                // Id
-                tds[11].textContent = parseInt(r.processo_lp_id);
+                tds[13].textContent = parseInt(r.processo_lp_id);
 
                 // Data Autuação
                 tds[0].textContent = formatarDataIsoParaBr(r.data_autuacao != null ? String(r.data_autuacao) : '');
@@ -2408,9 +2413,10 @@
                 tds[9].textContent = formatarDataIsoParaBr(
                     r.data_inicial_gozo != null ? String(r.data_inicial_gozo) : ''
                 );
+                tds[10].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                var tdAcoes = tds[10];
-                var btnDetalhes = tdAcoes.querySelector('button');
+                var tdAcoes = tds[11];
+                var btnDetalhes = tdAcoes.querySelector('.lp-btn-detalhes');
                 if (btnDetalhes) {
                     btnDetalhes.dataset.processoLpId = r.processo_lp_id != null ? String(r.processo_lp_id) : '';
                     btnDetalhes.dataset.statusId = r.status_id != null ? String(r.status_id) : '';
@@ -2418,6 +2424,9 @@
                     btnDetalhes.dataset.processo = r.processo != null ? String(r.processo) : '';
                     btnDetalhes.dataset.analistaId = r.analista_id != null ? String(r.analista_id) : '';
                     btnDetalhes.dataset.observacao = r.observacao != null ? String(r.observacao) : '';
+                }
+                if (window.lpBotaoObservacao) {
+                    tdAcoes.appendChild(window.lpBotaoObservacao(r));
                 }
 
                 tbody.appendChild(tr);

@@ -1,0 +1,87 @@
+<div class="modal fade" id="lp-modal-observacao" tabindex="-1" aria-labelledby="lp-modal-observacao-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-modal-observacao-titulo">Observação</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="lp-modal-observacao-texto">Observação</label>
+                <textarea id="lp-modal-observacao-texto" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-modal-observacao-salvar">Salvar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modalEl = document.getElementById('lp-modal-observacao');
+    var campo = document.getElementById('lp-modal-observacao-texto');
+    var btnSalvar = document.getElementById('lp-modal-observacao-salvar');
+    if (!modalEl || !campo || !btnSalvar || modalEl.dataset.ligado === '1') return;
+    modalEl.dataset.ligado = '1';
+
+    window.lpBotaoObservacao = function (row) {
+        var r = row || {};
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm btn-warning lp-editar-observacao ms-1';
+        btn.title = 'Editar observação';
+        btn.setAttribute('aria-label', 'Editar observação');
+        var ico = document.createElement('i');
+        ico.className = 'bi bi-pencil';
+        ico.setAttribute('aria-hidden', 'true');
+        btn.appendChild(ico);
+        btn.dataset.processo = r.processo != null ? String(r.processo) : '';
+        btn.dataset.processoLpId = r.processo_lp_id != null ? String(r.processo_lp_id) : '';
+        btn.dataset.observacao = r.observacao != null ? String(r.observacao) : '';
+        return btn;
+    };
+
+    var processo = '';
+    var processoLpId = '';
+
+    function urlGravar() {
+        var boot = document.querySelector('[data-url-editar-observacao]');
+        return boot ? (boot.getAttribute('data-url-editar-observacao') || '') : '';
+    }
+
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.lp-editar-observacao');
+        if (!btn) return;
+        processo = btn.dataset.processo || '';
+        processoLpId = btn.dataset.processoLpId || '';
+        campo.value = btn.dataset.observacao || '';
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    });
+
+    btnSalvar.addEventListener('click', function () {
+        var url = urlGravar();
+        if (!processo || !url) {
+            window.location.reload();
+            return;
+        }
+        btnSalvar.disabled = true;
+        var corpo = {
+            processo: processo,
+            observacao: campo.value
+        };
+        if (processoLpId) corpo.processo_lp_id = processoLpId;
+        fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo)
+        }).then(function () {
+            window.location.reload();
+        }).catch(function () {
+            window.location.reload();
+        });
+    });
+})();
+</script>

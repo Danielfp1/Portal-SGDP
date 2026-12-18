@@ -347,7 +347,7 @@
 
 {% block lp_content %}
 
-<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-buscar-novos="{{ url_buscar_novos }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-limpar-evento-despacho="{{ url_limpar_evento_despacho }}" data-url-substituir-evento-despacho="{{ url_substituir_evento_despacho }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
+<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-buscar-novos="{{ url_buscar_novos }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-detalhar-documentos="{{ url_detalhar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-limpar-evento-despacho="{{ url_limpar_evento_despacho }}" data-url-substituir-evento-despacho="{{ url_substituir_evento_despacho }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" data-url-editar-observacao="{{ url_editar_observacao }}" hidden></div>
 
 <p id="genero-secretaria" hidden>{% if secretaria %}f{% else %}m{% endif %}</p>
 
@@ -768,6 +768,7 @@
 </div>
 
 {% include 'sistema_de_licenca_premio/home/_modal_incluir_bloco.html' %}
+{% include 'sistema_de_licenca_premio/home/_modal_editar_observacao.html' %}
 <script>
     (function() {
         var boot = document.getElementById('lp-meus-boot');
@@ -2948,6 +2949,9 @@
                 tds[10].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 montarAcoes(tds[11], r);
+                if (window.lpBotaoObservacao) {
+                    tds[11].appendChild(window.lpBotaoObservacao(r));
+                }
 
                 tbody.appendChild(tr);
             });
