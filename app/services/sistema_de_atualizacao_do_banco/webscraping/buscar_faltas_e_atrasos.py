@@ -62,16 +62,32 @@ def _obter_mes_ano_consulta() -> tuple[int, int]:
             func.max(FaltasVinculo.mes_referencia)
         ).scalar()
 
-        mes, ano = maior_mes.split("/")
+        mes_str, ano_str = maior_mes.strip().split("/")
+        mes, ano = int(mes_str), int(ano_str)
 
-        if data_limite and hoje > data_limite:
+        if hoje > data_limite:
+            # Atualiza a data limite para o dia 05 do mês seguinte ao da data_limite encontrada
+            prox_mes_limite = data_limite.month + 1
+            prox_ano_limite = data_limite.year
+            if prox_mes_limite > 12:
+                prox_mes_limite = 1
+                prox_ano_limite += 1
+
+            nova_data_limite = f"05/{prox_mes_limite:02d}/{prox_ano_limite}"
+            try:
+                registro_limite.data_limite = nova_data_limite
+                db.session.commit()
+                logging.info(f"Data limite atualizada para {nova_data_limite}.")
+            except Exception:
+                db.session.rollback()
+                raise
+
+            # Avança o mês de consulta em 1 mês
             mes += 1
-
             if mes > 12:
                 mes = 1
                 ano += 1
-            return mes, ano
-        
+
         return mes, ano
 
 def _aguardar_novo_download(
