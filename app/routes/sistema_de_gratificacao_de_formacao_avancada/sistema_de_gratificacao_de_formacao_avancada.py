@@ -480,19 +480,19 @@ def assinar_processo():
         if response_enviar_data['status'] == 'error':
             raise Exception(f"Não foi possível enviar processo para as unidades necessárias.")
         
-        response_concluir_processo = requisicao_concluir_processo('23073', processo)
-        response_enviar_data = response_concluir_processo.json()
-        if response_enviar_data['status'] == 'error':
-            raise Exception(f"Não foi possível concluir o processo na unidade CEAT.")
-        
         # chama o service pra fazer a requisição para a API
         data = assinar_processo_service(id, decisao)   
-
+        
         # Verifica a resposta
         if(data['status'] == "error"):
             logging.error(f'{data['message']} - {data['traceback']}')
             flash(data['message'], data['status'])
             return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args))
+
+        response_concluir_processo = requisicao_concluir_processo('23073', processo)
+        response_enviar_data = response_concluir_processo.json()
+        if response_enviar_data['status'] == 'error':
+            raise Exception(f"Processo encaminhado para folha de pagamento, porém não foi possível concluir o processo na unidade CEAT.")
 
         # Registra um log da ação que o usuário fez
         registrar_log("info", f'O processo {processo} de ID {id} foi assinado.')

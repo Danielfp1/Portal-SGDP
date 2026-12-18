@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
-from sqlalchemy import String, Integer, DateTime
+from sqlalchemy import String, Integer, DateTime, BigInteger
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -33,7 +33,7 @@ class RegistroDocsSiap(db.Model):
     id:                     Mapped[int] = mapped_column(primary_key=True)
     bloco_origem:           Mapped[int] = mapped_column(Integer, nullable=False)
     tipo_processo:          Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
-    nro_processo:           Mapped[int] = mapped_column(Integer, nullable=False)
+    nro_processo:           Mapped[int] = mapped_column(BigInteger, nullable=False)
     doc_formatado:          Mapped[int] = mapped_column(Integer, nullable=False)
     num_tce:                Mapped[int] = mapped_column(Integer, nullable=False)
     anotacao:               Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
