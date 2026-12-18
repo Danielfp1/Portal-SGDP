@@ -112,7 +112,7 @@ def iniciar_driver():
             driver = iniciar_chrome()
             driver.maximize_window()
             realizar_login(driver)
-            acessar_sfr(driver, portal="Portal Goiás")
+            acessar_sfr(driver, portal="Expresso")
             login_sucesso = True
 
         except Exception as e:
@@ -173,7 +173,7 @@ def buscar_dados_servidor(rows: list, result_queue) -> None:
 
                 # Reinicia o driver para uma nova tentativa
                 try:
-                    acessar_sfr(driver, portal="Portal Goiás")
+                    acessar_sfr(driver, portal="Expresso")
                 except:
                     driver = finalizar_driver()
 
