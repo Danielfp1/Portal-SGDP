@@ -106,7 +106,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Férias'] = '1.2.3'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
-    app.config['Sistema de Finanças'] = '1.0.7'
+    app.config['Sistema de Finanças'] = '1.0.8'
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.3'
