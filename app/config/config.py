@@ -110,7 +110,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.3'
-    app.config['Sistema de Licença Prêmio'] = '0.4.0'
+    app.config['Sistema de Licença Prêmio'] = '0.5.0'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Progressão Promove'] = '1.0.10'

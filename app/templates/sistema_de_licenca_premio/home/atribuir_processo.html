@@ -2244,7 +2244,7 @@
                     } else if (item.pendente) {
                         var pendente = document.createElement('div');
                         pendente.className = 'small';
-                        pendente.textContent = 'Pendente, sem analista no SGDP';
+                        pendente.textContent = 'Pendente, sem analista';
                         li.appendChild(pendente);
                     } else {
                         li.appendChild(textoAnalista(textoRelatorio(item.analista_nome)));
@@ -2282,30 +2282,47 @@
                 var bloco = linhaPergunta(item);
                 var acoes = document.createElement('div');
                 acoes.className = 'd-flex flex-wrap gap-2 mt-2';
+                function enviarFechar(decisao) {
+                    postReconciliar({
+                        acao: 'fechar',
+                        processo_lp_id: item.processo_lp_id,
+                        decisao: decisao
+                    }).then(function(result) {
+                        var data = result.data || {};
+                        if (result.ok && data.status === 'success') {
+                            marcarLinhaResolvida(bloco, data.message || 'Registrado.');
+                            encerrarSeCompleto();
+                            return;
+                        }
+                        mensagemNaLinha(bloco, data.message || 'Não foi possível gravar.', true);
+                    }).catch(function() {
+                        mensagemNaLinha(bloco, 'Não foi possível gravar.', true);
+                    });
+                }
                 [
-                    ['deferido', 'Deferido'],
-                    ['indeferido', 'Indeferido'],
-                    ['manter', 'Manter']
+                    ['deferido', 'Deferido', 'btn btn-sm btn-outline-primary'],
+                    ['indeferido', 'Indeferido', 'btn btn-sm btn-outline-primary'],
+                    ['manter', 'Manter', 'btn btn-sm btn-outline-primary'],
+                    ['nao_lp', 'Não é processo de Licença-Prêmio', 'btn btn-sm btn-outline-danger']
                 ].forEach(function(par) {
                     var botao = document.createElement('button');
                     botao.type = 'button';
-                    botao.className = 'btn btn-sm btn-outline-primary';
+                    botao.className = par[2];
                     botao.textContent = par[1];
                     botao.addEventListener('click', function() {
-                        postReconciliar({
-                            acao: 'fechar',
-                            processo_lp_id: item.processo_lp_id,
-                            decisao: par[0]
-                        }).then(function(result) {
-                            var data = result.data || {};
-                            if (result.ok && data.status === 'success') {
-                                marcarLinhaResolvida(bloco, data.message || 'Registrado.');
-                                encerrarSeCompleto();
-                                return;
+                        if (par[0] !== 'nao_lp') {
+                            enviarFechar(par[0]);
+                            return;
+                        }
+                        if (!window.lpAviso) return;
+                        var numero = textoRelatorio(item.processo);
+                        window.lpAviso.alerta({
+                            mensagem: 'Marcar o processo ' + numero + ' como não sendo de Licença Prêmio? Ele sai de Atribuir Processo e de Consulta de Processo. O Atualizar do SEI deixa de consultar esse número.',
+                            rotulo: 'Confirmar',
+                            classeBotao: 'btn-danger',
+                            aoConfirmar: function() {
+                                enviarFechar('nao_lp');
                             }
-                            mensagemNaLinha(bloco, data.message || 'Não foi possível gravar.', true);
-                        }).catch(function() {
-                            mensagemNaLinha(bloco, 'Não foi possível gravar.', true);
                         });
                     });
                     acoes.appendChild(botao);

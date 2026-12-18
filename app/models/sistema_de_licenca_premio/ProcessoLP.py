@@ -46,7 +46,7 @@ class ProcessoLP(db.Model):
     invalidado:                     Mapped[bool] = mapped_column(server_default=db.false())  # Indica se o registro foi invalidado.
     data_invalidacao:               Mapped[Optional[datetime]] = mapped_column()  # Data e hora da invalidação.
     motivo_invalidacao:             Mapped[Optional[str]] = mapped_column(Text)  # Motivo da invalidação.
-    observacao:                     Mapped[Optional[str]] = mapped_column(Text)  # Observação do analista.
+    observacao:                     Mapped[Optional[str]] = mapped_column(Text)  # Nota interna. Não entra na ficha, no PDF nem na análise final.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))  # Referência de folha (SGDP_REFERENCIAS).
     tipo_documento:                 Mapped[Optional[str]] = mapped_column(String(100))  # Tipo de documento associado ao processo.
     tipo_processo:                  Mapped[Optional[str]] = mapped_column(String(20))  # Natureza do pedido na ficha: administrativo ou judicial.
@@ -55,7 +55,7 @@ class ProcessoLP(db.Model):
     gera_contrato:                  Mapped[bool] = mapped_column(default=False, server_default=db.false())  # Checkbox Gera Contrato da ficha.
     data_inicial_gozo:              Mapped[Optional[date]] = mapped_column()  # Data inicial do gozo informada na ficha.
     habilitacao:                    Mapped[Optional[str]] = mapped_column(String(255))  # Habilitação informada pelo analista na ficha.
-    movimentacoes_json:             Mapped[Optional[dict]] = mapped_column(db.JSON)  # Datas dos atos do card Movimentações.
+    movimentacoes_json:             Mapped[Optional[dict]] = mapped_column(db.JSON)  # Datas dos atos e a chave motivacao da ficha.
     ocorrencias_confirmadas_json:   Mapped[Optional[dict]] = mapped_column(db.JSON)  # Ids das ocorrências amarelas confirmadas no status 1.
     despacho_conferido_em:          Mapped[Optional[datetime]] = mapped_column()  # Quando o analista final marcou o despacho concessório como certo.
     despacho_conferido_por_id:      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))  # Quem marcou. A tela só mostra sim ou não.

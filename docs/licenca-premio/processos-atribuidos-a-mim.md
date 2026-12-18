@@ -22,6 +22,7 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio a 
 | Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/listar` |
+| Rota POST (buscar novos) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/buscar_novos_sei` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` (BFF Portal) |
 | Rota POST (salvar despacho) | `/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal) |
 | Rota POST (validar número documento) | `/sistema_de_licenca_premio/validar_evento_documento` (BFF Portal) |
@@ -65,7 +66,27 @@ flowchart LR
     JWT --> Query[ProcessoLP.analista_id\n= fila pedida]
 ```
 
-A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuir-processo.md](atribuir-processo.md); papéis em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)).
+A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuir-processo.md](atribuir-processo.md); papéis em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)) ou pelo botão **Buscar novos no SEI** desta tela.
+
+## Buscar novos no SEI
+
+O botão fica ao lado de **Atualizar**. A listagem devolve `pode_buscar_novos`. O HTML só mostra o botão quando isso é verdadeiro.
+
+| Quem está logado | Fila em que o botão aparece |
+|------------------|-----------------------------|
+| Analista SUPLIC (2) | A própria |
+| Atribuidor (3) e Desenvolvedor (11) | Pessoa da fila é analista SUPLIC (2), atribuidor (3) ou desenvolvedor (11) |
+| GEVAN (6) e GEMOS (8) | Nunca, inclusive quando o desenvolvedor abre a fila deles |
+
+A API recusa os mesmos casos. A cadeia é Portal → `POST /api/sistema_de_licenca_premio/processos_atribuidos_a_mim/buscar_novos_sei` → `sei_api`. O Portal não chama SOAP.
+
+O navegador manda `listar`, depois `lote` até acabar, depois `fim`. O overlay mostra `N de M`. Cada etapa cabe no mesmo teto do sync (10s para começar outra consulta, timeout de consulta 15s, timeout da listagem 20s).
+
+`listar` pede a unidade 12479 e tira todo número que já tem linha em `ProcessoLP`, inclusive invalidada, finalizada ou status 0. `lote` consulta o resto. Assunto que não é licença-prêmio é descartado. A linha nova só nasce quando o analista resolvido é o `Usuario.id` da pessoa da fila. Outra pessoa, ou resolução ambígua, não cria linha. A linha é a do sync: status Análise SUPLIC (1), vínculo do interessado quando houver, histórico `incluir_pelo_sync`.
+
+O retrato em `ProcessosSEI` desse número usa `max(ProcessosSEI.data)` da SUPLIC. Sem essa data, a primeira carga pode usar hoje. A data máxima da unidade não avança por causa de um número novo, e ninguém é marcado como concluído.
+
+Falha da listagem: flash `error`, nada gravado, a lista recarrega. Consulta que falha num número segue nos outros. Sem falha, flash `success` com a quantidade incluída. Zero também é `success`: não havia processo novo dessa pessoa. Com falha de consulta, flash `warning` com quantos entraram e quantos falharam. O **Atualizar do SEI** de Atribuir Processo não muda.
 
 ## Critérios de listagem (API)
 
@@ -134,7 +155,7 @@ Erro de permissão (sem acesso ao sistema LP):
 
 HTTP **403**.
 
-Para o 3 e o 11, o sucesso também traz `pode_escolher_fila`, `pessoa` (`id`, `nome`, `eu`) e `opcoes_atribuidos`. Id que não é usuário:
+Para o 3 e o 11, o sucesso também traz `pode_escolher_fila`, `pessoa` (`id`, `nome`, `eu`) e `opcoes_atribuidos`. Toda listagem com pessoa traz `pode_buscar_novos` (verdadeiro só na fila em que **Buscar novos no SEI** aparece). Id que não é usuário:
 
 ```json
 {
@@ -150,7 +171,7 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 
 ### Colunas da tabela
 
-Processo (abre no SEI), Status, **Posição**, Data início, Interessados, **Cargo**, CPF, **Vínculo**, Observação, **Ação**. **Posição** fica na largura do número. O JSON ainda traz `assunto`; a tabela não mostra essa coluna. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. Datas, processo, CPF, vínculo e posição ficam centralizados. O restante da linha e do cabeçalho fica à esquerda. Cada linha ativa do analista entra, mesmo com número repetido, exceto status 0, 11, 12 e 13. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. Ao lado do número, duas marcas calculadas em todas as linhas ativas, fora do filtro desta tela: triângulo de aviso quando o número tem mais de um vínculo (`Este número de processo tem mais de um vínculo.`); ícone de arquivos vermelho quando outro processo válido, ainda não finalizado, tem o mesmo vínculo (`Há outro processo válido, ainda não finalizado, com este vínculo.`). O triângulo continua amarelo. Sem vínculo, a segunda não aparece. A célula do número chama `anexarMarcasNumeroProcesso` no mesmo ponto em que o botão do SEI entra na célula. Atribuir Processo não tem essas marcas. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar.
+Processo (abre no SEI), Status, **Posição**, Data início, Interessados, **Cargo**, CPF, **Vínculo**, Observação, **Ação**. **Posição** fica na largura do número. O JSON ainda traz `assunto`; a tabela não mostra essa coluna. Com o menu lateral fixo, a listagem ocupa a área ao lado da barra, como em Atribuir Processo. Datas, processo, CPF, vínculo e posição ficam centralizados. O restante da linha e do cabeçalho fica à esquerda. Cada linha ativa do analista entra, mesmo com número repetido, exceto status 0, 11, 12 e 13. **Vínculo** é o número do `Vinculo` do `vinculo_id` da linha; vazio sem esse id. Ao lado do número, duas marcas calculadas em todas as linhas ativas, fora do filtro desta tela: triângulo de aviso quando o número tem mais de um vínculo (`Este número de processo tem mais de um vínculo.`); ícone de arquivos vermelho quando outro processo válido, ainda não finalizado, tem o mesmo vínculo (`Há outro processo válido, ainda não finalizado, com este vínculo.`). O triângulo continua amarelo. Sem vínculo, a segunda não aparece. A célula do número chama `anexarMarcasNumeroProcesso` no mesmo ponto em que o botão do SEI entra na célula. Atribuir Processo não tem essas marcas. A ordem é o nome do servidor (A–Z, sem diferença de maiúsculas nem de acento); nome vazio no fim; empate pelo número; o mesmo número, `processo_lp_id` maior primeiro. O clique manda `processo_lp_id` na ficha, no despacho e no encaminhar. A coluna **Observação** é a nota interna. O lápis amarelo, só o ícone, fica na coluna **Ação** de toda linha, ao lado da ação que já existe, também com a célula vazia. O modal grava só esse texto em `POST /consulta_processo/editar_observacao`. Sucesso usa `flash` e recarrega. Vazio grava nulo. Esta tela não edita a motivação.
 
 **Interessados**, **Cargo** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome, cargo e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados`, o CPF fica vazio e o cargo mostra **—**. Nome e cargo longos ficam em duas linhas, com **ver mais** e **ver menos**. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
 
@@ -477,7 +498,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 - Paginação no cliente (10 por página)
 - Skeleton loading na carga inicial
-- Sem botão **Atualizar do SEI**
+- Sem botão **Atualizar do SEI**. **Buscar novos no SEI** aparece ao lado de **Atualizar** quando `pode_buscar_novos` é verdadeiro
 - Clique no número do processo → abre o SEI (BFF SGDP + flash em erro)
 
 ## Arquivos principais
@@ -485,6 +506,7 @@ Outros `status_id` receberão botões em entregas futuras.
 | Repositório | Arquivo |
 |-------------|---------|
 | sgdp | `app/services/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
+| sgdp | `app/services/api/sistema_de_licenca_premio/buscar_novos_sei_fila.py` |
 | sgdp | `app/routes/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/despacho_suplic.py` |
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |

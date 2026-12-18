@@ -353,6 +353,40 @@ def enviar_despacho_concessorio_sei_bff_service(payload: Dict[str, Any]) -> Dict
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def editar_observacao_consulta_lp_bff_service(
+    processo: str,
+    processo_lp_id: Any = None,
+    observacao: Any = None,
+) -> Dict[str, Any]:
+    """Encaminha a nota interna da Consulta. Não mexe na motivação."""
+    corpo: Dict[str, Any] = {
+        "processo": (processo or "").strip(),
+        "observacao": observacao if observacao is not None else "",
+    }
+    if processo_lp_id not in (None, ""):
+        corpo["processo_lp_id"] = processo_lp_id
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo/editar_observacao",
+        json=corpo,
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao gravar a observação (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def marcar_nao_lp_consulta_lp_bff_service(
     processo: str,
     processo_lp_id: Any = None,
@@ -531,7 +565,7 @@ def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
         "tipo": dados.get("tipo_processo") or "",
         "data_inicial_licenca": dados.get("data_inicial_gozo") or "",
         "qtd_meses_concedido": qtd_gravada,
-        "motivacao": dados.get("observacao") or "",
+        "motivacao": dados.get("motivacao") or "",
         "processo_aposentadoria": dados.get("processo_aposentadoria") or "",
         "gera_contrato": bool(dados.get("gera_contrato")),
         "mov_nomeia": mov.get("nomeia") or "",
@@ -1142,6 +1176,35 @@ def gerar_relatorio_de_modulacao_pdf_bytes(
     if usuario:
         payload["usuario"] = usuario
     return build_relatorio_de_modulacao_pdf(payload)
+
+
+def buscar_novos_sei_fila_bff_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Encaminha uma etapa da busca de processos novos da fila para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/processos_atribuidos_a_mim/buscar_novos_sei",
+        json=payload or {},
+        timeout=40,
+    )
+    try:
+        corpo = response.json()
+    except ValueError:
+        corpo = {}
+
+    if response.ok and isinstance(corpo, dict):
+        return corpo or {}
+
+    mensagem = ""
+    if isinstance(corpo, dict):
+        mensagem = corpo.get("message") or ""
+    if not mensagem:
+        mensagem = (
+            f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+        )
+    return {
+        "status": "error",
+        "message": mensagem,
+        "http_status": response.status_code,
+    }
 
 
 def sync_processos_sei_lp_service(payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
