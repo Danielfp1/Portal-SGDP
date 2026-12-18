@@ -553,6 +553,7 @@ def initialize_models():
         PortariaProgressaoPromocao,
         PortariaItemProgressaoPromocao,
     )
+    from app.models.sistema_de_cadastro_de_processos.RegistroDocsSiap import RegistroDocsSiap
 
 def configure_db(app) -> None:
     """
