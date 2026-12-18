@@ -6,11 +6,14 @@
 from datetime import datetime
 import pandas as pd
 import os
+import re
 from time import sleep
 from pathlib import Path
 # Imports de terceiros 
 from flask import flash, redirect, request, url_for, render_template, session, jsonify
+from decimal import Decimal, ROUND_HALF_UP
 from selenium.webdriver.common.by import By
+from collections import Counter
 
 # Imports locais
  
@@ -25,6 +28,7 @@ from app.scripts.gerof.liquidar import liquidar_empenhos
 from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
 from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha, esperar_tela_siafic
 from app.scripts.gerof.verificar_cmdf import verificar_cmdf
+from app.scripts.gerof.migrar_saldo import consultar_saldos_sequencial, acessar_consulta_empenhos, preparar_transferencia, acessar_migracao_saldo, confirmar_transferencia
 from app.utils.sei_API_utils import requisicao_incluir_anexo
 ################################################################################################################################################################################################
 # Services
@@ -506,3 +510,378 @@ def verificar_cmdf_service(data_consulta= None):
     finally:
         if driver_cmdf:
             driver_cmdf.quit()
+
+#=================================================
+# SERVICE MIGRAR EMPENHOS
+#=================================================
+def importar_empenhos_service(arquivo):
+    # lê a planilha
+    df= pd.read_excel(arquivo, "MigraçãoElemento", skiprows= 2, dtype=str)
+    df.columns= df.columns.str.strip()
+
+    # mantém as colunas necessarias e remove as linhas vazias
+    df= df[["SequencialSUP", "CódNat", "Soma de SomaARRED"]].copy()
+    df= df.dropna(how="all")
+
+    # valida os codigos
+    if not(df["SequencialSUP"].str.fullmatch(r"\d+", na=False) & df["CódNat"].str.fullmatch(r"\d+", na=False)).all():
+        raise ValueError("Sequencial ou natureza inválidos.")
+
+    # padroniza o sequencial com 3 digitos
+    df["SequencialSUP"]= df["SequencialSUP"].str.zfill(3)
+
+    # converte os valores para centavos
+    df["ValorCentavos"]= df["Soma de SomaARRED"].apply(lambda valor: int((Decimal(valor) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)))
+
+    # agrupa os registros com mesmo sequencial e natureza
+    df= df.groupby(["SequencialSUP", "CódNat"], as_index=False)["ValorCentavos"].sum()
+    sequenciais= []
+
+    # percorre cada sequencial
+    for sequencial, grupo in df.groupby("SequencialSUP"):
+        
+        naturezas= []
+        # percorre as naturezas daquele sequencial
+        for _, row in grupo.iterrows():
+            naturezas.append({
+                "natureza": row["CódNat"],
+                "valor_necessario_centavos": int(row["ValorCentavos"])
+            })
+    
+        sequenciais.append({
+            "sequencial": sequencial,
+            "quantidade_naturezas": len(naturezas),
+            "valor_total_centavos": int(grupo["ValorCentavos"].sum()),
+            "naturezas": naturezas,
+            "status": "Pendente"
+        })
+
+
+    
+
+    return sequenciais
+
+
+def consultar_empenhos_service(sequenciais):
+    driver_empenhos= None
+    resultados= []
+
+    try:
+        driver_empenhos= iniciar_firefox()
+        driver_empenhos.maximize_window()
+
+        realizar_login_with_credentials(driver_empenhos, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+        driver_empenhos.switch_to.default_content()
+        click(driver_empenhos, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        esperar_tela_siafic(driver_empenhos)
+
+        driver_empenhos.switch_to.default_content()
+        click(driver_empenhos, (By.XPATH, '//*[text()="Ex.Orçamento"]'), delay=2)
+        click(driver_empenhos, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))
+
+        driver_empenhos.switch_to.default_content()
+        switch_to_frame(driver_empenhos, (By.NAME, "principal"))
+
+        # percorre os sequenciais selecionados
+        for indice, item in enumerate(sequenciais):
+            sequencial= item["sequencial"]
+            try:
+
+                if indice > 0:
+                    acessar_consulta_empenhos(driver_empenhos)
+                    
+                df_siofi= consultar_saldos_sequencial(driver_empenhos, sequencial)
+                df_comparado= comparar_saldos_sequenciais(item, df_siofi)
+
+                # calcula as migrações necessarias
+                calculo= calcular_migracoes_sequencial(df_comparado, sequencial)
+
+                # organiza os dados compradaos para retornar ao HTML
+                naturezas_comparadas= []
+
+                for _, row in df_comparado.iterrows():
+                    naturezas_comparadas.append({
+                        "natureza": row["Codigo Nat. Despesa"],
+
+                        "valor_necessario_centavos": int(row["NecessarioCentavos"]),
+
+                        "saldo_disponivel_centavos": (
+                            int(row["SaldoCentavos"])
+                            if pd.notna(row["SaldoCentavos"])
+                            else None
+                        ),
+
+                        "diferenca_centavos": (
+                            int(row["Diferenca"])
+                            if pd.notna(row["Diferenca"])
+                            else None
+                        ),
+
+                        "situacao": row["Situacao"]
+                    })
+
+
+                resultados.append({
+                    "sequencial": sequencial,
+                    "status": "Consultado",
+                    "situacao": calculo["situacao"],
+                    "naturezas": naturezas_comparadas,
+                    "migracoes": calculo["migracoes"]
+                })
+
+            except Exception as erro:
+                resultados.append({
+                    "sequencial": sequencial,
+                    "status": "Erro",
+                    "erro": str(erro)
+                })
+
+    finally:
+        if driver_empenhos is not None:
+            driver_empenhos.quit()
+
+    return resultados
+
+def converter_saldo_centavos(valor):
+    # converte o formato monetário do SIOFI
+    valor= str(valor).strip()
+    valor= valor.replace(".", "").replace(",",".")
+
+    # converte para centavos
+    return int((Decimal(valor) * 100).quantize(Decimal("1"),rounding=ROUND_HALF_UP))
+
+
+def comparar_saldos_sequenciais(item, df_siofi):
+    
+    # identifica o sequencial
+    sequencial= str(item["sequencial"])
+
+    df_siofi= df_siofi.copy()
+    
+    if df_siofi.empty:
+        raise ValueError("Nenhuma natureza retornada peço SIOFI.")
+
+    # cria o DataFrame com as naturezas importadas da planilha
+    df_fechamento= pd.DataFrame(item["naturezas"])
+
+    # padroniza os códigos da natureza
+    df_siofi["Codigo Nat. Despesa"]= (df_siofi["Codigo Nat. Despesa"].astype(str).str.strip())
+    df_fechamento["natureza"]= (df_fechamento["natureza"].astype(str).str.strip())
+
+    # converte os saldos disponíveis para centavos
+    df_siofi["SaldoCentavos"]= (df_siofi["Saldo a Empenhar"].apply(converter_saldo_centavos).astype("Int64"))
+
+    # renomeia as colunas da planilha
+    df_fechamento = df_fechamento.rename(columns={"natureza": "Codigo Nat. Despesa", "valor_necessario_centavos": "NecessarioCentavos"})
+    df_fechamento["NecessarioCentavos"]=(df_fechamento["NecessarioCentavos"].astype("Int64"))
+
+    # preserva a ordem original das naturezas do SIOFI
+    df_siofi["OrdemSiofi"] = range(len(df_siofi))
+
+    df= pd.merge(df_siofi, df_fechamento, how="outer", on="Codigo Nat. Despesa", indicator=True, validate="one_to_one")
+    df= df.sort_values("OrdemSiofi", na_position="last")
+    df= df.drop(columns=["OrdemSiofi"]).reset_index(drop=True)
+
+    # naturezas que existem somente no SIOFI
+    # não possuem valor necessário nesta planilha
+    df.loc[df["_merge"] == "left_only", "NecessarioCentavos"] = 0
+
+    # Calcula a diferença
+    df["Diferenca"] = df["SaldoCentavos"] - df["NecessarioCentavos"]
+
+    # Define a situação das naturezas
+    df["Situacao"] = "Saldo suficiente"
+
+    df.loc[df["Diferenca"] > 0, "Situacao"] = "Saldo excedente"
+    df.loc[df["Diferenca"] < 0, "Situacao"] = "Saldo insuficiente"
+
+    # Identifica as naturezas não cadastradas no SIOFI
+    df.loc[df["_merge"] == "right_only", "Situacao"] = "Não cadastrada"
+
+    # Teste no terminal
+
+    return df
+
+def calcular_migracoes_sequencial(df_original, sequencial):
+
+    # preserva os dados originais da consulta
+    df= df_original.copy()
+    transferencias= []
+
+    # verifica se existem naturezas não cadastradas
+    if(df["_merge"] == "right_only").any():
+        return {"situacao": "Natureza não cadastrada", "migracoes": []}
+
+    # verifica se existem valores ausentes ou inválidos
+    if df[["SaldoCentavos", "NecessarioCentavos"]].isna().any().any():
+        raise ValueError("Existem valores ausentes no sequencial.")
+
+    if(df["NecessarioCentavos"] < 0).any():
+        raise ValueError("Valor necessário negativo.")
+
+    # calcula a diferença entre disponível e necessário
+    df["Diferenca"]= (df["SaldoCentavos"] - df["NecessarioCentavos"])
+
+    # verifica se o sequencial possui saldo total suficiente
+    total= df["Diferenca"].sum()
+    if total < 0:
+        return {"situacao": "Saldo insuficiente", "migracoes": []}
+
+    # indentifica as naturezas com déficit
+    df_deficit= df[df["NecessarioCentavos"] > df["SaldoCentavos"]].index
+    # identifica as naturezas com folga
+    df_folga= df[df["NecessarioCentavos"] < df["SaldoCentavos"]].index
+
+    # tata as naturezas
+
+    df["Diferenca"] = abs(df["Diferenca"])
+
+    for i in df_deficit:
+        for j in df_folga:
+
+            # se ainda precisa receber saldo
+            if df.at[i, "Diferenca"] == 0:
+                break
+            # verifica se ainda existe saldo excedente
+            if df.at[j, "Diferenca"] <= 0:
+                continue
+
+            necessario= df.at[i, "Diferenca"]
+            folga= df.at[j, "Diferenca"]
+
+            # tranfere o necessario respeitando o limite 
+            valor_a_ser_transferido= min(necessario, folga)
+            if valor_a_ser_transferido == 0:
+                continue
+
+            #a atualiza as diferenças e os saldos simulados
+            df.loc[i, "Diferenca"] -= valor_a_ser_transferido
+            df.loc[j, "Diferenca"] -= valor_a_ser_transferido
+
+            df.loc[i, "SaldoCentavos"] += valor_a_ser_transferido
+            df.loc[j, "SaldoCentavos"] -= valor_a_ser_transferido
+
+            # registra a transferencia calculada
+            transferencias.append({
+                "sequencial": sequencial,
+                "de": df.at[j, "Codigo Nat. Despesa"],
+                "para": df.at[i, "Codigo Nat. Despesa"],
+                "valor_centavos": int(valor_a_ser_transferido),
+                "situacao": "Calculada"
+            })
+
+    if(df["SaldoCentavos"] < df["NecessarioCentavos"]).any():
+        raise ValueError("Existem déficits não atendidos após o cálculo.")
+
+    if df["SaldoCentavos"].sum() != df_original["SaldoCentavos"].sum():
+            raise ValueError("O saldo total foi alterado durante o cálculo.")
+
+    # define a situação geral do sequencial
+    if transferencias:
+        situacao= "Migração necessária"
+    else:
+        situacao= "Saldo suficiente"
+
+    return{"situacao": situacao, "migracoes": transferencias}
+
+def chave_migracao(migracao):
+
+    return(str(migracao["sequencial"]), str(migracao["de"]), str(migracao["para"]), migracao["valor_centavos"])
+
+
+def revalidar_migracoes(driver, item, migracoes):
+
+    sequencial= item["sequencial"]
+
+    # Consulta os saldos atuais
+    df_siofi= consultar_saldos_sequencial(driver, sequencial)
+
+    # Compara com a planilha original
+    df_comparado= comparar_saldos_sequenciais(item, df_siofi)
+
+    # Recalcula todas as migrações do sequencial
+    resultado= calcular_migracoes_sequencial(df_comparado, sequencial)
+
+    if resultado["situacao"] != "Migração necessária":
+        raise ValueError(f"Sequencial {sequencial}: {resultado['situacao']}")
+
+    migracoes_calculadas= resultado["migracoes"]
+
+    # Compara as migrações aprovadas com as recalculadas
+    plano_original= Counter(chave_migracao(m) for m in migracoes)
+    plano_atual = Counter(chave_migracao(m) for m in migracoes_calculadas)
+
+    if plano_original != plano_atual:
+        raise ValueError(f"O plano do sequencial {sequencial} sofreu alterações. Realize uma nova consulta.")
+
+    return migracoes_calculadas
+
+
+def migrar_empenhos_service(migracoes, itens):
+
+    driver_migracao = None
+    resultados = []
+
+    # Agrupa as migrações por sequencial
+    migracoes_por_sequencial = {}
+
+    for migracao in migracoes:
+
+        sequencial = migracao["sequencial"]
+        migracoes_por_sequencial.setdefault(sequencial, []).append(migracao)
+
+    try:
+
+        driver_migracao = iniciar_firefox()
+        driver_migracao.maximize_window()
+
+        realizar_login_with_credentials(driver_migracao, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+        driver_migracao.switch_to.default_content()
+        click(driver_migracao, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+
+        esperar_tela_siafic(driver_migracao)
+
+        # Primeiro acesso pelo SIAFIC
+        driver_migracao.switch_to.default_content()
+
+        click(driver_migracao, (By.XPATH, '//*[text()="Ex.Orçamento"]'), delay=2)
+
+        click(driver_migracao, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))
+
+        driver_migracao.switch_to.default_content()
+        switch_to_frame(driver_migracao, (By.NAME, "principal"))
+
+        # Percorre os sequenciais
+        for indice, (sequencial, transferencias) in enumerate(migracoes_por_sequencial.items()):
+
+            # Retorna à consulta para os próximos sequenciais
+
+            if indice > 0:
+                if not acessar_consulta_empenhos(driver_migracao):
+                    raise RuntimeError("Não foi possível acessar a tela de consulta.")
+
+            # Revalida todas as migrações daquele sequencial
+            migracoes_validadas = revalidar_migracoes(driver_migracao, itens[sequencial], transferencias)
+
+            # Percorre as migrações do sequencial
+            for migracao in migracoes_validadas:
+
+                if not acessar_migracao_saldo(driver_migracao):
+                    raise RuntimeError("Não foi possível acessar a tela de migração.")
+
+                preparar_transferencia(driver_migracao, migracao)
+
+                
+                confirmar_transferencia(driver_migracao)
+                resultados.append({**migracao, "situacao": "Preparada para teste"})
+
+        return {"status": "success", "message": f"{len(resultados)} migrações realizadas com sucesso.", "resultados": resultados}
+
+    except Exception as erro:
+
+        return{"status": "error", "message": str(erro), "resultados": resultados}
+
+    finally:
+
+        if driver_migracao is not None:
+            driver_migracao.quit()
