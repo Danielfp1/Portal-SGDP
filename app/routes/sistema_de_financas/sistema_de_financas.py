@@ -10,14 +10,18 @@ import os
 # Imports de Terceiros
 from flask import Blueprint, flash, jsonify, make_response, redirect, request, url_for, render_template, session, send_file, abort, current_app
 from pathlib import Path
+from itsdangerous import URLSafeTimedSerializer, BadSignature
+from secrets import token_urlsafe
 from uuid import uuid4
 import re
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
-from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service, verificar_cmdf_service
+from app.utils.acessos_utils import get_nivel_acesso_usuario
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service, verificar_cmdf_service, importar_empenhos_service, consultar_empenhos_service, migrar_empenhos_service
 from app.scripts.gerof.verificar_cmdf import gerar_excel_cmdf
 ################################################################################################################################################################################################
 # Globais
@@ -456,3 +460,132 @@ def baixar_excel_cmdf():
         data_arquivo= datetime.now().strftime("%d-%m-%Y")
         
     return send_file(caminho, as_attachment=True, download_name=f"CMDFs_{data_arquivo}.xlsx", mimetype=("application/vnd.openxmlformats-officedocument." "spreadsheetml.sheet"))
+
+#####################################
+# ROTA MIGRAR SALDO
+#####################################
+@sistema_de_financas_blueprint.route("/migrar_saldo",methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def migrar_saldo_page():
+    return render_template("sistema_de_financas/migrar_empenhos/migrar_saldo.html")
+
+
+@sistema_de_financas_blueprint.route("/importar_empenhos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def importar_empenhos_page():
+
+    try:
+        arquivo= request.files.get("arquivo")
+        
+        if not arquivo or not arquivo.filename:
+            return jsonify({"status": "error", "message": "Nenhuma planilha selecionada"}), 400
+
+        if not arquivo.filename.lower().endswith(".xlsx"):
+            return jsonify({"status": "error", "message": "Selecione um arquivo Excel (.xlsx)"}), 400
+
+        # chama o service de importar
+        sequenciais= importar_empenhos_service(arquivo)
+        session["contexto_migracao"] = token_urlsafe(16)
+
+        serializer = URLSafeTimedSerializer(current_app.secret_key, salt="migracao-empenhos")
+        token_planilha = serializer.dumps({"contexto": session["contexto_migracao"], "sequenciais": sequenciais})
+
+        return jsonify({"status": "success", "message": "Planilha importada com sucesso.", "total": len(sequenciais), "sequenciais": sequenciais, "token_planilha": token_planilha})
+
+    except Exception as erro:
+        return jsonify({"status": "error", "message": "Erro ao importar planilha"}), 500
+
+@sistema_de_financas_blueprint.route("/consultar_empenhos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def consultar_empenhos_page():
+    try:
+
+        # Recebe os sequenciais selecionados pelo usuário
+        dados = request.get_json(silent=True) or {}
+
+        if not isinstance(dados, dict):
+            return jsonify({"status": "error", "message": "Dados inválidos."}), 400
+
+        sequenciais = dados.get("sequenciais", [])
+
+        # Verifica se existem sequenciais selecionados
+        if not isinstance(sequenciais, list) or not sequenciais:
+            return jsonify({"status": "error", "message": "Selecione pelo menos um sequencial."}), 400
+
+        # Valida os dados recebidos
+        for item in sequenciais:
+
+            if (not isinstance(item, dict) or not isinstance(item.get("sequencial"), str) or not item["sequencial"].isascii() or not item["sequencial"].isdigit() or not isinstance(item.get("naturezas"), list) or not item["naturezas"]):
+                return jsonify({"status": "error", "message": "Dados do sequencial inválidos."}), 400
+
+        resultados = consultar_empenhos_service(sequenciais)
+        return jsonify({"status": "success", "message": "Processamento das consultas finalizado.", "resultados": resultados}), 200
+
+    except Exception as erro:
+
+        return jsonify({"status": "error", "message": "Erro ao consultar os empenhos"}), 500
+
+
+@sistema_de_financas_blueprint.route("/migrar_empenhos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def migrar_empenhos_page():
+
+    try:
+
+        dados = request.get_json(silent=True) or {}
+
+        migracoes = dados.get("migracoes", [])
+        token_planilha = dados.get("token_planilha")
+
+        if not isinstance(migracoes, list) or not migracoes:
+            return jsonify({"status": "error", "message": "Nenhuma migração selecionada"}), 400
+
+        if not token_planilha:
+            return jsonify({"status": "error", "message": "Importe a planilha novamente."}), 400
+
+        serializer = URLSafeTimedSerializer(current_app.secret_key, salt="migracao-empenhos")
+        # Recupera os dados originais da importação
+        dados_planilha = serializer.loads(token_planilha, max_age=7200)
+
+        if dados_planilha["contexto"] != session.get("contexto_migracao"):
+            raise ValueError("A importação não corresponde à sessão atual.")
+
+        itens= {item["sequencial"]: item for item in dados_planilha["sequenciais"]}
+
+        # valida as migrações recebidas
+        for migracao in migracoes:
+            
+            if not isinstance(migracao, dict):
+                raise ValueError("Migração inválida.")
+            
+            sequencial= migracao.get("sequencial")
+            if not isinstance(sequencial, str) or sequencial not in itens:
+                raise ValueError("Migração inválida.")
+
+            for campo in ("de", "para"):
+                
+                codigo= str(migracao.get(campo, ""))
+                if not codigo.isascii() or not codigo.isdigit():
+                    raise ValueError("Natureza inválida.")
+
+            valor= migracao.get("valor_centavos")
+            if type(valor) is not int or valor <= 0:
+                raise ValueError("Valor de migração inválido.")
+                
+        resultado = migrar_empenhos_service(migracoes, itens)
+        return jsonify(resultado), 200
+
+    except BadSignature:
+        return jsonify({"status": "error", "message": "Importação inválida ou expirada. Importe novamente."}), 400
+
+    except ValueError as erro:
+        return jsonify({"status": "error", "message": str(erro)}), 409
+
+    except Exception as erro:
+
+        return jsonify({"status": "error", "message": "Erro ao preparar a migração."}), 500
+    

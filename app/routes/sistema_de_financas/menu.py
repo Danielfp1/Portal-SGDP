@@ -11,6 +11,12 @@ MENU_PAGINAS = [
     },
 
     {
+        "nome": "Migrar Saldo",
+        "endpoint": 'sistema_de_financas.migrar_saldo_page',
+        "nivel_acesso": [1, 10],
+    },
+
+    {
         "nome": "Gerar Dare",
         "endpoint": 'sistema_de_financas.gerar_dare_page',
         "nivel_acesso": [1, 10],
