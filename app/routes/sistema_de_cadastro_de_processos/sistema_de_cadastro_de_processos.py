@@ -34,50 +34,6 @@ from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import lista
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
-@sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-def menu():
-    """
-    Menu Principal: Consulta API para saber quais cards mostrar.
-    """
-    try:
-
-        api_base_url = os.getenv('API_BASE_URL')
-        # 1. Chama a API para pegar os cartoes permitidos
-        servidor_id = session["servidor"]["id"]
-
-        response = requests_session.post(
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
-        )
-        
-        cartoes_permitidos = []
-        
-        if response.ok:
-            data = response.json()
-            if data.get("status") == "success":
-                cartoes_permitidos = data.get("cartoes", [])
-            else:
-                flash(f"Erro de permissão: {data.get('message')}", "error")
-        else:
-            flash(f"Erro ao consultar API de acessos: {response.status_code}", "error")
-
-        # Guarda os cartões na sessão para a sidebar mostrar as mesmas páginas dos cards
-        session.setdefault("cartoes_permitidos", {})["Sistema de Aposentadoria"] = cartoes_permitidos
-        session.modified = True
-
-        # 2. Renderiza o menu
-        # Passa a lista para o template decidir quais cards mostrar
-        return render_template(
-            "sistema_de_cadastro_de_processos/menu/menu.html",
-            cartoes_permitidos=cartoes_permitidos
-        )
-
-    except Exception as e:
-        logging.error(f"Erro em menu: {e}\n{traceback.format_exc()}")
-        flash(f"Erro interno ao carregar menu: {str(e)}", "error")
-        return render_template("sistema_de_cadastro_de_processos/menu/menu.html", cartoes_permitidos=[])
-
 # ======================================================================
 # GOIASPREV
 # ======================================================================

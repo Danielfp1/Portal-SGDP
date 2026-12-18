@@ -22,16 +22,17 @@ Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`ac
 |-----------|--------|-------------|--------------------|---------------|
 | 0 | Não é LP | — | fora do fluxo (CSV do popular ou botão na Atribuir); não aparece na listagem | — |
 | 1 | Análise SUPLIC | SUPLIC 2 e 3 | Analisar → Recalcular, ficha e Emitir PDF (página) → Elaborar despacho → Assinar despacho → Encaminhar | sim |
-| 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
+| 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão: NADA CONSTA vai ao 6; CONSTA vai ao 3. Sem botão para a GEMOS | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
 | 4 | Análise GEMOS | GEMOS 8 | Analisar (PDF) → Gerar despacho → Assinar → Encaminhar | Analisar abre a tela; Gerar despacho e Encaminhar só avisam |
-| 5 | Ficha de análise | SUPLIC | Gerar ficha de análise (ficha + Emitir PDF; envio no modal) | sim |
+| 5 | Correção | SUPLIC | Analisar (ficha + Emitir PDF; envio no modal). Enviar ao SEI aceito leva ao 6. Com processo e vínculo, Elaborar despacho na página, inclusive Perda de objeto | sim |
 | 6 | Análise Final | Analista Final 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → Gerar despacho concessório → Incluir no bloco → Aguardando assinatura | sim |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
 | 11 | Finalizado | — | sem ação | — |
 | 12 | Finalizado Indeferido | — | só lookup no filtro de status; encaminhar indeferido continua no 11 | — |
+| 13 | Perda de objeto | — | final; só a Consulta lista a linha; sem assinar nem encaminhar | — |
 
 ## Listagem
 
@@ -83,9 +84,9 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 | Condição | `id` | Rótulo |
 |----------|------|--------|
-| sempre | `gerar_ficha` | Gerar ficha de análise |
+| sempre | `analisar` | Analisar |
 
-Clique em **Analisar** (status 1) ou **Gerar ficha de análise** (status 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha e **Emitir PDF** no status 1 (com vínculo) e no status 5. **Enviar ao SEI** fica no modal do PDF quando há processo. Com ficha já no SEI, o envio confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
+Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** (botão amarelo com lápis) abre a busca; a troca é no `change` (`associar_vinculo`). Cargo fora da licença não entra nessa escolha. **Recalcular**, a coluna **Confirmar** e **Considerar** editável no status 1, no status 5 e na ficha sem processo (card da home, sem query). **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha e **Emitir PDF** no status 1 (com vínculo) e no status 5. **Enviar ao SEI** fica no modal do PDF quando há processo. Com ficha já no SEI, o envio confirma a exclusão do documento antigo. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
 
 ## Status 4 (implementado — análise e avisos)
 ## Status 4 (implementado — análise e avisos)
@@ -142,4 +143,4 @@ Antes de incluir o **Despacho Concessório** no SEI, a API confere `eventos_json
 
 ## Fora de escopo
 
-Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. Destino Gabinete no concessório de professor e CRE no indeferido. Passagem do status 5 para o 6. Certidão continua no fluxo atual até a entrega CORSET.
+Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. Destino Gabinete no concessório de professor e CRE no indeferido. Quem já está no 4 ou no 5 não é movido pela certidão.

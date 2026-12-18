@@ -49,7 +49,7 @@ def encaminhamento_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         linhas_encaminhamentos = dados.get("data")
 
@@ -62,7 +62,7 @@ def encaminhamento_page():
     except Exception as e:
         flash("Erro ao buscar os encaminhamentos.", "error")
         logging.error(f"Erro ao buscar os dados de encaminhamentos: {str(e)}\n{traceback.format_exc()}")
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_atestados_blueprint.route('/ajax_encaminhamento', methods=['GET'])
 @login_requerido()
@@ -276,7 +276,7 @@ def encaminhamento_excecao_page():
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
-            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
         
         encaminhamentos = dados.get("dados")
         
@@ -288,7 +288,7 @@ def encaminhamento_excecao_page():
     except Exception as e:
         flash("Erro ao buscar os encaminhamentos exceção.", "error")
         logging.error(f"Erro ao buscar os dados de encaminhamentos exceção: {str(e)}\n{traceback.format_exc()}")
-        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        return redirect(url_for("home_page.home"))
 
 @sistema_de_atestados_blueprint.route('/criar_encaminhamento_excecao', methods=['GET', 'POST'])
 @login_requerido()

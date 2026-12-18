@@ -10,7 +10,7 @@ import traceback
 from flask import Blueprint, flash, get_template_attribute, jsonify, redirect, request, url_for, render_template, session
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_link_processo_service,
     buscar_processos_sei_service,
@@ -34,20 +34,6 @@ from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop im
 # =================================================================================================================================================================
 
 sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
-
-# =================================================================================================================================================================
-# Home
-# =================================================================================================================================================================
-
-@sistema_de_ferias_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def home_page():
-    """Página inicial do Sistema de Férias, com os cards do nível de acesso do usuário."""
-
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Férias")
-
-    return render_template("sistema_de_ferias/home/home.html", nivel_acesso=nivel_acesso)
 
 # =================================================================================================================================================================
 # Abrir o processo no SEI (Processos SEI e consulta de férias)
@@ -95,7 +81,7 @@ def processos_sei_page():
 
         if data["status"] != "success":
             flash(data["message"], "error")
-            return redirect(url_for("sistema_de_ferias.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         return render_template(
             "sistema_de_ferias/processos_sei/processos_sei.html",
@@ -115,7 +101,7 @@ def processos_sei_page():
         flash("Não foi possível abrir a página de Processos SEI. Tente novamente.", "error")
         logging.error(f"Erro ao abrir a página de Processos SEI: {e}\n{traceback.format_exc()}")
 
-    return redirect(url_for("sistema_de_ferias.home_page"))
+    return redirect(url_for("home_page.home"))
 
 @sistema_de_ferias_blueprint.route("/processos_sei/atualizar", methods=["POST"])
 @login_requerido()
@@ -250,7 +236,7 @@ def consultar_ferias_sei_page():
 
         if data["status"] != "success":
             flash(data["message"], "error")
-            return redirect(url_for("sistema_de_ferias.home_page", **request.args))
+            return redirect(url_for("home_page.home"))
 
         return render_template(
             "sistema_de_ferias/consultar_ferias_sei/consultar_ferias_sei.html",
@@ -273,7 +259,7 @@ def consultar_ferias_sei_page():
         flash("Não foi possível abrir a consulta de férias. Tente novamente.", "error")
         logging.error(f"Erro ao buscar as férias cadastradas: {e}\n{traceback.format_exc()}")
 
-    return redirect(url_for("sistema_de_ferias.home_page"))
+    return redirect(url_for("home_page.home"))
 
 @sistema_de_ferias_blueprint.route("/editar_ferias", methods=["POST"])
 @login_requerido()
@@ -308,7 +294,7 @@ def automacoes_page():
 
         if data["status"] != "success":
             flash(data["message"], "error")
-            return redirect(url_for("sistema_de_ferias.home_page"))
+            return redirect(url_for("home_page.home"))
 
         return render_template(
             "sistema_de_ferias/automacoes/automacoes.html",
@@ -321,7 +307,7 @@ def automacoes_page():
         flash("Não foi possível abrir a página de automações. Tente novamente.", "error")
         logging.error(f"Erro ao buscar as automações de férias: {e}\n{traceback.format_exc()}")
 
-    return redirect(url_for("sistema_de_ferias.home_page"))
+    return redirect(url_for("home_page.home"))
 
 @sistema_de_ferias_blueprint.route("/automacoes/<acao>", methods=["POST"])
 @login_requerido()

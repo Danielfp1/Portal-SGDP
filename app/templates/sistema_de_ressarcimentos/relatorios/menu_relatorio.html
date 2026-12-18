@@ -17,6 +17,13 @@
             **request.args
         ),
     },
+    {
+        "label": "Planilha Anual de Ressarcimentos",
+        "url": url_for(
+            'sistema_de_ressarcimentos.planilha_anual_page',
+            **request.args
+        ),
+    },
 ] %}
 
 {% block content %}

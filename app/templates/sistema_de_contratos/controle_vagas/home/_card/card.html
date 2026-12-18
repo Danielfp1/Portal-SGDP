@@ -1,8 +1,0 @@
-{% macro option(text='', href='', icone='') %}
-<a href="{{ href }}" class="p-5 border border-black rounded-2 text-decoration-none text-black d-flex flex-column justify-content-center align-content-center" style="width: 300px; height: 300px;">
-  <img src="{{ url_for('static', filename='sistema_de_contratos/controle_vagas/home/_card/' ~ icone) }}" class="m-3" height=50 alt="{{ icone}}">
-  <span class="fw-semibold fs-3 text-center">
-    {{ text }}
-  </span>
-</a>
-{%- endmacro %}

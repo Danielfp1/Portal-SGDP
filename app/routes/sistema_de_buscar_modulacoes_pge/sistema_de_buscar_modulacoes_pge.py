@@ -32,23 +32,6 @@ sistema_de_buscar_modulacoes_pge_blueprint = Blueprint('sistema_de_buscar_modula
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_buscar_modulacoes_pge_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Buscar Modulações PGE", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do Sistema de Buscar Modulações PGE.
-
-    - / (GET) - Rota para a página inicial do Sistema de Buscar Modulações PGE.
-
-    Returns:
-        render_template: Template HTML da página inicial do Sistema de Buscar Modulações PGE.
-    """
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
-
-    # Renderiza a página
-    return render_template("sistema_de_buscar_modulacoes_pge/home/criar_declaracao.html", nivel_acesso=nivel_acesso)
-
 @sistema_de_buscar_modulacoes_pge_blueprint.route("/buscar_modulacoes_pge")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Buscar Modulações PGE", descricao_nivel_minimo="Usuário")

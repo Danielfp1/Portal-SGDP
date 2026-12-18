@@ -358,6 +358,16 @@
         border-radius: 0.125rem;
     }
 
+    .lp-reconciliar-processo {
+        margin: 0;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .lp-reconciliar-subtitulo {
+        font-size: 1.25rem;
+    }
+
     .lp-processo-abrir-sei:disabled {
         opacity: 0.65;
         cursor: wait;
@@ -482,6 +492,7 @@
 <div id="lp-processo-boot"
      data-url-listar="{{ url_listar }}"
      data-url-sync="{{ url_sync }}"
+     data-url-reconciliar="{{ url_reconciliar }}"
      data-url-atribuir="{{ url_atribuir }}"
      data-url-marcar-nao-lp="{{ url_marcar_nao_lp }}"
      data-url-link-processo="{{ url_link_processo }}"
@@ -663,6 +674,21 @@
     </div>
 </div>
 
+<div class="modal fade" id="lp-reconciliar-modal" tabindex="-1" data-bs-backdrop="static" aria-labelledby="lp-reconciliar-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-reconciliar-titulo">Atualizar do SEI</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="lp-reconciliar-corpo"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     (function() {
 
@@ -673,6 +699,9 @@
             '';
         var urlSync = boot ?
             (boot.getAttribute('data-url-sync') || '') :
+            '';
+        var urlReconciliar = boot ?
+            (boot.getAttribute('data-url-reconciliar') || '') :
             '';
         var urlAtribuir = boot ?
             (boot.getAttribute('data-url-atribuir') || '') :
@@ -2111,6 +2140,273 @@
             });
         }
 
+        function textoRelatorio(valor) {
+            return valor == null ? '' : String(valor);
+        }
+
+        function mensagemNaLinha(linha, texto, erro) {
+            var alvo = linha.querySelector('.lp-reconciliar-msg');
+            if (!alvo) return;
+            alvo.textContent = texto || '';
+            alvo.classList.toggle('text-danger', !!erro);
+            alvo.classList.toggle('text-success', !erro && !!texto);
+        }
+
+        function marcarLinhaResolvida(linha, texto) {
+            linha.dataset.pendente = '0';
+            linha.querySelectorAll('button, select').forEach(function(controle) {
+                controle.disabled = true;
+            });
+            mensagemNaLinha(linha, texto, false);
+        }
+
+        function aindaTemPergunta() {
+            return !!document.querySelector('#lp-reconciliar-corpo [data-pendente="1"]');
+        }
+
+        function postReconciliar(body) {
+            return fetch(urlReconciliar, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                }).catch(function() {
+                    return { ok: false, data: {} };
+                });
+            });
+        }
+
+        function abrirRelatorioReconciliacao(rel) {
+            var corpo = document.getElementById('lp-reconciliar-corpo');
+            var modalEl = document.getElementById('lp-reconciliar-modal');
+            if (!corpo || !modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                window.location.reload();
+                return;
+            }
+            corpo.replaceChildren();
+            var tinhaPergunta = (rel.reabrir || []).length || (rel.fechar || []).length;
+
+            function encerrarSeCompleto() {
+                if (tinhaPergunta && !aindaTemPergunta()) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                }
+            }
+
+            function subtitulo(texto) {
+                var titulo = document.createElement('h5');
+                titulo.className = 'lp-reconciliar-subtitulo';
+                titulo.textContent = texto;
+                return titulo;
+            }
+
+            function botaoProcessoSei(numero) {
+                var botao = document.createElement('button');
+                botao.type = 'button';
+                botao.className = 'lp-processo-abrir-sei lp-reconciliar-processo';
+                botao.title = 'Abrir processo no SEI';
+                botao.setAttribute('aria-label', 'Abrir processo no SEI');
+                botao.textContent = numero;
+                var ico = document.createElement('i');
+                ico.className = 'bi bi-box-arrow-up-right lp-processo-abrir-sei-ico';
+                ico.setAttribute('aria-hidden', 'true');
+                botao.appendChild(ico);
+                botao.addEventListener('click', function() {
+                    abrirProcessoNoSEI(numero, botao);
+                });
+                return botao;
+            }
+
+            function textoAnalista(nome) {
+                var linha = document.createElement('div');
+                linha.className = 'small text-muted';
+                linha.textContent = 'Analista: ' + (nome || '—');
+                return linha;
+            }
+
+            var criados = rel.criados || [];
+            if (criados.length) {
+                corpo.appendChild(subtitulo('Incluídos'));
+                var lista = document.createElement('ul');
+                lista.className = 'list-unstyled mb-3';
+                criados.forEach(function(item) {
+                    var li = document.createElement('li');
+                    li.className = 'mb-2';
+                    var processo = textoRelatorio(item.processo);
+                    li.appendChild(botaoProcessoSei(processo));
+                    if (item.erro) {
+                        var erro = document.createElement('div');
+                        erro.className = 'small';
+                        erro.textContent = item.erro;
+                        li.appendChild(erro);
+                    } else if (item.pendente) {
+                        var pendente = document.createElement('div');
+                        pendente.className = 'small';
+                        pendente.textContent = 'Pendente, sem analista no SGDP';
+                        li.appendChild(pendente);
+                    } else {
+                        li.appendChild(textoAnalista(textoRelatorio(item.analista_nome)));
+                    }
+                    lista.appendChild(li);
+                });
+                corpo.appendChild(lista);
+            }
+
+            function linhaPergunta(item) {
+                var bloco = document.createElement('div');
+                bloco.className = 'border rounded p-2 mb-2';
+                bloco.dataset.pendente = '1';
+                var titulo = document.createElement('div');
+                titulo.className = 'd-flex flex-wrap align-items-center gap-2';
+                titulo.appendChild(botaoProcessoSei(textoRelatorio(item.processo)));
+                var servidor = textoRelatorio(item.servidor);
+                if (servidor) {
+                    var nomeServidor = document.createElement('span');
+                    nomeServidor.textContent = servidor;
+                    titulo.appendChild(nomeServidor);
+                }
+                bloco.appendChild(titulo);
+                bloco.appendChild(textoAnalista(textoRelatorio(item.analista_nome)));
+                var msg = document.createElement('div');
+                msg.className = 'small lp-reconciliar-msg mt-1';
+                bloco.appendChild(msg);
+                return bloco;
+            }
+
+            if ((rel.fechar || []).length) {
+                corpo.appendChild(subtitulo('Saiu da unidade'));
+            }
+            (rel.fechar || []).forEach(function(item) {
+                var bloco = linhaPergunta(item);
+                var acoes = document.createElement('div');
+                acoes.className = 'd-flex flex-wrap gap-2 mt-2';
+                [
+                    ['deferido', 'Deferido'],
+                    ['indeferido', 'Indeferido'],
+                    ['manter', 'Manter']
+                ].forEach(function(par) {
+                    var botao = document.createElement('button');
+                    botao.type = 'button';
+                    botao.className = 'btn btn-sm btn-outline-primary';
+                    botao.textContent = par[1];
+                    botao.addEventListener('click', function() {
+                        postReconciliar({
+                            acao: 'fechar',
+                            processo_lp_id: item.processo_lp_id,
+                            decisao: par[0]
+                        }).then(function(result) {
+                            var data = result.data || {};
+                            if (result.ok && data.status === 'success') {
+                                marcarLinhaResolvida(bloco, data.message || 'Registrado.');
+                                encerrarSeCompleto();
+                                return;
+                            }
+                            mensagemNaLinha(bloco, data.message || 'Não foi possível gravar.', true);
+                        }).catch(function() {
+                            mensagemNaLinha(bloco, 'Não foi possível gravar.', true);
+                        });
+                    });
+                    acoes.appendChild(botao);
+                });
+                bloco.appendChild(acoes);
+                corpo.appendChild(bloco);
+            });
+
+            var analistas = rel.analistas || [];
+            if ((rel.reabrir || []).length) {
+                var tituloReabrir = subtitulo('Reabrir o processo no sistema');
+                tituloReabrir.classList.add('mt-3');
+                corpo.appendChild(tituloReabrir);
+                var avisoSei = document.createElement('p');
+                avisoSei.className = 'mb-3';
+                avisoSei.textContent = 'Estes processos continuam abertos no SEI.';
+                corpo.appendChild(avisoSei);
+            }
+            (rel.reabrir || []).forEach(function(item) {
+                var bloco = linhaPergunta(item);
+                var motivo = document.createElement('select');
+                motivo.className = 'form-select form-select-sm mt-2';
+                motivo.setAttribute('aria-label', 'Motivo do ciclo');
+                [
+                    ['', 'Motivo'],
+                    ['retificacao', 'Retificação'],
+                    ['prorrogacao', 'Prorrogação']
+                ].forEach(function(par) {
+                    var opcao = document.createElement('option');
+                    opcao.value = par[0];
+                    opcao.textContent = par[1];
+                    motivo.appendChild(opcao);
+                });
+                var analista = document.createElement('select');
+                analista.className = 'form-select form-select-sm mt-2';
+                analista.setAttribute('aria-label', 'Analista');
+                var vazio = document.createElement('option');
+                vazio.value = '';
+                vazio.textContent = 'Analista';
+                analista.appendChild(vazio);
+                analistas.forEach(function(pessoa) {
+                    var opcao = document.createElement('option');
+                    opcao.value = String(pessoa.id);
+                    opcao.textContent = textoRelatorio(pessoa.nome);
+                    if (item.analista_id != null && String(pessoa.id) === String(item.analista_id)) {
+                        opcao.selected = true;
+                    }
+                    analista.appendChild(opcao);
+                });
+                var botao = document.createElement('button');
+                botao.type = 'button';
+                botao.className = 'btn btn-sm btn-primary mt-2';
+                botao.textContent = 'Reabrir';
+                botao.addEventListener('click', function() {
+                    if (!motivo.value) {
+                        mensagemNaLinha(bloco, 'Informe retificação ou prorrogação.', true);
+                        return;
+                    }
+                    if (!analista.value) {
+                        mensagemNaLinha(bloco, 'Escolha o analista.', true);
+                        return;
+                    }
+                    postReconciliar({
+                        acao: 'reabrir',
+                        processo_lp_id: item.processo_lp_id,
+                        motivo: motivo.value,
+                        analista_id: Number(analista.value)
+                    }).then(function(result) {
+                        var data = result.data || {};
+                        if (result.ok && data.status === 'success') {
+                            marcarLinhaResolvida(bloco, data.message || 'Ciclo reaberto.');
+                            encerrarSeCompleto();
+                            return;
+                        }
+                        mensagemNaLinha(bloco, data.message || 'Não foi possível reabrir.', true);
+                    }).catch(function() {
+                        mensagemNaLinha(bloco, 'Não foi possível reabrir.', true);
+                    });
+                });
+                bloco.appendChild(motivo);
+                bloco.appendChild(analista);
+                bloco.appendChild(botao);
+                corpo.appendChild(bloco);
+            });
+
+            if (!criados.length && !tinhaPergunta) {
+                var vazioMsg = document.createElement('p');
+                vazioMsg.className = 'mb-0';
+                vazioMsg.textContent = 'Nada a reconciliar.';
+                corpo.appendChild(vazioMsg);
+            }
+
+            if (!modalEl.dataset.reloadAoFechar) {
+                modalEl.dataset.reloadAoFechar = '1';
+                modalEl.addEventListener('hidden.bs.modal', function() {
+                    window.location.reload();
+                });
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
         if (btnSync && urlSync) {
             btnSync.addEventListener('click', function() {
 
@@ -2121,6 +2417,7 @@
                 var novos = 0;
                 var atualizados = 0;
                 var protocolosOk = [];
+                var atribuicoes = {};
                 var total = 0;
 
                 mostrarOverlaySync('Por favor, aguarde...', 'Atualizando processos do SEI.');
@@ -2137,13 +2434,27 @@
                     return postSync({
                         etapa: 'concluir',
                         protocolos: protocolosOk,
+                        atribuicoes: atribuicoes,
                         novos: novos,
                         atualizados: atualizados
                     }).then(function(result) {
                         var data = result.data || {};
                         if (!result.ok || data.status === 'error' || data.reload) {
                             recarregarComFlash();
+                            return;
                         }
+                        var rel = data.reconciliacao || {};
+                        var tem = (rel.criados || []).length
+                            || (rel.reabrir || []).length
+                            || (rel.fechar || []).length;
+                        if (!tem) {
+                            recarregarComFlash();
+                            return;
+                        }
+                        vaiReload = true;
+                        ocultarOverlaySync();
+                        if (syncSpinner) syncSpinner.classList.add('d-none');
+                        abrirRelatorioReconciliacao(rel);
                     });
                 }
 
@@ -2162,6 +2473,10 @@
                         atualizados += Number(data.atualizados) || 0;
                         (data.protocolos_ok || []).forEach(function(protocolo) {
                             protocolosOk.push(protocolo);
+                        });
+                        var recebidas = data.atribuicoes || {};
+                        Object.keys(recebidas).forEach(function(numero) {
+                            atribuicoes[numero] = recebidas[numero];
                         });
 
                         var restantes = data.restantes || [];

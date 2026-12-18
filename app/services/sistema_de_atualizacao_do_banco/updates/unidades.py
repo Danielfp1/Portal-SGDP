@@ -49,6 +49,12 @@ def _obter_dados_banco():
     # Retorna o DataFrame
     return df
 
+MAPA_CRE = {
+    "CRE-ÁGUAS LINDAS": "CRE-ÁGUAS LINDAS DE GOIÁS",
+    "CRE-PALMEIRAS": "CRE-PALMEIRAS DE GOIÁS",
+    "CRE-PLANALTINA": "CRE-PLANALTINA DE GOIÁS",
+    "CRE-SANTA HELENA": "CRE-SANTA HELENA DE GOIÁS",
+}
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
@@ -57,6 +63,8 @@ def _obter_dados_datasource():
     df_rhnet = pd.read_excel(PATH_UNIDADES, dtype="str")
     df_analitico = pd.read_excel(PATH_UNIDADES_ANALITICO, dtype="str")
     df_escola_estrutura = pd.read_excel(PATH_ESCOLA_ESTRUTURA, dtype="str")
+
+    df_analitico["coordenacao_regional"] = df_analitico["coordenacao_regional"].replace(MAPA_CRE)
 
     # Busca o nome da unidade e a unidade superior do RHNet
     df_analitico = df_analitico.merge(df_rhnet[["mdl", "nome_folha", "unidade_superior"]], how="left", on="mdl")

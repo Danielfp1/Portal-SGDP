@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
+    from app.models.sistema_de_progressao_promove.MembroComissao import MembroComissao
 
 # =================================================================================================================================================================
 # Model de Servidor
@@ -70,6 +71,8 @@ class Servidor(db.Model, UserMixin):
     usuarios_sei:           Mapped[List["UsuarioSei"]] = db.relationship("UsuarioSei", back_populates='servidor')
     processo_pge:           Mapped[List["ProcessosPGE"]] = db.relationship("ProcessosPGE", back_populates='servidor')
     cadastro_terceirizado:  Mapped["CadastroTerceirizado"] = db.relationship("CadastroTerceirizado", back_populates='servidor')
+    membro_comissao:        Mapped["MembroComissao"] = db.relationship("MembroComissao", back_populates='servidor')
+
 
 # =================================================================================================================================================================
 # Métodos da classe

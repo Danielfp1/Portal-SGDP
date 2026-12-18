@@ -24,18 +24,6 @@ sistema_de_gestao_de_riscos_blueprint = Blueprint('sistema_de_gestao_de_riscos',
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_gestao_de_riscos_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do sistema de gestão de riscos.
-    """
-
-    # Renderiza a página
-    return render_template("sistema_de_gestao_de_riscos/home/home.html")
-
-
 @sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")

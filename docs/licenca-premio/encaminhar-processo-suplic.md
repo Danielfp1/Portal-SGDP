@@ -10,6 +10,7 @@ Completar a UX do fluxo **SUPLIC** após a geração do despacho da etapa:
 1. Exibir link do documento ao criar o despacho no SEI.
 2. Trocar o botão **Elaborar/Gerar** por **Assinar despacho** quando o evento da etapa existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
 3. Ao clicar **Encaminhar**, um modal na própria tela (visual do flash: borda amarela, título **Alerta**, backdrop static) pergunta se o analista tem certeza, citando as siglas de destino. **Cancelar** fecha sem chamar a API. **Encaminhar** fecha e segue o POST, que verifica a assinatura de novo e, se assinado, encaminha o processo no SEI (destino conforme o status).
+4. No status 1, o envio só ocorre com `evento_ficha_analise` preenchido. Sem a ficha, o processo não sai no SEI, a página recarrega com o aviso `Envie a ficha de análise ao SEI antes de encaminhar.` e a linha permanece no 1, com o botão Encaminhar. Assinar o despacho antes da ficha continua permitido. O envio da ficha no status 1 não muda o status. Encaminhar nos status 7 e 8 não exige ficha.
 
 Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
 
@@ -25,7 +26,7 @@ Constantes em `sgdp/app/services/api/sistema_de_licenca_premio/constantes_lp.py`
 |-----------|--------------------------------------------|-------------------------------|----------|----------|
 | Origem `IdUnidade` | SUPLIC — `12479` | idem | idem | idem |
 | `UnidadesDestino` | SGDP — `15916` | CORSET `16095` e GEMOS `10994` | SGDP `15916` | SUCA `6627` |
-| `SinManterAbertoUnidade` | `N` | `N` | `N` | `N` |
+| `SinManterAbertoUnidade` | `S` | `S` | `S` | `S` |
 | Consulta assinatura | `consultar_documento` com `IdUnidade` **12479** | idem | idem | idem |
 | Pós-sucesso banco | `status_id` → **2** (*Análise CORSET*) — **provisório** | idem | `status_id` → **9** (RH NET) | `status_id` → **11** (Finalizado) |
 
@@ -183,6 +184,7 @@ A consulta ao SEI e o envio ficam fora da transação. A gravação dos status �
 | Documento órfão — após **Incluir outro** | `success` | Registro removido; incluir novamente |
 | Documento órfão — após **Escolher existente** | `success` | Documento vinculado à etapa |
 | Encaminhar — assinado e enviado | `success` | Processo encaminhado para {siglas do ambiente} com sucesso |
+| Encaminhar — status 1 assinado, sem ficha no SEI | `warning` | Envie a ficha de análise ao SEI antes de encaminhar. |
 | Erro SEI ou validação | `error` | Mensagem amigável |
 
 Respostas com `reload: true` disparam o flash no próximo GET. A resposta de órfão (`DOCUMENTO_ORFAO`) usa `reload: false` até o operador confirmar a limpeza.

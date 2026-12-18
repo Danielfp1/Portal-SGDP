@@ -28,8 +28,6 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
     acesso_card_lancar_comunicar_lp,
-    acesso_card_ocorrencia_gefop_lp,
-    acesso_card_ocorrencia_gevan_lp,
     acesso_consulta_processo_lp,
     acesso_despachos_concessorios_lp,
     acesso_exclusivo_lp,
@@ -44,6 +42,9 @@ from app.services.sistema_de_licenca_premio.utils import (
 )
 from ...forms.configs import SECRETARIA_DA_EDUCACAO, GERENTE_GEVAN, SUPERINTENDENTE_SGDP, SECRETARIA
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
+    ID_PERDA_OBJETO,
+    IDS_RECUSADOS_DESPACHO,
+    MENSAGEM_MODELO_DESPACHO_INDISPONIVEL,
     MontagemDespachoSuplicError,
     conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
@@ -81,6 +82,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     recomendar_template_despacho_lp_bff_service,
     associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
+    aplicar_reconciliacao_lp_bff_service,
+    voltar_para_correcao_lp_bff_service,
     popular_processos_sei_lp_bff_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
@@ -217,32 +220,6 @@ def _responder_pdf_inline(pdf_bytes: bytes, download_name: str):
     return response
 
 
-@sistema_de_licenca_premio_blueprint.route("/", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Rota para a página inicial do sistema de licenca_premio.
-
-    - / (GET) - Rota para a página inicial do sistema de licenca_premio.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de licenca_premio.
-    """
-    return render_template(
-        "sistema_de_licenca_premio/home/home.html",
-        pode_atribuir=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
-        pode_consulta_processo=acesso_consulta_processo_lp(),
-        pode_ficha_analise=acesso_acoes_despacho_suplic_lp(),
-        pode_atribuidos_a_mim=acesso_processos_atribuidos_a_mim_lp(),
-        pode_analise_final=acesso_analise_final_lp(),
-        pode_despachos_concessorios=acesso_despachos_concessorios_lp(),
-        pode_gevan=acesso_card_ocorrencia_gevan_lp(),
-        pode_gefop=acesso_card_ocorrencia_gefop_lp(),
-        pode_lancar_comunicar=acesso_card_lancar_comunicar_lp(),
-    )
-
-
 def _url_fila_processos_atribuidos(analista_id: str = "") -> str:
     """Listagem. Com id numérico, o endereço mantém a pessoa da fila."""
     texto = (analista_id or "").strip()
@@ -269,7 +246,7 @@ def ficha_de_analise_page():
     cpf = (request.args.get("cpf") or "").strip()
     nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
 
-    voltar_href = url_for("sistema_de_licenca_premio.home_page")
+    voltar_href = url_for("home_page.home")
     if processo:
         voltar_href = _url_fila_processos_atribuidos(
             request.args.get("analista_id") or ""
@@ -397,7 +374,7 @@ def _resposta_atribuir_processo_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo", methods=["GET"])
@@ -411,10 +388,11 @@ def atribuir_processo():
         "sistema_de_licenca_premio/home/atribuir_processo.html",
         url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
         url_sync=url_for("sistema_de_licenca_premio.sync_processos_sei"),
+        url_reconciliar=url_for("sistema_de_licenca_premio.aplicar_reconciliacao"),
         url_atribuir=url_for("sistema_de_licenca_premio.atribuir_processo_atribuir"),
         url_marcar_nao_lp=url_for("sistema_de_licenca_premio.atribuir_processo_marcar_nao_lp"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
     )
 
 
@@ -445,7 +423,7 @@ def _resposta_consulta_processo_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _resposta_acoes_despacho_negada(json_response: bool):
@@ -453,7 +431,7 @@ def _resposta_acoes_despacho_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _resposta_acoes_ficha_negada(json_response: bool):
@@ -462,7 +440,7 @@ def _resposta_acoes_ficha_negada(json_response: bool):
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _resposta_acoes_gemos_negada(json_response: bool):
@@ -471,7 +449,7 @@ def _resposta_acoes_gemos_negada(json_response: bool):
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/consulta_processo", methods=["GET"])
@@ -495,7 +473,10 @@ def consulta_processo():
         url_marcar_nao_lp=url_for(
             "sistema_de_licenca_premio.consulta_processo_marcar_nao_lp"
         ),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        url_reconciliar=url_for("sistema_de_licenca_premio.aplicar_reconciliacao"),
+        url_correcao=url_for("sistema_de_licenca_premio.voltar_para_correcao"),
+        pode_reabrir_ciclo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
+        voltar_href=url_for("home_page.home"),
         detalhes_requerimento=detalhes_requerimento
     )
 
@@ -630,7 +611,7 @@ def _resposta_despachos_concessorios_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _responder_flash_despacho(resultado: dict, mensagem_padrao: str):
@@ -696,7 +677,7 @@ def despachos_concessorios():
         url_enviar_sei=url_for("sistema_de_licenca_premio.despachos_concessorios_enviar_sei"),
         url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_popular=url_for("sistema_de_licenca_premio.popular_processos_sei"),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
     )
 
 
@@ -1061,7 +1042,7 @@ def _resposta_processos_atribuidos_a_mim_negada(json_response: bool):
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
@@ -1091,7 +1072,7 @@ def processos_atribuidos_a_mim():
         ),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
         url_relatorio_de_modulacao=url_for("sistema_de_licenca_premio.relatorio_de_modulacao_page"),
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        voltar_href=url_for("home_page.home"),
         secretaria_da_educacao=SECRETARIA_DA_EDUCACAO,
         gerente_gevan=GERENTE_GEVAN,
         superintendente_sgdp=SUPERINTENDENTE_SGDP,
@@ -1141,9 +1122,9 @@ def _resposta_analise_final_negada(json_response: bool):
             "status": "error",
             "message": mensagem,
             "reload": True,
-            "redirect": url_for("sistema_de_licenca_premio.home_page"),
+            "redirect": url_for("home_page.home"),
         }), 403
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 def _http_bff_lp(resultado: dict) -> int:
@@ -1237,7 +1218,7 @@ def analise_final_processo():
     linha, mensagem, http = _linha_analise_final(processo, processo_lp_id)
     if http == 403:
         flash(mensagem, "error")
-        return redirect(url_for("sistema_de_licenca_premio.home_page"))
+        return redirect(url_for("home_page.home"))
     if http == 409:
         flash(mensagem, "warning")
         return redirect(url_for("sistema_de_licenca_premio.analise_final"))
@@ -1482,8 +1463,21 @@ def preview_despacho():
             "message": "Processo não informado.",
         }), 400
 
+    template_pedido = str(dados.get("template_id") or "").strip()
+    if template_pedido in IDS_RECUSADOS_DESPACHO:
+        return jsonify({
+            "status": "error",
+            "message": MENSAGEM_MODELO_DESPACHO_INDISPONIVEL,
+        }), 400
+
     try:
-        template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
+        (
+            template_id,
+            inicio_gozo,
+            usar_gozo_do_processo,
+            meses_modal,
+            priorizar_modal,
+        ) = resolver_template_preview_despacho(dados)
         nome_analista = (session.get("servidor") or {}).get("nome")
         conteudo_secoes = montar_conteudo_secoes_despacho_suplic(
             vinculo_id,
@@ -1499,6 +1493,8 @@ def preview_despacho():
             processo=processo,
             inicio_gozo=inicio_gozo,
             usar_gozo_do_processo=usar_gozo_do_processo,
+            meses_modal=meses_modal,
+            priorizar_modal=priorizar_modal,
         )
         return jsonify({
             "status": "success",
@@ -1532,8 +1528,15 @@ def salvar_dados_despacho():
             "message": "Selecione um vínculo.",
         }), 400
 
+    template_pedido = str(dados.get("template_id") or "").strip()
+    if template_pedido in IDS_RECUSADOS_DESPACHO:
+        return jsonify({
+            "status": "error",
+            "message": MENSAGEM_MODELO_DESPACHO_INDISPONIVEL,
+        }), 400
+
     evento_requerimento = (dados.get("evento_requerimento") or "").strip()
-    if not evento_requerimento:
+    if template_pedido != ID_PERDA_OBJETO and not evento_requerimento:
         return jsonify({
             "status": "error",
             "message": "Selecione ou informe o documento de requerimento.",
@@ -1542,9 +1545,20 @@ def salvar_dados_despacho():
     evento_ficha = str(dados.get("evento_ficha") or "").strip() or None
 
     try:
-        template_id, inicio_gozo, usar_gozo_do_processo = resolver_template_preview_despacho(dados)
+        (
+            template_id,
+            inicio_gozo,
+            usar_gozo_do_processo,
+            meses_modal,
+            priorizar_modal,
+        ) = resolver_template_preview_despacho(dados)
         dados["template_id"] = template_id
         secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
+        if template_id == ID_PERDA_OBJETO and secoes_editadas is None:
+            return jsonify({
+                "status": "error",
+                "message": "Revise o endereçamento e o corpo do despacho antes de incluir no SEI.",
+            }), 400
         if secoes_editadas is not None:
             dados["conteudo_secoes"] = secoes_editadas
         else:
@@ -1563,6 +1577,8 @@ def salvar_dados_despacho():
                 processo=str(dados.get("processo") or "").strip() or None,
                 inicio_gozo=inicio_gozo,
                 usar_gozo_do_processo=usar_gozo_do_processo,
+                meses_modal=meses_modal,
+                priorizar_modal=priorizar_modal,
             )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
@@ -2092,7 +2108,61 @@ def sync_processos_sei():
 
     mensagem = _mensagem_fim_sync(payload, resultado, lista_vazia)
     flash(mensagem, "success")
+    reconciliacao = resultado.get("reconciliacao") or {}
+    tem_relatorio = any(
+        reconciliacao.get(chave)
+        for chave in ("criados", "reabrir", "fechar")
+    )
+    if etapa == "concluir" and tem_relatorio:
+        return jsonify({**resultado, "message": mensagem}), 200
     return jsonify({**resultado, "message": mensagem, "reload": True}), 200
+
+
+@sistema_de_licenca_premio_blueprint.route("/aplicar_reconciliacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def aplicar_reconciliacao():
+    """Proxy de uma resposta do relatório do sync ou do Reabrir da Consulta."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return jsonify({
+            "status": "error",
+            "message": "O usuário não possui permissão para reabrir ou fechar o ciclo.",
+        }), 403
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = aplicar_reconciliacao_lp_bff_service(payload)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+    if resultado.get("status") != "success":
+        status_code = resultado.get("http_status") or 400
+        if status_code < 400:
+            status_code = 400
+        return jsonify(resultado), status_code
+    return jsonify(resultado), 200
+
+
+@sistema_de_licenca_premio_blueprint.route("/voltar_para_correcao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def voltar_para_correcao():
+    """Devolve a linha da Consulta ao status Correção."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return jsonify({
+            "status": "error",
+            "message": "O usuário não possui permissão para voltar o processo para correção.",
+        }), 403
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = voltar_para_correcao_lp_bff_service(payload)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+    if resultado.get("status") != "success":
+        status_code = resultado.get("http_status") or 400
+        if status_code < 400:
+            status_code = 400
+        return jsonify(resultado), status_code
+    flash(resultado.get("message") or "O processo voltou para correção.", "success")
+    return jsonify({**resultado, "reload": True}), 200
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
@@ -2514,7 +2584,7 @@ def incluir_afastamento_lp_manual():
 
 
 def _mensagem_meses_concedidos_ficha(valor) -> str:
-    """Vazio é permitido. Número presente precisa ser inteiro maior que zero."""
+    """Vazio e zero são permitidos. Negativo, decimal e texto recusam."""
     if valor in (None, ""):
         return ""
     if isinstance(valor, bool) or isinstance(valor, float):
@@ -2524,30 +2594,36 @@ def _mensagem_meses_concedidos_ficha(valor) -> str:
         return ""
     if not texto.isdigit():
         return "Meses concedidos inválidos."
-    if int(texto) <= 0:
-        return "Meses concedidos deve ser um número maior que zero."
+    return ""
+
+
+def _mensagem_data_e_tipo_ficha(payload: dict) -> str:
+    """Com processo, data e tipo são obrigatórios. Sem processo, só valor inválido recusa."""
+    tem_processo = bool(str(payload.get("processo") or payload.get("numero_processo") or "").strip())
+    data = str(payload.get("data_inicial_licenca") or "").strip()
+    tipo = str(payload.get("tipo") or "").strip().lower()
+    if tem_processo and not data and not tipo:
+        return "Informe a data inicial do gozo e o tipo (Administrativo ou Judicial)."
+    if tem_processo and not data:
+        return "Informe a data inicial do gozo."
+    if tem_processo and not tipo:
+        return "Informe o tipo (Administrativo ou Judicial)."
+    if tipo and tipo not in ("administrativo", "judicial"):
+        return "Tipo deve ser administrativo ou judicial."
+    if not data:
+        return ""
+    try:
+        date.fromisoformat(data[:10])
+    except ValueError:
+        return "Data inválida."
     return ""
 
 
 def _recusar_campos_obrigatorios_ficha(payload: dict):
-    """Recusa emitir ou enviar sem data inicial do gozo ou sem tipo, antes do PDF."""
-    data = str(payload.get("data_inicial_licenca") or "").strip()
-    tipo = str(payload.get("tipo") or "").strip().lower()
-    if not data and not tipo:
-        mensagem = "Informe a data inicial do gozo e o tipo (Administrativo ou Judicial)."
-    elif not data:
-        mensagem = "Informe a data inicial do gozo."
-    elif not tipo:
-        mensagem = "Informe o tipo (Administrativo ou Judicial)."
-    elif tipo not in ("administrativo", "judicial"):
-        mensagem = "Tipo deve ser administrativo ou judicial."
-    else:
-        try:
-            date.fromisoformat(data[:10])
-        except ValueError:
-            mensagem = "Data inválida."
-        else:
-            mensagem = _mensagem_meses_concedidos_ficha(payload.get("qtd_meses_concedido"))
+    """Recusa emitir ou enviar quando data, tipo ou meses vêm inválidos."""
+    mensagem = _mensagem_data_e_tipo_ficha(payload)
+    if not mensagem:
+        mensagem = _mensagem_meses_concedidos_ficha(payload.get("qtd_meses_concedido"))
     if not mensagem:
         return None
     return jsonify({"status": "error", "message": mensagem}), 400
@@ -2732,7 +2808,7 @@ def _resposta_lancar_comunicar_negada(json_response: bool):
     if json_response:
         return jsonify({"status": "error", "message": mensagem}), 403
     flash(mensagem, "error")
-    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    return redirect(url_for("home_page.home"))
 
 
 @sistema_de_licenca_premio_blueprint.route("/automacoes", methods=["GET", "POST"])
@@ -2814,7 +2890,7 @@ def automacoes_page():
 
     if response["status"] != "success":
         flash(response["message"], response["status"])
-        return redirect(url_for('sistema_de_licenca_premio.home_page', **request.args))
+        return redirect(url_for('home_page.home'))
 
     processos = response["processos"]
 
@@ -2883,13 +2959,13 @@ def analise_sgdp_page():
         response = lista_filtros_requerimentos_lp_service()
         if response.get("status") != "success":
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+            return redirect(url_for("home_page.home"))
         lista_filtros = response.get("data")
 
         response = lista_requerimentos_analise_sgdp_service(pagina_requerimentos=pagina_requerimentos, filtros_query=filtros_query, nro_processo=nro_processo)
         if response.get("status") != "success":
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+            return redirect(url_for("home_page.home"))
         response = response.get("data")
         paginas_totais = response.get("paginas_totais")
         pagina_atual = response.get("pagina")
@@ -2898,7 +2974,7 @@ def analise_sgdp_page():
         response = listar_blocos_assinaturas_service()
         if response.get("status") != "success":
             flash(response.get("message"), response.get("status"))
-            return redirect(url_for("sistema_de_licenca_premio.home_page"))
+            return redirect(url_for("home_page.home"))
         lista_blocos_assinaturas = response.get("data")
         for ui, _ in enumerate(lista_blocos_assinaturas["blocos_origem"]):
             lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"] = lista_blocos_assinaturas["blocos_origem"][ui]["rotulo_opcao"].replace("(Disponibilizado) ", "")
@@ -2962,11 +3038,16 @@ def read_analise_sgdp_detalhes():
         request_data = request.args
         nro_processo_servidor = request_data.get("nro_processo_servidor")
         vinculo_servidor = request_data.get("vinculo_servidor")
+        processo_lp_id = request_data.get("processo_lp_id")
 
-        if not nro_processo_servidor or not vinculo_servidor:
+        if not processo_lp_id and (not nro_processo_servidor or not vinculo_servidor):
             return {"status": "error", "message": "Dados enviados para a requisição inválidos ou insuficientes.", "data": ""}, 422
 
-        response = read_analise_sgdp_detalhes_service(nro_processo_servidor=nro_processo_servidor, vinculo_servidor=vinculo_servidor)
+        response = read_analise_sgdp_detalhes_service(
+            nro_processo_servidor=nro_processo_servidor,
+            vinculo_servidor=vinculo_servidor,
+            processo_lp_id=processo_lp_id,
+        )
 
         if response.get("status") == "success":
             return response, 200

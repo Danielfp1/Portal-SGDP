@@ -13,8 +13,8 @@ Ao gerar a **Certidão de Licença Prêmio** no Sistema de Aposentadoria, o SGDP
 
 1. Inclui a certidão no SEI (unidade CORSET).
 2. Grava o número do evento em `SGDP_SISTEMA_LP_PROCESSOS.eventos_json` (`evento_certidao_corset`).
-3. Atualiza `status_id` para **3** (Consta PAD) ou **4** (Análise GEMOS).
-4. Se o processo ainda não estiver em `SGDP_SISTEMA_LP_PROCESSOS`, cria a linha.
+3. Pede o status **3** (Consta PAD) ou **6** (Análise Final). A API aplica esse status na Análise CORSET (2) e na linha nova. Nos demais status, só o número da certidão muda.
+4. Se o processo ainda não estiver em `SGDP_SISTEMA_LP_PROCESSOS`, cria a linha no status pedido.
 
 Na etapa **GEMOS** (`status_id` 4), o sistema consulta a view `carga_horaria_matriz_modulada_analitico`, gera o PDF do relatório de modulação e anexa no SEI.
 
@@ -42,9 +42,11 @@ flowchart TD
     Tela[Aposentadoria Certidao LP] --> Sei[SEI incluir_documento CORSET]
     Sei --> Api[API registar_evento_criado]
     Api --> Existe{Processo em SGDP_SISTEMA_LP_PROCESSOS?}
-    Existe -->|Nao| Insert[Insere linha com eventos_json e status_id]
-    Existe -->|Sim| Update[Atualiza eventos_json e status_id]
-    Insert --> Status[status_id 3 ou 4]
+    Existe -->|Nao| Insert[Insere linha no status pedido]
+    Existe -->|Sim| Qual{Status atual é 2?}
+    Qual -->|Sim| Update[Atualiza evento e status]
+    Qual -->|Nao| SoEvento[Atualiza so o evento]
+    Insert --> Status[3 com CONSTA ou 6 com NADA CONSTA]
     Update --> Status
 ```
 
@@ -83,25 +85,33 @@ Se a linha é nova, o JSON inicial é o schema LP, com `evento_certidao_corset` 
 }
 ```
 
-Se a linha já existe, atualiza `evento_certidao_corset` e o `status_id`. As outras chaves permanecem, inclusive uma chave antiga que ainda esteja no JSON. Chave do schema que faltava entra vazia. JSON ilegível não tem chave recuperável: a linha volta ao schema, com a certidão preenchida.
+Se a linha já existe, atualiza `evento_certidao_corset`. As outras chaves permanecem, inclusive uma chave antiga que ainda esteja no JSON. Chave do schema que faltava entra vazia. JSON ilegível não tem chave recuperável: a linha volta ao schema, com a certidão preenchida, e o `status_id` só muda se a linha estava no status 2.
 
-### Status (3 ou 4)
+### Status pedido (3 ou 6)
 
-A decisão usa o texto das situações de PAD na certidão:
+A certidão pede o status. A API decide se grava. A decisão do pedido usa o texto das situações de PAD:
 
-| Situação na certidão | `status_id` | Status |
-|----------------------|-------------|--------|
+| Situação na certidão | `status_processo` pedido | Status |
+|----------------------|--------------------------|--------|
 | Pelo menos um **CONSTA** (PAD/TAC/TAD) | `3` | Consta PAD |
-| Todos **NADA CONSTA** | `4` | Análise GEMOS |
+| Todos **NADA CONSTA** | `6` | Análise Final |
 
 A palavra “CONSTA” dentro de “NADA CONSTA” não conta: o texto é normalizado antes da checagem.
+
+| Linha no LP | O que a API grava |
+|-------------|-------------------|
+| Não existe | Nasce no status pedido (3 ou 6) |
+| Status 2 (Análise CORSET) | `evento_certidao_corset` e o status pedido |
+| Qualquer outro status, inclusive JSON ilegível | Só `evento_certidao_corset`; o `status_id` fica |
+
+O status 4 deixa de ser destino da certidão. Quem já está no 4 ou no 5 não é movido por esta gravação. Não há botão para mandar o processo à GEMOS.
 
 ### Insert em `SGDP_SISTEMA_LP_PROCESSOS`
 
 Se não houver linha com aquele `processo`, o service cria com:
 
 - `processo` = número do processo SEI
-- `status_id` = 3 ou 4 (regra acima)
+- `status_id` = 3 ou 6 (regra acima)
 - `eventos_json` = schema padrão com `evento_certidao_corset` preenchido
 
 ## Etapa GEMOS — PDF do relatório de modulação
@@ -191,7 +201,7 @@ Body da API:
 }
 ```
 
-`status_processo` é `"3"` ou `"4"`.
+`status_processo` é `"3"` (CONSTA) ou `"6"` (NADA CONSTA). A API só grava esse status na linha nova ou quando o processo está no status 2.
 
 Arquivos:
 

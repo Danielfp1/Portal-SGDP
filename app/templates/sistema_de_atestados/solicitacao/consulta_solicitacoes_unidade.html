@@ -501,6 +501,7 @@
                                     data-situacao_vinculos="{{ linha.situacao_vinculos }}"
                                     data-cpf="{{ linha.cpf }}"
                                     data-justificativas='{{ linha.justificativas | tojson }}'
+                                    data-arquivos_obsoletos='{{ (linha.arquivos_obsoletos or []) | tojson }}'
                                     style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                                 </button>
@@ -644,6 +645,7 @@
                                     data-situacao_vinculos="{{ linha.situacao_vinculos }}"
                                     data-cpf="{{ linha.cpf }}"
                                     data-justificativas='{{ linha.justificativas | tojson }}'
+                                    data-arquivos_obsoletos='{{ (linha.arquivos_obsoletos or []) | tojson }}'
                                     style="background-color: #3b9c20; border-color: #3b9c20;">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                                 </button>

@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import os
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import requests
@@ -13,6 +13,10 @@ import requests
 from app.services.sistema_de_licenca_premio.cargo_ficha import (
     formatar_cargo_ficha,
     remover_paragrafo_funcao,
+)
+from app.services.sistema_de_licenca_premio.edicao_doe_goias import (
+    consultar_data_portaria_doe,
+    consultar_numero_edicao_doe,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
@@ -22,6 +26,10 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     validar_evento_documento_lp_service,
 )
 from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
+    contas_texto_perda_objeto,
+    fecho_conta_perda_objeto,
+    frase_periodos_usufruidos_perda,
+    html_lista_discriminacao_perda,
     contas_texto_prorrogacao,
     frase_tempo_servico,
     frases_usufruiu_todas,
@@ -55,6 +63,8 @@ ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC = {
     "concessorio_prorrogacao": "despacho_suplic_concessorio_prorrogacao.html",
     "indeferido_professor": "despacho_suplic_indeferido_professor.html",
     "indeferido_administrativo": "despacho_suplic_indeferido_administrativo.html",
+    "perda_objeto": "despacho_suplic_perda_objeto.html",
+    "perda_objeto_aposentadoria": "despacho_suplic_perda_objeto_aposentadoria.html",
 }
 
 MARKER_ENDERECAMENTO = "<!-- Endereçamento-assunto -->"
@@ -73,8 +83,16 @@ IDS_CONCESSORIO_TEXTO_NOVO = frozenset({
     "concessorio_administrativo",
 })
 ID_ENCAMINHAMENTO_GEMOS_CORSET = "encaminhamento_gemos_corset"
+ID_PERDA_OBJETO = "perda_objeto"
+ID_PERDA_OBJETO_APOSENTADORIA = "perda_objeto_aposentadoria"
+MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE = (
+    "O teor do despacho de perda de objeto ainda não está cadastrado."
+)
+ARQUIVO_TEOR_PERDA_OBJETO = "despacho_suplic_perda_objeto.html"
 ID_CONCESSORIO_PRORROGACAO = "concessorio_prorrogacao"
 ID_USUFRUIU_TODAS = "prorrogacao_sem_saldo"
+IDS_RECUSADOS_DESPACHO = frozenset({"ciencia_sem_direito", "perda_objeto"})
+MENSAGEM_MODELO_DESPACHO_INDISPONIVEL = "Esse modelo de despacho não está disponível."
 NOME_GEMOS = "Gerência de Modulação dos Servidores"
 STATUS_DESPACHO_CONCESSORIO = 8
 MENSAGEM_SEM_RANKING_CONCESSORIO = (
@@ -127,6 +145,23 @@ TOKENS_HTML_DESPACHO = frozenset({
     "trecho_legitimidade",
     "bloco_afastamentos",
     "abertura_lei",
+    "trecho_lotacao",
+    "trecho_periodos_pedido",
+    "bloco_manifestacoes",
+    "bloco_juntada",
+    "trecho_evento_ficha",
+    "doe_numero",
+    "doe_data",
+    "data_portaria",
+    "data_inatividade",
+    "frase_momento",
+    "paragrafo_oficio",
+    "fundamento_legal",
+    "conta_implementados",
+    "conta_remanescente",
+    "processo_aposentadoria",
+    "portaria",
+    "destino_cre",
 })
 CHAVES_REVISAO_PRORROGACAO = frozenset({
     "cpf",
@@ -137,6 +172,10 @@ CHAVES_REVISAO_PRORROGACAO = frozenset({
     "lotacao",
     "assunto",
     "nome_servidor",
+})
+CHAVES_REVISAO_PERDA_OBJETO_APOSENTADORIA = CHAVES_REVISAO_PRORROGACAO | frozenset({
+    "nome",
+    "fecho_conta_perda",
 })
 CHAVES_REVISAO_ENCAMINHAMENTO = frozenset({
     "cpf",
@@ -191,6 +230,11 @@ _TOKEN_SOBRA_RE = re.compile(r"@([a-z0-9_]+)@", re.IGNORECASE)
 
 class MontagemDespachoSuplicError(Exception):
     """Erro ao montar seções HTML do despacho SUPLIC."""
+
+
+def teor_despacho_perda_objeto_cadastrado() -> bool:
+    """True quando o HTML do despacho de perda de objeto está em Z:."""
+    return os.path.isfile(os.path.join(DIR_TEMPLATES_SEI, ARQUIVO_TEOR_PERDA_OBJETO))
 
 
 def caminho_template_despacho_suplic(template_id: str) -> str:
@@ -285,6 +329,10 @@ def _flexao_pessoa(sexo: Any) -> dict[str, str]:
             "de_servidor": "da servidora",
             "artigo_servidor": "a servidora",
             "a_servidor": "à servidora",
+            "a_interessado": "à interessada",
+            "lotado": "lotada",
+            "nomeado": "nomeada",
+            "foi_aposentado": "foi aposentada",
         }
     if codigo in {"m", "masculino"}:
         return {
@@ -298,6 +346,10 @@ def _flexao_pessoa(sexo: Any) -> dict[str, str]:
             "de_servidor": "do servidor",
             "artigo_servidor": "o servidor",
             "a_servidor": "ao servidor",
+            "a_interessado": "ao interessado",
+            "lotado": "lotado",
+            "nomeado": "nomeado",
+            "foi_aposentado": "foi aposentado",
         }
     return {
         "formulado": "formulado",
@@ -310,6 +362,10 @@ def _flexao_pessoa(sexo: Any) -> dict[str, str]:
         "de_servidor": "do(a) servidor(a)",
         "artigo_servidor": "o(a) servidor(a)",
         "a_servidor": "ao(à) servidor(a)",
+        "a_interessado": "ao(à) interessado(a)",
+        "lotado": "lotado(a)",
+        "nomeado": "nomeado(a)",
+        "foi_aposentado": "foi aposentado(a)",
     }
 
 
@@ -497,13 +553,39 @@ def montar_preview_despacho_concessorio(
     return secoes, template_id
 
 
-def resolver_template_preview_despacho(dados: dict[str, Any]) -> tuple[str, str | None, bool]:
-    """
-    Devolve template, início do gozo informado no modal e se o gozo sai do processo.
+def _interpretar_meses_modal(valor: Any) -> tuple[int | None, str | None]:
+    """None quando em branco. Zero permanece zero. Inválido devolve a mensagem."""
+    if valor in (None, ""):
+        return None, None
+    if isinstance(valor, bool) or isinstance(valor, float):
+        return None, "Meses concedidos inválidos."
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if not texto:
+            return None, None
+        if not texto.isdigit():
+            return None, "Meses concedidos inválidos."
+        valor = int(texto)
+    if not isinstance(valor, int) or valor < 0:
+        return None, "Meses concedidos inválidos."
+    return valor, None
 
-    No status 8 o template é o recomendado pela API e a data não vem do modal.
-    Nos demais status vale o template enviado pelo browser.
+
+def resolver_template_preview_despacho(
+    dados: dict[str, Any],
+) -> tuple[str, str | None, bool, int | None, bool]:
     """
+    Devolve template, início do gozo, se o gozo sai do processo, meses do modal
+    e se o texto deve usar esses meses em vez da coluna.
+
+    No status 8 vale o modal: zero vira sem período e não volta ao concessório
+    recomendado. Fora dele, o template é o do browser, salvo zero gravado
+    num concessório, que também vira sem período.
+    """
+    template_pedido = str(dados.get("template_id") or "").strip()
+    if template_pedido in IDS_RECUSADOS_DESPACHO:
+        raise MontagemDespachoSuplicError(MENSAGEM_MODELO_DESPACHO_INDISPONIVEL)
+
     resposta = recomendar_template_despacho_lp_bff_service({
         "processo": str(dados.get("processo") or "").strip(),
         "vinculo_id": dados.get("vinculo_id"),
@@ -516,21 +598,57 @@ def resolver_template_preview_despacho(dados: dict[str, Any]) -> tuple[str, str 
         except (TypeError, ValueError):
             status_id = None
 
-    if (
-        isinstance(resposta, dict)
-        and resposta.get("status") == "success"
-        and status_id == STATUS_DESPACHO_CONCESSORIO
-    ):
-        recomendado = str(resposta.get("recomendado") or "").strip()
-        if recomendado not in IDS_CONCESSORIO:
-            raise MontagemDespachoSuplicError(MENSAGEM_SEM_RANKING_CONCESSORIO)
-        return recomendado, None, True
-
-    template_id = str(dados.get("template_id") or "").strip()
-    if not template_id:
-        raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
     inicio = str(dados.get("inicio_gozo") or "").strip() or None
-    return template_id, inicio, False
+    sucesso = isinstance(resposta, dict) and resposta.get("status") == "success"
+    if sucesso and status_id == STATUS_DESPACHO_CONCESSORIO:
+        coluna = resposta.get("qtd_meses_concedido")
+        if dados.get("gravar_meses_concedido") is True:
+            meses_modal, erro_meses = _interpretar_meses_modal(dados.get("qtd_meses_concedido"))
+            if erro_meses:
+                raise MontagemDespachoSuplicError(erro_meses)
+            zero = meses_modal == 0
+        else:
+            meses_modal = None
+            zero = coluna == 0
+        if zero:
+            return ID_USUFRUIU_TODAS, inicio, False, None, False
+        concessorio = str(resposta.get("template_concessorio") or "").strip()
+        if concessorio not in IDS_CONCESSORIO:
+            raise MontagemDespachoSuplicError(MENSAGEM_SEM_RANKING_CONCESSORIO)
+        return concessorio, inicio, False, meses_modal, True
+
+    if not template_pedido:
+        raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
+    if (
+        sucesso
+        and template_pedido in IDS_CONCESSORIO
+        and resposta.get("qtd_meses_concedido") == 0
+    ):
+        return ID_USUFRUIU_TODAS, inicio, False, None, False
+    return template_pedido, inicio, False, None, False
+
+
+def _meses_do_texto_concessorio(
+    tokens: dict[str, Any],
+    *,
+    meses_modal: int | None,
+    priorizar_modal: bool,
+) -> Any:
+    """
+    Meses do teor. O saldo do ranking só entra com a coluna vazia, ou quando
+    o modal do status 8 veio em branco.
+    """
+    if priorizar_modal:
+        if meses_modal and meses_modal > 0:
+            return meses_modal
+        return tokens.get("qtd_meses")
+    coluna = tokens.get("qtd_meses_concedido")
+    if coluna == 0:
+        return 0
+    gravados = _meses_positivos(coluna)
+    if gravados:
+        return gravados
+    return tokens.get("qtd_meses")
 
 
 def _aplicar_gozo_concessorio(
@@ -540,12 +658,15 @@ def _aplicar_gozo_concessorio(
     do_processo: bool,
     inicio_informado: str | None,
     revisao: bool,
+    meses_modal: int | None = None,
+    priorizar_modal: bool = False,
 ) -> None:
     """
     Preenche início, meses e períodos do concessório.
 
     Com dados do processo, chave ausente permanece no HTML para virar colchete vermelho.
     Fora do status 8, meses gravados na ficha substituem o saldo; a data continua a do modal.
+    No status 8, data e meses saem do modal. Campo de meses em branco usa o saldo.
     """
     if do_processo:
         inicio_br = formatar_data_br(tokens.get("data_inicial_gozo"))
@@ -564,8 +685,11 @@ def _aplicar_gozo_concessorio(
         return
 
     valores["inicio_gozo"] = formatar_data_br(inicio_informado)
-    meses_gravados = _meses_positivos(tokens.get("qtd_meses_concedido"))
-    meses = meses_gravados if meses_gravados else tokens.get("qtd_meses")
+    meses = _meses_do_texto_concessorio(
+        tokens,
+        meses_modal=meses_modal,
+        priorizar_modal=priorizar_modal,
+    )
     valores["qtd_meses"] = _qtd_meses_texto(meses)
     valores["periodos"] = html_lista_periodos(
         inicio_informado,
@@ -1278,24 +1402,18 @@ def _trecho_tempo_usufruiu(inicio: Any, dias_averbacao: Any, professor: bool) ->
 
 
 def _trecho_legitimidade_usufruiu(modo: str, de_servidor: str) -> str:
-    """O parêntese sai quando não cabe. Licença médica conhecida entra em azul."""
-    if modo == "nao":
+    """O parêntese só entra quando toda suspensão ou interrupção é licença médica."""
+    if modo != "medica":
         return ""
-    if modo == "medica":
-        pessoa = html.escape(de_servidor, quote=True)
-        return (
-            " - "
-            + _span_revisao("as licenças médicas", CLASSE_REVISAO_SISTEMA)
-            + f" {pessoa} "
-            + _span_revisao(
-                "são todas regulares e foram devidamente concedidas",
-                CLASSE_REVISAO_SISTEMA,
-            )
-            + " -"
-        )
+    pessoa = html.escape(de_servidor, quote=True)
     return (
         " - "
-        + _span_revisao("[legitimidade dos afastamentos]", CLASSE_REVISAO_PENDENTE)
+        + _span_revisao("as licenças médicas", CLASSE_REVISAO_SISTEMA)
+        + f" {pessoa} "
+        + _span_revisao(
+            "são todas regulares e foram devidamente concedidas",
+            CLASSE_REVISAO_SISTEMA,
+        )
         + " -"
     )
 
@@ -1481,6 +1599,275 @@ def _preencher_usufruiu_todas(
     valores["aviso_cargo"] = _aviso_cargo_usufruiu(professor)
 
 
+_FUNDAMENTO_PROFESSOR_APOSENTADORIA = (
+    "no art. 109 da Lei estadual nº 13.909/2001 e preservada, quanto aos "
+    "períodos já adquiridos, pelo art. 3º das Disposições Transitórias da "
+    "Lei estadual nº 20.757/2020"
+)
+_FUNDAMENTO_ADMIN_APOSENTADORIA = (
+    "no art. 243 da Lei estadual nº 10.460/1988 e preservada, quanto aos "
+    "períodos já adquiridos, pelo art. 290 da Lei estadual nº 20.756/2020"
+)
+_FRASE_MOMENTO_APOSENTADORIA = "antes da decisão do requerimento"
+
+
+def _exigir_dados_perda_objeto_aposentadoria(valores: dict[str, str]) -> None:
+    """Para o visualizar quando falta nome já foi recusado antes. Aqui, o resto."""
+    faltas: list[str] = []
+    if not _texto_presente(valores.get("cargo", "")):
+        faltas.append("cargo")
+    if not _texto_presente(valores.get("vinculo", "")):
+        faltas.append("vínculo")
+    if not _texto_presente(valores.get("evento_requerimento", "")):
+        faltas.append("requerimento")
+    if not faltas:
+        return
+    if len(faltas) == 1:
+        raise MontagemDespachoSuplicError(f"Falta {faltas[0]} para montar o despacho.")
+    lista = ", ".join(faltas[:-1]) + " e " + faltas[-1]
+    raise MontagemDespachoSuplicError(f"Faltam {lista} para montar o despacho.")
+
+
+def _trecho_lotacao_perda_objeto(lotacao: str) -> str:
+    """Lotação em negrito azul. Sem nome, fica a unidade de lotação e não trava."""
+    if not _texto_presente(lotacao):
+        return "na unidade de lotação"
+    nome = f"<b>{_span_revisao(lotacao, CLASSE_REVISAO_SISTEMA)}</b>"
+    return f"na {nome}"
+
+
+def _trecho_nomeacao_perda_objeto(data_inicio: Any, nomeado: str) -> str:
+    """Oração inteira em azul. Sem data, sai da frase."""
+    data = _data_dia_br(data_inicio)
+    if not data:
+        return ""
+    return _span_revisao(f"{nomeado} em {data},", CLASSE_REVISAO_SISTEMA) + " "
+
+
+def _texto_oficio_perda_objeto(de_interessado: str) -> str:
+    return (
+        "Registre-se, por oportuno, que o processo de aposentadoria "
+        f"{de_interessado} seguiu o seu curso regular, sem que a pendência do "
+        "presente requerimento o condicionasse, sobrestasse ou de qualquer modo "
+        "retardasse, e que não houve, tampouco caberia, concessão de licença de "
+        "ofício, por iniciativa da Administração, à revelia da manifestação de "
+        f"vontade {de_interessado}."
+    )
+
+
+def _colchete_perda_objeto(rotulo: str) -> str:
+    return _span_revisao(rotulo, CLASSE_REVISAO_PENDENTE)
+
+
+def _preencher_colchetes_perda_objeto(valores: dict[str, str]) -> None:
+    """Trechos que o analista reescreve. Nascem vermelhos e travam o incluir."""
+    valores["bloco_manifestacoes"] = (
+        '<p class="Texto_Justificado_Recuo_Primeira_Linha"><i>'
+        + _colchete_perda_objeto(
+            "[Manifestações da unidade escolar, da Coordenação Regional "
+            "e das unidades diligenciadas, quando houver.]"
+        )
+        + "</i></p>"
+    )
+    valores["bloco_juntada"] = _colchete_perda_objeto(
+        "[Juntar cópia aos autos do processo de aposentadoria, "
+        "para os fins que couberem.]"
+    )
+    valores["data_portaria"] = _colchete_perda_objeto("[data da portaria]")
+    valores["data_inatividade"] = _colchete_perda_objeto("[data da inatividade]")
+
+
+def _dia_seguinte_br(data_br: str) -> str:
+    """Dia seguinte de DD/MM/AAAA. Data inválida volta vazia."""
+    partes = data_br.split("/")
+    if len(partes) != 3:
+        return ""
+    try:
+        dia = date(int(partes[2]), int(partes[1]), int(partes[0]))
+    except ValueError:
+        return ""
+    seguinte = dia + timedelta(days=1)
+    return seguinte.strftime("%d/%m/%Y")
+
+
+def _preencher_data_portaria_perda_objeto(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    data_iso: str,
+) -> None:
+    """
+    Busca a frase da portaria no caderno da publicação.
+
+    Uma data só sai em azul. Sem número, sem frase ou data ambígua, fica o colchete.
+    """
+    portaria = _texto_token(tokens.get("portaria"))
+    data = ""
+    if data_iso and portaria:
+        data = consultar_data_portaria_doe(
+            data_iso,
+            portaria,
+            _texto_token(tokens.get("processo_aposentadoria")),
+        )
+    if data:
+        valores["data_portaria"] = _span_revisao(data, CLASSE_REVISAO_SISTEMA)
+        return
+    valores["data_portaria"] = _colchete_perda_objeto("[data da portaria]")
+
+
+def _preencher_doe_perda_objeto(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+) -> None:
+    """
+    Data de publicação consulta o catálogo e a busca do DOE.
+
+    Com um único número naquele dia, número, data e o dia seguinte
+    (inatividade) saem em azul. A data da portaria sai da frase do caderno.
+    Falha de consulta deixa o colchete e o Visualizar segue.
+    """
+    data_iso = _texto_token(tokens.get("data_publicacao_aposentadoria"))
+    numero = consultar_numero_edicao_doe(data_iso) if data_iso else ""
+    data_br = _data_dia_br(data_iso) if numero else ""
+    seguinte = _dia_seguinte_br(data_br) if data_br else ""
+    if numero and data_br and seguinte:
+        valores["doe_numero"] = _span_revisao(numero, CLASSE_REVISAO_SISTEMA)
+        valores["doe_data"] = _span_revisao(data_br, CLASSE_REVISAO_SISTEMA)
+        valores["data_inatividade"] = _span_revisao(seguinte, CLASSE_REVISAO_SISTEMA)
+    else:
+        valores["doe_numero"] = _colchete_perda_objeto("[número do DOE]")
+        valores["doe_data"] = _colchete_perda_objeto("[data do DOE]")
+        valores["data_inatividade"] = _colchete_perda_objeto("[data da inatividade]")
+    _preencher_data_portaria_perda_objeto(valores, tokens, data_iso)
+
+
+def _preencher_contas_perda_objeto(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+) -> None:
+    """Discriminação vazia trava. Saldo zero fica azul e não trava."""
+    quinquenios = tokens.get("quinquenios")
+    contas = contas_texto_perda_objeto(quinquenios)
+    valores["conta_implementados"] = _span_revisao(
+        contas["conta_implementados"], CLASSE_REVISAO_SISTEMA,
+    )
+    usufruidos = contas["trecho_usufruidos"]
+    valores["trecho_usufruidos"] = (
+        _span_revisao(usufruidos, CLASSE_REVISAO_SISTEMA) if usufruidos else ""
+    )
+    valores["conta_remanescente"] = _span_revisao(
+        contas["conta_remanescente"], CLASSE_REVISAO_SISTEMA,
+    )
+    valores["trecho_periodos_pedido"] = _span_revisao(
+        frase_periodos_usufruidos_perda(quinquenios),
+        CLASSE_REVISAO_SISTEMA,
+    )
+    valores["fecho_conta_perda"] = fecho_conta_perda_objeto(
+        usufruidos,
+        contas["conta_remanescente"],
+    )
+    lista = html_lista_discriminacao_perda(quinquenios)
+    if lista:
+        valores["discriminacao_quinquenios"] = lista
+        return
+    valores["discriminacao_quinquenios"] = (
+        '<p class="Texto_Justificado_Recuo_Primeira_Linha">'
+        + _colchete_perda_objeto("[discriminar quinquênios]")
+        + "</p>"
+    )
+
+
+def _preencher_gozo_perda_objeto(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    de_interessado: str,
+) -> None:
+    """
+    Gozo em curso hoje deixa a frase e o ofício em colchete.
+    Início ainda no futuro não preenche gozo_em_curso_inicio: a frase sai pronta.
+    """
+    texto_oficio = _texto_oficio_perda_objeto(de_interessado)
+    em_curso = bool(_data_dia_br(tokens.get("gozo_em_curso_inicio")))
+    if em_curso:
+        valores["frase_momento"] = _colchete_perda_objeto(_FRASE_MOMENTO_APOSENTADORIA)
+        valores["paragrafo_oficio"] = _colchete_perda_objeto(texto_oficio)
+        return
+    valores["frase_momento"] = html.escape(_FRASE_MOMENTO_APOSENTADORIA)
+    valores["paragrafo_oficio"] = html.escape(texto_oficio)
+
+
+def _preencher_eventos_perda_objeto(
+    valores: dict[str, str],
+    processo: str,
+    evento_requerimento: str,
+    evento_ficha: str,
+) -> None:
+    """
+    Sem evento da ficha, a data fica no texto e o número não entra.
+    Esse vazio não usa colchete vermelho, então o incluir não trava por isso.
+    """
+    data_requerimento, _link = _consultar_geracao_documento(processo, evento_requerimento)
+    valores["data_requerimento"] = _azul_ou_pendente(
+        data_requerimento, "[data do requerimento]",
+    )
+    valores["ancora_requerimento"] = _ancora_evento_despacho(
+        evento_requerimento, valores.get("link_acesso", ""),
+    )
+    if not _texto_presente(evento_ficha):
+        valores["data_ficha"] = html.escape("[data da ficha]")
+        valores["trecho_evento_ficha"] = ""
+        return
+    data_ficha, link_ficha = _consultar_geracao_documento(processo, evento_ficha)
+    valores["data_ficha"] = _azul_ou_pendente(data_ficha, "[data da ficha]")
+    ancora = _numero_evento_revisao(evento_ficha, link_ficha)
+    valores["trecho_evento_ficha"] = f" (evento nº {ancora})"
+
+
+def _preencher_perda_objeto_aposentadoria(
+    valores: dict[str, str],
+    tokens: dict[str, Any],
+    dados: dict[str, Any],
+    processo: str,
+    evento_requerimento: str,
+    evento_ficha: str,
+) -> None:
+    """Teor de extinção por aposentadoria. A concordância fica na cor do texto."""
+    _exigir_dados_perda_objeto_aposentadoria(valores)
+    flexao = _flexao_pessoa(dados.get("sexo"))
+    valores.update(flexao)
+    valores["nome"] = valores.get("nome_servidor", "")
+    professor = _eh_professor_lp(tokens.get("tipo_cargo"), dados.get("cargo_atual"))
+    fundamento = (
+        _FUNDAMENTO_PROFESSOR_APOSENTADORIA
+        if professor else _FUNDAMENTO_ADMIN_APOSENTADORIA
+    )
+    valores["fundamento_legal"] = _span_revisao(fundamento, CLASSE_REVISAO_SISTEMA)
+    destino = _frase_destino_prorrogacao(dados.get("cre"), dados.get("lotacao"))
+    valores["frase_destino_cre"] = destino
+    valores["destino_cre"] = destino
+    valores["trecho_lotacao"] = _trecho_lotacao_perda_objeto(valores.get("lotacao", ""))
+    valores["trecho_nomeacao"] = _trecho_nomeacao_perda_objeto(
+        dados.get("data_inicio_vinculo"),
+        flexao.get("nomeado", "nomeado(a)"),
+    )
+    valores["processo_aposentadoria"] = _azul_ou_pendente(
+        _texto_token(tokens.get("processo_aposentadoria")),
+        "[processo de aposentadoria]",
+    )
+    valores["portaria"] = _azul_ou_pendente(
+        _texto_token(tokens.get("portaria")),
+        "[número da portaria]",
+    )
+    _preencher_contas_perda_objeto(valores, tokens)
+    _preencher_colchetes_perda_objeto(valores)
+    _preencher_doe_perda_objeto(valores, tokens)
+    _preencher_gozo_perda_objeto(
+        valores, tokens, flexao.get("de_interessado", "do(a) interessado(a)"),
+    )
+    _preencher_eventos_perda_objeto(
+        valores, processo, evento_requerimento, evento_ficha,
+    )
+
+
 def montar_conteudo_secoes_despacho_suplic(
     vinculo_id: int | str,
     nome_analista: str | None = None,
@@ -1491,6 +1878,8 @@ def montar_conteudo_secoes_despacho_suplic(
     processo: str | None = None,
     inicio_gozo: str | None = None,
     usar_gozo_do_processo: bool = False,
+    meses_modal: int | None = None,
+    priorizar_modal: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Lê o template em Z:, substitui placeholders e retorna ConteudoSecoes para a API LP.
@@ -1498,6 +1887,8 @@ def montar_conteudo_secoes_despacho_suplic(
     template_escolhido = str(template_id or "").strip()
     if not template_escolhido:
         raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
+    if template_escolhido == ID_PERDA_OBJETO and not teor_despacho_perda_objeto_cadastrado():
+        raise MontagemDespachoSuplicError(MENSAGEM_TEOR_PERDA_OBJETO_AUSENTE)
     if (
         template_escolhido in IDS_CONCESSORIO
         and not usar_gozo_do_processo
@@ -1605,7 +1996,17 @@ def montar_conteudo_secoes_despacho_suplic(
         do_processo=usar_gozo_do_processo and eh_concessorio,
         inicio_informado=inicio_gozo,
         revisao=eh_concessorio,
+        meses_modal=meses_modal,
+        priorizar_modal=priorizar_modal and eh_concessorio,
     )
+    if (
+        eh_concessorio
+        and not usar_gozo_do_processo
+        and _meses_positivos(valores.get("qtd_meses")) <= 0
+    ):
+        raise MontagemDespachoSuplicError(
+            "Informe a quantidade de meses antes de gerar o despacho."
+        )
     funcao_despacho = str(dados.get("funcao") or "").strip()
     if funcao_despacho:
         valores["funcao"] = funcao_despacho
@@ -1616,6 +2017,7 @@ def montar_conteudo_secoes_despacho_suplic(
     eh_encaminhamento = template_escolhido == ID_ENCAMINHAMENTO_GEMOS_CORSET
     eh_prorrogacao = template_escolhido == ID_CONCESSORIO_PRORROGACAO
     eh_usufruiu_todas = template_escolhido == ID_USUFRUIU_TODAS
+    eh_perda_aposentadoria = template_escolhido == ID_PERDA_OBJETO_APOSENTADORIA
     if texto_novo:
         _preencher_concessorio_texto_novo(valores, tokens, dados)
     if eh_prorrogacao:
@@ -1633,6 +2035,15 @@ def montar_conteudo_secoes_despacho_suplic(
         )
     if eh_usufruiu_todas:
         _preencher_usufruiu_todas(valores, tokens, dados)
+    if eh_perda_aposentadoria:
+        _preencher_perda_objeto_aposentadoria(
+            valores,
+            tokens,
+            dados,
+            processo_txt,
+            evento_req,
+            evento_ficha_txt,
+        )
     if eh_encaminhamento:
         _preencher_encaminhamento_gemos_corset(
             valores,
@@ -1680,6 +2091,17 @@ def montar_conteudo_secoes_despacho_suplic(
             corpo,
             valores,
             chaves_revisao=CHAVES_REVISAO_PRORROGACAO,
+        )
+    elif eh_perda_aposentadoria:
+        enderecamento = _substituir_placeholders_concessorio(
+            enderecamento,
+            valores,
+            chaves_revisao=CHAVES_REVISAO_PERDA_OBJETO_APOSENTADORIA,
+        )
+        corpo = _substituir_placeholders_concessorio(
+            corpo,
+            valores,
+            chaves_revisao=CHAVES_REVISAO_PERDA_OBJETO_APOSENTADORIA,
         )
     elif eh_concessorio:
         enderecamento = _substituir_placeholders_concessorio(enderecamento, valores)

@@ -1,0 +1,429 @@
+<script>
+
+    let sequenciaisImportados= [];
+    let tokenPlanilha= null;
+    const resultadosConsultas= new Map();
+
+    // formatar os valores para dinheiro BR
+    const formatarMoeda= new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"});
+
+    // IMPORTAR PLANILHA
+    document.getElementById("formImportarEmpenhos").addEventListener("submit", async function(event){
+        
+        event.preventDefault();
+        try{
+            
+            travarPagina();
+            // recupera o arquivo do formulário
+            const formData= new FormData(this);
+
+            // envia para a rota
+            const response= await fetch("{{ url_for('sistema_de_financas.importar_empenhos_page') }}", {method: "POST", body: formData});
+            const result= await response.json();
+
+            if(response.ok && result.status === "success"){
+                // armazena os sequenciais importados
+                sequenciaisImportados = result.sequenciais;
+                tokenPlanilha = result.token_planilha;
+
+                // Limpa os resultados da planilha anterior
+                resultadosConsultas.clear();
+                preencherTabelaMigracoes();
+
+                document.getElementById("infoImportacao").classList.remove("d-none");
+                document.getElementById("mensagemImportacao").textContent= result.message;
+
+                // atualiza os contadores
+                document.getElementById("totalSequenciais").textContent= result.total;
+                document.getElementById("totalConsultados").textContent= 0;
+                document.getElementById("totalPendentes").textContent= result.total;
+                document.getElementById("contadorSequenciais").textContent= `${result.total} sequenciais`;
+
+                // limpa o campo de pesquisa
+                document.getElementById("pesquisarSequencial").value= "";
+                preencherTabelaSequenciais(sequenciaisImportados);
+                console.log(sequenciaisImportados);
+
+                //habilita o botão de consulta
+                document.getElementById("btnConsultarCalcular").disabled= sequenciaisImportados.length === 0;
+            }
+            else{
+                modalAviso("error", "Erro", result.message);
+            }
+        }
+        catch(erro){
+            console.error(erro);
+            modalAviso("error", "Erro", "Ocorreu um erro ao importar a planilha.");
+        }
+        finally{
+            destravarPagina();
+        }
+    });
+
+    // PREENCHER A TELA DE SEQUENCIAIS
+    function preencherTabelaSequenciais(sequenciais){
+        
+        const tbody= document.getElementById("corpoTabelaSequenciais")
+        
+        //limpa a tabela
+        tbody.innerHTML= "";
+        for(const item of sequenciais){
+
+            // cria a linha principal do sequencial
+            const linha= document.createElement("tr");
+
+            linha.classList.add("linha-sequencial");
+            linha.dataset.sequencial= item.sequencial;
+
+            linha.innerHTML= `
+                
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input checkbox-sequencial" value="${item.sequencial}" checked>
+                </td>
+
+                <td class="text-center fw-semibold">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#naturezas-${item.sequencial}">
+                        <i class="bi bi-chevron-down me-1"></i>
+                        ${item.sequencial} 
+                    </button>
+                </td>
+                <td class="text-center">${item.quantidade_naturezas}</td>    
+                <td class="text-end">${formatarMoeda.format(item.valor_total_centavos / 100)}</td>
+
+                <td class="text-center">
+                    <span class="badge bg-warning text-dark">${item.status}</span>
+                </td>
+            `;
+
+            tbody.appendChild(linha);
+            
+            //monta as linhas das naturezas
+            let linhasNaturezas= "";
+            for(const natureza of item.naturezas){
+                linhasNaturezas += `
+                    <tr>
+                        <td class="text-center">${natureza.natureza}</td>
+                        <td class="text-end">${formatarMoeda.format(natureza.valor_necessario_centavos / 100)}</td>
+                        <td class="text-end">-</td>
+                        <td class="text-end">-</td>
+                        <td class="text-center">Pendente</td>
+                    </tr>
+                `;
+            }
+
+            // cria a linha de detalhes
+            const linhaDetalhes= document.createElement("tr");
+            linhaDetalhes.id= `detalhes-${item.sequencial}`;
+            linhaDetalhes.innerHTML= `
+                <td colspan="5" class="p-0 border-0">
+                    <div class="collapse" id="naturezas-${item.sequencial}">
+                        <div class="p-3 bg-light">
+                            <h6 class="fw-semibold mb-3">Naturezas do Sequencial ${item.sequencial}</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm mb-0">
+
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">Natureza</th>
+                                            <th class="text-center">Valor Necessário</th>
+                                            <th class="text-center">Saldo Disponível</th>
+                                            <th class="text-center">Diferença</th>
+                                            <th class="text-center">Situação</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        ${linhasNaturezas}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(linhaDetalhes);
+        }
+        // Marca todos sequenciais
+        document.getElementById("selecionarTodos").checked= sequenciais.length > 0;
+        document.getElementById("selecionarTodos").indeterminate= false;
+    }
+
+    // PESQUISAR SEQUENCIAL
+    document.getElementById("pesquisarSequencial").addEventListener("input", function(){
+        
+        const pesquisa= this.value.trim();
+        const linhas= document.querySelectorAll(".linha-sequencial");
+
+        linhas.forEach(linha => {
+
+            const sequencial= linha.dataset.sequencial;
+            const encontrado= sequencial.includes(pesquisa);
+
+            linha.style.display= encontrado ? "" : "none";
+            
+            // oculta as naturezas do sequencial
+            const detalhes= document.getElementById(`detalhes-${sequencial}`);
+            detalhes.style.display= encontrado ? "" : "none";
+        });
+    });
+
+    // SELECIONAR TODOS OS SEQUENCIAIS
+    document.getElementById("selecionarTodos").addEventListener("change", function(){
+
+        const checkboxes= document.querySelectorAll(".checkbox-sequencial");
+        checkboxes.forEach(checkbox => {
+            checkbox.checked= this.checked;
+        });
+    });
+
+    // ATUALIZAR CHECKBOX PRINCIPAL
+    document.getElementById("corpoTabelaSequenciais").addEventListener("change", function(event){
+
+        if(event.target.classList.contains("checkbox-sequencial")){
+
+            const total = document.querySelectorAll(".checkbox-sequencial").length;
+            const selecionados = document.querySelectorAll(".checkbox-sequencial:checked").length;
+            const selecionarTodos = document.getElementById("selecionarTodos");
+
+            selecionarTodos.checked = total > 0 && total === selecionados;
+            selecionarTodos.indeterminate = selecionados > 0 && selecionados < total;
+        }
+
+    });
+
+    // CONSULTAR E CALCULAR EMPENHOS
+    document.getElementById("btnConsultarCalcular").addEventListener("click", async function(){
+
+        try{
+            // recupera os sequenciais selecionados
+            const sequenciaisSelecionados = Array.from(document.querySelectorAll(".checkbox-sequencial:checked")).map(checkbox => checkbox.value);
+
+            // verifica se algum sequencial foi selecionado
+            if(sequenciaisSelecionados.length === 0){
+                modalAviso("error", "Atenção", "Selecione pelo menos um sequencial.");
+                return;
+            }
+            travarPagina();
+
+            // verifica as credenciais do Expresso
+            if(!await getCredentials("Expresso")){
+                return;
+            }
+
+            console.log("Sequenciais selecionados:", sequenciaisSelecionados);
+            // recupera os dados completos dos sequenciais selecionados
+            const dadosSelecionados= sequenciaisImportados.filter(item => sequenciaisSelecionados.includes(item.sequencial));
+
+            console.log("Dados selecionados:", dadosSelecionados);
+            // Envia os sequenciais para a rota
+            const response= await fetch("{{ url_for('sistema_de_financas.consultar_empenhos_page') }}",{method: "POST",headers: {"Content-Type": "application/json"},body: JSON.stringify({sequenciais: dadosSelecionados})});
+            const result= await response.json();
+
+            if(response.ok && result.status === "success"){
+
+                // Exibe os resultados para teste
+                console.log("Resultados da consulta:", result.resultados);
+
+                // Atualiza as tabelas e os contadores da página
+                atualizarResultadosConsulta(result.resultados);
+
+                const consultados = result.resultados.filter(item => item.status === "Consultado").length;
+                const erros = result.resultados.filter(item => item.status === "Erro").length;
+
+                modalAviso(erros > 0 ? "error" : "success","Consulta finalizada",`Consultados: ${consultados} | Erros: ${erros}`);
+            }
+            else{
+                modalAviso("error", "Erro", result.message);
+            }
+        }
+        catch(erro){
+            console.error(erro);
+            modalAviso("error", "Erro", "Ocorreu um erro durante a consulta dos empenhos.");
+        }
+        finally{
+            destravarPagina();
+        }
+    });
+
+    // FORMATA OS VALORES FINANCEIROS
+    function exibirValor(valor){
+        if(valor === null || valor === undefined){
+            return "-";
+        }
+
+        return formatarMoeda.format(valor/100);
+    }
+
+    // DEFINE A COR DA SITUAÇÃO
+    function corSituacao(situacao){
+        const cores={
+            "Pendente": "bg-warning text-dark",
+            "Saldo suficiente": "bg-success",
+            "Saldo excedente": "bg-success",
+            "Saldo insuficiente": "bg-danger",
+            "Migração necessária": "bg-primary",
+            "Natureza não cadastrada": "bg-danger",
+            "Não cadastrada": "bg-danger",
+            "Erro": "bg-danger"  
+        };
+
+        return cores[situacao] || "bg-secondary";
+    }
+
+    // ADICIONA UMA LINHA NA TABELA
+    function adicionarLinhaResultado(tbody, valores){
+        
+        const linha = document.createElement("tr");
+
+        for(const valor of valores){
+
+            const td = document.createElement("td");
+            td.className = "text-center";
+            td.textContent = valor;
+
+            linha.appendChild(td);
+        }
+
+        tbody.appendChild(linha);
+    }
+
+    // ATUALIZAR OS RESULTADOS DA CONSULTA
+    function atualizarResultadosConsulta(resultados){
+        
+        for(const resultado of resultados){
+            // Armazena o resultado do sequencial
+            resultadosConsultas.set(resultado.sequencial, resultado);
+            // Localiza a linha principal do sequencial
+            const linha = document.querySelector(`.linha-sequencial[data-sequencial="${resultado.sequencial}"]`);
+
+            if(!linha){
+                continue;
+            }
+
+            // Atualiza a situação geral
+            const situacao = resultado.situacao || resultado.status;
+            const badge = linha.querySelector(".badge");
+            badge.className = `badge ${corSituacao(situacao)}`;
+            badge.textContent = situacao;
+
+            // Localiza a tabela interna de naturezas
+            const tbody = document.getElementById(`naturezas-${resultado.sequencial}`).querySelector("tbody");
+            tbody.innerHTML = "";
+
+            // Trata as consultas com erro
+            if(resultado.status === "Erro"){
+                const original = sequenciaisImportados.find(item => item.sequencial === resultado.sequencial);
+
+                if(original){
+
+                    for(const natureza of original.naturezas){
+                        adicionarLinhaResultado(tbody, [natureza.natureza, exibirValor(natureza.valor_necessario_centavos), "-", "-", "Erro na consulta"]);
+                    }
+                }
+
+                continue;
+            }
+
+            // Preenche os valores das naturezas
+            for(const natureza of resultado.naturezas){
+                adicionarLinhaResultado(tbody, [natureza.natureza, exibirValor(natureza.valor_necessario_centavos), exibirValor(natureza.saldo_disponivel_centavos), exibirValor(natureza.diferenca_centavos), natureza.situacao]);
+            }
+        }
+
+        // Atualiza os contadores
+        const consultados= Array.from(resultadosConsultas.values()).filter(item => item.status === "Consultado").length;
+        document.getElementById("totalConsultados").textContent= consultados;
+        document.getElementById("totalPendentes").textContent= sequenciaisImportados.length - consultados;
+
+        // Atualiza a tabela de migrações
+        preencherTabelaMigracoes();
+    }
+
+    // PREENCHER A TABELA DE MIGRAÇÕES
+    function preencherTabelaMigracoes(){
+        const tbody= document.getElementById("corpoTabelaMigracoes");
+
+        tbody.innerHTML= "";
+        let quantidade= 0;
+
+        for(const resultado of resultadosConsultas.values()){
+            for(const migracao of resultado.migracoes || []){
+
+                adicionarLinhaResultado(tbody, [migracao.sequencial, migracao.de, migracao.para, exibirValor(migracao.valor_centavos), migracao.situacao]);
+                quantidade++;
+            }
+        }
+
+        if(quantidade === 0){
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Nenhuma migração calculada.</td>
+                </tr>
+            `;
+        }
+
+        document.getElementById("btnExecutarMigracoes").disabled = quantidade === 0;
+    }
+
+
+    // EXECUTAR MIGRAÇÕES
+    document.getElementById("btnExecutarMigracoes").addEventListener("click", async function(){
+
+        try{
+            
+            // recupera as migrações calculadas
+            const migracoes= [];
+            for(const resultado of resultadosConsultas.values()){
+                
+                if(resultado.situacao !== "Migração necessária"){
+                    continue;
+                }
+
+                for(const migracao of resultado.migracoes || []){
+                    if(migracao.situacao === "Calculada"){
+                        migracoes.push(migracao)
+                    }
+                }
+            }
+            if(migracoes.length === 0){
+                modalAviso("error", "Atenção", "Nenhuma migração disponível.");
+                return;
+            }
+
+            const totalCentavos= migracoes.reduce((total, migracao) => total + migracao.valor_centavos, 0);
+            const quantidadeSequenciais= new Set(migracoes.map(migracao => migracao.sequencial)).size;
+
+            // unica confirmação
+            if (!confirm(`Executar ${migracoes.length} migrações de ` + `${quantidadeSequenciais} sequenciais?\n\n` + `Valor total: ${exibirValor(totalCentavos)}\n\n` + `As transferências serão efetivadas no SIOFI.`)){
+                return;
+            }
+
+            travarPagina();
+            // verifica as credenciais
+            if(!await getCredentials("Expresso")){
+                return;
+            }
+
+            const response = await fetch("{{ url_for('sistema_de_financas.migrar_empenhos_page') }}", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({migracoes: migracoes, token_planilha: tokenPlanilha})});
+            const result = await response.json();
+
+            console.log("Resultado das migrações:", result);
+
+            if(response.ok && result.status === "success"){
+                modalAviso("success", "Migração finalizada", result.message);
+            }
+            else{
+                modalAviso("error", "Erro", result.message);
+            }
+        }
+        catch(erro){
+            console.error(erro)
+            modalAviso("error", "Erro", "Ocorreu um erro durante o teste da migração.");
+        }
+        finally{
+            destravarPagina();
+        }
+    });
+
+</script>

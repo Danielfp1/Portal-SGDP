@@ -1462,7 +1462,7 @@ def inserir_documento_service(
                 if "CONSTA" in texto_verificacao:
                     status_processo = "3" # Com ocorrência
                 else:
-                    status_processo = "4" # Limpo (Todos foram NADA CONSTA)
+                    status_processo = "6" # Limpo (NADA CONSTA) → Análise Final
                     
                 response_log = requests_session.post(
                     f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/registar_evento_criado",

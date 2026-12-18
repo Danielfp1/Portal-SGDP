@@ -7,6 +7,7 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
     CHAVES_REVISAO_PRORROGACAO,
     _consultar_geracao_documento,
     _dia_de_data_hora_geracao,
+    _flexao_pessoa,
     _frase_destino_prorrogacao,
     _geracao_citacoes_prorrogacao,
     _preencher_concessorio_prorrogacao,
@@ -14,6 +15,10 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
     _substituir_placeholders_concessorio,
 )
 from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
+    contas_texto_perda_objeto,
+    fecho_conta_perda_objeto,
+    frase_periodos_usufruidos_perda,
+    html_lista_discriminacao_perda,
     contas_texto_prorrogacao,
     repartir_lastro_prorrogacao,
     texto_discriminacao_quinquenios,
@@ -482,3 +487,104 @@ def _q(ordem, status, usufruida, meses):
         "inicio": f"{ano:04d}-05-20",
         "fim": f"{ano + 5:04d}-05-19",
     }
+
+
+class ContaPerdaObjetoAposentadoriaTest(unittest.TestCase):
+    def test_interrompido_fica_fora_e_parcial_nao_e_integral(self):
+        contas = contas_texto_perda_objeto([
+            _q(1, "ADQUIRIDO", True, 3),
+            _q(2, "SUSPENSO - ADQUIRIDO", False, 1),
+            _q(3, "INTERROMPIDO", False, 0),
+        ])
+        self.assertEqual(contas["conta_implementados"], "2 (dois) quinquênios")
+        self.assertEqual(
+            contas["trecho_usufruidos"],
+            ", dos quais 1 (um) integralmente usufruído",
+        )
+        self.assertEqual(
+            contas["conta_remanescente"],
+            "2 (dois) meses de afastamento remunerado",
+        )
+        texto = texto_discriminacao_quinquenios([
+            _q(1, "ADQUIRIDO", True, 3),
+            _q(3, "INTERROMPIDO", False, 0),
+        ])
+        self.assertIn("interrompido", texto)
+        self.assertIn("integralmente usufruído", texto)
+
+    def test_saldo_zero_escreve_nenhum(self):
+        contas = contas_texto_perda_objeto([
+            _q(1, "ADQUIRIDO", True, 3),
+        ])
+        self.assertEqual(contas["conta_remanescente"], "nenhum")
+        self.assertEqual(
+            contas["trecho_usufruidos"],
+            ", dos quais 1 (um) integralmente usufruído",
+        )
+
+    def test_zero_integral_omite_a_oracao(self):
+        contas = contas_texto_perda_objeto([
+            _q(1, "ADQUIRIDO", False, 0),
+            _q(2, "SUSPENSO - ADQUIRIDO", False, 2),
+        ])
+        self.assertEqual(contas["conta_implementados"], "2 (dois) quinquênios")
+        self.assertEqual(contas["trecho_usufruidos"], "")
+        self.assertEqual(
+            contas["conta_remanescente"],
+            "4 (quatro) meses de afastamento remunerado",
+        )
+
+    def test_periodos_contam_so_a_licenca_inteira(self):
+        quinquenios = [
+            _q(1, "ADQUIRIDO", True, 3),
+            _q(2, "SUSPENSO - ADQUIRIDO", False, 1),
+            _q(3, "INTERROMPIDO", False, 0),
+        ]
+        self.assertEqual(
+            frase_periodos_usufruidos_perda(quinquenios),
+            "1 (um) período, correspondente a 3 (três) meses de afastamento remunerado,",
+        )
+        self.assertEqual(
+            frase_periodos_usufruidos_perda([]),
+            "nenhum período, correspondente a nenhum mês de afastamento remunerado,",
+        )
+        dois = [_q(1, "ADQUIRIDO", True, 3), _q(2, "ADQUIRIDO", True, 3)]
+        self.assertEqual(
+            frase_periodos_usufruidos_perda(dois),
+            "2 (dois) períodos, correspondentes a 6 (seis) meses de afastamento remunerado,",
+        )
+
+    def test_topico_diz_parcial_quando_nao_fechou(self):
+        html = html_lista_discriminacao_perda([
+            _q(1, "ADQUIRIDO", True, 3),
+            _q(2, "SUSPENSO - ADQUIRIDO", False, 1),
+            _q(3, "ADQUIRIDO", False, 0),
+            _q(4, "INTERROMPIDO", False, 0),
+        ])
+        self.assertIn("- ", html)
+        self.assertIn("lp-revisao-sistema", html)
+        self.assertIn("o 1º, de 20/05/2003 a 19/05/2008, integralmente usufruído</span>;", html)
+        self.assertIn("o 2º, de 20/05/2008 a 19/05/2013, parcialmente usufruído</span>;", html)
+        self.assertIn("o 3º, de 20/05/2013 a 19/05/2018, não usufruído</span>; e", html)
+        self.assertIn("o 4º, de 20/05/2018 a 19/05/2023, interrompido</span>.", html)
+        self.assertNotIn("meses já usufruídos", html)
+        self.assertEqual(html_lista_discriminacao_perda([]), "")
+
+    def test_fecho_junta_os_quais_e_o_remanescente(self):
+        self.assertEqual(
+            fecho_conta_perda_objeto(
+                ", dos quais 4 (quatro) integralmente usufruídos",
+                "nenhum",
+            ),
+            "dos quais 4 (quatro) integralmente usufruídos, remanescendo nenhum.",
+        )
+        self.assertEqual(
+            fecho_conta_perda_objeto("", "4 (quatro) meses de afastamento remunerado"),
+            "Remanescendo 4 (quatro) meses de afastamento remunerado.",
+        )
+
+    def test_flexao_sem_sexo_usa_forma_com_a(self):
+        flexao = _flexao_pessoa("")
+        self.assertEqual(flexao["foi_aposentado"], "foi aposentado(a)")
+        self.assertEqual(_flexao_pessoa("F")["foi_aposentado"], "foi aposentada")
+        self.assertEqual(_flexao_pessoa("M")["foi_aposentado"], "foi aposentado")

@@ -3,7 +3,7 @@
 Revision ID: ${up_revision}
 Revises: ${down_revision | comma,n}
 Create Date: ${create_date}
-
+Author: ${dict(x.split('=', 1) for x in config.cmd_opts.x).get('author', 'N/A') if getattr(config, 'cmd_opts', None) and getattr(config.cmd_opts, 'x', None) else 'N/A'}
 """
 from alembic import op
 import sqlalchemy as sa

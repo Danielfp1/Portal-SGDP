@@ -78,16 +78,20 @@ def calculo_tempo_afastamento():
     df_prog_full['vinculo'] = df_prog_full['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
 
     # Prepara consulta de data_fim dos vinculos no banco de dados principal
-    todos_vinculos_str = df_vinculos['vinculo'].dropna().unique().tolist()
+    todos_vinculos_str = [v for v in df_vinculos['vinculo'].dropna().unique().tolist() if v]
     dict_vinculo_data_fim = {}
     
     if todos_vinculos_str:
         try:
-            v_objs = db.session.query(Vinculo.vinculo, Vinculo.data_fim)\
-                .filter(Vinculo.vinculo.in_(todos_vinculos_str))\
-                .all()
-            for v_code, dfim in v_objs:
-                dict_vinculo_data_fim[str(v_code).strip()] = dfim
+            # Consulta em lotes para respeitar o limite de 2.100 parâmetros do SQL Server / ODBC
+            chunk_size = 1000
+            for i in range(0, len(todos_vinculos_str), chunk_size):
+                lote = todos_vinculos_str[i:i + chunk_size]
+                v_objs = db.session.query(Vinculo.vinculo, Vinculo.data_fim)\
+                    .filter(Vinculo.vinculo.in_(lote))\
+                    .all()
+                for v_code, dfim in v_objs:
+                    dict_vinculo_data_fim[str(v_code).strip()] = dfim
         except Exception as e_db:
             print(f"Aviso: Nao foi possivel carregar data_fim dos vinculos via DB: {e_db}")
 

@@ -52,7 +52,6 @@ from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pg
 from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
 from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
 from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
-from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema_de_aposentadoria_blueprint
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
@@ -63,6 +62,7 @@ from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_ates
 from app.routes.sistema_de_relatorio_de_faltas.sistema_de_relatorio_de_faltas import sistema_de_relatorio_de_faltas_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
+from app.routes.sistema_de_licencas_aprimoramento.sistema_de_licencas_aprimoramento import sistema_de_licencas_aprimoramento_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 from app.routes.sistema_de_cadastro_de_processos.gefop.ajustar_lp import ajustar_lp_blueprint
@@ -91,7 +91,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Aposentadoria'] = '2.0.6' # Sistema de Cadastro de Processos
-    app.config['Sistema de Atestados'] = '1.5.2'
+    app.config['Sistema de Atestados'] = '1.6.0'
     app.config['Sistema de Atualização do Banco'] = '2.0.1'
     app.config['Sistema de Buscar Modulações'] = '1.0.84'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.51'
@@ -106,20 +106,19 @@ def configure_flask(app) -> None:
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Férias'] = '1.2.3'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
-    app.config['Sistema de Finanças'] = '1.0.7'
+    app.config['Sistema de Finanças'] = '1.0.8'
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.3'
-    app.config['Sistema de Licença Prêmio'] = '0.1.7'
+    app.config['Sistema de Licença Prêmio'] = '0.4.0'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema de Relatório de Faltas'] = '2.0.0'
+    app.config['Sistema de Relatório de Faltas'] = '2.1.1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Ressarcimentos'] = '1.0.0'
-    app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Ressarcimentos'] = '1.0.1'
     app.config['Sistema de Relatório Goiasprev'] = '1.0.0'
 
 def configure_blueprints(app) -> None:
@@ -152,7 +151,6 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
     app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
-    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/desativado_sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
@@ -165,6 +163,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
     app.register_blueprint(ajustar_lp_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_relatorio_goiasprev_blueprint, url_prefix='/sistema_de_relatorio_goiasprev')
+    app.register_blueprint(sistema_de_licencas_aprimoramento_blueprint, url_prefix="/sistema_de_licencas_aprimoramento")
     
 
 def configure_dotenv() -> dict:
@@ -308,7 +307,7 @@ def configure_context_processors(app) -> None:
         app (Flask): Aplicação Flask.
     """
 
-    # Mesma regra de nível da sidebar para os cards das homes dos sistemas
+    # Mesma regra de nível da sidebar para os cards da home do Processo Seletivo
     app.add_template_global(nivel_permitido)
 
     @app.context_processor
@@ -527,6 +526,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.Substituicao import Substituicao
     from app.models.sistema_de_folha_de_pagamento.fc_gratiedus.RevisaoComparativo import RevisaoComparativo
     from app.models.sistema_de_relatorio_de_faltas.FaltasVinculo import FaltasVinculo
+    from app.models.sistema_de_relatorio_de_faltas.FaltasDataLimite import FaltasDataLimite
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
@@ -541,10 +541,19 @@ def initialize_models():
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
     from app.models.base.AcertoTipos import AcertoTipos
+    from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
     from app.models.sistema_de_progressao_e_promocao.PessoaExterna import PessoaExternaProgressaoPromocao
     from app.models.sistema_de_progressao_e_promocao.ProcessoProgressaoPromocao import ProcessoProgressaoPromocao
     from app.models.sistema_de_progressao_e_promocao.ProgressaoHorizontal import ProgressaoHorizontalMagisterio
     from app.models.sistema_de_progressao_e_promocao.PromocaoVertical import PromocaoVertical
+    from app.models.sistema_de_progressao_e_promocao.InstituicaoEmec import InstituicaoEmec
+    from app.models.sistema_de_progressao_e_promocao.OcorrenciaPessoaExterna import OcorrenciaPessoaExternaProgressaoPromocao
+    from app.models.sistema_de_progressao_e_promocao.AssinaturaParecer import AssinaturaParecerProgressaoPromocao
+    from app.models.sistema_de_progressao_e_promocao.PortariaProgressaoPromocao import (
+        PortariaProgressaoPromocao,
+        PortariaItemProgressaoPromocao,
+    )
+    from app.models.sistema_de_cadastro_de_processos.RegistroDocsSiap import RegistroDocsSiap
 
 def configure_db(app) -> None:
     """

@@ -897,6 +897,7 @@
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
 {% include 'utils/_scripts_datas.html' %}
 {% set url_busca_servidor = url_for('sistema_de_licenca_premio.buscar_servidor_por_termo') %}
+{% set filtrar_cargo_licenca_premio = true %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 
 <div class="modal fade" id="lp-fila-despacho" tabindex="-1" aria-labelledby="lp-fila-despacho-titulo" aria-hidden="true">
@@ -1858,7 +1859,7 @@
 
         function statusForaDaFila(valor) {
             var id = String(valor == null ? '' : valor);
-            return id === '11' || id === '12';
+            return id === '11' || id === '12' || id === '13';
         }
 
         function mostrarAvisoBusca(texto) {
@@ -2203,7 +2204,7 @@
             var select = document.getElementById('select-vinculo');
             var opt = select ? select.options[select.selectedIndex] : null;
             var vinculoId = opt ? String(opt.getAttribute('data-vinculo-id') || '').trim() : '';
-            if (!vinculoId) {
+            if (!vinculoId || (opt && opt.getAttribute('data-cargo-fora-licenca') === '1')) {
                 mostrarAvisoBusca('Selecione um vínculo.');
                 return;
             }

@@ -90,23 +90,6 @@ sistema_de_progressao_promove_blueprint= Blueprint('sistema_de_progressao_promov
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_progressao_promove_blueprint.route("/", methods=["GET", "POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    #
-    """
-
-    # Busca o nivel de acesso do usuário
-    nivel_acesso = session.get("nivel_acesso_atual").get("nivel")
-
-    # Renderiza a página
-    return render_template("sistema_de_progressao_promove/home.html",
-                            nivel_acesso=nivel_acesso,
-                        )
-
-
 ################################################################################################################
 ################################## CÁLCULO DE PROGRESSÕES PROMOVE ##############################################
 ################################################################################################################
@@ -210,7 +193,7 @@ def controle_progressao_page():
 
         if data['status'] == "error":
             flash(data['message'], data['status'])
-            return redirect(url_for("sistema_de_progressao_promove.home_page"))
+            return redirect(url_for("home_page.home"))
 
         return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
             progressoes_solicitadas=data["solicitacoes"],
@@ -226,7 +209,7 @@ def controle_progressao_page():
         
         logging.error(f"Erro: {e}")
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
-        return redirect(url_for("sistema_de_progressao_promove.home_page"))
+        return redirect(url_for("home_page.home"))
     
 
 @sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
@@ -916,7 +899,7 @@ def analise_comissao_page():
 
         if data['status'] == "error":
             flash(data['message'], data['status'])
-            return redirect(url_for("sistema_de_progressao_promove.home_page"))
+            return redirect(url_for("home_page.home"))
 
         # Busca os blocos de assinatura da comissão para o modal de gerar a documentação
         blocos = buscar_blocos_assinatura_comissao_service()
@@ -939,7 +922,7 @@ def analise_comissao_page():
         
         logging.error(f"Erro: {e}")
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
-        return redirect(url_for("sistema_de_progressao_promove.home_page"))
+        return redirect(url_for("home_page.home"))
 
 
 @sistema_de_progressao_promove_blueprint.route("/validar_comissao", methods=["POST"])

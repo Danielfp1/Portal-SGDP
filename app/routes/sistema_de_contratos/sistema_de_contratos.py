@@ -9,7 +9,7 @@ import os
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, render_template, jsonify
 
 # Imports locais
-from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
 from app.config.db import db
@@ -24,19 +24,6 @@ sistema_de_contratos_blueprint = Blueprint('sistema_de_contratos', __name__)
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
-
-@sistema_de_contratos_blueprint.route('/')
-@login_requerido()
-@acesso_requerido('Sistema de Contratos', descricao_nivel_minimo="Usuário")
-def home_page():
-    """
-    Página inicial do sistema de contratos.
-    """
-
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Contratos")
-
-    return render_template("sistema_de_contratos/controle_vagas/home/home.html", nivel_acesso=nivel_acesso)
 
 @sistema_de_contratos_blueprint.route('/controle_vagas')
 @login_requerido()

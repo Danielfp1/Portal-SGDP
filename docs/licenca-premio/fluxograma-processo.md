@@ -26,11 +26,11 @@ Abrir e editar no Excalidraw:
 
 Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_LP_PROCESSOS_STATUS`:
 
-1. **Análise SUPLIC** — calcula o vínculo (quinquênios e LPs), elabora o despacho e encaminha o processo  
-2. **Análise CORSET** — verifica PAD e gera certidão  
+1. **Análise SUPLIC** — calcula o vínculo (quinquênios e LPs), elabora o despacho e encaminha o processo. O encaminhamento só segue com a ficha já no SEI; o envio vai para CORSET e GEMOS e o status passa a 2  
+2. **Análise CORSET** — verifica PAD e gera certidão. NADA CONSTA grava Análise Final (6). CONSTA grava Consta PAD (3). Nos outros status, a certidão só atualiza o número  
 3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise final desfavorável), despacho de indeferimento e fim  
-4. **Análise GEMOS** — verifica se gera contrato (paralelo ao CORSET no diagrama)  
-5. **Ficha de análise** — preenche a ficha, emite o PDF e envia ao SEI  
+4. **Análise GEMOS** — quem já está neste status permanece. A certidão não envia mais para cá  
+5. **Correção** — preenche a ficha, emite o PDF e, no Enviar ao SEI aceito, volta ao status de onde veio pelo Voltar para correção. Sem esse retorno, inclusive reabertura, vai para Análise Final (6). Despacho concessório ainda no bloco sai dele nesse envio; as chaves saem do JSON e o documento continua no processo  
 6. **Análise Final** — tela Análise Final: parecer favorável segue para Despacho Concessório (8); desfavorável vai para Indeferido (7). Sem documento no SEI. Ver [analise-final.md](analise-final.md)  
 7. **Despacho Concessório** — despacho com anexo da Ficha  
 8. **RH NET** — lançamento e captura de tela  
@@ -71,3 +71,4 @@ Ver [siglas-e-unidades-sei.md](../../../sgdp/docs/siglas-e-unidades-sei.md) (sig
 - [Despacho SUPLIC (SEI)](despacho-suplic.md)
 - [Despacho conclusivo SGDP (SEI)](despacho-sgdp.md)
 - [Certidão CORSET e relatório de modulação](certidao-corset-e-relatorio-de-modulacao.md)
+- [Análise SGDP](analise-sgdp.md)

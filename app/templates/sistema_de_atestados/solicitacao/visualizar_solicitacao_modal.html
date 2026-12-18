@@ -149,6 +149,15 @@
                     </div>
                 </div>
 
+                <div class="row mb-4 d-none" id="container-modal-arquivos-obsoletos">
+                    <div class="col-12">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">
+                            <i class="bi bi-archive me-1"></i> Histórico de Documentos Anexados Anteriormente (Obsoletos)
+                        </span>
+                        <div class="row g-3" id="modal-lista-arquivos-obsoletos"></div>
+                    </div>
+                </div>
+
                 <div class="row">
                     <div class="col-12">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações</span>
@@ -218,6 +227,7 @@
             // Faz o parse seguro de arrays/json vindos dos atributos data-*
             let vinculos = [];
             let justificativas = [];
+            let arquivosObsoletos = [];
             
             try {
                 // Remove aspas simples se o python injetou string literal de lista
@@ -233,7 +243,11 @@
                 justificativas = dataset.justificativas ? JSON.parse(dataset.justificativas) : [];
             } catch (e) { console.warn("Erro ao ler justificativas", e); }
 
-            return { ...dataset, vinculos, justificativas };
+            try {
+                arquivosObsoletos = dataset.arquivos_obsoletos ? JSON.parse(dataset.arquivos_obsoletos) : [];
+            } catch (e) { console.warn("Erro ao ler arquivos obsoletos", e); }
+
+            return { ...dataset, vinculos, justificativas, arquivosObsoletos };
         },
 
         popularDOM: function (dados) {
@@ -354,6 +368,40 @@
             } else {
                 containerJustificativas.innerHTML = `<div class="alert alert-light border text-center text-muted py-3"><i class="bi bi-chat-left-x me-2"></i> Nenhuma justificativa registrada.</div>`;
             }
+
+            // 7.1 Arquivos Obsoletos (apenas se o container existir no DOM para nível >= 10)
+            const containerObsoletos = document.getElementById('container-modal-arquivos-obsoletos');
+            const listaObsoletos = document.getElementById('modal-lista-arquivos-obsoletos');
+
+            if (containerObsoletos && listaObsoletos) {
+                listaObsoletos.innerHTML = '';
+
+                if (dados.arquivosObsoletos && dados.arquivosObsoletos.length > 0) {
+                    containerObsoletos.classList.remove('d-none');
+
+                    dados.arquivosObsoletos.forEach(arq => {
+                        listaObsoletos.innerHTML += `
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-center p-3 border rounded bg-light shadow-sm">
+                                    <i class="bi bi-file-earmark-pdf text-secondary fs-2 me-3"></i>
+                                    <div class="overflow-hidden me-2">
+                                        <span class="d-block text-truncate fw-semibold small text-dark" title="${arq.nome}">${arq.nome}</span>
+                                        <small class="text-muted d-block">${arq.tipo}</small>
+                                        <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                            <i class="bi bi-clock-history"></i> Substituído em ${arq.data_modificacao}
+                                        </small>
+                                    </div>
+                                    <a href="${arq.url}" data-title="${arq.nome}"
+                                        class="btn btn-sm btn-outline-secondary ms-auto flex-shrink-0 btn-modal-ver-obsoleto">
+                                        <i class="bi bi-eye"></i> Ver
+                                    </a>
+                                </div>
+                            </div>`;
+                    });
+                } else {
+                    containerObsoletos.classList.add('d-none');
+                }
+            }
         }
     };
 
@@ -383,111 +431,51 @@
         // CONFIGURA VISUALIZADOR DE PDF
         // ============================================================
 
-        function configurarVisualizador(linkId) {
+        function abrirDocumentoPdf(url, titulo) {
+            if (!url) return;
 
+            if (dispositivoMovel()) {
+                const novaAba = window.open(url, "_blank");
+                if (!novaAba) window.location.href = url;
+                return;
+            }
+
+            if (!modalSolicitacao || !modalPdf) return;
+
+            if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
+            if (iframe) iframe.src = url;
+
+            function abrirPdf() {
+                modalSolicitacaoElement.removeEventListener("hidden.bs.modal", abrirPdf);
+                modalPdf.show();
+            }
+
+            modalSolicitacaoElement.addEventListener("hidden.bs.modal", abrirPdf);
+            modalSolicitacao.hide();
+        }
+
+        function configurarVisualizador(linkId) {
             const link = document.getElementById(linkId);
-            if (!link)  return; 
+            if (!link) return;
 
             link.addEventListener("click", function (e) {
-
                 e.preventDefault();
-
-                const url = this.href;
-                const titulo = this.dataset.title || "Documento";
-
-                // ====================================================
-                // CELULAR
-                // ====================================================
-
-                if (dispositivoMovel()) {
-
-                    /*
-                     * No celular não utilizamos iframe/modal para PDF.
-                     *
-                     * Abrimos diretamente o documento em uma nova aba.
-                     * Assim o navegador pode utilizar seu próprio
-                     * visualizador de PDF.
-                     */
-
-                    const novaAba =
-                        window.open(url, "_blank");
-
-                    /*
-                     * Caso o navegador bloqueie a nova aba,
-                     * fazemos a navegação diretamente.
-                     */
-
-                    if (!novaAba) window.location.href = url;
-
-                    return;
-                }
-
-                // ====================================================
-                // DESKTOP
-                // ====================================================
-
-                if (!modalSolicitacao || !modalPdf) return;
-
-                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
-
-                if (iframe) iframe.src = url;
-
-                /*
-                 * O modal da solicitação precisa fechar antes de
-                 * abrir o modal do PDF.
-                 *
-                 * Isso evita dois modais Bootstrap ativos ao mesmo
-                 * tempo.
-                 */
-
-                function abrirPdf() {
-
-                    modalSolicitacaoElement.removeEventListener("hidden.bs.modal", abrirPdf);
-
-                    modalPdf.show();
-                }
-
-                modalSolicitacaoElement.addEventListener("hidden.bs.modal", abrirPdf);
-
-                modalSolicitacao.hide();
+                abrirDocumentoPdf(this.href, this.dataset.title || "Documento");
             });
         }
 
-        // ============================================================
-        // LINKS DE PDF
-        // ============================================================
-
         configurarVisualizador("modal-link-atestado");
-
         configurarVisualizador("modal-link-parentesco");
 
-        // ============================================================
-        // FECHAMENTO DO MODAL PDF
-        // ============================================================
+        // Delegação de evento para os botões de arquivos obsoletos gerados dinamicamente
+        if (modalSolicitacaoElement) {
+            modalSolicitacaoElement.addEventListener("click", function (e) {
+                const btnObsoleto = e.target.closest(".btn-modal-ver-obsoleto");
+                if (!btnObsoleto) return;
 
-        if (modalPdfElement) {
-
-            modalPdfElement.addEventListener(
-                "hidden.bs.modal",
-                () => {
-
-                    /*
-                     * Limpa o iframe para não manter o PDF anterior
-                     * carregado.
-                     */
-
-                    if (iframe) iframe.src = "";
-
-                    /*
-                     * Só reabre o modal da solicitação no desktop.
-                     *
-                     * No celular o modal PDF não é utilizado.
-                     */
-
-                    if (!dispositivoMovel() &&modalSolicitacao) modalSolicitacao.show();
-                    
-                }
-            );
+                e.preventDefault();
+                abrirDocumentoPdf(btnObsoleto.href, btnObsoleto.dataset.title || "Documento Obsoleto");
+            });
         }
 
         // ============================================================

@@ -1,0 +1,196 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    {% include 'sistema_de_financas/migrar_empenhos/_estilizacao.html' %}
+    <div class="container-fluid migrar-empenhos-container py-4">
+        
+        <!-- CABEÇALHO -->
+        <div class="page-header mb-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="header-icon">
+                    <i class="bi bi-arrow-left-right"></i>
+                </div>
+
+                <div>
+                    <h2 class="mb-1 fw-bold">Migrar Saldo</h2>
+                    <p class="text-muted mb-0">Consulta, cálculo e migração de saldo</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 1: IMPORTAÇÃO -->
+        <div class="card card-custom mb-4">
+            <div class="card-header-custom">
+                <i class="bi bi-file-earmark-excel"></i>
+                <span>Importar Planilha</span>
+            </div>
+
+            <div class="card-body p-4">
+                <form id="formImportarEmpenhos" enctype="multipart/form-data">
+                    <div class="row align-items-end g-3">
+                        <div class="col-md-9">
+                            <label for="arquivoEmpenhos" class="form-label fw-semibold">Planilha de fechamento dos empenhos</label>
+                            <input type="file" class="form-control" id="arquivoEmpenhos" name="arquivo" accept=".xlsx" required>
+                            <small class="text-muted">Selecione uma planilha Excel (.xlsx)</small>
+                        </div>
+
+                        <div class="col-md-3 mb-md-4">
+                            <button type="submit" id="btnImportar" class="btn btn-success w-100">
+                                <i class="bi bi-upload me-2"></i>
+                                Importar Planilha
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Informações do arquivo -->
+                <div id="infoImportacao" class="alert alert-success mt-3 mb-0 d-none">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <span id="mensagemImportacao"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 2: SEQUENCIAIS -->
+        <div class="card card-custom mb-4">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-list-check me-2"></i>
+                    <span>Sequenciais Identificados</span>
+                </div>
+                <span class="badge bg-secondary" id="contadorSequenciais">0 sequenciais</span>
+            </div>
+            
+            <div class="card-body p-4">
+                
+                <!-- CONTADORES -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="resumo-card">
+                            <div class="resumo-icon text-primary">
+                                <i class="bi bi-list-ol"></i>
+                            </div>
+
+                            <div>
+                                <span class="resumo-label">Total de Sequenciais</span>
+                                <h4 id="totalSequenciais" class="mb-0">0</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="resumo-card">
+                            <div class="resumo-icon text-success">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+
+                            <div>
+                                <span class="resumo-label">Consultados</span>
+                                <h4 id="totalConsultados" class="mb-0">0</h4>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="col-md-4">
+                        <div class="resumo-card">
+                            <div class="resumo-icon text-warning">
+                                <i class="bi bi-hourglass-split"></i>
+                            </div>
+
+                            <div>
+                                <span class="resumo-label">Pendentes</span>
+                                <h4 id="totalPendentes" class="mb-0">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESQUISA -->
+                <div class="row mb-3">
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" class="form-control" id="pesquisarSequencial" placeholder="Pesquisar sequencial...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABELA -->
+                <div class="table-responsive tabela-container">
+                    <table class="table table-hover table-bordered align-middle mb-0" id="tabelaSequenciais">
+                        <thead>
+                            <tr>
+                                <th class="text-center">
+                                    <input type="checkbox" class="form-check-input" id="selecionarTodos" aria-label="Selecionar todos os sequencias">
+                                </th>
+                                <th class="text-center">Sequencial</th>
+                                <th class="text-center">Naturezas</th>
+                                <th class="text-center">Valor Necessário (R$)</th>
+                                <th class="text-center">Situação</th>           
+                            </tr>
+                        </thead>
+
+                        <tbody id="corpoTabelaSequenciais">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                    Nenhuma planilha importada.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- BOTÃO CONSULTAR -->
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="button" id="btnConsultarCalcular" class="btn btn-success px-4" disabled>
+                        <i class="bi bi-calculator me-2"></i>
+                        Consultar e Calcular
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 3: MIGRAÇÕES -->
+        <div class="card card-custom mb-4">
+            <div class="card-header-custom">
+                <i class="bi bi-arrow-left-right me-2"></i>
+                <span>Migrações Calculadas</span>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="table-responsive tabela-container">
+                    <table class="table table-hover table-bordered align-middle mb-0" id="tabelaMigracoes">
+                        <thead>
+                            <tr>
+                                <th class="text-center">Sequencial</th>
+                                <th class="text-center">De (Natureza)</th>
+                                <th class="text-center">Para (Natureza)</th>
+                                <th class="text-center">Valor (R$)</th>
+                                <th class="text-center">Situação</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="corpoTabelaMigracoes">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">Nenhuma migração calculada.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- BOTÃO MIGRAR -->
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="button" id="btnExecutarMigracoes" class="btn btn-success" disabled>
+                        <i class="bi bi-play-circle me-2"></i>
+                        Executar Migrações
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% include 'sistema_de_financas/migrar_empenhos/_scripts.html' %}
+{% endblock %}

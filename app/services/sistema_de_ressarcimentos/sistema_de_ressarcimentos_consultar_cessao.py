@@ -30,13 +30,15 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import (Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,)
+from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,)
 
 
 # Imports de terceiros
 # import matplotlib.pyplot as plt
 import requests
 from flask import (Blueprint, current_app, flash, jsonify, make_response, redirect, render_template, request,session, url_for,)
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from playwright.sync_api import sync_playwright
 from webview import token
 
@@ -44,6 +46,7 @@ from webview import token
 # Imports locais
 from app.config.db import db
 from app.config.requests import requests_session
+from app.models.base.Ferias import Ferias
 from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
 from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
@@ -72,13 +75,13 @@ def buscar_filtros_cessoes_service():
 
     return data["data"]
 
-def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_page:int=10) -> dict:
-    
+def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_page:int=10, tipo_cessao: str=None, onus: str=None) -> dict:
+
     """
     Consulta cessões cadastradas na API do Sistema de Ressarcimentos.
 
     Realiza uma requisição HTTP para a API externa aplicando filtros
-    opcionais por ano, mês e texto pesquisado.
+    opcionais por ano, mês, tipo de cessão, ônus e texto pesquisado.
 
     Args:
         ano (str):
@@ -95,6 +98,12 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
 
         per_page (int, optional):
             Quantidade de itens por página.
+
+        tipo_cessao (str, optional):
+            "Saída" ou "Entrada". Vazio traz as duas.
+
+        onus (str, optional):
+            "RESSARCIMENTO" ou "REQUISITANTE". Vazio traz todos.
 
     Returns:
         dict:
@@ -118,6 +127,8 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
                                     params={
                                         "filtro_ano": ano,
                                         "filtro_mes": mes,
+                                        "filtro_tipo_cessao": tipo_cessao or None,
+                                        "filtro_onus": onus or None,
                                         "query": query,
                                         "page": page,
                                         "per_page": per_page
@@ -161,18 +172,15 @@ def consultar_cessao_ById_service(id_cessao: int) -> dict:
 # BUSCAR DADOS DO SERVIDOR
 # =================================================================================================================================================================
 
-# Situações do vínculo aceitas na cessão de Saída.
-SITUACOES_VINCULO_SAIDA = (
-    "CARGO EFETIVO",
-    "Efetivo / Empregado Público",
-    "Cedido para Órgão Externo",
+# Situações do vínculo que NÃO podem ser cedidas na Saída.
+SITUACOES_VINCULO_BLOQUEADAS = (
+    "Nomeado em Comissão sem Vínculo Efetivo",
+    "Contratado Temporário",
     "Cedido para Órgão do Sistema",
-    "Nomeado em Comissão com Vínculo Efetivo",
-    "Requisitado Estatutário de Órgão Externo",
 )
 
 MENSAGEM_NAO_EFETIVO = (
-    "O servidor pesquisado não é efetivo. Tente outro CPF."
+    "O servidor pesquisado não tem vínculo ativo que possa ser cedido. Tente outro CPF."
 )
 
 
@@ -188,18 +196,22 @@ def normalizar_situacao(situacao) -> str:
 def situacao_permitida_saida(situacao) -> bool:
     """Indica se a situação do vínculo permite cessão de Saída."""
 
-    return normalizar_situacao(situacao) in {
-        normalizar_situacao(permitida)
-        for permitida in SITUACOES_VINCULO_SAIDA
+    return normalizar_situacao(situacao) not in {
+        normalizar_situacao(bloqueada)
+        for bloqueada in SITUACOES_VINCULO_BLOQUEADAS
     }
 
 
-def buscar_situacoes_vinculos(cpf) -> dict:
+def buscar_vinculos_servidor(cpf) -> list:
     """
-    Busca a situação de cada vínculo do servidor (somente leitura).
+    Busca os vínculos do servidor na tabela Vinculo (somente leitura).
+
+    Parte do id da tabela Servidor e procura em Vinculo.servidor_id.
+    Quem mudou de situação tem mais de um vínculo: o ativo é o que
+    não tem data_fim ou tem data_fim maior que a data atual.
 
     Returns:
-        dict: id do vínculo -> situacao_vinculo.
+        list: linhas com id, situacao_vinculo e data_fim.
     """
 
     numeros = re.sub(r"\D", "", str(cpf or ""))
@@ -207,13 +219,36 @@ def buscar_situacoes_vinculos(cpf) -> dict:
         r"^(\d{3})(\d{3})(\d{3})(\d{2})$", r"\1.\2.\3-\4", numeros
     )
 
-    linhas = db.session.execute(
-        db.select(Vinculo.id, Vinculo.situacao_vinculo)
+    return db.session.execute(
+        db.select(Vinculo.id, Vinculo.situacao_vinculo, Vinculo.data_fim)
         .join(Servidor, Servidor.id == Vinculo.servidor_id)
         .where(Servidor.cpf.in_([numeros, formatado]))
-    )
+    ).all()
 
-    return {linha.id: linha.situacao_vinculo for linha in linhas}
+
+def buscar_ids_vinculos_saida(cpf) -> tuple:
+    """
+    Separa os vínculos do servidor que podem ir para a Saída:
+    ativos (sem data_fim ou com data_fim maior que a data atual)
+    e fora das situações bloqueadas.
+
+    Returns:
+        tuple:
+            tem_vinculo (bool): o servidor tem algum vínculo no banco.
+            ids_permitidos (set): ids (texto) dos vínculos permitidos.
+    """
+
+    hoje = datetime.now().date()
+    vinculos = buscar_vinculos_servidor(cpf)
+
+    ids_permitidos = {
+        str(vinculo.id)
+        for vinculo in vinculos
+        if (vinculo.data_fim is None or vinculo.data_fim > hoje)
+        and situacao_permitida_saida(vinculo.situacao_vinculo)
+    }
+
+    return bool(vinculos), ids_permitidos
 
 
 def buscar_dados_servidor_service(cpf, tipo_cessao):
@@ -241,15 +276,14 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
     }
 
     try:
-        # Saída: só servidor com vínculo em situação permitida.
+        # Saída: só servidor com vínculo ativo (sem data_fim ou com
+        # data_fim maior que a data atual) e em situação permitida.
         # CPF sem vínculo no banco segue para a API, que avisa
         # quando o servidor não foi encontrado.
         if tipo_cessao == "Saída":
-            situacoes = buscar_situacoes_vinculos(cpf)
+            tem_vinculo, ids_permitidos = buscar_ids_vinculos_saida(cpf)
 
-            if situacoes and not any(
-                situacao_permitida_saida(s) for s in situacoes.values()
-            ):
+            if tem_vinculo and not ids_permitidos:
                 return {
                     "sucesso": True,
                     "dados": {
@@ -278,11 +312,12 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
 
         dados = response.json()
 
-        # A API pode devolver vínculos em outras situações.
+        # Garante que só ficam os vínculos ativos e permitidos.
+        # Se sobrar mais de um, o usuário escolhe na tela.
         if tipo_cessao == "Saída" and dados.get("vinculos"):
             dados["vinculos"] = [
                 v for v in dados["vinculos"]
-                if situacao_permitida_saida(situacoes.get(v.get("id_vinculo")))
+                if str(v.get("id_vinculo")) in ids_permitidos
             ]
             dados["quantidade_vinculos"] = len(dados["vinculos"])
 
@@ -470,15 +505,12 @@ def cadastrar_cessao_service(data):
     }
 
     try:
-        # Saída: confere de novo a situação do vínculo escolhido.
+        # Saída: confere de novo se o vínculo escolhido está ativo
+        # e em situação permitida.
         if data.get("tipoCessao") == "Saída":
-            situacoes = buscar_situacoes_vinculos(data.get("cpf"))
-            situacao = {
-                str(id_vinculo): valor
-                for id_vinculo, valor in situacoes.items()
-            }.get(str(data.get("idVinculo")))
+            _, ids_permitidos = buscar_ids_vinculos_saida(data.get("cpf"))
 
-            if not situacao_permitida_saida(situacao):
+            if str(data.get("idVinculo")) not in ids_permitidos:
                 return {
                     "sucesso": False,
                     "codigo": "nao_efetivo",
@@ -1148,6 +1180,73 @@ def excluir_calculo_mes_service(id_ressarcimento, cpf, vinculo):
 # =================================================================================================================================================================
 
 
+def buscar_ferias_relatorio(vinculo_id, data_inicio, data_fim) -> list:
+    """
+    Busca as férias do vínculo para o relatório de cálculo (somente leitura).
+
+    Traz os gozos e as indenizações que caem no período da cessão.
+    Indenização não tem gozo, então vale o período aquisitivo.
+    A linha "inativo" da tabela de férias fica de fora.
+
+    Args:
+        vinculo_id (int): ID da tabela Vinculo. Vínculo externo não tem.
+        data_inicio (str): Início da cessão (AAAA-MM-DD).
+        data_fim (str): Fim da cessão (AAAA-MM-DD). Vazio = até hoje.
+
+    Returns:
+        list: dicts com aquisitivo, gozo, parcela, dias, tipo e processo.
+    """
+
+    if not vinculo_id:
+        return []
+
+    try:
+        inicio = datetime.strptime(str(data_inicio)[:10], "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        inicio = None
+
+    try:
+        fim = datetime.strptime(str(data_fim)[:10], "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        fim = datetime.now().date()
+
+    consulta = (
+        db.select(Ferias)
+        .where(Ferias.vinculo_id == vinculo_id)
+        .order_by(Ferias.inicio_aquisitivo, Ferias.parcela)
+    )
+
+    ferias = []
+
+    for linha in db.session.scalars(consulta):
+
+        if (linha.tipo or "").strip().lower() == "inativo":
+            continue
+
+        comeco = linha.inicio_gozo or linha.inicio_aquisitivo
+        termino = linha.fim_gozo or linha.fim_aquisitivo or comeco
+
+        if not comeco:
+            continue
+
+        # Fora do período da cessão
+        if (inicio and termino < inicio) or comeco > fim:
+            continue
+
+        ferias.append({
+            "inicio_aquisitivo": linha.inicio_aquisitivo,
+            "fim_aquisitivo": linha.fim_aquisitivo,
+            "inicio_gozo": linha.inicio_gozo,
+            "fim_gozo": linha.fim_gozo,
+            "parcela": linha.parcela,
+            "dias": linha.dias,
+            "tipo": linha.tipo,
+            "processo": linha.processo,
+        })
+
+    return ferias
+
+
 def gerar_pdf_service(data):
     """
     Gera PDF do relatório de cálculo de ressarcimento.
@@ -1190,6 +1289,13 @@ def gerar_pdf_service(data):
             "ferias": data.get("ferias"),
             "diario_oficial": data.get("diario_oficial"),
         }
+
+        # Férias do vínculo no período da cessão
+        ferias_periodo = buscar_ferias_relatorio(
+            data.get("vinculo_id"),
+            data.get("data_inicio"),
+            data.get("data_fim")
+        )
 
         tipo = data.get("tipo")
 
@@ -1986,7 +2092,124 @@ def gerar_pdf_service(data):
         elementos.append(total_geral_tabela)
 
         # ============================================================
-        # 13. GERA PDF
+        # 13. FÉRIAS NO PERÍODO DA CESSÃO
+        # Só vínculo interno: o externo não tem férias no banco.
+        # ============================================================
+
+        if data.get("vinculo_id"):
+
+            elementos.append(Spacer(1, 14))
+
+            titulo_ferias = Paragraph(
+                "FÉRIAS NO PERÍODO DA CESSÃO",
+                ParagraphStyle(
+                    "TituloFerias",
+                    parent=estilos["Normal"],
+                    fontName="Helvetica-Bold",
+                    fontSize=10,
+                    textColor=colors.HexColor("#1b4f72"),
+                    spaceAfter=4,
+                )
+            )
+
+            def periodo(inicio, fim):
+                if not inicio:
+                    return "-"
+
+                return f"{formatar_data(inicio)} a {formatar_data(fim)}"
+
+            dados_ferias = [
+                [
+                    Paragraph("Período Aquisitivo", estilo_cabecalho),
+                    Paragraph("Período de Gozo", estilo_cabecalho),
+                    Paragraph("Parcela", estilo_cabecalho),
+                    Paragraph("Dias", estilo_cabecalho),
+                    Paragraph("Tipo", estilo_cabecalho),
+                    Paragraph("Processo", estilo_cabecalho),
+                ]
+            ]
+
+            for item in ferias_periodo:
+
+                dados_ferias.append([
+                    Paragraph(periodo(item.get("inicio_aquisitivo"), item.get("fim_aquisitivo")), estilo_centralizado),
+                    Paragraph(periodo(item.get("inicio_gozo"), item.get("fim_gozo")), estilo_centralizado),
+                    Paragraph(str(item.get("parcela") or "-"), estilo_centralizado),
+                    Paragraph(str(item.get("dias") or "-"), estilo_centralizado),
+                    Paragraph(item.get("tipo") or "-", estilo_centralizado),
+                    Paragraph(item.get("processo") or "-", estilo_centralizado),
+                ])
+
+            if not ferias_periodo:
+                dados_ferias.append([
+                    Paragraph("Nenhuma férias registrada no período da cessão.", estilo_centralizado),
+                    "", "", "", "", "",
+                ])
+
+            tabela_ferias = Table(
+                dados_ferias,
+                colWidths=[
+                    62 * mm,
+                    62 * mm,
+                    22 * mm,
+                    22 * mm,
+                    40 * mm,
+                    59 * mm,
+                ],
+                repeatRows=1,
+            )
+
+            estilo_tabela_ferias = [
+                (
+                    "BACKGROUND",
+                    (0, 0),
+                    (-1, 0),
+                    colors.HexColor("#666666")
+                ),
+                (
+                    "GRID",
+                    (0, 0),
+                    (-1, -1),
+                    0.5,
+                    colors.HexColor("#cccccc")
+                ),
+                (
+                    "VALIGN",
+                    (0, 0),
+                    (-1, -1),
+                    "MIDDLE"
+                ),
+                (
+                    "BACKGROUND",
+                    (0, 1),
+                    (-1, -1),
+                    colors.white
+                ),
+                (
+                    "TOPPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    4
+                ),
+                (
+                    "BOTTOMPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    4
+                ),
+            ]
+
+            # Sem férias: a mensagem ocupa a linha inteira
+            if not ferias_periodo:
+                estilo_tabela_ferias.append(("SPAN", (0, 1), (-1, 1)))
+
+            tabela_ferias.setStyle(TableStyle(estilo_tabela_ferias))
+
+            # Título e tabela juntos: o título não fica sozinho no fim da página
+            elementos.append(KeepTogether([titulo_ferias, tabela_ferias]))
+
+        # ============================================================
+        # 14. GERA PDF
         # ============================================================
 
         doc.build(elementos)
@@ -4653,6 +4876,263 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
             "erro": str(e)
         }
         
+
+
+# =================================================================================================================================================================
+# PLANILHA ANUAL DE RESSARCIMENTOS
+# =================================================================================================================================================================
+
+def buscar_planilha_anual_service(ano, mes=None, tipo_cessao=None, servidores=None) -> dict:
+    """
+    Busca na API a Planilha Anual de Ressarcimentos: o valor TOTAL de
+    cada mês por servidor, agrupado por órgão e processo de
+    ressarcimento, com o total do servidor no ano, o total de cada
+    órgão e o total geral de cada mês.
+
+    Args:
+        ano (str): ano da referência.
+        mes (str): mês da referência (vazio = o ano todo).
+        tipo_cessao (str): Entrada ou Saída (vazio = as duas).
+        servidores (str): CPFs separados por vírgula (vazio = todos).
+
+    Returns:
+        dict: sucesso, meses, servidores (para a seleção), grupos,
+        totais e anos_disponiveis. Em erro, sucesso False e o erro.
+    """
+
+    try:
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/planilha_anual',
+            params={
+                "ano": ano,
+                "mes": mes,
+                "tipo_cessao": tipo_cessao,
+                "servidores": servidores
+            },
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+
+        # Filtro inválido volta 400, com a mensagem em "erro"
+        if response.status_code not in (200, 400):
+            return {
+                "sucesso": False,
+                "erro": f"Erro na API externa ({response.status_code})."
+            }
+
+        return response.json()
+
+    except Exception as e:
+        logging.exception("Erro ao buscar a planilha anual de ressarcimentos")
+
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+def exportar_planilha_anual_excel_service(ano, mes=None, tipo_cessao=None, servidores=None):
+    """
+    Gera o Excel da planilha anual com os MESMOS filtros da tela
+    (ano, mês, tipo de cessão e servidores escolhidos). Os valores
+    vêm da mesma rota da API usada pela tela.
+
+    Segue o formato da planilha que era feita à mão: cabeçalho com o
+    mês de ressarcimento e o mês de inclusão na folha, servidores
+    agrupados por órgão, total de cada órgão e, no final, o total
+    geral de cada mês.
+
+    Args:
+        ano (str): ano da referência.
+        mes (str): mês da referência (vazio = o ano todo).
+        tipo_cessao (str): Entrada ou Saída (vazio = as duas).
+        servidores (str): CPFs separados por vírgula (vazio = todos).
+    """
+
+    try:
+        planilha = buscar_planilha_anual_service(ano, mes, tipo_cessao, servidores)
+
+        if planilha.get("sucesso") is False:
+            return jsonify({
+                "sucesso": False,
+                "erro": planilha.get("erro") or "Não foi possível consultar a planilha."
+            }), 400
+
+        if not planilha.get("grupos"):
+            return jsonify({
+                "sucesso": False,
+                "erro": "Nenhum ressarcimento encontrado com os filtros informados."
+            }), 404
+
+        # Filtros já conferidos pela API
+        ano = planilha.get("ano")
+        mes = planilha.get("mes")
+        tipo_cessao = planilha.get("tipo_cessao")
+
+        meses = planilha["meses"]
+
+        # Servidor, CPF, um mês por coluna e o total
+        ultima_coluna = len(meses) + 3
+
+        # Mesmas cores da planilha antiga
+        fundo_cabecalho = PatternFill("solid", fgColor="E6A1DB")
+        fundo_grupo = PatternFill("solid", fgColor="D9EAD3")
+        fundo_valor = PatternFill("solid", fgColor="FFF2CC")
+
+        lado = Side(style="thin", color="000000")
+        borda = Border(left=lado, right=lado, top=lado, bottom=lado)
+
+        negrito = Font(bold=True)
+        centro = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        formato_moeda = '"R$" #,##0.00'
+
+        arquivo_excel = Workbook()
+        aba = arquivo_excel.active
+        # "Ressarcimentos Saída 2026", "Ressarcimentos Entrada 2026" ou "Ressarcimentos 2026"
+        aba.title = f"Ressarcimentos {tipo_cessao} {ano}" if tipo_cessao else f"Ressarcimentos {ano}"
+
+        def formatar_linha(numero_linha, fundo, deixar_negrito=False):
+            """Pinta a linha inteira, com borda e valores em reais."""
+
+            for coluna in range(1, ultima_coluna + 1):
+                celula = aba.cell(row=numero_linha, column=coluna)
+                celula.fill = fundo
+                celula.border = borda
+                celula.alignment = centro
+
+                if deixar_negrito:
+                    celula.font = negrito
+
+                if coluna > 2:
+                    celula.number_format = formato_moeda
+
+        # ------------------------------------------------------
+        # CABEÇALHO
+        # ------------------------------------------------------
+        aba.cell(row=1, column=1, value="MÊS DE RESSARCIMENTO")
+        aba.cell(row=2, column=1, value="MÊS DE INCLUSÃO NA FOLHA")
+        aba.cell(row=1, column=2, value="CPF")
+        aba.cell(row=1, column=ultima_coluna, value="TOTAL")
+
+        for coluna, mes_planilha in enumerate(meses, start=3):
+            aba.cell(row=1, column=coluna, value=mes_planilha["nome"])
+            aba.cell(row=2, column=coluna, value=mes_planilha["folha"])
+
+        formatar_linha(1, fundo_cabecalho, deixar_negrito=True)
+        formatar_linha(2, fundo_cabecalho, deixar_negrito=True)
+
+        aba.merge_cells(start_row=1, start_column=2, end_row=2, end_column=2)
+        aba.merge_cells(start_row=1, start_column=ultima_coluna, end_row=2, end_column=ultima_coluna)
+
+        # ------------------------------------------------------
+        # ÓRGÃOS E SERVIDORES
+        # ------------------------------------------------------
+        # Uma linha em branco depois do cabeçalho
+        numero_linha = 4
+
+        for grupo in planilha["grupos"]:
+
+            # Órgão - processo de ressarcimento
+            aba.cell(row=numero_linha, column=1, value=grupo["titulo"])
+            formatar_linha(numero_linha, fundo_grupo, deixar_negrito=True)
+            numero_linha += 1
+
+            for servidor in grupo["servidores"]:
+
+                aba.cell(row=numero_linha, column=1, value=servidor["nome"])
+                aba.cell(row=numero_linha, column=2, value=servidor["cpf_formatado"])
+                formatar_linha(numero_linha, fundo_grupo)
+
+                aba.cell(row=numero_linha, column=1).font = negrito
+                aba.cell(row=numero_linha, column=2).font = negrito
+
+                for coluna, mes_planilha in enumerate(meses, start=3):
+                    valor = servidor["meses"].get(str(mes_planilha["numero"]))
+
+                    # Só os meses com valor ficam amarelos
+                    if valor is not None:
+                        celula = aba.cell(row=numero_linha, column=coluna, value=valor)
+                        celula.fill = fundo_valor
+
+                aba.cell(row=numero_linha, column=ultima_coluna, value=servidor["total"])
+                numero_linha += 1
+
+            # Total do órgão
+            aba.cell(row=numero_linha, column=1, value="TOTAL")
+
+            # Mês sem nenhum valor fica em branco
+            for coluna, mes_planilha in enumerate(meses, start=3):
+                aba.cell(row=numero_linha, column=coluna, value=grupo["totais"].get(str(mes_planilha["numero"])))
+
+            aba.cell(row=numero_linha, column=ultima_coluna, value=grupo["total"])
+            formatar_linha(numero_linha, fundo_grupo, deixar_negrito=True)
+
+            # Uma linha em branco entre os órgãos
+            numero_linha += 2
+
+        # ------------------------------------------------------
+        # TOTAL GERAL DE CADA MÊS
+        # ------------------------------------------------------
+        aba.cell(row=numero_linha, column=1, value="TOTAL GERAL")
+
+        for coluna, mes_planilha in enumerate(meses, start=3):
+            aba.cell(row=numero_linha, column=coluna, value=planilha["totais_mes"].get(str(mes_planilha["numero"])))
+
+        aba.cell(row=numero_linha, column=ultima_coluna, value=planilha["total_geral"])
+        formatar_linha(numero_linha, fundo_cabecalho, deixar_negrito=True)
+
+        # ------------------------------------------------------
+        # LARGURA, CONGELAR CABEÇALHO E IMPRESSÃO
+        # ------------------------------------------------------
+        aba.column_dimensions["A"].width = 40
+        aba.column_dimensions["B"].width = 17
+
+        for coluna in range(3, ultima_coluna + 1):
+            aba.column_dimensions[aba.cell(row=1, column=coluna).column_letter].width = 17
+
+        aba.row_dimensions[1].height = 30
+        aba.row_dimensions[2].height = 30
+        aba.freeze_panes = "C3"
+
+        aba.page_setup.orientation = "landscape"
+        aba.page_setup.fitToWidth = 1
+        aba.page_setup.fitToHeight = 0
+        aba.sheet_properties.pageSetUpPr.fitToPage = True
+
+        arquivo = io.BytesIO()
+        arquivo_excel.save(arquivo)
+        arquivo.seek(0)
+
+        nome_arquivo = "planilha_ressarcimentos"
+
+        # Sem acento no nome do arquivo
+        if tipo_cessao == "Saída":
+            nome_arquivo += "_saida"
+        elif tipo_cessao == "Entrada":
+            nome_arquivo += "_entrada"
+
+        nome_arquivo += f"_{ano}"
+
+        if mes:
+            nome_arquivo += f"_{mes:02d}"
+
+        return send_file(
+            arquivo,
+            as_attachment=True,
+            download_name=f"{nome_arquivo}.xlsx",
+            mimetype=(
+                "application/vnd.openxmlformats-officedocument."
+                "spreadsheetml.sheet"
+            )
+        )
+
+    except Exception as e:
+        logging.exception("Erro ao exportar a planilha anual de ressarcimentos")
+
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
+        }), 500
 
 
 def salvar_vinculo_service(vinculos):

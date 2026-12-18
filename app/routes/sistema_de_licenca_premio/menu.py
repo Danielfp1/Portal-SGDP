@@ -1,6 +1,9 @@
+# Nome do sistema no banco: a sidebar acha este menu por ele, sem precisar da rota inicial "/"
+SISTEMA = "Sistema de Licença Prêmio"
+
 ICONE = "bi-gift"
 
-# Os cards da home deste sistema usam o id do nível de acesso e seguem as funções acesso_* de
+# As páginas deste sistema usam o id do nível de acesso, como as funções acesso_* de
 # app/services/sistema_de_licenca_premio/utils.py: 2 = Analista SUPLIC, 3 = Atribuidor SUPLIC, 5 = CORSET,
 # 6 = GEVAN, 7 = GEFOP, 8 = GEMOS, 9 = Analista Final, 10 = SGDP e 11 = Desenvolvedor
 MENU_PAGINAS = [

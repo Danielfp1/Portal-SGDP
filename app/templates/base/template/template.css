@@ -3,11 +3,14 @@
 :root {
     --custom-green-1: #3b9c20;
     --custom-green-grad: linear-gradient(180deg, #006b5c 0%, #a2c800 200%);
+    --custom-green-grad-2: linear-gradient(145deg, #006b5c 0%, #a2c800 200%);
+    --custom-green-grad-3: linear-gradient(0, #006b5c 0%, #a2c800 400%);
     --custom-green-2: #024b08;
     --custom-green-3: #0b7675;
     --custom-green-4: #0b4944;
-    --custom-green-6: #025f0a;
     --custom-green-5: #00897b;
+    --custom-green-6: #025f0a;
+    --custom-green-7: #006b5c;
     --custom-blue-1: #003366;
     --custom-blue-2: #155f9b;
 }
@@ -22,6 +25,14 @@
 
 .bg-custom-green-grad {
     background-image: var(--custom-green-grad) !important;
+}
+
+.bg-custom-green-grad-2 {
+    background-image: var(--custom-green-grad-2) !important;
+}
+
+.bg-custom-green-grad-3 {
+    background-image: var(--custom-green-grad-3) !important;
 }
 
 .bg-custom-green-2 {
@@ -50,4 +61,8 @@
 
 .bg-custom-blue-2 {
     background-color: var(--custom-blue-2) !important;
+}
+
+.bg-custom-green-7 {
+    background-color: var(--custom-green-7) !important;
 }

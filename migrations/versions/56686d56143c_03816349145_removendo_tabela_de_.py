@@ -143,10 +143,61 @@ def upgrade():
                 unique=False,
             )
 
+    if not inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC'):
+        op.create_table(
+            'SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('codigo_ies', sa.Integer(), nullable=False),
+            sa.Column('sigla', sa.String(length=60), nullable=True),
+            sa.Column('nome', sa.String(length=300), nullable=False),
+            sa.Column('uf', sa.String(length=10), nullable=True),
+            sa.Column('municipio', sa.String(length=150), nullable=True),
+            sa.Column('organizacao_academica', sa.String(length=120), nullable=True),
+            sa.Column('tipo_credenciamento', sa.String(length=150), nullable=True),
+            sa.Column('categoria', sa.String(length=80), nullable=True),
+            sa.Column('categoria_administrativa', sa.String(length=150), nullable=True),
+            sa.Column('situacao', sa.String(length=60), nullable=True),
+            sa.Column('data_ato_criacao', sa.Date(), nullable=True),
+            sa.Column('data_descredenciamento', sa.Date(), nullable=True),
+            sa.Column('url_emec', sa.String(length=300), nullable=True),
+            sa.Column('atualizado_em', sa.DateTime(), nullable=False),
+            sa.Column('criado_em', sa.DateTime(), nullable=False),
+            sa.PrimaryKeyConstraint('id'),
+        )
+        with op.batch_alter_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC', schema=None) as batch_op:
+            batch_op.create_index(
+                batch_op.f('ix_SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC_codigo_ies'),
+                ['codigo_ies'],
+                unique=True,
+            )
+            batch_op.create_index(
+                batch_op.f('ix_SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC_nome'),
+                ['nome'],
+                unique=False,
+            )
+            batch_op.create_index(
+                batch_op.f('ix_SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC_sigla'),
+                ['sigla'],
+                unique=False,
+            )
+            batch_op.create_index(
+                batch_op.f('ix_SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC_situacao'),
+                ['situacao'],
+                unique=False,
+            )
+            batch_op.create_index(
+                batch_op.f('ix_SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC_uf'),
+                ['uf'],
+                unique=False,
+            )
+
 
 def downgrade():
     bind = op.get_bind()
     inspector = sa.inspect(bind)
+
+    if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC'):
+        op.drop_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_IES_EMEC')
 
     if inspector.has_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PROMOCOES_VERTICAIS'):
         op.drop_table('SGDP_SISTEMA_PROGRESSAO_PROMOCAO_PROMOCOES_VERTICAIS')

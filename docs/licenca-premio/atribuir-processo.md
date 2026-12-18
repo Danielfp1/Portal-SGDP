@@ -31,7 +31,7 @@ A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`Pro
 
 O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado = false`, `max(id)` por número de processo) e `SGDP_SISTEMA_LP_PROCESSOS_STATUS`. Sem linha vigente, `status_id` e `status` ficam nulos; a coluna mostra **—**. O join não duplica a linha SEI.
 
-Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado = true`, **não entra** na lista. O select de status **não** oferece o id 0. O id 12 (Finalizado Indeferido) entra no select depois do seed `app/scripts/licença_premio/seed_status_nao_lp_e_finalizado_indeferido.sql`. Encaminhar indeferido continua gravando o status 11.
+Número com **qualquer** linha `status_id = 0` (Não é LP), mesmo `invalidado = true`, **não entra** na lista. O select de status **não** oferece o id 0 nem o 13 (Perda de objeto). Se a linha vigente (maior `id`, `invalidado` falso) está em 13, o número sai desta lista. O id 12 (Finalizado Indeferido) entra no select depois do seed `app/scripts/licença_premio/seed_status_nao_lp_e_finalizado_indeferido.sql`. Encaminhar indeferido continua gravando o status 11.
 
 ## Filtros (combinam entre si)
 
@@ -135,6 +135,10 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
 ```
 
 `status_opcoes` vem mesmo quando não há snapshot SEI (lista vazia).
+
+## Relatório depois do Atualizar do SEI
+
+O botão **Atualizar** ao lado só recarrega a página. **Atualizar do SEI** segue o sync. Número com linha status 0 sai antes do lote. No fim, se `reconciliacao` tiver `criados`, `reabrir` ou `fechar`, abre um modal. Os subtítulos são **Incluídos**, **Saiu da unidade** e **Reabrir o processo no sistema**. Embaixo deste último: "Estes processos continuam abertos no SEI." O número abre o SEI, no mesmo clique da tabela. Cada linha mostra o analista. Em Reabrir, o nome é o da linha atual, mesmo quando o select fica vazio, e o select escolhe quem recebe o ciclo novo. `criados` informa o nome, ou pendente sem analista no SGDP. `fechar` oferece Deferido, Indeferido e Manter. `reabrir` pede Retificação ou Prorrogação. O POST é `/sistema_de_licenca_premio/aplicar_reconciliacao`. Erro da linha fica no modal. Quando as perguntas pedidas terminam, ou ao fechar o modal, a listagem recarrega. Fechar sem responder, ou Manter, faz a mesma pergunta voltar no próximo sync.
 
 ## Relacionado
 

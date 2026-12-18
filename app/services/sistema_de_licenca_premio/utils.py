@@ -187,24 +187,6 @@ def acesso_analise_final_lp() -> bool:
     )
 
 
-def acesso_card_ocorrencia_gevan_lp() -> bool:
-    """Card Cadastrar Ocorrência GEVAN: 2, 3, 5, 6, 8, 9, 10 e Desenvolvedor (11)."""
-    return acesso_exclusivo_lp(
-        USUARIO_LP_ANALISTA_SUPLIC,
-        USUARIO_LP_ATRIBUIDOR_SUPLIC,
-        USUARIO_LP_CORSET,
-        USUARIO_LP_GEVAN,
-        USUARIO_LP_GEMOS,
-        USUARIO_LP_ANALISTA_FINAL,
-        USUARIO_LP_SGDP,
-    )
-
-
-def acesso_card_ocorrencia_gefop_lp() -> bool:
-    """Card Cadastrar Ocorrência GEFOP: GEFOP (7) e Desenvolvedor (11)."""
-    return acesso_exclusivo_lp(USUARIO_LP_GEFOP)
-
-
 def acesso_card_lancar_comunicar_lp() -> bool:
     """Card Lançar e Comunicar: GEFOP (7), SGDP (10) e Desenvolvedor (11)."""
     return acesso_exclusivo_lp(

@@ -750,6 +750,28 @@
         configurarVisualizador("btn-ver-atestado");
         configurarVisualizador("btn-ver-comprovante");
 
+        document.querySelectorAll(".btn-ver-arquivo-obsoleto").forEach(link => {
+            link.addEventListener("click", function (e) {
+                e.preventDefault();
+
+                const url = this.href;
+                const titulo = this.dataset.title || "Documento Obsoleto";
+
+                if (dispositivoMovel()) {
+                    const novaAba = window.open(url, "_blank");
+                    if (!novaAba) window.location.href = url;
+                    return;
+                }
+
+                if (!modalPdf) return;
+
+                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
+                if (iframe) iframe.src = url;
+
+                modalPdf.show();
+            });
+        });
+
         if (modalPdfElement) {
             modalPdfElement.addEventListener("hidden.bs.modal", () => {
                 if (iframe) iframe.src = "";

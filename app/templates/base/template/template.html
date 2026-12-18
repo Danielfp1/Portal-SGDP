@@ -44,6 +44,12 @@
         
 
     <main class="container-fluid p-0 d-flex flex-column flex-grow-1">
+        {% if page_title %}
+            <div class="mb-3 p-3 bg-custom-green-grad-2 justify-content-start d-flex align-items-center rounded-end-pill" style="height: 80px; width: fit-content;">
+                <h3 class="text-white fw-bold pe-3">{{ page_title }}</h3>
+            </div>
+            <title>{{ page_title }}</title>
+        {% endif %}
         <div class="container p-0 d-flex flex-column flex-grow-1">
             {# Âncoras do início e do fim do conteúdo (usadas pelos botões de rolagem das páginas) #}
             <span id="ancora-inicio"></span>

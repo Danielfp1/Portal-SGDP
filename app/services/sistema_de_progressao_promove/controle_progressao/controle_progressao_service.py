@@ -6,6 +6,7 @@ import base64
 import logging
 import datetime
 import traceback
+import holidays
 
 from pathlib import Path
 from flask import session, render_template
@@ -1629,6 +1630,9 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
             raise
         return response
 
+def limpar_cpf(cpf: str):
+    apenas_numeros = "".join(filter(str.isdigit, str(cpf))).zfill(11)
+    return f"{apenas_numeros[:3]}.{apenas_numeros[3:6]}.{apenas_numeros[6:9]}-{apenas_numeros[-2:]}"
 
 def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero_portaria: int, dt_implementacao: str = None):
     try:
@@ -1669,15 +1673,17 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                     "id_solicitacao": solicitacao.get("id_solicitacao"),
                     "nro_processo": solicitacao.get("processo"),
                     "nome_servidor": solicitacao.get("dados_pessoais").get("servidor").get("nome_servidor").upper(),
-                    "cpf_servidor": solicitacao.get("dados_pessoais").get("servidor").get("cpf_servidor"),
+                    "cpf_servidor": limpar_cpf(solicitacao.get("dados_pessoais").get("servidor").get("cpf_servidor")),
                     "vinculo_servidor": solicitacao.get("dados_pessoais").get("servidor").get("vinculo_efetivo"),
                     "nivel_atual": solicitacao.get("nivel_atual"),
                     "nivel_previsto": solicitacao.get("proximo_nivel"),
-                    "dt_pontuacao": solicitacao.get("dt_pontuacao_atingida")
+                    "dt_pontuacao": solicitacao.get("dt_pontuacao_atingida"),
+                    "pontos": solicitacao.get("pontos"),
+                    "pontos_excedentes": solicitacao.get("pontos_excedentes")
                 })
         solicitacoes = sorted(solicitacoes, key=lambda x: (x['nivel_atual'], x['nome_servidor']))
 
-        html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
+        html = documento_portaria_html(solicitacoes=solicitacoes, periodo_implementacao=periodo_implementacao)
 
         response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/create_portaria_progressoes_promove",
                                         json={
@@ -1726,21 +1732,47 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
     else:
         return {"status": "success", "message": "Portaria gerada com sucesso no processo requisitado!", "data": data}
 
+def obter_decimo_quinto_dia_util(ano: int, mes: int, feriados: set[datetime.date] = None) -> datetime.date:
+    """
+    Retorna a data correspondente ao 15º dia útil (segunda a sexta, excluindo feriados) do mês/ano informados.
+    """
+    feriados = feriados or set()
+    dia_atual = datetime.date(ano, mes, 1)
+    dias_uteis = 0
 
-def documento_portaria_html(solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
-    html = PORTARIA_INICIO
+    while True:
+        # weekday() < 5 corresponde a segunda (0) até sexta-feira (4)
+        if dia_atual.weekday() < 5 and dia_atual not in feriados:
+            dias_uteis += 1
+            if dias_uteis == 15:
+                return dia_atual
+        dia_atual += datetime.timedelta(days=1)
+
+def documento_portaria_html(solicitacoes: list[dict], periodo_implementacao: str):
+    hoje = datetime.date.today()
+    mes_ano_consolidacao = hoje.strftime("%m/%Y")
+    dt_consolidacao = obter_decimo_quinto_dia_util(hoje.year, hoje.month, feriados = holidays.Brazil(years=hoje.year, subdiv="GO")).strftime("%d/%m/%Y")
+    
+    html = (
+        PORTARIA_INICIO
+        .replace("@mes_ano_consolidacao@", mes_ano_consolidacao)
+        .replace("@dt_consolidacao@", dt_consolidacao)
+    )
 
     for ui, solicitacao in enumerate(solicitacoes):
+        pontos = f"{float(solicitacao.get('pontos')):.2f}" if solicitacao.get("pontos") is not None else "0.00"
+        pontos_excedentes = f"{float(solicitacao.get('pontos_excedentes')):.2f}" if solicitacao.get("pontos_excedentes") is not None else "0.00"
+
         dados_solicitacao = PORTARIA_LINHA_TABELA\
             .replace("@nro_ordem@", str(ui + 1))\
-            .replace("@nro_processo@", str(solicitacao.get("nro_processo")))\
             .replace("@nome_servidor@", solicitacao.get("nome_servidor"))\
             .replace("@cpf_servidor@", f"***{solicitacao.get("cpf_servidor")[3:12]}**")\
             .replace("@vinculo_servidor@", str(solicitacao.get("vinculo_servidor")))\
+            .replace("@nro_processo@", str(solicitacao.get("nro_processo")))\
             .replace("@nivel_atual@", solicitacao.get("nivel_atual"))\
             .replace("@nivel_previsto@", solicitacao.get("nivel_previsto"))\
-            .replace("@dt_obtencao@", solicitacao.get("dt_pontuacao"))\
-            .replace("@dt_implementacao@", dt_implementacao)
+            .replace("@pontuacao_total@", pontos)\
+            .replace("@pontuacao_excedente@", pontos_excedentes)
         html = html + dados_solicitacao
     html = html + PORTARIA_FIM.replace("@mes_implementacao@", periodo_implementacao)
 
@@ -1904,6 +1936,8 @@ def concluir_progressoes_solicitadas_service(id_unidade: int, portaria: int, nro
                         time.sleep(1)
                     else:
                         tentativa = 5
+            else:
+                page = page + 1
 
     except Exception as e:
         logging.error("Service error: concluir_progressoes_solicitadas-02. Error: %s", e)
@@ -1956,7 +1990,6 @@ def detalhar_solicitacoes_service(portaria: int, page: int):
         raise
     else:
         return solicitacoes, total_solicitacoes
-
 
 def update_portaria_progressao_service(id_solicitacao: int, nro_portaria: int = "", doc_formatado_portaria: int = "", dt_portaria: datetime.datetime | str = ""):
     try:

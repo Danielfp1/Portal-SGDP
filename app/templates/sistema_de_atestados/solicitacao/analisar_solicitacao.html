@@ -363,6 +363,32 @@
                 {% endif %}
             </div>
 
+            <div class="mt-3">
+                <span class="d-block fw-bold text-secondary small text-uppercase mb-2">
+                    <i class="bi bi-archive me-1"></i> Histórico de Documentos Anexados Anteriormente (Obsoletos)
+                </span>
+                <div class="row g-3">
+                    {% for arq in arquivos_obsoletos %}
+                    <div class="col-12 col-md-6">
+                        <div class="d-flex align-items-center p-3 border rounded bg-light shadow-sm">
+                            <i class="bi bi-file-earmark-pdf text-secondary fs-2 me-3"></i>
+                            <div class="overflow-hidden me-2">
+                                <span class="d-block text-truncate fw-semibold small text-dark" title="{{ arq.nome }}">{{ arq.nome }}</span>
+                                <small class="text-muted d-block">{{ arq.tipo }}</small>
+                                <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                    <i class="bi bi-clock-history"></i> Substituído em {{ arq.data_modificacao }}
+                                </small>
+                            </div>
+                            <a href="{{ arq.url }}" data-title="{{ arq.nome }}"
+                                class="btn btn-sm btn-outline-secondary ms-auto flex-shrink-0 btn-ver-arquivo-obsoleto">
+                                <i class="bi bi-eye"></i> Visualizar
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
             <hr class="my-4 text-muted">
 
             <div class="mb-4">
@@ -381,7 +407,7 @@
 
                 <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações da Análise</label>
                 <div id="div_justificativa"></div>
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações detalhadas sobre a aceitação ou recusa da solicitação..."></textarea>
+                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" maxlength="450" placeholder="Digite aqui informações detalhadas sobre a aceitação ou recusa da solicitação..."></textarea>
             </div>
 
             <div class="row">

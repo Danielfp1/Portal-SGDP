@@ -1,0 +1,111 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    <div class="w-100 justify-content-center position-relative flex-grow-1">
+        <div class="d-flex w-100 justify-content-between align-middle align-items-center">
+            <div class="mb-3">
+                <p class="small m-0"><a href="https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/81526/pdf" target="_blank" rel="noopener noreferrer">Lei No. 13.909, de 25 de setembro de 2001</a></p>
+            </div>
+            <form id="form-query-aprimoramentos" method="GET" action="{{ url_for('sistema_de_licencas_aprimoramento.monitoramento_licencas') }}"></form>
+            <div class="d-flex flex-rows mb-3 w-25">
+                <input form="form-query-aprimoramentos" name="filtro_query" class="form-control" placeholder="Buscar por CPF, Vínculo ou Servidor">
+                <button form="form-query-aprimoramentos" type="submit" class="ms-2 btn btn-outline-success lp-btn-busca-processo rounded-circle" title="Buscar" ><i class="bi bi-search" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <div class="rounded-5 overflow-hidden" style="box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.4);">
+            <div class="h-100 overflow-y-auto" style="max-height: 73vh;">
+                <table class="table table-borderless mb-0">
+                    <colgroup>
+                        <col style="width: 37%;">
+                        <col style="width: 13%;">
+                        <col style="width: 11%;">
+                        <col style="width: 13%;">
+                        <col style="width: 13%;">
+                        <col style="width: 10%;">
+                    </colgroup>
+                    <thead class="align-middle">
+                        <th class="bg-custom-green-grad-3 text-white text-center">Servidor</th>
+                        <th class="bg-custom-green-grad-3 text-white text-center">CPF</th>
+                        <th class="bg-custom-green-grad-3 text-white text-center">Vínculo</th>
+                        <th class="bg-custom-green-grad-3 text-white text-center">Meses usufruídos<br/>(total)</th>
+                        <th class="bg-custom-green-grad-3 text-white text-center">Meses restantes<br/>(total)</th>
+                        <th class="bg-custom-green-grad-3 text-white text-center">Qtd. Ocorrências</th>
+                    </thead>
+                    <tbody class="align-middle">
+                        {% if lista_servidores_aprimoramento %}
+                            {% for item in lista_servidores_aprimoramento["data"] %}
+                                {% set loop_index_counter = loop.index %}
+                                <tr>
+                                    <td {% if loop_index_counter % 2 == 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: gainsboro;"{% endif %} class="text-start ps-3">{{ item["nome_servidor"] }}</td>
+                                    <td {% if loop_index_counter % 2 == 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: gainsboro;"{% endif %} class="text-center">{{ item["cpf_servidor"] }}</td>
+                                    <td {% if loop_index_counter % 2 == 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: gainsboro;"{% endif %} class="text-center">{{ item["vinculo_servidor"] }}</td>
+                                    <td {% if loop_index_counter % 2 == 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: gainsboro;"{% endif %} class="text-center">x</td>
+                                    <td {% if loop_index_counter % 2 == 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: gainsboro;"{% endif %} class="text-center">x</td>
+                                    <td {% if loop_index_counter % 2 == 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: gainsboro;"{% endif %} class="text-center">{{ item["ocorrencias"]|length }}<button class="ms-3 btn btn-outline-success btn-expandir-detalhes"><i class="bi bi-caret-down-fill"></i></button><button class="ms-3 btn btn-outline-success btn-retrair-detalhes" hidden><i class="bi bi-caret-up-fill"></i></button></td>
+                                </tr>
+                                <tr {% if loop_index_counter % 2 == 0 %}style="border: solid 2px antiquewhite;"{% else %}style="border: solid 2px gainsboro;"{% endif %} hidden>
+                                    <td colspan="6">
+                                        <div>
+                                            <table>
+                                                <colgroup>
+                                                    <col style="width: 11%;">
+                                                    <col style="width: 31%;">
+                                                    <col style="width: 12%;">
+                                                    <col style="width: 12%;">
+                                                    <col style="width: 13%;">
+                                                    <col style="width: 11%;">
+                                                    <col style="width: 11%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <th class="text-center"><p class="small m-0">Identificador</p></th>
+                                                    <th class="text-center"><p class="small m-0">Tipo</p></th>
+                                                    <th class="text-center"><p class="small m-0">Dt. Ínicio</p></th>
+                                                    <th class="text-center"><p class="small m-0">Dt. Término</p></th>
+                                                    <th class="text-center"><p class="small m-0">Dt. Transação</p></th>
+                                                    <th class="text-center"><p class="small m-0">Meses Usufruídos</p></th>
+                                                    <th class="text-center"><p class="small m-0">Meses restantes</p></th>
+                                                </thead>
+                                                <tbody>
+                                                    {% for ocorrencia in item["ocorrencias"] %}
+                                                        <tr>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %} class="text-center"><p class="small m-0">{{ ocorrencia["identificador"] }}</p></td>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %}><p class="small m-0">{{ ocorrencia["tipo_de_ocorrencia"] }}</p></td>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %} class="text-center"><p class="small m-0">{{ ocorrencia["data_de_inicio"] }}</p></td>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %} class="text-center"><p class="small m-0">{{ ocorrencia["data_de_termino"] }}</p></td>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %} class="text-center"><p class="small m-0">{{ ocorrencia["data_da_transacao"] }}</p></td>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %} class="text-center"><p class="small m-0">x</p></td>
+                                                            <td {% if loop_index_counter % 2 == 0 %}style="border-top: solid 2px antiquewhite;"{% else %}style="border-top: solid 2px gainsboro;"{% endif %} class="text-center"><p class="small m-0">x</p></td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center">Nenhuma licença encontrada</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>   
+        <form id="form-paginacao-aprimoramento" method="get" action="{{ url_for('sistema_de_licencas_aprimoramento.monitoramento_licencas') }}"></form>
+        <div class="position-absolute bottom-0 d-flex justify-content-center w-100 align-items-center" style="margin-bottom: 3rem;">
+            <button id="btn-anterior-pagina" form="form-paginacao-aprimoramento" type="submit" class="me-3 btn btn-outline-secondary" {% if lista_servidores_aprimoramento["pagina_anterior"] == 1 %}disabled{% endif %}>Anterior</button>
+            <div class="d-flex flex-rows p-0 m-0 ms-2 me-2">
+                <span class="d-flex flex-rows align-items-center">
+                    <p class="small text-muted p-0 m-0 me-2" style="width: fit-content;">Página&nbsp;</p>
+                    <input name="page" id="paginacao-atual-aprimoramento" form="form-paginacao-aprimoramento" class="small text-muted form-control text-center" style="width: 3rem;" value='{{ lista_servidores_aprimoramento["pagina"] or 1 }}'>
+                </span>
+            </div>
+            <p hidden><span id="paginacao-total-aprimoramento">{{ lista_servidores_aprimoramento["total_paginas"] or 1 }}</span></p>
+            <button id="btn-proxima-pagina" form="form-paginacao-aprimoramento" type="submit" class="ms-3 btn btn-outline-secondary" {% if lista_servidores_aprimoramento["pagina_proxima"] == 1 %}disabled{% endif %}>Próxima</button>
+        </div>
+    </div>
+
+    {# Scripts #}
+    {% include 'sistema_de_licencas_aprimoramento/monitoramento_licencas/_scripts.html' %}
+{% endblock %}

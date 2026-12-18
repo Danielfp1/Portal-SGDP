@@ -25,49 +25,6 @@ logger = logging.getLogger(__name__)
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
-@sistema_de_documentos_sei_blueprint.route("/", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
-def menu():
-    """
-    Menu Principal: Consulta API para saber quais cards mostrar.
-    """
-    try:
-
-        api_base_url = os.getenv('API_BASE_URL')
-        # 1. Chama a API para pegar os cartoes permitidos
-        servidor_id = session["servidor"]["id"]
-
-        response = requests_session.post(
-            f"{api_base_url}/api/sistema_de_documentos_sei/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
-        )
-        
-        cartoes_permitidos = []
-        
-        if response.ok:
-            data = response.json()
-            if data.get("status") == "success":
-                cartoes_permitidos = data.get("cartoes", [])
-            else:
-                flash(f"Erro de permissão: {data.get('message')}", "error")
-        else:
-            flash(f"Erro ao consultar API de acessos: {response.status_code}", "error")
-
-        # Guarda os cartões na sessão para a sidebar mostrar as mesmas páginas dos cards
-        session.setdefault("cartoes_permitidos", {})["Sistema de Documentos SEI"] = cartoes_permitidos
-        session.modified = True
-
-        # 2. Renderiza o menu
-        # Passa a lista para o template decidir quais cards mostrar
-        return render_template(
-            "sistema_de_documentos_sei/menu/menu.html",
-            cartoes_permitidos=cartoes_permitidos
-        )
-
-    except Exception as e:
-        flash(f"Erro interno ao carregar menu: {str(e)}", "error")
-        return render_template("sistema_de_documentos_sei/menu/menu.html", dashboards_permitidos=[])
-
 # ==============================================================================
 # Página SGDP
 # ==============================================================================

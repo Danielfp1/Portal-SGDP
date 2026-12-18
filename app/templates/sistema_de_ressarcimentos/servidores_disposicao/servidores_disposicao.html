@@ -344,6 +344,36 @@ body.dark-mode .theme-toggle { background: #1f372f; color: #fff; }
 
 .kpi-icon i { font-size: 22px; }
 
+/* Divisão de cada card: Ressarcimento e Requisitante, em entrada e saída */
+.pe-kpi-divisao {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    column-gap: 14px;
+    row-gap: 4px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 12.5px;
+    color: var(--text-light);
+}
+
+/* API ainda sem a divisão: o card fica só com o número */
+.pe-kpi-divisao:empty { display: none; }
+
+.pe-kpi-divisao-onus {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.pe-kpi-divisao b {
+    display: inline-block;
+    min-width: 2ch;
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
 .kpi-card:hover .kpi-icon { transform: translateY(-3px) scale(1.06); }
 
 .bg-soft-success { background: linear-gradient(135deg, #0d9b09, #34b314); box-shadow: 0 8px 20px rgba(20,179,28,.30); color: #fff; }
@@ -1093,6 +1123,7 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                         <ul>
                             <li>Conta <b>cessões (processos)</b>: um servidor com duas cessões aparece duas vezes.</li>
                             <li>Inclui <b>todas as cessões</b>: entrada e saída, ressarcimento e requisitante, vínculos internos e externos.</li>
+                            <li>Embaixo de cada card aparece quantas são de <b>Ressarcimento</b> e de <b>Requisitante</b>, separadas em <b>entrada</b> (servidores de outros órgãos na SEDUC) e <b>saída</b> (servidores da SEDUC cedidos). Cessões com ônus SEDUC contam no número do card, mas não entram nessa divisão.</li>
                             <li>Considera o <b>ano atual</b>, com as cessões iniciadas em anos anteriores que continuam em vigor.</li>
                             <li><b>Cessões Ativas</b> = já começaram e ainda não terminaram. O fim considerado é a data de retorno; sem retorno, a data fim.</li>
                             <li>Não mostra pagamentos.</li>
@@ -1141,6 +1172,9 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                                     <div id="kpiNoPrazo" class="kpi-number text-success">0</div>
                                 </div>
                             </div>
+
+                            <!-- Ressarcimento e Requisitante, em entrada e saída (vem da API) -->
+                            <div id="divisaoNoPrazo" class="pe-kpi-divisao"></div>
                         </div>
                     </div>
                 </div>
@@ -1154,6 +1188,9 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                                     <div id="kpiVencendo" class="kpi-number text-warning">0</div>
                                 </div>
                             </div>
+
+                            <!-- Ressarcimento e Requisitante, em entrada e saída (vem da API) -->
+                            <div id="divisaoVencendo" class="pe-kpi-divisao"></div>
                         </div>
                     </div>
                 </div>
@@ -1167,6 +1204,9 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                                     <div id="kpiVencidos" class="kpi-number text-danger">0</div>
                                 </div>
                             </div>
+
+                            <!-- Ressarcimento e Requisitante, em entrada e saída (vem da API) -->
+                            <div id="divisaoVencidos" class="pe-kpi-divisao"></div>
                         </div>
                     </div>
                 </div>
@@ -1180,6 +1220,9 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                                     <div id="kpiTotal" class="kpi-number text-primary">0</div>
                                 </div>
                             </div>
+
+                            <!-- Ressarcimento e Requisitante, em entrada e saída (vem da API) -->
+                            <div id="divisaoTotal" class="pe-kpi-divisao"></div>
                         </div>
                     </div>
                 </div>
@@ -1358,7 +1401,6 @@ body.dark-mode .pe-status-info { --pe-cor: #60a5fa; }
                             <option value="">Todos os ônus</option>
                             <option value="RESSARCIMENTO">Ressarcimento</option>
                             <option value="REQUISITANTE">Requisitante</option>
-                            <option value="COM ÔNUS SEDUC">Com ônus SEDUC</option>
                         </select>
                     </div>
 

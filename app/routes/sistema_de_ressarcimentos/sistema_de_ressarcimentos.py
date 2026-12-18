@@ -71,7 +71,9 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     autocomplete_service,
     sugestoes_cargo_lotacao_service,
     exportar_servidores_excel_service,
-    exportar_servidores_ressarcidos_excel_service
+    exportar_servidores_ressarcidos_excel_service,
+    buscar_planilha_anual_service,
+    exportar_planilha_anual_excel_service
 )
 
 # ==================================================================================================
@@ -83,7 +85,7 @@ sistema_de_ressarcimentos_blueprint = Blueprint('sistema_de_ressarcimentos', __n
 def nivel_acesso_requerido(niveis_permitidos):
     """
     Restringe o acesso às rotas conforme o nível do usuário.
-    Sem o nível, avisa pelo modal de mensagens e volta para a página inicial do sistema.
+    Sem o nível, avisa pelo modal de mensagens e volta para a home do Portal.
     """
 
     def decorator(funcao):
@@ -96,7 +98,7 @@ def nivel_acesso_requerido(niveis_permitidos):
             if nivel_acesso not in niveis_permitidos:
 
                 flash("Você não tem permissão para acessar esta parte do Sistema de Ressarcimentos.", "error")
-                return redirect(url_for("sistema_de_ressarcimentos.menu"))
+                return redirect(url_for("home_page.home"))
 
             return funcao(*args, **kwargs)
 
@@ -108,42 +110,6 @@ def nivel_acesso_requerido(niveis_permitidos):
 # ==================================================================================================
 # Rotas
 # ==================================================================================================
-
-
-@sistema_de_ressarcimentos_blueprint.route("/")
-@login_requerido()
-@acesso_requerido(
-    sistema="Sistema de Ressarcimentos",
-    descricao_nivel_minimo="Usuário"
-)
-def menu():
-    """
-    Exibe o dashboard inicial do sistema.
-    """
-
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
-
-    return render_template("sistema_de_ressarcimentos/servidores_disposicao/servidores_disposicao.html", nivel_acesso=nivel_acesso)
-    
-# @sistema_de_ressarcimentos_blueprint.route("/")
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def menu():
-    
-#     """
-#     Exibe a página inicial do Sistema de Ressarcimentos.
-
-#     Busca o nível de acesso do usuário autenticado no sistema
-#     e renderiza a tela principal do módulo.
-
-#     Returns:
-#         HTML: Template do menu principal.
-#     """
-
-#     # Busca o nivel de acesso do usuário
-#     nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
-
-#     return render_template("sistema_de_ressarcimentos/menu/menu.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao",methods=["GET"])
@@ -570,6 +536,8 @@ def consultar_cessoes_page():
     Permite filtragem por:
         - ano
         - mês
+        - tipo de cessão (Saída ou Entrada)
+        - ônus (Ressarcimento ou Requisitante)
         - texto livre
 
     Também realiza paginação dos resultados.
@@ -585,6 +553,8 @@ def consultar_cessoes_page():
     page = request.args.get("page", 1,type=int)
     filtro_ano = request.args.get("opcao_anos", "0")
     filtro_mes = request.args.get("opcao_meses", "0")
+    filtro_tipo_cessao = request.args.get("opcao_tipo_cessao", "").strip()
+    filtro_onus = request.args.get("opcao_onus", "").strip()
     query = request.args.get("query","").strip()
 
     # ==========================================
@@ -602,7 +572,9 @@ def consultar_cessoes_page():
         ano=filtro_ano,
         mes=filtro_mes,
         query=query,
-        page=page
+        page=page,
+        tipo_cessao=filtro_tipo_cessao,
+        onus=filtro_onus
     )
 
     cessoes = resultado["items"]
@@ -1286,6 +1258,68 @@ def exportar_servidores_ressarcidos_route():
         situacao=situacao,
         pesquisa=pesquisa,
         tipo_cessao=tipo_cessao
+    )
+
+
+@sistema_de_ressarcimentos_blueprint.route("/planilha_anual", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def planilha_anual_page():
+    """
+    Exibe a Planilha Anual de Ressarcimentos.
+
+    A tela abre vazia: os valores são buscados pelo JavaScript.
+    """
+
+    return render_template("sistema_de_ressarcimentos/relatorios/planilha_anual/planilha_anual.html")
+
+
+@sistema_de_ressarcimentos_blueprint.route("/buscar_planilha_anual", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def buscar_planilha_anual_route():
+    """
+    Valor mensal de cada servidor com ressarcimento no ano (ou no mês)
+    escolhido, com os totais.
+    """
+    try:
+        ano = request.args.get("ano", "").strip()
+        mes = request.args.get("mes", "").strip()
+        tipo_cessao = request.args.get("tipo_cessao", "").strip()
+
+        resultado = buscar_planilha_anual_service(
+            ano=ano,
+            mes=mes,
+            tipo_cessao=tipo_cessao
+        )
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
+        }), 500
+
+
+@sistema_de_ressarcimentos_blueprint.route("/exportar_planilha_anual", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def exportar_planilha_anual_route():
+    """
+    Botão "Exportar Excel" da Planilha Anual: baixa o Excel com o ano,
+    o mês, o tipo de cessão e os servidores escolhidos na tela.
+    """
+    ano = request.args.get("ano", "").strip()
+    mes = request.args.get("mes", "").strip()
+    tipo_cessao = request.args.get("tipo_cessao", "").strip()
+    servidores = request.args.get("servidores", "").strip()
+
+    return exportar_planilha_anual_excel_service(
+        ano=ano,
+        mes=mes,
+        tipo_cessao=tipo_cessao,
+        servidores=servidores
     )
 
 

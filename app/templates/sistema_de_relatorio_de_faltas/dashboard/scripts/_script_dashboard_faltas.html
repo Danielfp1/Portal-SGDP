@@ -306,6 +306,65 @@ document.addEventListener("DOMContentLoaded", function () {
     // GRÁFICOS BI (CHART.JS)
     // =========================================================================
 
+    // Plugin unificado para ativar o tooltip e o destaque da barra ao passar o mouse sobre os nomes do eixo X
+    const hoverEixoXPlugin = {
+        id: "hoverEixoX",
+        afterEvent(chart, args) {
+            if (!chart.config.options._habilitarHoverEixoX) return;
+
+            const event = args.event;
+            const xScale = chart.scales.x;
+            const chartArea = chart.chartArea;
+            if (!xScale || !chartArea) return;
+
+            if (event.type === "mouseout") {
+                chart._indiceHoverEixoX = null;
+                return;
+            }
+
+            if (event.type !== "mousemove") return;
+
+            const estaNosRotulosX =
+                event.y >= chartArea.bottom &&
+                event.y <= chart.height &&
+                event.x >= chartArea.left &&
+                event.x <= chartArea.right;
+
+            if (estaNosRotulosX) {
+                const idx = xScale.getValueForPixel(event.x);
+                const totalItens = chart.data.labels.length;
+
+                if (idx >= 0 && idx < totalItens) {
+                    chart._indiceHoverEixoX = idx;
+                    const active = [{ datasetIndex: 0, index: idx }];
+                    chart.setActiveElements(active);
+                    chart.tooltip.setActiveElements(active, {
+                        x: xScale.getPixelForValue(idx),
+                        y: chartArea.bottom - 10,
+                    });
+                    if (chart.config.options._clicavel) {
+                        chart.canvas.style.cursor = "pointer";
+                    }
+                    args.changed = true;
+                }
+            } else if (chart._indiceHoverEixoX !== null && chart._indiceHoverEixoX !== undefined) {
+                const sobreBarra = chart.getElementsAtEventForMode(
+                    event,
+                    "index",
+                    { intersect: false },
+                    false
+                );
+                if (sobreBarra.length === 0) {
+                    chart._indiceHoverEixoX = null;
+                    chart.setActiveElements([]);
+                    chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+                    chart.canvas.style.cursor = "default";
+                    args.changed = true;
+                }
+            }
+        }
+    };
+
     function atualizarSecaoGraficos(coordIdSelecionada = "", modo = "todos") {
         const cardHistoricoGeral = document.getElementById("card-chart-historico-geral");
 
@@ -321,14 +380,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // 1A. Superior Esquerdo (Sem filtro): Faltas por Coordenação Regional
+    // 1A. Gráfico 1 (Sem filtro): Faltas por Coordenação Regional
     function renderChartCoordenacoesGeral() {
         const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
         const titulo = document.getElementById("titulo-chart-coordenacoes");
         const subtitulo = document.getElementById("subtitulo-chart-coordenacoes");
 
         titulo.textContent = "Faltas por Coordenação Regional";
-        subtitulo.textContent = "Clique em uma barra para filtrar a coordenação";
+        subtitulo.textContent = "Passe o mouse sobre a barra ou nome para ver o total; clique para filtrar";
 
         const labels = payload.grafico_coordenacoes.map(c => c.nome);
         const valores = payload.grafico_coordenacoes.map(c => c.total_faltas);
@@ -339,21 +398,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
         chartCoordInstance = new Chart(ctx, {
             type: "bar",
+            plugins: [hoverEixoXPlugin],
             data: {
                 labels: labels,
                 datasets: [{
                     label: "Total de Faltas",
                     data: valores,
                     backgroundColor: "#198754",
-                    borderRadius: 5
+                    hoverBackgroundColor: "#146c43",
+                    borderRadius: 4
                 }]
             },
             options: {
+                _habilitarHoverEixoX: true,
+                _clicavel: true,
                 responsive: true,
                 maintainAspectRatio: false,
-                onClick: (event, elements) => {
+                interaction: {
+                    mode: "index",
+                    intersect: false,
+                },
+                onHover: (event, elements) => {
                     if (elements.length > 0) {
-                        const idx = elements[0].index;
+                        event.native.target.style.cursor = "pointer";
+                    }
+                },
+                onClick: (event, elements, chart) => {
+                    let idx = null;
+                    if (elements.length > 0) {
+                        idx = elements[0].index;
+                    } else if (chart._indiceHoverEixoX !== null && chart._indiceHoverEixoX !== undefined) {
+                        idx = chart._indiceHoverEixoX;
+                    }
+
+                    if (idx !== null && payload.grafico_coordenacoes[idx]) {
                         const coordClicada = payload.grafico_coordenacoes[idx];
                         definirCoordenacaoProgramaticamente(coordClicada.id, "todos");
                     }
@@ -362,11 +440,22 @@ document.addEventListener("DOMContentLoaded", function () {
                     legend: { display: false },
                     tooltip: {
                         callbacks: {
+                            title: (items) => items[0]?.label || "",
                             label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.y)}`
                         }
                     }
                 },
                 scales: {
+                    x: {
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 40,
+                            minRotation: 30,
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
                     y: {
                         beginAtZero: true,
                         ticks: {
@@ -379,7 +468,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 1B. Superior Esquerdo (Com coordenação selecionada): Início do Mês vs. Atual lado a lado
+    // 1B. Gráfico 1 (Com coordenação selecionada): Início do Mês vs. Atual lado a lado
     function renderChartHistoricoCoordenacaoUnica(coordIdSelecionada) {
         const ctx = document.getElementById("chartCoordenacoes").getContext("2d");
         const titulo = document.getElementById("titulo-chart-coordenacoes");
@@ -500,7 +589,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 2. Superior Direito: Faltas por Unidade
+    // 2. Gráfico 2: Unidades por Faltas (Vertical — Top 20)
     function renderChartUnidades(coordIdSelecionada = "", modo = "todos") {
         const ctx = document.getElementById("chartUnidades").getContext("2d");
         const titulo = document.getElementById("titulo-chart-unidades");
@@ -510,18 +599,18 @@ document.addEventListener("DOMContentLoaded", function () {
             listaUnidades = listaUnidades.filter(u => String(u.coordenacao_id) === String(coordIdSelecionada));
             if (modo === "escolas") {
                 listaUnidades = listaUnidades.filter(u => !u.eh_sede);
-                titulo.textContent = "Faltas por Escola (Coordenação Selecionada)";
+                titulo.textContent = "Top 20 Escolas por Faltas (Coordenação Selecionada)";
             } else if (modo === "sede") {
                 listaUnidades = listaUnidades.filter(u => u.eh_sede);
                 titulo.textContent = "Faltas na Sede (Coordenação Selecionada)";
             } else {
-                titulo.textContent = "Faltas por Unidade (Coordenação Selecionada)";
+                titulo.textContent = "Top 20 Unidades por Faltas (Coordenação Selecionada)";
             }
         } else {
-            titulo.textContent = "Top 15 Unidades por Faltas";
+            titulo.textContent = "Top 20 Unidades por Faltas";
         }
 
-        const topUnidades = listaUnidades.slice(0, 15);
+        const topUnidades = listaUnidades.slice(0, 20);
         const labels = topUnidades.map(u => u.nome);
         const valores = topUnidades.map(u => u.total_faltas);
 
@@ -531,29 +620,59 @@ document.addEventListener("DOMContentLoaded", function () {
 
         chartUnidInstance = new Chart(ctx, {
             type: "bar",
+            plugins: [hoverEixoXPlugin],
             data: {
                 labels: labels,
                 datasets: [{
                     label: "Total de Faltas",
                     data: valores,
                     backgroundColor: "#dc3545",
-                    borderRadius: 5
+                    hoverBackgroundColor: "#b02a37",
+                    borderRadius: 4
                 }]
             },
             options: {
-                indexAxis: "y",
+                _habilitarHoverEixoX: true,
+                _clicavel: false,
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false,
+                },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.x)}`
+                            title: (items) => items[0]?.label || "",
+                            afterTitle: (items) => {
+                                const idx = items[0]?.dataIndex;
+                                const unidadeObj = idx !== undefined ? topUnidades[idx] : null;
+                                return unidadeObj?.coordenacao_nome
+                                    ? `Coordenação: ${unidadeObj.coordenacao_nome}`
+                                    : "";
+                            },
+                            label: (context) => ` Total de Faltas: ${formatarMilhar(context.parsed.y)}`
                         }
                     }
                 },
                 scales: {
                     x: {
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 35,
+                            font: {
+                                size: 11
+                            },
+                            // Abrevia nomes muito longos apenas no eixo; o tooltip mantém o nome completo
+                            callback: function (value) {
+                                const label = this.getLabelForValue(value) || "";
+                                return label.length > 28 ? label.slice(0, 28) + "..." : label;
+                            }
+                        }
+                    },
+                    y: {
                         beginAtZero: true,
                         ticks: {
                             precision: 0,
@@ -565,7 +684,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 3. Inferior Largo (Sem filtro): Top 15 Coordenações com mais num_servidores no início do mês
+    // 3. Gráfico 3 (Sem filtro): Top 15 Coordenações com mais num_servidores no início do mês
     function renderChartHistoricoGeral() {
         const canvas = document.getElementById("chartHistoricoGeral");
         if (!canvas) return;
@@ -998,7 +1117,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         }
     }
-    
+
     // =========================================================================
     // EXPORTAÇÃO PARA EXCEL COM OS FILTROS ATIVOS
     // =========================================================================
@@ -1071,6 +1190,97 @@ document.addEventListener("DOMContentLoaded", function () {
             } finally {
                 btnExportarExcel.disabled = false;
                 btnExportarExcel.innerHTML = textoOriginal;
+            }
+        });
+    }
+
+    // =========================================================================
+    // EDIÇÃO DA DATA LIMITE DE LANÇAMENTO (APENAS NÍVEL >= 6)
+    // =========================================================================
+
+    const formEditarDataLimite = document.getElementById("form-editar-data-limite");
+
+    if (formEditarDataLimite) {
+        const inputDataLimite = document.getElementById("input-data-limite");
+        const alertaErroDataLimite = document.getElementById("alerta-erro-data-limite");
+        const btnSalvarDataLimite = document.getElementById("btn-salvar-data-limite");
+        const textoDataLimiteEl = document.getElementById("texto-data-limite-lancamento");
+        const modalDataLimiteEl = document.getElementById("modalEditarDataLimite");
+
+        function aplicarMascaraData(valor) {
+            const digitos = String(valor || "").replace(/\D/g, "").slice(0, 8);
+            if (digitos.length <= 2) return digitos;
+            if (digitos.length <= 4) return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+            return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+        }
+
+        function validarDataBr(dataStr) {
+            if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dataStr)) return false;
+            const [dia, mes, ano] = dataStr.split("/").map(Number);
+            if (ano < 2000 || ano > 2100 || mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;
+            const dt = new Date(ano, mes - 1, dia);
+            return dt.getFullYear() === ano && dt.getMonth() === mes - 1 && dt.getDate() === dia;
+        }
+
+        inputDataLimite.addEventListener("input", function () {
+            this.value = aplicarMascaraData(this.value);
+            alertaErroDataLimite.classList.add("d-none");
+        });
+
+        formEditarDataLimite.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const dataInformada = inputDataLimite.value.trim();
+
+            if (!validarDataBr(dataInformada)) {
+                alertaErroDataLimite.textContent = "Informe uma data válida no formato 00/00/0000.";
+                alertaErroDataLimite.classList.remove("d-none");
+                inputDataLimite.focus();
+                return;
+            }
+
+            const textoOriginal = btnSalvarDataLimite.innerHTML;
+            btnSalvarDataLimite.disabled = true;
+            btnSalvarDataLimite.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Salvando...`;
+            alertaErroDataLimite.classList.add("d-none");
+
+            const headers = {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+            };
+            const csrfInput = formEditarDataLimite.querySelector("input[name='csrf_token']") || document.querySelector("input[name='csrf_token']");
+            if (csrfInput) {
+                headers["X-CSRFToken"] = csrfInput.value;
+            }
+
+            try {
+                const response = await fetch(formEditarDataLimite.action, {
+                    method: "POST",
+                    headers: headers,
+                    body: JSON.stringify({ data_limite: dataInformada }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "sucesso") {
+                    alertaErroDataLimite.textContent = data.mensagem || "Erro ao salvar a data limite.";
+                    alertaErroDataLimite.classList.remove("d-none");
+                    return;
+                }
+
+                if (textoDataLimiteEl) {
+                    textoDataLimiteEl.textContent = data.data_limite;
+                }
+
+                if (modalDataLimiteEl && window.bootstrap) {
+                    const modalInstance = bootstrap.Modal.getInstance(modalDataLimiteEl);
+                    if (modalInstance) modalInstance.hide();
+                }
+            } catch (err) {
+                alertaErroDataLimite.textContent = "Erro de comunicação ao salvar a data limite.";
+                alertaErroDataLimite.classList.remove("d-none");
+            } finally {
+                btnSalvarDataLimite.disabled = false;
+                btnSalvarDataLimite.innerHTML = textoOriginal;
             }
         });
     }
