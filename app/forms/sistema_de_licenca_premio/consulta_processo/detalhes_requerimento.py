@@ -5,8 +5,29 @@ from wtforms.validators import ValidationError
 from ..config import STATUS_REQUERIMENTO
 from ....services.sistema_de_licenca_premio.sistema_de_licenca_premio import read_analistas_requerimento_service
 
+
+def _opcoes_analista_atribuido():
+    """
+    Opções do select Analista atribuído.
+
+    A leitura acontece no pedido, com o usuário já logado. Na importação
+    do módulo ainda não há token e a lista voltaria vazia.
+    """
+    resposta = read_analistas_requerimento_service()
+    dados = resposta.get("data") if isinstance(resposta, dict) else None
+    if not isinstance(dados, list):
+        return []
+    opcoes = []
+    for analista in dados:
+        if not isinstance(analista, (list, tuple)) or len(analista) < 2:
+            continue
+        if analista[0] is None:
+            continue
+        opcoes.append((str(analista[0]), str(analista[1] or analista[0])))
+    return opcoes
+
+
 class Detalhes_requerimento_consulta(FlaskForm):
-    ANALISTAS = [(analista[0], analista[1]) for analista in read_analistas_requerimento_service()["data"]]
 
     id_requerimento = IntegerField(
         label="Id do processo",
@@ -138,8 +159,13 @@ class Detalhes_requerimento_consulta(FlaskForm):
     )
     analista_id = SelectField(
         label="Analista atribuído",
-        choices=ANALISTAS,
+        choices=[],
+        coerce=str,
         validators=[
             validators.input_required()
         ]
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.analista_id.choices = _opcoes_analista_atribuido()

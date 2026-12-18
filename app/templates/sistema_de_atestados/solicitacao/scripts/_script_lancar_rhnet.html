@@ -108,6 +108,41 @@
 
     }
 
+    // ==========================================
+    // FUNÇÃO PARA RETORNAR SOLICITAÇÃO PARA FOLHA
+    // ==========================================
+    async function retornar_para_folha(solicitacaoId) {
+        if (!confirm('Deseja realmente retornar este atestado para a etapa de análise da folha?')) {
+            return;
+        }
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+
+            const response = await fetch("{{ url_for('sistema_de_atestados.retornar_para_folha_page') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ solicitacao_id: solicitacaoId })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                alert(data.message || 'Atestado retornado para a análise da folha!');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Ocorreu um erro ao retornar o atestado.');
+            }
+        } catch (error) {
+            console.error('Erro ao retornar solicitação para a folha:', error);
+            alert('Falha na comunicação com o servidor.');
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
 
         // ==========================================

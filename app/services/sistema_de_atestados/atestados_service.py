@@ -273,6 +273,12 @@ def analisar_solicitacao(servidor_id, solicitacao_id, resultado_analise, justifi
     
     return api_request("get", "analisar_solicitacao", json)
 
+def retornar_para_folha(servidor_id, solicitacao_id):
+
+    json={'servidor_id': servidor_id, 'solicitacao_id': solicitacao_id}
+        
+    return api_request("post", "retornar_para_folha", json)
+
 def buscar_aguardando_lancamento(servidor_id):
     """
     Busca as solicitações submetidas para análise.

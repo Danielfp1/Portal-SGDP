@@ -219,6 +219,15 @@
                                 style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/assets/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
+                        
+                            <button
+                                type="button"
+                                class="btn-retornar-folha btn btn-sm btn-warning d-inline-flex align-items-center justify-content-center ms-1"
+                                title="Retornar para análise da folha"
+                                onclick="retornar_para_folha('{{ linha.id }}')"
+                                style="width: 34px; height: 31px;">
+                                <i class="bi bi-arrow-return-left text-dark"></i>
+                            </button>
                         </td>
                         <td class="text-center">
                             <button
