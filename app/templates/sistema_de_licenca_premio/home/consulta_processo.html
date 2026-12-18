@@ -359,7 +359,8 @@
         cursor: wait;
     }
 
-    #lp-editar-abrir-sei {
+    #lp-editar-abrir-sei,
+    #lp-detalhe-abrir-sei {
         margin: 0;
         font-weight: 600;
     }
@@ -783,7 +784,10 @@
                     <div class="modal-body">
                         <div class="d-flex flex-row mt-2 mb-3">
                             <div class="d-flex align-items-center w-50 ms-2">
-                                <a type="button" class="lp-processo-abrir-sei ms-1" id="lp-editar-abrir-sei" href="" target="_blank"><span id="nro_processo_link_sei"></span><span id="lp-editar-processo"></span><i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i></a>
+                                <button type="button" class="lp-processo-abrir-sei ms-1" id="lp-detalhe-abrir-sei" title="Abrir processo no SEI" aria-label="Abrir processo no SEI">
+                                    <span id="nro_processo_link_sei"></span>
+                                    <i class="bi bi-box-arrow-up-right lp-processo-abrir-sei-ico" aria-hidden="true"></i>
+                                </button>
                             </div>
                         </div>
                         <div class="ms-2 me-3 d-flex flex-row">
@@ -2113,6 +2117,15 @@
                 abrirProcessoNoSEI(processoEmEdicao, btnAbrirSeiEditar);
             });
         }
+        var btnAbrirSeiDetalhe = document.getElementById('lp-detalhe-abrir-sei');
+        if (btnAbrirSeiDetalhe) {
+            btnAbrirSeiDetalhe.addEventListener('click', function() {
+                abrirProcessoNoSEI(
+                    String(btnAbrirSeiDetalhe.dataset.numero || '').trim(),
+                    btnAbrirSeiDetalhe
+                );
+            });
+        }
         var btnNaoLp = document.getElementById('lp-editar-nao-lp');
         if (btnNaoLp) {
             btnNaoLp.addEventListener('click', function() {
@@ -2932,6 +2945,31 @@
         return valor == null ? '' : String(valor);
     }
 
+    function selecionarAnalistaAtribuido(idAnalista, nomeAnalista) {
+        var select = document.getElementById('analista_id');
+        if (!select) return;
+        var valor = idAnalista == null || idAnalista === '' ? '' : String(idAnalista);
+        if (!valor) {
+            select.value = '';
+            return;
+        }
+        var achou = false;
+        for (var i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === valor) {
+                achou = true;
+                break;
+            }
+        }
+        if (!achou) {
+            var opcao = document.createElement('option');
+            opcao.value = valor;
+            var nome = nomeAnalista == null ? '' : String(nomeAnalista).trim();
+            opcao.textContent = nome || valor;
+            select.appendChild(opcao);
+        }
+        select.value = valor;
+    }
+
     async function detalhes_requerimento(event) {
         const clicked_row = event.target.parentElement.parentElement;
         const btn = event.currentTarget || event.target;
@@ -2969,11 +3007,18 @@
             document.getElementById("dt_inicio_gozo").value = textoDetalhe(requerimento_data.dt_inicio_gozo);
             document.getElementById("qt_meses_gozo").value = textoDetalhe(requerimento_data.meses_concedidos);
             document.getElementById("funcao_servidor").value = textoDetalhe(requerimento_data.funcao_servidor);
-            document.getElementById("nro_processo_link_sei").textContent = requerimento_data.nro_processo;
-            document.getElementById("lp-editar-abrir-sei").href = requerimento_data.link_acesso_sei_nro_processo;
+            var numeroProcesso = textoDetalhe(requerimento_data.nro_processo) || nro_processo_servidor;
+            document.getElementById("nro_processo_link_sei").textContent = numeroProcesso;
+            var btnSeiDetalhe = document.getElementById("lp-detalhe-abrir-sei");
+            if (btnSeiDetalhe) {
+                btnSeiDetalhe.dataset.numero = numeroProcesso;
+            }
             document.getElementById("vinculo_servidor").value = textoDetalhe(requerimento_data.vinculo_servidor);
             document.getElementById("status_requerimento").value = textoDetalhe(requerimento_data.id_status_requerimento);
-            document.getElementById("analista_id").value = textoDetalhe(requerimento_data.analista_id_requerimento);
+            selecionarAnalistaAtribuido(
+                requerimento_data.analista_id_requerimento,
+                requerimento_data.analista_nome
+            );
             var eventos = requerimento_data.eventos_json || {};
             document.getElementById("evento_ficha_analise").value = textoDetalhe(eventos.evento_ficha_analise);
             document.getElementById("evento_requerimento_lp").value = textoDetalhe(eventos.evento_requerimento);
