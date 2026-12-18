@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
     from app.models.base.AcertoEfetivo import AcertoEfetivo
+    from app.models.sistema_de_cadastro_de_processos.RegistroDocsSiap import RegistroDocsSiap
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -99,6 +100,7 @@ class Usuario(db.Model, UserMixin):
     atestados_cadastrados:  Mapped[List["SolicitacaoAtestado"]] = db.relationship('SolicitacaoAtestado', back_populates='usuario')
     acessos_cre:            Mapped[List["AcessosCRE"]] = db.relationship('AcessosCRE', back_populates='usuario')
     acertos_efetivos:       Mapped[List["AcertoEfetivo"]] = db.relationship('AcertoEfetivo', back_populates='usuario')
+    registros_docs_siap:    Mapped[List["RegistroDocsSiap"]] = db.relationship('RegistroDocsSiap', back_populates='usuario')
 
 # =================================================================================================================================================================
 # Métodos da classe

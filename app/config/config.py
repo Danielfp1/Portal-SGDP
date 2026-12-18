@@ -110,7 +110,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.3'
-    app.config['Sistema de Licença Prêmio'] = '0.3.0'
+    app.config['Sistema de Licença Prêmio'] = '0.4.0'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
@@ -553,6 +553,7 @@ def initialize_models():
         PortariaProgressaoPromocao,
         PortariaItemProgressaoPromocao,
     )
+    from app.models.sistema_de_cadastro_de_processos.RegistroDocsSiap import RegistroDocsSiap
 
 def configure_db(app) -> None:
     """
