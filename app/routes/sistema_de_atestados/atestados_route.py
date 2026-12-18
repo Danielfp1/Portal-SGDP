@@ -57,6 +57,7 @@ from app.services.sistema_de_atestados.atestados_service import (
     deletar_solicitacao,
     buscar_solicitacao_analise,
     analisar_solicitacao,
+    retornar_para_folha,
     buscar_aguardando_lancamento,
     verificar_arquivos,
     visualizar_arquivo,
@@ -1199,6 +1200,34 @@ def analisar_solicitacao_folha_page():
         return redirect(
             url_for("sistema_de_atestados.solicitacao_analise_folha_page", **request.args)
         )
+
+@sistema_de_atestados_blueprint.route("/retornar_para_folha", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
+def retornar_para_folha_page():
+    """
+    Rota para retornar uma solicitação da tela de lançamento no RHNet
+    para a etapa de análise da folha (status = 'Folha').
+    """
+    try:
+        dados = request.get_json() or {}
+        solicitacao_id = dados.get("solicitacao_id")
+
+        if not solicitacao_id:
+            return jsonify({"status": "error", "message": "ID da solicitação não informado."}), 400
+
+        resultado = retornar_para_folha(session["usuario"]["servidor_id"], solicitacao_id)
+
+        if resultado["status"] == "error":
+            logging.error(f"{resultado['message']} - {resultado.get('traceback')}")
+            return jsonify(resultado), 400
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        logging.error(f"Erro ao retornar solicitação para folha: {str(e)}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": "Erro interno ao retornar solicitação para a folha."}), 500
+
 
 @sistema_de_atestados_blueprint.route("/aguardando_lancamento_folha", methods=["GET"])
 @login_requerido()
